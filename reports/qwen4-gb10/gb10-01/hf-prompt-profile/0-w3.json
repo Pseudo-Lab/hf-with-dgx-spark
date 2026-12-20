@@ -1,0 +1,2292 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "bae27bcac6aba69b56f664a1aca3b583ed19c2d1d4473038c5ac83efdccdf14c",
+    "kernel_time.py": "938595cedcbae7421ba29bb99f310f78c23304301ad95821a3acc242d5260fe2",
+    "ranked_inputs.py": "0d4d6e5cb83357f564092172879a1ec48123f36f396cb9f8c7bf5e65c8b9e2ba",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_profile.py": "935a9d652f6005cc32f189abe501e7bae2a85ca136e83c121c6c1d2424d1b247",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "src/exponent.rs": "41e1e8dab0928fd16b1dc75a58133e8ec1302c893d2b2dc33889346cbea24a07",
+    "src/exponent_stage.rs": "e145bfc88243f72776d7cdea57d641103098f54277725089bf6f4a6915343956",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/prefill.rs": "0fd3d815323c98a4cab9137108a5ec6e6d570de2cc1a2843f8ec1ffe5ddf3749",
+    "src/prompt_routes.rs": "a7a69c951202a709505f55cbca3d204e9e20418b072598648ec3a94aa373f3ea",
+    "src/ranked_routes.rs": "fadf5c5cac967a9f005b33b56f4cab96baface1847da868232686bc87e7aa90f",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/staged_prefill.rs": "c2a4c42550970d88e53d73c7939f55cab984605b710458c724d1d29770ef272f",
+    "torch-ext/gb10_qwen4_lowbit/decoder.py": "7afc50b234f58ad7d23e885792b1df581b9da7f3209f3ef3a0cfba4e30b8fe5b",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "7ecf530a5751d333d92f72b19631614e8c2b119aafdf3ca8ec2af6437a99afc4",
+    "torch-ext/gb10_qwen4_lowbit/exponent_stage.py": "9346e27251e64914faaec6b533d8c31fab6d356ee4ca09c402d2d0980e5d8728",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "9937bf5849c45c81bb0e70602e21b5f223abf6395c85ecb9b3a2f279a94d0a5c",
+    "torch-ext/gb10_qwen4_lowbit/gram_transfer.py": "49c25bc443d23df79fa92d289698ab84d93f4f410f246c96ee97516c119a4b3f",
+    "torch-ext/gb10_qwen4_lowbit/kernels.py": "e175a08f9e38d20ede38e2e3bff8ec639a2284c82244261cbb780bf34aa8f16c",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/mapped_grams.py": "ba1c4b8e152cd5c3af41ffad3fb5beb2af4cc4c18cdd334855a6ea0edc7f680c",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/prefill_graph.py": "49b7ce96ed4a70e2415270aac31be983d53c1594a739fd7fbbd07738edc38650",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/prompt_mix.py": "1714cf2734c6a60177a48887ebedd4311f03bdee3f3a8cb1b6036605b5e791ba",
+    "torch-ext/gb10_qwen4_lowbit/prompt_routes.py": "a80915e6842683135d4eaeba9d561669faf4900eee66f945b187426c640f071a",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "23b571d3a2efabf4825aace07785012eb2ccba873b0b1c66a61b83a3ce60af0d",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "da457a6f98fc77182d06a7bab6a23aacb59ced3518898871feaf7e9e56977a5f",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 0,
+  "mode": "w3-shared",
+  "arm": "w3",
+  "command": [
+    "--spark-1024",
+    "w3",
+    "--prompt-routes",
+    "--prefill-graph",
+    "38"
+  ],
+  "anchor": "2b7442297918b5ac7df27943d234339dc1194cb8fc778921ce0b5c37dbb176ae",
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c19a1cf99893e562833819bbc2539ea833b6a7b9",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c19a1cf99893e562833819bbc2539ea833b6a7b9",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c19a1cf99893e562833819bbc2539ea833b6a7b9",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "c19a1cf99893e562833819bbc2539ea833b6a7b9",
+        "dirty": false
+      }
+    }
+  },
+  "drivers": {
+    "check_hf_prefill.py": "843daf4be0a3cdeec7d4e5af762d3a1611f27b9fc942c1bc30462f8136200c67",
+    "check_hf_wide.py": "cc7829d995d0c8bbc058956dbad2f3f600d569e46c1b0fba5f308ac1ec35a735",
+    "check_hf_prompt_routes.py": "81bcd1dd0c0319cb0e2428cb73afd74d301788e0ba891f36a34a808e745fb413",
+    "check_hf_route_graphs.py": "67b7934afd8e31f78dfe5e07633cdf5d004412b7caed86a7f8b857c2ef13e9f7",
+    "profile_hf_prompts.py": "b5fa083a24d5010d3f4231bf1438877a488d315ec1102c4b4861f95d6e1e4088"
+  },
+  "prompt": {
+    "prefix256": {
+      "replay": {
+        "job_transfer": 1,
+        "prefill_replay": 1
+      },
+      "id": 2,
+      "logits": "959668d1b174e32730afe5aaf4c0cdf0e2151a70ae79ce5a4e8ad591199abdee",
+      "cache": "dfc623b38dacafcebd07ba1e84bb4b805831bb281b310390c4f4bdac558a7e90",
+      "control": "1451bbd96a2755a0e032e04eaa49388bc9bef3980bdf95d69765aa68c0760ebc",
+      "jobs": "1451bbd96a2755a0e032e04eaa49388bc9bef3980bdf95d69765aa68c0760ebc"
+    },
+    "prefix512": {
+      "replay": {
+        "job_transfer": 1,
+        "prefill_replay": 1
+      },
+      "id": 12568,
+      "logits": "77d242fac6c0e3d6119382d79c75aa63dccd2b5d47bcf18cddebd64263a2f1ea",
+      "cache": "297ea225a9d5ccfde2490d673f596509fe624bdd9e1470773a82664d5d9eb560",
+      "control": "bbe485762f56de0426a8aa50a0c0cfe6516c7a0612ec35759595e84fbdb1e25d",
+      "jobs": "bbe485762f56de0426a8aa50a0c0cfe6516c7a0612ec35759595e84fbdb1e25d"
+    },
+    "prefix2048": {
+      "replay": {
+        "job_transfer": 1,
+        "prefill_replay": 1
+      },
+      "id": 2548,
+      "logits": "1be83abb5110a8f39a43c905450244ed706a378fdbfc32d413b25209a7a8cd85",
+      "cache": "4458ef11e8573a2df820b130f3085c2f71873c4087df2a8939c9bde36ce957bf",
+      "control": "4fa17fa4176436548e6075ac990c7f6fbf48233ac08ecda1113ccd012f60b41f",
+      "jobs": "4fa17fa4176436548e6075ac990c7f6fbf48233ac08ecda1113ccd012f60b41f"
+    }
+  },
+  "events": {
+    "prefix256": [
+      {
+        "policy": "direct",
+        "id": 2,
+        "profile": {
+          "calls": 3182,
+          "kernel_ns": 100779817,
+          "by_name": {
+            "_all_visible": [
+              10,
+              14752
+            ],
+            "_causal": [
+              30,
+              567105
+            ],
+            "_copy_tail": [
+              10,
+              9312
+            ],
+            "_gate": [
+              10,
+              129952
+            ],
+            "_inject": [
+              1,
+              27008
+            ],
+            "_limits": [
+              10,
+              10560
+            ],
+            "_lookup": [
+              1,
+              527970
+            ],
+            "_project": [
+              1,
+              1650022
+            ],
+            "_rms": [
+              5,
+              96480
+            ],
+            "_rope": [
+              30,
+              118272
+            ],
+            "_single": [
+              70,
+              7629145
+            ],
+            "_slots": [
+              10,
+              14752
+            ],
+            "delta_scan": [
+              30,
+              3291177
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              583424
+            ],
+            "fused_delta_prepare": [
+              30,
+              3572621
+            ],
+            "mix": [
+              40,
+              331650
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              40,
+              572196
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": [
+              60,
+              353090
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": [
+              10,
+              184512
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              100,
+              1818311
+            ],
+            "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": [
+              81,
+              2824779
+            ],
+            "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": [
+              30,
+              3063404
+            ],
+            "other_at": [
+              1574,
+              5229647
+            ],
+            "other_cub": [
+              2,
+              2144
+            ],
+            "other_cublas": [
+              221,
+              542660
+            ],
+            "other_cutlass": [
+              202,
+              15843737
+            ],
+            "other_kernel": [
+              40,
+              315425
+            ],
+            "prompt_mix64": [
+              81,
+              3687371
+            ],
+            "prompt_routes_512": [
+              40,
+              280321
+            ],
+            "residual_norm": [
+              79,
+              3212679
+            ],
+            "void": [
+              44,
+              65952
+            ],
+            "w3_fused_long_down": [
+              40,
+              2325253
+            ],
+            "w3_fused_long_up": [
+              40,
+              2074150
+            ],
+            "w3_fused_mid_down": [
+              40,
+              2490541
+            ],
+            "w3_fused_mid_up": [
+              40,
+              6148400
+            ],
+            "w3_fused_one_up": [
+              40,
+              7435158
+            ],
+            "w3_fused_short_down": [
+              40,
+              7949944
+            ],
+            "w3_fused_short_up": [
+              40,
+              15785941
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 2,
+        "profile": {
+          "calls": 3727,
+          "kernel_ns": 110409931,
+          "by_name": {
+            "_all_visible": [
+              10,
+              12480
+            ],
+            "_causal": [
+              30,
+              576866
+            ],
+            "_copy_tail": [
+              10,
+              11232
+            ],
+            "_gate": [
+              10,
+              108928
+            ],
+            "_inject": [
+              1,
+              31552
+            ],
+            "_limits": [
+              10,
+              11552
+            ],
+            "_lookup": [
+              1,
+              528226
+            ],
+            "_pack": [
+              30,
+              2152839
+            ],
+            "_project": [
+              1,
+              1557285
+            ],
+            "_rms": [
+              5,
+              103520
+            ],
+            "_rope": [
+              30,
+              118626
+            ],
+            "_scale": [
+              30,
+              1735686
+            ],
+            "_single": [
+              70,
+              7442039
+            ],
+            "_slots": [
+              10,
+              14688
+            ],
+            "delta_scan": [
+              30,
+              3502124
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              587969
+            ],
+            "memcpy128": [
+              60,
+              520322
+            ],
+            "memcpy32_post": [
+              32,
+              30944
+            ],
+            "mix": [
+              40,
+              298625
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              40,
+              562848
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": [
+              60,
+              287554
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": [
+              10,
+              220641
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              100,
+              2010949
+            ],
+            "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": [
+              81,
+              2797808
+            ],
+            "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": [
+              30,
+              3020171
+            ],
+            "other_at": [
+              1757,
+              7555230
+            ],
+            "other_cub": [
+              2,
+              1984
+            ],
+            "other_cublas": [
+              221,
+              388900
+            ],
+            "other_cutlass": [
+              262,
+              17373809
+            ],
+            "other_kernel": [
+              100,
+              5586708
+            ],
+            "prompt_mix64": [
+              81,
+              3794701
+            ],
+            "prompt_routes_512": [
+              40,
+              268480
+            ],
+            "residual_norm": [
+              79,
+              3269640
+            ],
+            "void": [
+              164,
+              148064
+            ],
+            "w3_fused_long_down": [
+              40,
+              2283395
+            ],
+            "w3_fused_long_up": [
+              40,
+              2050764
+            ],
+            "w3_fused_mid_down": [
+              40,
+              2509608
+            ],
+            "w3_fused_mid_up": [
+              40,
+              5868496
+            ],
+            "w3_fused_one_up": [
+              40,
+              7326745
+            ],
+            "w3_fused_short_down": [
+              40,
+              7962203
+            ],
+            "w3_fused_short_up": [
+              40,
+              15775730
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 2,
+        "profile": {
+          "calls": 3727,
+          "kernel_ns": 109655860,
+          "by_name": {
+            "_all_visible": [
+              10,
+              12512
+            ],
+            "_causal": [
+              30,
+              540067
+            ],
+            "_copy_tail": [
+              10,
+              10336
+            ],
+            "_gate": [
+              10,
+              114944
+            ],
+            "_inject": [
+              1,
+              30816
+            ],
+            "_limits": [
+              10,
+              9728
+            ],
+            "_lookup": [
+              1,
+              532098
+            ],
+            "_pack": [
+              30,
+              2107401
+            ],
+            "_project": [
+              1,
+              1577893
+            ],
+            "_rms": [
+              5,
+              102496
+            ],
+            "_rope": [
+              30,
+              110336
+            ],
+            "_scale": [
+              30,
+              1692834
+            ],
+            "_single": [
+              70,
+              7468439
+            ],
+            "_slots": [
+              10,
+              13472
+            ],
+            "delta_scan": [
+              30,
+              3449897
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              611010
+            ],
+            "memcpy128": [
+              60,
+              514980
+            ],
+            "memcpy32_post": [
+              32,
+              26848
+            ],
+            "mix": [
+              40,
+              335714
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              40,
+              604097
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": [
+              60,
+              270047
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": [
+              10,
+              181121
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              100,
+              1790855
+            ],
+            "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": [
+              81,
+              2788006
+            ],
+            "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": [
+              30,
+              2973287
+            ],
+            "other_at": [
+              1757,
+              7379631
+            ],
+            "other_cub": [
+              2,
+              1952
+            ],
+            "other_cublas": [
+              221,
+              386687
+            ],
+            "other_cutlass": [
+              262,
+              16832444
+            ],
+            "other_kernel": [
+              100,
+              5843030
+            ],
+            "prompt_mix64": [
+              81,
+              3629706
+            ],
+            "prompt_routes_512": [
+              40,
+              272834
+            ],
+            "residual_norm": [
+              79,
+              3275309
+            ],
+            "void": [
+              164,
+              135425
+            ],
+            "w3_fused_long_down": [
+              40,
+              2303174
+            ],
+            "w3_fused_long_up": [
+              40,
+              2068580
+            ],
+            "w3_fused_mid_down": [
+              40,
+              2531044
+            ],
+            "w3_fused_mid_up": [
+              40,
+              6136632
+            ],
+            "w3_fused_one_up": [
+              40,
+              7178996
+            ],
+            "w3_fused_short_down": [
+              40,
+              7998587
+            ],
+            "w3_fused_short_up": [
+              40,
+              15812595
+            ]
+          }
+        }
+      },
+      {
+        "policy": "direct",
+        "id": 2,
+        "profile": {
+          "calls": 3182,
+          "kernel_ns": 102502388,
+          "by_name": {
+            "_all_visible": [
+              10,
+              14784
+            ],
+            "_causal": [
+              30,
+              642304
+            ],
+            "_copy_tail": [
+              10,
+              17792
+            ],
+            "_gate": [
+              10,
+              132544
+            ],
+            "_inject": [
+              1,
+              27201
+            ],
+            "_limits": [
+              10,
+              11136
+            ],
+            "_lookup": [
+              1,
+              586785
+            ],
+            "_project": [
+              1,
+              1662306
+            ],
+            "_rms": [
+              5,
+              147681
+            ],
+            "_rope": [
+              30,
+              143522
+            ],
+            "_single": [
+              70,
+              7485616
+            ],
+            "_slots": [
+              10,
+              15072
+            ],
+            "delta_scan": [
+              30,
+              3534374
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              657472
+            ],
+            "fused_delta_prepare": [
+              30,
+              3737703
+            ],
+            "mix": [
+              40,
+              341058
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              40,
+              597409
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": [
+              60,
+              311873
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": [
+              10,
+              187393
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              100,
+              1809218
+            ],
+            "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": [
+              81,
+              2855203
+            ],
+            "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": [
+              30,
+              3007138
+            ],
+            "other_at": [
+              1574,
+              5495331
+            ],
+            "other_cub": [
+              2,
+              2112
+            ],
+            "other_cublas": [
+              221,
+              548512
+            ],
+            "other_cutlass": [
+              202,
+              16377626
+            ],
+            "other_kernel": [
+              40,
+              316959
+            ],
+            "prompt_mix64": [
+              81,
+              3665026
+            ],
+            "prompt_routes_512": [
+              40,
+              290529
+            ],
+            "residual_norm": [
+              79,
+              3252641
+            ],
+            "void": [
+              44,
+              97665
+            ],
+            "w3_fused_long_down": [
+              40,
+              2304773
+            ],
+            "w3_fused_long_up": [
+              40,
+              2063039
+            ],
+            "w3_fused_mid_down": [
+              40,
+              2482408
+            ],
+            "w3_fused_mid_up": [
+              40,
+              6136751
+            ],
+            "w3_fused_one_up": [
+              40,
+              7500936
+            ],
+            "w3_fused_short_down": [
+              40,
+              7918793
+            ],
+            "w3_fused_short_up": [
+              40,
+              16123703
+            ]
+          }
+        }
+      }
+    ],
+    "prefix512": [
+      {
+        "policy": "direct",
+        "id": 12568,
+        "profile": {
+          "calls": 3122,
+          "kernel_ns": 136101335,
+          "by_name": {
+            "_all_visible": [
+              10,
+              25216
+            ],
+            "_causal": [
+              30,
+              2001444
+            ],
+            "_copy_tail": [
+              10,
+              10464
+            ],
+            "_gate": [
+              10,
+              369088
+            ],
+            "_inject": [
+              1,
+              75968
+            ],
+            "_limits": [
+              10,
+              13472
+            ],
+            "_lookup": [
+              1,
+              875011
+            ],
+            "_project": [
+              1,
+              1560069
+            ],
+            "_rms": [
+              5,
+              241440
+            ],
+            "_rope": [
+              30,
+              348800
+            ],
+            "_single": [
+              70,
+              7571763
+            ],
+            "_slots": [
+              10,
+              23712
+            ],
+            "delta_scan": [
+              30,
+              7803413
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              2023367
+            ],
+            "fused_delta_prepare": [
+              30,
+              7632565
+            ],
+            "mix": [
+              40,
+              1140002
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": [
+              81,
+              3743979
+            ],
+            "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+              30,
+              3658474
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              8877720
+            ],
+            "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": [
+              10,
+              256225
+            ],
+            "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": [
+              41,
+              5902384
+            ],
+            "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": [
+              60,
+              537507
+            ],
+            "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+              100,
+              2535332
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              40,
+              676995
+            ],
+            "other_at": [
+              1574,
+              7428669
+            ],
+            "other_cub": [
+              2,
+              2304
+            ],
+            "other_cublas": [
+              161,
+              671941
+            ],
+            "other_cutlass": [
+              120,
+              1975207
+            ],
+            "other_kernel": [
+              40,
+              517856
+            ],
+            "prompt_mix64": [
+              81,
+              5097648
+            ],
+            "prompt_routes_512": [
+              40,
+              351553
+            ],
+            "residual_norm": [
+              79,
+              7961882
+            ],
+            "void": [
+              44,
+              71712
+            ],
+            "w3_fused_long_down": [
+              40,
+              6301655
+            ],
+            "w3_fused_long_up": [
+              40,
+              5940949
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3494088
+            ],
+            "w3_fused_mid_up": [
+              40,
+              9648896
+            ],
+            "w3_fused_one_up": [
+              40,
+              6128942
+            ],
+            "w3_fused_short_down": [
+              40,
+              7583327
+            ],
+            "w3_fused_short_up": [
+              40,
+              15020296
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 12568,
+        "profile": {
+          "calls": 3575,
+          "kernel_ns": 162692126,
+          "by_name": {
+            "_all_visible": [
+              10,
+              24096
+            ],
+            "_causal": [
+              30,
+              1951684
+            ],
+            "_copy_tail": [
+              10,
+              8512
+            ],
+            "_gate": [
+              10,
+              362368
+            ],
+            "_inject": [
+              1,
+              70720
+            ],
+            "_limits": [
+              10,
+              12128
+            ],
+            "_lookup": [
+              1,
+              918819
+            ],
+            "_pack": [
+              30,
+              5111509
+            ],
+            "_project": [
+              1,
+              1563493
+            ],
+            "_rms": [
+              5,
+              239744
+            ],
+            "_rope": [
+              30,
+              308481
+            ],
+            "_scale": [
+              30,
+              5543631
+            ],
+            "_single": [
+              70,
+              7463191
+            ],
+            "_slots": [
+              10,
+              23424
+            ],
+            "delta_scan": [
+              30,
+              8964187
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              2006057
+            ],
+            "mix": [
+              40,
+              1066948
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": [
+              81,
+              3555084
+            ],
+            "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+              30,
+              3807986
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              9024734
+            ],
+            "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": [
+              10,
+              249440
+            ],
+            "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": [
+              41,
+              6000317
+            ],
+            "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": [
+              60,
+              504674
+            ],
+            "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+              100,
+              2308688
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              40,
+              638720
+            ],
+            "other_at": [
+              1757,
+              13104972
+            ],
+            "other_cub": [
+              2,
+              2272
+            ],
+            "other_cublas": [
+              161,
+              405346
+            ],
+            "other_cutlass": [
+              180,
+              9376162
+            ],
+            "other_kernel": [
+              100,
+              10929763
+            ],
+            "prompt_mix64": [
+              81,
+              4872531
+            ],
+            "prompt_routes_512": [
+              40,
+              342978
+            ],
+            "residual_norm": [
+              79,
+              7956567
+            ],
+            "void": [
+              164,
+              139426
+            ],
+            "w3_fused_long_down": [
+              40,
+              6360954
+            ],
+            "w3_fused_long_up": [
+              40,
+              5823320
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3435656
+            ],
+            "w3_fused_mid_up": [
+              40,
+              9410175
+            ],
+            "w3_fused_one_up": [
+              40,
+              6207316
+            ],
+            "w3_fused_short_down": [
+              40,
+              7558111
+            ],
+            "w3_fused_short_up": [
+              40,
+              15037942
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 12568,
+        "profile": {
+          "calls": 3575,
+          "kernel_ns": 163674037,
+          "by_name": {
+            "_all_visible": [
+              10,
+              24224
+            ],
+            "_causal": [
+              30,
+              2081030
+            ],
+            "_copy_tail": [
+              10,
+              8480
+            ],
+            "_gate": [
+              10,
+              363297
+            ],
+            "_inject": [
+              1,
+              70912
+            ],
+            "_limits": [
+              10,
+              12128
+            ],
+            "_lookup": [
+              1,
+              699106
+            ],
+            "_pack": [
+              30,
+              5082225
+            ],
+            "_project": [
+              1,
+              1557157
+            ],
+            "_rms": [
+              5,
+              254337
+            ],
+            "_rope": [
+              30,
+              303840
+            ],
+            "_scale": [
+              30,
+              5530739
+            ],
+            "_single": [
+              70,
+              7598717
+            ],
+            "_slots": [
+              10,
+              22721
+            ],
+            "delta_scan": [
+              30,
+              8952318
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              2018086
+            ],
+            "mix": [
+              40,
+              1112421
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": [
+              81,
+              3571983
+            ],
+            "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+              30,
+              3881130
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              9052958
+            ],
+            "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": [
+              10,
+              250656
+            ],
+            "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": [
+              41,
+              5991060
+            ],
+            "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": [
+              60,
+              536547
+            ],
+            "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+              100,
+              2367050
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              40,
+              659749
+            ],
+            "other_at": [
+              1757,
+              13194476
+            ],
+            "other_cub": [
+              2,
+              2368
+            ],
+            "other_cublas": [
+              161,
+              404417
+            ],
+            "other_cutlass": [
+              180,
+              9695004
+            ],
+            "other_kernel": [
+              100,
+              11129701
+            ],
+            "prompt_mix64": [
+              81,
+              4889488
+            ],
+            "prompt_routes_512": [
+              40,
+              344448
+            ],
+            "residual_norm": [
+              79,
+              7933270
+            ],
+            "void": [
+              164,
+              145151
+            ],
+            "w3_fused_long_down": [
+              40,
+              6408241
+            ],
+            "w3_fused_long_up": [
+              40,
+              5856018
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3476011
+            ],
+            "w3_fused_mid_up": [
+              40,
+              9463296
+            ],
+            "w3_fused_one_up": [
+              40,
+              6168853
+            ],
+            "w3_fused_short_down": [
+              40,
+              7663128
+            ],
+            "w3_fused_short_up": [
+              40,
+              14897296
+            ]
+          }
+        }
+      },
+      {
+        "policy": "direct",
+        "id": 12568,
+        "profile": {
+          "calls": 3122,
+          "kernel_ns": 138609545,
+          "by_name": {
+            "_all_visible": [
+              10,
+              25408
+            ],
+            "_causal": [
+              30,
+              2080295
+            ],
+            "_copy_tail": [
+              10,
+              10304
+            ],
+            "_gate": [
+              10,
+              372834
+            ],
+            "_inject": [
+              1,
+              90336
+            ],
+            "_limits": [
+              10,
+              13633
+            ],
+            "_lookup": [
+              1,
+              982243
+            ],
+            "_project": [
+              1,
+              1582757
+            ],
+            "_rms": [
+              5,
+              271392
+            ],
+            "_rope": [
+              30,
+              337665
+            ],
+            "_single": [
+              70,
+              7551129
+            ],
+            "_slots": [
+              10,
+              24320
+            ],
+            "delta_scan": [
+              30,
+              7844668
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              2020773
+            ],
+            "fused_delta_prepare": [
+              30,
+              7896893
+            ],
+            "mix": [
+              40,
+              1163236
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": [
+              81,
+              3862438
+            ],
+            "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+              30,
+              3704332
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              8935998
+            ],
+            "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": [
+              10,
+              256255
+            ],
+            "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": [
+              41,
+              5901395
+            ],
+            "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": [
+              60,
+              599106
+            ],
+            "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+              100,
+              2555714
+            ],
+            "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+              40,
+              682436
+            ],
+            "other_at": [
+              1574,
+              7826649
+            ],
+            "other_cub": [
+              2,
+              2208
+            ],
+            "other_cublas": [
+              161,
+              764355
+            ],
+            "other_cutlass": [
+              120,
+              2062760
+            ],
+            "other_kernel": [
+              40,
+              519681
+            ],
+            "prompt_mix64": [
+              81,
+              5299794
+            ],
+            "prompt_routes_512": [
+              40,
+              353057
+            ],
+            "residual_norm": [
+              79,
+              8043202
+            ],
+            "void": [
+              44,
+              75329
+            ],
+            "w3_fused_long_down": [
+              40,
+              6492340
+            ],
+            "w3_fused_long_up": [
+              40,
+              6039314
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3494479
+            ],
+            "w3_fused_mid_up": [
+              40,
+              9928003
+            ],
+            "w3_fused_one_up": [
+              40,
+              6170323
+            ],
+            "w3_fused_short_down": [
+              40,
+              7554808
+            ],
+            "w3_fused_short_up": [
+              40,
+              15217683
+            ]
+          }
+        }
+      }
+    ],
+    "prefix2048": [
+      {
+        "policy": "direct",
+        "id": 2548,
+        "profile": {
+          "calls": 2961,
+          "kernel_ns": 431190518,
+          "by_name": {
+            "_all_visible": [
+              10,
+              272737
+            ],
+            "_causal": [
+              30,
+              8175612
+            ],
+            "_copy_tail": [
+              10,
+              11072
+            ],
+            "_gate": [
+              10,
+              2021222
+            ],
+            "_inject": [
+              1,
+              331169
+            ],
+            "_limits": [
+              10,
+              35904
+            ],
+            "_lookup": [
+              1,
+              942435
+            ],
+            "_project": [
+              1,
+              1535302
+            ],
+            "_rms": [
+              5,
+              1437157
+            ],
+            "_rope": [
+              30,
+              1815592
+            ],
+            "_single": [
+              70,
+              12263850
+            ],
+            "_slots": [
+              10,
+              68897
+            ],
+            "delta_scan": [
+              30,
+              33203630
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              29085887
+            ],
+            "fused_delta_prepare": [
+              30,
+              33583474
+            ],
+            "mix": [
+              40,
+              13262926
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+              81,
+              18137212
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              16370674
+            ],
+            "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": [
+              100,
+              5672754
+            ],
+            "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+              41,
+              31158475
+            ],
+            "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": [
+              30,
+              11344577
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              60,
+              702209
+            ],
+            "other_at": [
+              1574,
+              25822197
+            ],
+            "other_cub": [
+              2,
+              2560
+            ],
+            "other_cutlass": [
+              170,
+              18563237
+            ],
+            "other_kernel": [
+              40,
+              2095685
+            ],
+            "prompt_mix64": [
+              81,
+              18512569
+            ],
+            "prompt_routes_2048": [
+              40,
+              1031301
+            ],
+            "residual_norm": [
+              79,
+              36870966
+            ],
+            "void": [
+              44,
+              299394
+            ],
+            "w3_fused_long_down": [
+              40,
+              28185307
+            ],
+            "w3_fused_long_up": [
+              40,
+              38083552
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3754254
+            ],
+            "w3_fused_mid_up": [
+              40,
+              13723346
+            ],
+            "w3_fused_one_up": [
+              40,
+              4291275
+            ],
+            "w3_fused_short_down": [
+              40,
+              6143989
+            ],
+            "w3_fused_short_up": [
+              40,
+              12378119
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 2548,
+        "profile": {
+          "calls": 3414,
+          "kernel_ns": 572658808,
+          "by_name": {
+            "_all_visible": [
+              10,
+              267456
+            ],
+            "_causal": [
+              30,
+              8870847
+            ],
+            "_copy_tail": [
+              10,
+              8576
+            ],
+            "_gate": [
+              10,
+              2010503
+            ],
+            "_inject": [
+              1,
+              316289
+            ],
+            "_limits": [
+              10,
+              31488
+            ],
+            "_lookup": [
+              1,
+              942211
+            ],
+            "_pack": [
+              30,
+              23284564
+            ],
+            "_project": [
+              1,
+              1545125
+            ],
+            "_rms": [
+              5,
+              1433797
+            ],
+            "_rope": [
+              30,
+              1912424
+            ],
+            "_scale": [
+              30,
+              25958328
+            ],
+            "_single": [
+              70,
+              12388747
+            ],
+            "_slots": [
+              10,
+              52416
+            ],
+            "delta_scan": [
+              30,
+              35581436
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              29054628
+            ],
+            "mix": [
+              40,
+              13598224
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+              81,
+              20663849
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              16571675
+            ],
+            "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": [
+              100,
+              5805166
+            ],
+            "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+              41,
+              29861225
+            ],
+            "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": [
+              30,
+              11540484
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              60,
+              687521
+            ],
+            "other_at": [
+              1757,
+              57491319
+            ],
+            "other_cub": [
+              2,
+              2304
+            ],
+            "other_cutlass": [
+              230,
+              58771565
+            ],
+            "other_kernel": [
+              100,
+              48813638
+            ],
+            "prompt_mix64": [
+              81,
+              20397505
+            ],
+            "prompt_routes_2048": [
+              40,
+              1057988
+            ],
+            "residual_norm": [
+              79,
+              36326966
+            ],
+            "void": [
+              164,
+              367233
+            ],
+            "w3_fused_long_down": [
+              40,
+              28557605
+            ],
+            "w3_fused_long_up": [
+              40,
+              37652830
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3745681
+            ],
+            "w3_fused_mid_up": [
+              40,
+              13806287
+            ],
+            "w3_fused_one_up": [
+              40,
+              4483789
+            ],
+            "w3_fused_short_down": [
+              40,
+              6287764
+            ],
+            "w3_fused_short_up": [
+              40,
+              12509355
+            ]
+          }
+        }
+      },
+      {
+        "policy": "graph",
+        "id": 2548,
+        "profile": {
+          "calls": 3414,
+          "kernel_ns": 577731161,
+          "by_name": {
+            "_all_visible": [
+              10,
+              267459
+            ],
+            "_causal": [
+              30,
+              8370971
+            ],
+            "_copy_tail": [
+              10,
+              8800
+            ],
+            "_gate": [
+              10,
+              2041735
+            ],
+            "_inject": [
+              1,
+              313569
+            ],
+            "_limits": [
+              10,
+              31936
+            ],
+            "_lookup": [
+              1,
+              944099
+            ],
+            "_pack": [
+              30,
+              23192977
+            ],
+            "_project": [
+              1,
+              1804742
+            ],
+            "_rms": [
+              5,
+              1609348
+            ],
+            "_rope": [
+              30,
+              1817670
+            ],
+            "_scale": [
+              30,
+              25959733
+            ],
+            "_single": [
+              70,
+              12353036
+            ],
+            "_slots": [
+              10,
+              58368
+            ],
+            "delta_scan": [
+              30,
+              36689625
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              29884580
+            ],
+            "mix": [
+              40,
+              13654413
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+              81,
+              20839108
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              17050516
+            ],
+            "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": [
+              100,
+              5705521
+            ],
+            "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+              41,
+              30244031
+            ],
+            "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": [
+              30,
+              11716742
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              60,
+              664323
+            ],
+            "other_at": [
+              1757,
+              58387421
+            ],
+            "other_cub": [
+              2,
+              2624
+            ],
+            "other_cutlass": [
+              230,
+              58903976
+            ],
+            "other_kernel": [
+              100,
+              48411048
+            ],
+            "prompt_mix64": [
+              81,
+              20106052
+            ],
+            "prompt_routes_2048": [
+              40,
+              1029510
+            ],
+            "residual_norm": [
+              79,
+              36768953
+            ],
+            "void": [
+              164,
+              367104
+            ],
+            "w3_fused_long_down": [
+              40,
+              29227161
+            ],
+            "w3_fused_long_up": [
+              40,
+              37088860
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3931565
+            ],
+            "w3_fused_mid_up": [
+              40,
+              14261041
+            ],
+            "w3_fused_one_up": [
+              40,
+              4566190
+            ],
+            "w3_fused_short_down": [
+              40,
+              6611513
+            ],
+            "w3_fused_short_up": [
+              40,
+              12844841
+            ]
+          }
+        }
+      },
+      {
+        "policy": "direct",
+        "id": 2548,
+        "profile": {
+          "calls": 2961,
+          "kernel_ns": 432637837,
+          "by_name": {
+            "_all_visible": [
+              10,
+              284994
+            ],
+            "_causal": [
+              30,
+              8215837
+            ],
+            "_copy_tail": [
+              10,
+              11232
+            ],
+            "_gate": [
+              10,
+              2016551
+            ],
+            "_inject": [
+              1,
+              324257
+            ],
+            "_limits": [
+              10,
+              55777
+            ],
+            "_lookup": [
+              1,
+              942115
+            ],
+            "_project": [
+              1,
+              1597382
+            ],
+            "_rms": [
+              5,
+              1494628
+            ],
+            "_rope": [
+              30,
+              1791141
+            ],
+            "_single": [
+              70,
+              12290404
+            ],
+            "_slots": [
+              10,
+              78368
+            ],
+            "delta_scan": [
+              30,
+              33682570
+            ],
+            "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+              10,
+              29218755
+            ],
+            "fused_delta_prepare": [
+              30,
+              33896824
+            ],
+            "mix": [
+              40,
+              13241579
+            ],
+            "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+              81,
+              18052996
+            ],
+            "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+              41,
+              16441143
+            ],
+            "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": [
+              100,
+              5638837
+            ],
+            "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+              41,
+              30781134
+            ],
+            "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": [
+              30,
+              11354918
+            ],
+            "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": [
+              60,
+              703907
+            ],
+            "other_at": [
+              1574,
+              25843446
+            ],
+            "other_cub": [
+              2,
+              2592
+            ],
+            "other_cutlass": [
+              170,
+              18324600
+            ],
+            "other_kernel": [
+              40,
+              2172583
+            ],
+            "prompt_mix64": [
+              81,
+              19049373
+            ],
+            "prompt_routes_2048": [
+              40,
+              1047493
+            ],
+            "residual_norm": [
+              79,
+              36904728
+            ],
+            "void": [
+              44,
+              305248
+            ],
+            "w3_fused_long_down": [
+              40,
+              28486663
+            ],
+            "w3_fused_long_up": [
+              40,
+              37846275
+            ],
+            "w3_fused_mid_down": [
+              40,
+              3743239
+            ],
+            "w3_fused_mid_up": [
+              40,
+              13705999
+            ],
+            "w3_fused_one_up": [
+              40,
+              4525103
+            ],
+            "w3_fused_short_down": [
+              40,
+              6106165
+            ],
+            "w3_fused_short_up": [
+              40,
+              12458981
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "answer": {},
+  "calls": [],
+  "complete": [],
+  "previous": "fbdc45d3544c16404d7925a5aef35258b880cebd1f18f4aadd1e16d5bbf6aeab",
+  "cli": {
+    "engine": "stream",
+    "profile": "user-cache",
+    "prompt_tokens": 38,
+    "generated_ids": [
+      2
+    ],
+    "draft_graphs": 23,
+    "linked_commit_plans": 8,
+    "prefill_dispatch": {
+      "scan": {},
+      "fusion": {},
+      "qsa": {},
+      "join": {},
+      "mixer": {}
+    },
+    "prompt_route_layers": 40,
+    "prompt_route_replay": true,
+    "reuse_preflight": true,
+    "device_preflight": true,
+    "prefill_graph": true,
+    "fused_delta_prepare_requested": true,
+    "pipelined_qsa_requested": true,
+    "sparse_values_requested": true,
+    "fused_residual_requested": true,
+    "rust_scan_requested": true
+  },
+  "hub": {
+    "pin": "revision",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "c19a1cf99893e562833819bbc2539ea833b6a7b9",
+    "counts": {
+      "gb10-qwen4-lowbit": 121,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "d0dba87fc34f79da382be6a7c070da808be1a9926e03b0a0f8d186a03abb2908",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "624dcb5c32371d6a531cc2481c44c01ef60b6386f0d4b01d143f612f46509c7b",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 54546699776,
+  "reserved": 56811847680,
+  "verified": "b579c63f10b471567100b984c55bc5556b62a808505984aaf4eb3d0906638885"
+}

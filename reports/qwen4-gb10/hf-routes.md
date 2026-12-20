@@ -170,3 +170,43 @@ python3 -BES reports/qwen4-gb10/prompt_plot.py
 ```
 
 GPU에서 측정할 때는 위 짧은 입력 재현 명령의 두 `docs/check_hf_route_graphs.py` 호출에 모두 `--mixers`를 추가하고 `GRAPHS`를 새 폴더로 지정한다.
+
+## 긴 입력에서 그래프가 느려진 구간
+
+**2,048토큰에서 결합된 DeltaNet 준비 연산이 그래프에서 빠져 있었다.** [일반 실행](../../kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/fused.py)에서 `fused_delta_prepare`는 30번 실행됐지만, [측정 당시 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/c19a1cf99893e562833819bbc2539ea833b6a7b9/kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/fused.py#L135-L155)는 캡처 중 이 커널을 건너뛰었다. [분리 경로](../../kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/prefill.py#L148-L177)에서 `_pack`과 `_scale`이 각각 30번 나타났다. 입력 256·512·2,048토큰, BF16과 W3에서 같은 현상을 확인했다.
+
+[실측 BF16](gb10-01/hf-prompt-profile/3-staged.json) · [실측 W3](gb10-01/hf-prompt-profile/0-w3.json) · [연산별 횟수와 차이](gb10-01/hf-prompt-profile/summary.json)
+
+| 모델 | 입력 토큰 | 직접 호출 수 | 재생 호출 수 | 직접 합계 ms | 재생 합계 ms | 재생 − 직접 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| BF16 | 256 | 3,181 | 3,726 | 192.70 | 201.73 | +9.03 |
+| BF16 | 512 | 3,121 | 3,574 | 235.78 | 262.53 | +26.75 |
+| BF16 | 2,048 | 2,960 | 3,413 | 537.23 | 672.15 | +134.92 |
+| W3 | 256 | 3,182 | 3,727 | 101.64 | 110.03 | +8.39 |
+| W3 | 512 | 3,122 | 3,575 | 137.36 | 163.18 | +25.83 |
+| W3 | 2,048 | 2,961 | 3,414 | 431.91 | 575.19 | +143.28 |
+
+모델마다 새 프로세스에서 첫 토큰을 생성했다. 같은 입력과 가중치로 W3는 직접·재생·재생·직접, BF16은 역순으로 측정했다. 각 측정 전에 같은 방법으로 한 번 예열했다. 표는 PyTorch 프로파일러가 기록한 GPU 커널 시간 합계의 두 번 평균이다. 호스트 대기와 커널 사이의 빈 시간은 포함하지 않고, 겹친 구간도 각 커널의 시간으로 센다. 따라서 위에서 별도로 잰 첫 토큰 도착 시간과 결과가 다를 수 있다. 예를 들어 BF16의 256토큰은 커널 시간 합계가 늘어도 첫 토큰은 더 빨리 도착했다.
+
+2,048토큰의 주요 변화는 다음과 같다. 단위는 ms이고 양수는 재생에서 더 걸린 시간이다.
+
+| 모델 | 결합 준비 | `_pack` | `_scale` | CUTLASS 묶음 | 기타 커널 묶음 | ATen 묶음 |
+|---|---:|---:|---:|---:|---:|---:|
+| BF16 | −33.41 | +22.81 | +26.37 | +40.07 | +46.49 | +32.04 |
+| W3 | −33.74 | +23.24 | +25.96 | +40.39 | +46.48 | +32.11 |
+
+[기호 분류기](../../kernels/gb10-qwen4-lowbit/kernel_time.py#L30-L39)는 긴 함수명을 묶는다. 위 세 묶음에는 다른 연산도 들어가므로, 합계 차이 전체를 DeltaNet이 설명한다고 볼 수 없다. 그래프마다 직접 실행과 동일한 첫 토큰, 전체 로짓, 캐시, MTP 입력 특징과 라우팅 기록을 먼저 검산했고 프로파일링 중에도 첫 토큰을 확인했다.
+
+[검산과 측정 코드](../../docs/profile_hf_prompts.py)에서 `PROFILE`은 새 폴더다. 위 `OUT`에 `hf-mixer-graphs` 기록이 필요하다. 측정 결과에는 경로가 들어갈 수 있는 원본 프로파일을 보관하지 않았다.
+
+```bash
+python3 -BES docs/profile_hf_prompts.py --git
+python3 -BES docs/test_profile_hf_prompts.py
+for i in 0 3; do
+  cache=()
+  if (( i == 0 )); then cache=(--cached "$PRIV/ring-mid.safetensors"); fi
+  python -PBu docs/profile_hf_prompts.py --measure "$i" --git --root "$CKPT" \
+    --fixtures "$FIX" --inputs "$OUT" --folder "$PROFILE" "${cache[@]}"
+done
+python3 -BES docs/profile_hf_prompts.py --folder "$PROFILE" --inputs "$OUT" --write --git
+```

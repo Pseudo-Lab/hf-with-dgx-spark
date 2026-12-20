@@ -60,6 +60,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git"),
     (BASE.parent / "docs", "test_hf_panels.py", None),
+    (BASE.parent / "docs", "profile_hf_prompts.py", "--git"),
+    (BASE.parent / "docs", "test_profile_hf_prompts.py", None),
     (BASE.parent / "docs", "check_hf_route_graphs.py", "--git", "--mixers"),
     (BASE.parent / "docs", "check_hf_qsa_tiles.py", "--git"),
     (BASE.parent / "docs", "test_hf_qsa_tiles.py", None),
