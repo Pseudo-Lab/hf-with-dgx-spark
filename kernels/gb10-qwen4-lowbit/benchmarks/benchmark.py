@@ -3619,3 +3619,112 @@ def _lossless_prompt(n, staged):
 for _tokens in Qwen4PrefillExperts.counts:
     for _staged in (True, False):
         _lossless_prompt(_tokens, _staged)
+
+
+class Qwen4ExpertJobs(Benchmark):
+    """Produce exactly the compact 32-slot schedule for a linked verifier.
+
+    Synthetic top-eight labels. No model weights or activation transpose.
+    Check the integer output, including every inactive slot, against a
+    first-occurrence CPU oracle before timing either GPU implementation.
+    """
+
+    seed = 741
+    cuda_graph = True
+    bitwise_verification = True
+
+    @staticmethod
+    def labels(n, pattern):
+        if (
+            type(n) is not int
+            or n not in (256, 512, 1024)
+            or pattern not in ("spread", "common")
+        ):
+            raise ValueError("Expected a wide verifier and a known label distribution")
+        if pattern == "common":
+            return [
+                [0, 1, 2, 3, *(4 + (11 * i + 7 * j) % 252 for j in range(4))]
+                for i in range(n)
+            ]
+        return [
+            [((8 * i + j) * 73 + 3 * i * i) % 256 for j in range(8)] for i in range(n)
+        ]
+
+    @staticmethod
+    def table(rows):
+        jobs = []
+        active = {}
+        for i, token in enumerate(rows):
+            for j, e in enumerate(token):
+                if e not in active:
+                    job = [e]
+                    jobs.append(job)
+                    active[e] = job
+                active[e].append(i * 8 + j)
+                if len(active[e]) == 33:
+                    del active[e]
+        size = 248 + len(rows) // 4
+        if len(jobs) > size:
+            raise ValueError("Job bound exceeded")
+        jobs.extend([] for _ in range(size - len(jobs)))
+        return [job + [-1] * (33 - len(job)) for job in jobs]
+
+    @torch.inference_mode()
+    def prepare(self, n, pattern, ranked):
+        import hashlib
+
+        rows = self.labels(n, pattern)
+        if type(ranked) is not bool:
+            raise ValueError("Use a boolean route selection")
+        self.x = torch.tensor(rows, device=self.device, dtype=torch.int64)
+        self.routes = importlib.import_module(self.kernel.__name__ + ".ranked_routes")
+        self.binding = self.kernel.front.qualify(self.x.device)
+        self.ranked = ranked
+        expected = self.table(rows)
+        gold = torch.tensor(expected, dtype=torch.int32, device=self.device)
+        self.params = {
+            "tokens": n,
+            "slots": n * 8,
+            "pattern": pattern,
+            "jobs": sum(job[0] >= 0 for job in expected),
+            "ranked": ranked,
+            "output_elements": gold.numel(),
+            "input_sha256": hashlib.sha256(
+                bytes(v for row in rows for v in row)
+            ).hexdigest(),
+        }
+        self.invoke()
+        if not torch.equal(self.out, gold) or not torch.equal(self.reference(), gold):
+            raise RuntimeError("Changed compact labels, order or padding")
+
+    def _compute(self, ranked):
+        if ranked:
+            return self.routes._project(self.binding, self.x, None)[0]
+        front = self.kernel.front
+        return front._compact(
+            self.binding, front._gather(self.binding, self.x, tile=32)
+        )
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._compute(self.ranked)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._compute(not self.ranked)
+
+
+def _job_case(n, pattern, ranked):
+    def setup(self):
+        self.prepare(n, pattern, ranked)
+
+    tag = f"g{n}_{pattern}" + ("_ranked" if ranked else "_original")
+    setattr(Qwen4ExpertJobs, "setup_" + tag, setup)
+    setattr(Qwen4ExpertJobs, "benchmark_" + tag, Qwen4ExpertJobs.invoke)
+    setattr(Qwen4ExpertJobs, "verify_" + tag, Qwen4ExpertJobs.reference)
+
+
+for _size in (256, 512, 1024):
+    for _distribution in ("spread", "common"):
+        for _ranked in (False, True):
+            _job_case(_size, _distribution, _ranked)

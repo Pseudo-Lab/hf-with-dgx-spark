@@ -2,10 +2,9 @@
 
 from importlib import import_module
 
+import check_ptx
 import pytest
 import torch
-
-import check_ptx
 
 
 @pytest.mark.parametrize("part", ["up", "down"])
@@ -845,3 +844,76 @@ def test_narrow_graph(gb10, same, m, k):
             )
             same(out, ref)
             same(out, mod.project(x, w, labels, mod.front._gather(binding, labels)))
+
+
+@pytest.mark.parametrize("m,k", [(1024, 2048), (2048, 512)])
+def test_broad_w3(gb10, same, m, k):
+    """The private 65-word table must preserve every output bit and route slot."""
+    mod, w, gold = prepare(gb10, m, k, 3, extend=True)
+    routes = import_module(gb10.__name__ + ".ranked_routes")
+    dev = w.low.device
+    binding = mod.front.qualify(dev)
+    cols = mod.ColumnPlan([w])
+    for n in (256, 512, 1024):
+        ids = torch.arange(8, device=dev).repeat(n, 1)
+        x = torch.randn(n if k == 2048 else n * 8, k, dtype=torch.bfloat16, device=dev)
+
+        def run(ids=ids, x=x):
+            jobs, packed = routes._project(
+                binding, ids, x if k == 2048 else None, expert_major=True, width=64
+            )
+            if k == 512:
+                packed = vector_order(x)
+            with mod.front._column_tiles(cols, reuse=True):
+                return mod.project(packed, w, ids, jobs, vectors=True)
+
+        stream = torch.cuda.Stream(device=dev)
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream), mod.front.observe() as hits:
+            run()
+        torch.cuda.current_stream().wait_stream(stream)
+        assert hits.count("w3_broad_tiles_" + ("up" if k == 2048 else "down")) == 1
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph, stream=stream):
+            mark = mod.checks._CAPTURING.set(True)
+            try:
+                actual = run()
+            finally:
+                mod.checks._CAPTURING.reset(mark)
+        cuts = (1, 9, 17, 25, 33, 49, 63, 64)
+        for turn in range(3):
+            x.normal_()
+            x[0, ::7] = -0.0
+            x[-1, ::4] *= 2**14
+            ids.copy_(torch.arange(8, device=dev).expand_as(ids))
+            if turn == 0:
+                ids[:, -1] = 255
+            elif turn == 1:
+                for j, count in enumerate(cuts):
+                    ids[count:, j] = 8 + j
+            else:
+                # Spread traffic across all experts and explicitly keep ID 255.
+                ids.copy_((torch.arange(n * 8, device=dev).view(n, 8) * 17) % 256)
+                ids[0, -1] = 255
+            graph.replay()
+            ordinary, _ = routes._project(binding, ids, None)
+            vec = vector_order(x)
+            with mod.front._column_tiles(cols):
+                same(actual, mod.project(vec, w, ids, ordinary, vectors=True))
+            if turn == 0:
+                # Independent dense reference for first and last row.
+                ind = torch.where(ids[0] == 255, len(gold) - 1, ids[0])
+                for i in (0, n - 1):
+                    v = x[i : i + 1].expand(8, k) if k == 2048 else x[i * 8 : i * 8 + 8]
+                    want = torch.bmm(gold[ind], v[:, :, None]).squeeze(-1)
+                    same(actual.view(n, 8, m)[i], want)
+
+        jobs, _ = routes._project(binding, ids, None, expert_major=True, width=64)
+        with pytest.raises(ValueError):
+            mod.project(vec, w, ids, jobs, vectors=True)
+        with mod.front._column_tiles(cols):
+            for bad in (jobs[:-1], jobs[:, :64].contiguous(), jobs.long()):
+                with pytest.raises(ValueError):
+                    mod.project(vec, w, ids, bad, vectors=True)
+            with pytest.raises(ValueError):
+                mod.project(x, w, ids, jobs)

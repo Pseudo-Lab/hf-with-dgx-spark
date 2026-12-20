@@ -45,7 +45,7 @@ def _slices(name, live, ref):
 class _Prefix:
     """Retain this extent, both allocations and the descriptor until checked."""
 
-    def __init__(self, runner, cache):
+    def __init__(self, runner, cache, *, defer=False):
         device = runner.device
         if device.type != "cuda" or torch.cuda.is_current_stream_capturing():
             raise ValueError("Require live CUDA outside capture")
@@ -74,7 +74,19 @@ class _Prefix:
             raise ValueError("Invalid private manifest size")
         self.blocks = blocks
         self.prefix = (len(rows) << 48) | (self.length << 32)
-        self.table = torch.tensor(rows, dtype=torch.int64, device=device)
+        self.defer = defer
+        self.pending = 0
+        if defer:
+            # This private descriptor and every allocation it points to
+            # outlive the last comparison on this stream. The Rust kernel
+            # atomically ORs all faults into this prefix's single flag.
+            self.host = torch.tensor(
+                rows, dtype=torch.int64, device="cpu", pin_memory=True
+            )
+            self.table = self.host.to(device=device, non_blocking=True)
+            self.flag.zero_()
+        else:
+            self.table = torch.tensor(rows, dtype=torch.int64, device=device)
 
     def check(self, runner, cache, actual, expected):
         if (
@@ -95,7 +107,8 @@ class _Prefix:
         words = _words(actual, self.device)
         if _words(expected, self.device) != words:
             raise ValueError("Changed logit extent")
-        self.flag.zero_()
+        if not self.defer:
+            self.flag.zero_()
         front._launch(
             self.fn,
             self.blocks + (words + 1023) // 1024,
@@ -107,7 +120,19 @@ class _Prefix:
             self.flag,
             control=self.prefix | words,
         )
+        self.pending += 1
+        if not self.defer:
+            self.finish()
+
+    def finish(self):
+        if (
+            not self.pending
+            or self.stream != torch.cuda.current_stream()
+            or torch.cuda.is_current_stream_capturing()
+        ):
+            raise RuntimeError("Expected pending comparisons on the original stream")
         errors = self.flag.item()
+        self.pending = 0
         if errors:
             raise RuntimeError(
                 f"Block verification failed synthetic bits {errors} (position=1, logits=2, cache=4)"

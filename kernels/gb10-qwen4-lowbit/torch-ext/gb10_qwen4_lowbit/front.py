@@ -79,8 +79,42 @@ def linked_bf16(enabled=True):
 
 _REUSE_PREFLIGHT = ContextVar("gb10_reuse_preflight", default=None)
 _SHARED_PREFLIGHT = ContextVar("gb10_shared_preflight", default=False)
+_FAST_PREFLIGHT = ContextVar("gb10_fast_preflight", default=False)
 _DEVICE_PREFLIGHT = ContextVar("gb10_device_preflight", default=False)
 _LINKED_COMMIT = ContextVar("gb10_linked_commit", default=False)
+_RANKED_JOBS = ContextVar("gb10_ranked_jobs", default=False)
+_EXPERT_MAJOR = ContextVar("gb10_expert_major", default=False)
+_JOB_WIDTH = ContextVar("gb10_job_width", default=32)
+
+
+@contextmanager
+def ranked_jobs(*, expert_major=False, width=32):
+    """Check the job table once, then use it for wide verification only."""
+    from cuda.bindings import driver as cu
+
+    from . import ranked_routes
+
+    dev = torch.device("cuda", torch.cuda.current_device())
+    status, context = cu.cuCtxGetCurrent()
+    if (
+        status != cu.CUresult.CUDA_SUCCESS
+        or not int(context)
+        or torch.cuda.is_current_stream_capturing()
+    ):
+        raise RuntimeError("Prepare ranked jobs outside graph capture")
+    if type(expert_major) is not bool:
+        raise TypeError("Expected a boolean expert-major option")
+    ranked_routes._name(256, expert_major, width)
+    ranked_routes._check(int(context), dev, expert_major, width)
+    span = _JOB_WIDTH.set(width)
+    order = _EXPERT_MAJOR.set(expert_major)
+    token = _RANKED_JOBS.set(True)
+    try:
+        yield
+    finally:
+        _RANKED_JOBS.reset(token)
+        _EXPERT_MAJOR.reset(order)
+        _JOB_WIDTH.reset(span)
 
 
 @contextmanager
@@ -94,13 +128,16 @@ def linked_commit():
 
 
 @contextmanager
-def reuse_preflight(*, shared=False, device=False):
+def reuse_preflight(*, shared=False, device=False, fast=False):
     """Check every rollback. Optionally share one reference across wide graphs."""
     if type(shared) is not bool:
         raise TypeError("Pass a bool for the shared preflight option")
     if type(device) is not bool or (device and not shared):
         raise ValueError("Device comparisons need shared preflight")
+    if type(fast) is not bool or (fast and not device):
+        raise ValueError("One status read per prefix requires device comparisons")
     trace = []
+    combine = _FAST_PREFLIGHT.set(fast)
     checking = _DEVICE_PREFLIGHT.set(device)
     mode = _SHARED_PREFLIGHT.set(shared)
     saved = _REUSE_PREFLIGHT.set(trace)
@@ -110,6 +147,7 @@ def reuse_preflight(*, shared=False, device=False):
         _REUSE_PREFLIGHT.reset(saved)
         _SHARED_PREFLIGHT.reset(mode)
         _DEVICE_PREFLIGHT.reset(checking)
+        _FAST_PREFLIGHT.reset(combine)
 
 
 @contextmanager
@@ -520,6 +558,11 @@ def _functions(context, index):
             "gather_tile_vectors_live",
             "compact_tiles",
             "compact_wide",
+            *(
+                f"{order}_jobs_{n}"
+                for order in ("rank", "expert", "broad")
+                for n in (256, 512, 1024)
+            ),
             "preflight_bits",
             "linked_commit",
             "ple_project32",
@@ -558,6 +601,8 @@ def _functions(context, index):
             "w3_narrow_down",
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
+            "w3_broad_tiles_up",
+            "w3_broad_tiles_down",
             "w3_column_tiles_up",
             "w3_reuse_tiles_up",
             "w3_column_tiles_down",
@@ -676,6 +721,7 @@ def _functions(context, index):
             "expert_remap",
             *_GROUP_WARPS,
             *_STAGED_WARPS,
+            "prompt_heads",
             "prompt_mix32",
             "prompt_mix64",
             "w3_inverse",
@@ -743,23 +789,29 @@ def _tile_shape(jobs, slots):
     )
 
 
+def _broad_shape(jobs, slots):
+    # At most one partial tile per expert. Keep the ordinary tile ABI separate.
+    return slots in (2048, 4096, 8192) and jobs.shape == (252 + slots // 64, 65)
+
+
 def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
-    """One private gather_tiles row per route. Reuse a decoded panel 1..4 times."""
+    """Consume private route tables. Reuse a decoded panel across up to eight fragments."""
     from . import checks, parity, refine
 
     if not isinstance(out, torch.Tensor) or out.ndim != 2:
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     slots = out.size(0)
+    broad = _broad_shape(jobs, slots)
     if (
         tuple(w.shape) not in checks.PROJECTIONS
-        or not _tile_shape(jobs, slots)
+        or not (broad or _tile_shape(jobs, slots))
         or slots % 8
         or not (
             17 * 8 <= slots <= 128 * 8
             or (
                 slots in (2048, 4096, 8192)
                 and vectors is True
-                and jobs.shape == (_job_bound(slots), 33)
+                and (broad or jobs.shape == (_job_bound(slots), 33))
                 and _W3_COLUMNS.get() is not None
             )
         )
@@ -767,7 +819,7 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         raise ValueError("Expected 17..128 sets of eight packed routes and 256 experts")
     _, m, k = w.shape
     dev = w.low.device
-    refine._tensor(jobs, (jobs.size(0), 33), torch.int32, dev, 4)
+    refine._tensor(jobs, (jobs.size(0), 65 if broad else 33), torch.int32, dev, 4)
     if type(vectors) is not bool or (
         vectors
         and (
@@ -803,7 +855,9 @@ def _packed_tiles(x, w, jobs, book, out, *, vectors=False):
         aux = (w.high, w.scale, columns.columns[w])
         fmt, warps = "w3_column", 4
         passes = 1 if k == 2048 else 2
-        if k == 2048 and _W3_REUSE.get():
+        if broad:
+            fmt, passes = "w3_broad", (2 if k == 2048 else 4)
+        elif k == 2048 and _W3_REUSE.get():
             fmt, passes = "w3_reuse", 2
     elif vectors:
         fmt, warps = "w3_vector", 4

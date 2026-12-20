@@ -55,6 +55,7 @@ EXPECTED = {
         "attend": 5,
         "attend_prefetch": 5,
         "attend_sparse": 5,
+        "attend_grouped": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -78,6 +79,7 @@ EXPECTED = {
         "carry16": 9,
         "fused_delta_prepare": 13,
         "fused_delta_inline": 11,
+        "fused_delta_panels": 11,
         "delta_exp_bits": 2,
         "prefill_rates": 6,
         "attend_tail": 6,
@@ -127,10 +129,17 @@ EXPECTED = {
         "gather_tile_vectors_live": 5,
         "compact_tiles": 3,
         "compact_wide": 3,
+        **{
+            f"{order}_jobs_{n}": 4
+            for order in ("rank", "expert", "broad")
+            for n in (256, 512, 1024)
+        },
         "preflight_bits": 6,
         "linked_commit": 3,
         "ple_project32": 3,
         "tiled_up": 6,
+        "broad_up": 6,
+        "broad_down": 6,
         **{
             f"mixed_{mode}{side}": 13
             for mode in ("", "unrolled_", "tiles_", "one_", "short_", "mid_", "long_")
@@ -189,6 +198,8 @@ EXPECTED = {
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
+        "w3_broad_tiles_up": 8,
+        "w3_broad_tiles_down": 8,
         "w3_reuse_tiles_up": 8,
         "w3_column_tiles_down": 8,
         "w3_down": 9,
@@ -358,6 +369,7 @@ EXPECTED = {
         "w3_staged_mid_down": 9,
         "w3_staged_long_up": 9,
         "w3_staged_long_down": 9,
+        "prompt_heads": 7,
         "prompt_mix32": 9,
         "prompt_mix64": 9,
         "w3_inverse": 3,
@@ -500,6 +512,7 @@ def signatures(text):
                 ("linked_commit", 2),
                 ("hc_tail_exact", 11),
                 ("hc_tail_i8", 9),
+                ("prompt_heads", 6),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),
@@ -521,6 +534,7 @@ def signatures(text):
                 ("test_bf12", 3),
                 ("fused_delta_prepare", 12),
                 ("fused_delta_inline", 10),
+                ("fused_delta_panels", 10),
                 ("prefill_rates", 5),
                 ("query_pairs", 7),
                 ("value_pairs", 8),
@@ -780,6 +794,24 @@ def fused_prepare_ptx(text):
         and not any(x in body for x in (".local ", "mma.sync", "call.", "__nv_expf")),
         "Unexpected inline decay or matmul schedule",
     )
+    entry = re.search(r"(?ms)^\.visible \.entry fused_delta_panels\(.*?^}", text)
+    check(entry is not None, "Missing DeltaNet key panels")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    # Same FP32 reductions. Read Q and K twice and transpose both RHSs
+    # in 32-row groups. Only scratch traffic and barriers should change.
+    expected.update(
+        {
+            "bar.sync": 15,
+            "ld.global.v2.u32": 32,
+            "st.shared.v4.u32": 28,
+            "ld.shared.v4": 640,
+        }
+    )
+    check(
+        all(body.count(k) == v for k, v in expected.items())
+        and not any(x in body for x in (".local ", "mma.sync", "call.", "__nv_expf")),
+        "Unexpected four-panel DeltaNet schedule",
+    )
 
 
 def prefetch_ptx(text):
@@ -833,6 +865,27 @@ def prefetch_ptx(text):
             and ".local " not in body,
             "Changed masked-tile handling in " + name,
         )
+
+    # 4 positions x 8 heads. A single warp OR skips 8-key
+    # fragments. Each of the four scores now loads Q separately.
+    entry = re.search(r"(?ms)^\.visible \.entry attend_grouped\(.*?^}", text)
+    check(entry is not None, "Missing attend_grouped")
+    body = re.sub(r"//[^\n]*", "", entry.group(0))
+    check(
+        body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+        == body.count("mma.sync")
+        == 561
+        and body.count("add.rn.f32") == 184
+        and body.count("fma.rn.f32") == 128
+        and body.count("redux.sync.or.b32") == 1
+        and "vote.sync" not in body
+        and body.count("ld.global.v4.u32") == 64
+        and body.count("ld.shared.v4.u32") == 152
+        and body.count("st.shared.v4.u32") == 4
+        and body.count("bar.sync") == 3
+        and ".local " not in body,
+        "Changed grouped sparse attention",
+    )
 
 
 def paired_ptx(text):
@@ -1141,6 +1194,9 @@ def column_tiles_ptx(text):
         ("w3_column_tiles_up", 3, 7),
         ("w3_reuse_tiles_up", 3, 7),
         ("w3_column_tiles_down", 4, 10),
+        # The 65-word route table adds 6- and 8-fragment arms.
+        ("w3_broad_tiles_up", 5, 21),
+        ("w3_broad_tiles_down", 6, 24),
     ):
         part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
         check(part is not None, f"Missing {name}")

@@ -315,6 +315,33 @@ def many(
         routed = [_prepare(op, group, tables, packed) for group in pieces]
         parts = [torch.cat(col) for col in zip(*routed, strict=True)]
         inputs = torch.cat(pieces)
+    if compact_jobs and len(inputs) >= 256 and rust._RANKED_JOBS.get():
+        from . import ranked_routes
+
+        if expert_tile != 32 or live is not None or not linked_shared:
+            raise ValueError("Ranked jobs require the unmasked linked 32-slot planner")
+        width = rust._JOB_WIDTH.get()
+        packed = _vector_pair(op, len(inputs), tile=32)
+        if width == 64:
+            from . import exponent
+
+            if not (packed and rust._W3_COLUMNS.get() is not None) and not all(
+                type(w) is exponent.Exponents and w._family == "exp"
+                for w in (op.experts.up, op.experts.down)
+            ):
+                raise ValueError(
+                    "64-slot verification requires unpaired BF16 or column-first W3 experts"
+                )
+        mapped, vectors = ranked_routes._project(
+            binding,
+            parts[-1],
+            inputs.view(len(inputs), 2048) if packed else None,
+            expert_major=rust._EXPERT_MAJOR.get(),
+            width=width,
+        )
+        return _finish(op, inputs, tables, *parts, mapped, vectors=vectors).split(
+            [x.size(0) for x in rows]
+        )
     if _vector_pair(op, len(inputs), tile=expert_tile):
         mapped, vectors = rust._gather(
             binding,

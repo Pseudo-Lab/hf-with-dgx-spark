@@ -53,10 +53,15 @@ def _check(name, device, batch):
         from . import verify
 
         return verify.check(device, generator)
-    if name in ("fused_delta_prepare", "fused_delta_inline"):
+    if name in ("fused_delta_prepare", "fused_delta_inline", "fused_delta_panels"):
         from . import fused
 
-        return fused.check(device, generator, inline_decay=name == "fused_delta_inline")
+        return fused.check(
+            device,
+            generator,
+            inline_decay=name == "fused_delta_inline",
+            panels=name == "fused_delta_panels",
+        )
     if name == "compact_delta":
         from . import checkpoint
 
@@ -73,6 +78,7 @@ def _check(name, device, batch):
         "attend",
         "attend_prefetch",
         "attend_sparse",
+        "attend_grouped",
         "attend_short_tail",
         "attend_sparse_tail",
         "equations",

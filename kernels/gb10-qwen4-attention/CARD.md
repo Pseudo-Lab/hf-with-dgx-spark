@@ -149,6 +149,15 @@ the stand-alone exponential matched CUDA PyTorch for all 4,278,190,082
 non-NaN binary32 inputs, including both infinities. This check does
 not cover arbitrary NaN payloads or other CUDA builds.
 
+The optional `k.fused_delta_prepare(panels=True)` also computes decay
+in the block. Read `prepared.get("fused_delta_panels", 0)` for its own
+launch count. This schedule reads Q and K twice to keep only the scales
+between panels. It stages solved columns in groups of 32 rows before
+writing the transposed result. It runs its own first-use comparison and
+uses the same layout and software checks as inline decay. The low-bit
+example CLI accepts `--delta-panels` with either Spark preset. The flag
+only affects eligible prefills.
+
 Recompiling the packaged PTX requires the CUDA 13.0
 [libdevice bitcode](https://docs.nvidia.com/cuda/archive/13.0.1/libdevice-users-guide/basic-usage.html)
 selected by `compile.sh`. The build links NVIDIA's device math code

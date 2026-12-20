@@ -1369,6 +1369,15 @@ def _linked_options(api, args):
             linked.enter_context(api.short_residual(args.short_residual))
         if getattr(args, "linked_commit", False):
             linked.enter_context(api.front.linked_commit())
+        if getattr(args, "ranked_jobs", False):
+            linked.enter_context(api.front.ranked_jobs())
+        elif getattr(args, "expert_major", False):
+            linked.enter_context(
+                api.front.ranked_jobs(
+                    expert_major=True,
+                    width=64 if getattr(args, "expert_64", False) else 32,
+                )
+            )
         if getattr(args, "linked_ple", False):
             linked.enter_context(api.linked_ple())
         if getattr(args, "ahead_grams", False):
@@ -1377,7 +1386,9 @@ def _linked_options(api, args):
             linked.enter_context(api.graph_gram_reads(args.graph_grams))
         if getattr(args, "reuse_preflight", False):
             linked.enter_context(
-                api.front.reuse_preflight(shared=True, device=True)
+                api.front.reuse_preflight(shared=True, device=True, fast=True)
+                if getattr(args, "fast_preflight", False)
+                else api.front.reuse_preflight(shared=True, device=True)
                 if getattr(args, "device_preflight", False)
                 else api.front.reuse_preflight(shared=True)
                 if getattr(args, "share_preflight", False)
@@ -1903,6 +1914,11 @@ def main(*, loader=None, after_requests=None):
         help="Use private 16-byte INT8 reads for QKV + Z and output projections for one compressed request",
     )
     parser.add_argument(
+        "--delta-panels",
+        action="store_true",
+        help="Stage four key panels in CUDA Rust DeltaNet preparation (implies --inline-decay)",
+    )
+    parser.add_argument(
         "--inline-decay",
         action="store_true",
         help="Compute FP32 decay factors inside the CUDA Rust DeltaNet preparation kernel (implies --fused-delta-prepare)",
@@ -1918,6 +1934,11 @@ def main(*, loader=None, after_requests=None):
         help="Use the 16/32-row sparse suffix kernels after prefix reuse (requires --sparse-values and --reuse-prefix)",
     )
     parser.add_argument(
+        "--grouped-query-prefill",
+        action="store_true",
+        help="Reuse a QSA mask and K/V tile across eight heads during full prefill (requires --sparse-values)",
+    )
+    parser.add_argument(
         "--sparse-values",
         action="store_true",
         help="With --pipelined-qsa skip empty value panels and fully masked interior tiles",
@@ -1926,6 +1947,11 @@ def main(*, loader=None, after_requests=None):
         "--pipelined-qsa",
         action="store_true",
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
+    )
+    parser.add_argument(
+        "--prompt-heads",
+        action="store_true",
+        help="Combine the 256 and 4 residual projections after a bit check at each new 6145..32768 token length. Requires --prompt-mixer.",
     )
     parser.add_argument(
         "--prompt-mixer",
@@ -2179,6 +2205,26 @@ def main(*, loader=None, after_requests=None):
         help="Gather active four-key groups and transpose Q and K in registers for ordinary 16K/32K verifier caches. Short paired graphs take precedence.",
     )
     parser.add_argument(
+        "--expert-64",
+        action="store_true",
+        help="Group up to 64 routes per expert job for wide unpaired BF16 or W3 verification (implies --expert-major)",
+    )
+    parser.add_argument(
+        "--expert-major",
+        action="store_true",
+        help="Group adjacent verifier jobs by expert ID, preserving original route slots and reduction order. Requires a wide Spark verifier.",
+    )
+    parser.add_argument(
+        "--ranked-jobs",
+        action="store_true",
+        help="Build the stable compact expert schedule directly at 256, 512 and 1024 positions. Requires --spark with a wide verifier.",
+    )
+    parser.add_argument(
+        "--fast-preflight",
+        action="store_true",
+        help="Warm direct graphs once and check all accumulated failures before advancing each synthetic prefix. Requires --linked-commit and --device-preflight.",
+    )
+    parser.add_argument(
         "--device-preflight",
         action="store_true",
         help="Check logit, cache and position bits with CUDA Rust. Includes --share-preflight.",
@@ -2252,6 +2298,22 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.expert_64:
+        if args.spark is None or args.cycle_width < 256:
+            parser.error(
+                "--expert-64 requires --spark bf16 or w3 and a cycle width of 256 or more"
+            )
+        args.expert_major = True
+    if args.expert_major and (
+        args.ranked_jobs or args.spark is None or args.cycle_width < 256
+    ):
+        parser.error(
+            "--expert-major requires a wide Spark verifier without --ranked-jobs"
+        )
+    if args.ranked_jobs and (args.spark is None or args.cycle_width < 256):
+        parser.error("--ranked-jobs requires --spark and a cycle width of 256 or more")
+    if args.fast_preflight and not (args.linked_commit and args.device_preflight):
+        parser.error("--fast-preflight requires --linked-commit and --device-preflight")
     if args.linked_commit and (args.spark is None or not args.device_preflight):
         parser.error("--linked-commit requires --spark and --device-preflight")
     if args.bf16_prefill and args.spark != "bf16":
@@ -2264,8 +2326,12 @@ def main(*, loader=None, after_requests=None):
         args = expand(parser, args)
     if args.prompt_ids and args.thinking:
         parser.error("--prompt-ids skips templating and cannot use --thinking")
+    if args.delta_panels:
+        args.inline_decay = True
     if args.inline_decay:
         args.fused_delta_prepare = True
+    if args.prompt_heads and not args.prompt_mixer:
+        parser.error("--prompt-heads requires --prompt-mixer")
     if args.prompt_mixer and (
         args.engine == "classic"
         or args.batch_size not in (None, 1)
@@ -2374,6 +2440,8 @@ def main(*, loader=None, after_requests=None):
         args.capacity = args.capacity or 2048
         args.expert_tile = args.expert_tile or 8
         args.attn_tile = args.attn_tile or 16
+    if args.grouped_query_prefill and not args.sparse_values:
+        parser.error("--grouped-query-prefill requires --sparse-values")
     if args.sparse_tail and not (
         args.reuse_prefix and args.sparse_values and args.pipelined_qsa
     ):
@@ -2848,12 +2916,18 @@ def main(*, loader=None, after_requests=None):
         attn.rust_window() if args.rust_window else nullcontext() as windows,
         attn.rust_scan() if args.rust_scan else nullcontext() as scans,
         (
-            attn.fused_delta_prepare(inline_decay=args.inline_decay)
+            attn.fused_delta_prepare(
+                inline_decay=args.inline_decay, panels=args.delta_panels
+            )
             if args.fused_delta_prepare
             else nullcontext()
         ) as fusions,
         (
-            attn.pipelined_qsa(skip_empty=args.sparse_values, tail=args.sparse_tail)
+            attn.pipelined_qsa(
+                skip_empty=args.sparse_values,
+                tail=args.sparse_tail,
+                **({"grouped": True} if args.grouped_query_prefill else {}),
+            )
             if args.pipelined_qsa
             else nullcontext()
         ) as sparse,
@@ -2861,7 +2935,11 @@ def main(*, loader=None, after_requests=None):
         ExitStack() as sessions,
     ):
         if args.prompt_mixer:
-            hooks_mixer = sessions.enter_context(runner.prompt_mixer())
+            hooks_mixer = sessions.enter_context(
+                runner.prompt_mixer(heads=True)
+                if args.prompt_heads
+                else runner.prompt_mixer()
+            )
         if args.bf16_prefill == "staged":
             sessions.enter_context(runner.staged_bf16_prefill())
             if args.jsonl:
@@ -2980,6 +3058,12 @@ def main(*, loader=None, after_requests=None):
                     row["direct_draft_lengths"] = list(runner.predictor.direct)
                 if args.linked_commit:
                     row["linked_commit_plans"] = len(runner._commit_plans)
+                if args.ranked_jobs:
+                    row["ranked_jobs"] = True
+                if args.expert_major:
+                    row["expert_major"] = True
+                if args.expert_64:
+                    row["expert_64"] = True
                 if args.linked_ple:
                     row["linked_ple"] = runner.ple_panel is not None
                 if args.mapped_pack:
@@ -3069,6 +3153,8 @@ def main(*, loader=None, after_requests=None):
                                         row["share_preflight"] = True
                                     if args.device_preflight:
                                         row["device_preflight"] = True
+                                    if args.fast_preflight:
+                                        row["fast_preflight"] = True
                             if args.linked_shared:
                                 row["linked_shared"] = runner.blocks[32].linked_shared
                             if args.linked_experts:
@@ -3151,12 +3237,16 @@ def main(*, loader=None, after_requests=None):
                     row["fused_delta_prepare_requested"] = True
                 if args.inline_decay:
                     row["inline_decay_requested"] = True
+                if args.delta_panels:
+                    row["delta_panels_requested"] = True
                 if args.pipelined_qsa:
                     row["pipelined_qsa_requested"] = True
                 if args.sparse_values:
                     row["sparse_values_requested"] = True
                 if args.sparse_tail:
                     row["sparse_tail_requested"] = True
+                if args.grouped_query_prefill:
+                    row["grouped_query_prefill_requested"] = True
                 if args.fused_residual:
                     row["fused_residual_requested"] = True
                 if args.rust_window:

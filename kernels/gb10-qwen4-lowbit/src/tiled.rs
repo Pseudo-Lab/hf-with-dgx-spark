@@ -253,3 +253,40 @@ compressed!(w3_tiles_down, 3, 512, 2048, apply, false);
 compressed!(w3_planar_tiles_down, 3, 512, 2048, selective, true);
 compressed!(p4_tiles_up, 4, 2048, 1024, apply, false);
 compressed!(p4_tiles_down, 4, 512, 2048, apply, false);
+
+// A GB10 verifier can have hundreds of consecutive slots for one
+// expert. Decode a tile once for up to eight fragments. Preserve the
+// K-step order and scatter every result into its original token slot.
+macro_rules! broad_projection {
+    ($name:ident,$k:literal,$m:literal) => {
+        /// # Safety
+        /// Unpaired BF16 exponent planes. Launch M/16 warps along X
+        /// and one CTA row per private broad_jobs entry. The entry has
+        /// one expert ID followed by 64 slot indices and -1 padding.
+        /// Live slots must form a permutation. The output cannot alias
+        /// any input buffer.
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            side: *const u32,
+            keys: *const i32,
+            y: *mut u16,
+        ) {
+            let meta = keys.add((65 * _block_idx_y()) as usize);
+            let e = ld(meta, 0);
+            if !(0..256).contains(&e) {
+                return;
+            }
+            let data = Exponent::<false>(Data { low, high, side });
+            if ld(meta, 33) >= 0 {
+                tile::<$k, $m, 8>(x, data, 0, e as u32, meta, y);
+            } else {
+                fragments::<$k, $m>(x, data, e as u32, meta, y);
+            }
+        }
+    };
+}
+broad_projection!(broad_up, 2048, 1024);
+broad_projection!(broad_down, 512, 2048);

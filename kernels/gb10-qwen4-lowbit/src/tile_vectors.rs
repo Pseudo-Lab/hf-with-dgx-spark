@@ -1,13 +1,14 @@
-//! W3 decode with 17..128 independent requests. The vector gather and
+//! W3 decode and wide verification. The vector gather and
 //! SiLU epilogue transpose 4x4 patches of BF16 pairs. This keeps each
 //! lane's four successive K steps contiguous without changing MMA order.
 //!
-//! SAFETY: w3.project supplies private 33-word jobs from gather_tiles,
-//! including compacted jobs. There are 256 experts. Live slots are in
+//! SAFETY: w3.project supplies private 33-word jobs or 65-word jobs from the
+//! wide ranked router. Each live row packs its slots before -1 padding.
+//! There are 256 experts. Live slots are in
 //! 0..8*n and have exactly one writer. Dead lanes may read the initialized
 //! row zero. Inputs, the FP16 book and low words are 16-byte aligned,
 //! high words 8-byte aligned. The grid assigns M/16 complete warps along
-//! X (one or two passes), one job along Y. Each block branches uniformly.
+//! X (one, two or four passes), one job along Y. Each block branches uniformly.
 //! Column-first uses finite FP16 factors and 16-byte aligned column tiles.
 
 use super::{
@@ -41,7 +42,7 @@ unsafe fn codes(
 }
 
 // The column-first path reads one aligned 16-byte patch in the same
-// order as the activation vectors. Each CTA can retire two down-projection
+// order as the activation vectors. Each CTA can retire up to four down-projection
 // blocks, reusing the 4 KiB table. All lanes agree on the loop count.
 #[inline(always)]
 unsafe fn visit<const K: u32, const M: u32, const F: usize, const COLUMN: bool>(
@@ -138,7 +139,7 @@ unsafe fn visit<const K: u32, const M: u32, const F: usize, const COLUMN: bool>(
     }
 }
 macro_rules! entry {
-    ($name:ident,$k:literal,$m:literal,$column:literal,$repeat:literal) => {
+    ($name:ident,$k:literal,$m:literal,$column:literal,$repeat:literal,$broad:literal) => {
         /// # Safety
         /// See module safety contract for packed inputs and output slots.
         #[no_mangle]
@@ -152,7 +153,8 @@ macro_rules! entry {
             keys: *const i32,
             y: *mut u16,
         ) {
-            let meta = keys.add((_block_idx_y() * 33) as usize);
+            let stride = if $broad { 65 } else { 33 };
+            let meta = keys.add((_block_idx_y() * stride) as usize);
             let id = ld(meta, 0);
             if !(0..256).contains(&id) {
                 return;
@@ -167,7 +169,14 @@ macro_rules! entry {
                         )
                     };
                 }
-                if ld(meta, 17) >= 0 {
+                if $broad && ld(meta, 33) >= 0 {
+                    // Split at six MMA fragments to cap registers on short tails.
+                    if ld(meta, 49) >= 0 {
+                        part!(8, meta);
+                    } else {
+                        part!(6, meta);
+                    }
+                } else if ld(meta, 17) >= 0 {
                     if $column && $k == 512 {
                         // Use only live fragments and read the weight once.
                         if ld(meta, 25) >= 0 {
@@ -194,11 +203,16 @@ macro_rules! entry {
         }
     };
 }
-entry!(w3_vector_tiles_up, 2048, 1024, false, false);
-entry!(w3_vector_tiles_down, 512, 2048, false, false);
-entry!(w3_column_tiles_up, 2048, 1024, true, false);
-entry!(w3_column_tiles_down, 512, 2048, true, true);
+entry!(w3_vector_tiles_up, 2048, 1024, false, false, false);
+entry!(w3_vector_tiles_down, 512, 2048, false, false, false);
+entry!(w3_column_tiles_up, 2048, 1024, true, false, false);
+entry!(w3_column_tiles_down, 512, 2048, true, true, false);
 
 // The same 64 warp visits span 1024 outputs per job in two passes.
 // Keep the per-block codebook live across both visits. No grid-wide state.
-entry!(w3_reuse_tiles_up, 2048, 1024, true, true);
+entry!(w3_reuse_tiles_up, 2048, 1024, true, true, false);
+
+// Four warps per CTA. For 64-slot jobs reuse the dictionary across
+// two up passes (1024 outputs) or four down passes (2048 outputs).
+entry!(w3_broad_tiles_up, 2048, 1024, true, true, true);
+entry!(w3_broad_tiles_down, 512, 2048, true, true, true);

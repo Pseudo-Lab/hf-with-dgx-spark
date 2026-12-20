@@ -33,6 +33,8 @@ NAMES = (
     ),
     "exp_up",
     "exp_down",
+    "broad_up",
+    "broad_down",
     "tiled_up",
     "tiled_down",
     "vzip_tiled_up",
@@ -226,6 +228,12 @@ class Exponents(Tiles):
         from . import front
 
         n = ids.numel()
+        broad = (
+            mapped is not None
+            and n in (2048, 4096, 8192)
+            and self._family == "exp"
+            and mapped.shape == (252 + n // 64, 65)
+        )
         # IDs and the optional route plan are internal router outputs.
         # An ungrouped row uses eight INT64 IDs directly.
         if not (
@@ -235,7 +243,7 @@ class Exponents(Tiles):
                 or (
                     n in (2048, 4096, 8192)
                     and mapped is not None
-                    and mapped.shape == (front._job_bound(n), 33)
+                    and (broad or mapped.shape == (front._job_bound(n), 33))
                 )
             )
             and ids.dtype == torch.int64
@@ -263,7 +271,8 @@ class Exponents(Tiles):
             )
             if not (
                 (
-                    keys.shape == (n, 9)
+                    broad
+                    or keys.shape == (n, 9)
                     or (
                         n > 128
                         and self._family in ("exp", "vzip")
@@ -279,7 +288,10 @@ class Exponents(Tiles):
         out = self._output(x, n)
         tiled = n > 128 and keys.size(1) == 33
         family = self._family
-        if tiled:
+        if broad:
+            family = "broad"
+            warps = 2 if self.suffix == "up" else 4
+        elif tiled:
             family = "vzip_tiled" if self.vectorized else "tiled"
             warps = 8 if self.vectorized else 4
         elif self.vectorized:
@@ -302,7 +314,7 @@ class Exponents(Tiles):
             self.literals,
             keys,
             out,
-            rows=keys.size(0) if tiled else n,
+            rows=keys.size(0) if tiled or broad else n,
         )
         return out
 

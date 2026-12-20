@@ -8,8 +8,9 @@ from functools import cache
 import torch
 import torch.nn.functional as F
 
-from . import dense, front, refine
+from . import dense, front, prompt_heads, refine
 
+_HEADS = ContextVar("gb10_prompt_heads", default=None)
 _PLAN = ContextVar("gb10_prompt_mix", default=None)
 
 
@@ -115,11 +116,22 @@ def _mix(original, runner, calls, hyper_input):
     ):
         return original(x)
     norm = op.hc_norm(x)
-    inner = F.silu(op.input_mix_weight_down(norm) / 4)
+    verdicts = _HEADS.get()
+    pair = (
+        None
+        if verdicts is None
+        else prompt_heads.project(runner, op, norm, verdicts, calls)
+    )
+    if pair is None:
+        inner = F.silu(op.input_mix_weight_down(norm) / 4)
+        inject = (
+            None if op.block_inject_weight is None else op.block_inject_weight(norm)
+        )
+    else:
+        inner, inject = pair
     matrix = getattr(up, "_gb10_prompt_weight", None)
     if matrix is None:
         matrix = dense.unpack(up.packed).view(8192, 256)
-    inject = None if op.block_inject_weight is None else op.block_inject_weight(norm)
     out, weights = _run(runner.front, inner, matrix, norm, inject, runner.tables)
     calls["prompt_mix64" if x.size(1) <= 2048 else "prompt_mix32"] += 1
     if weights is None:
@@ -128,10 +140,12 @@ def _mix(original, runner, calls, hyper_input):
 
 
 @contextmanager
-def install(runner):
+def install(runner, *, heads=False):
     """Wrap only a qualified decoder's private Qwen4 gated residuals."""
     from cuda.bindings import driver as cu
 
+    if type(heads) is not bool:
+        raise TypeError("Pass a bool to enable joint prompt heads")
     if (
         _PLAN.get() is not None
         or runner.front is None
@@ -168,9 +182,11 @@ def install(runner):
         raise ValueError("Expected 81 qualified Qwen4 gated residuals")
     calls = Counter()
     token = _PLAN.set((runner, tuple(ops), calls))
+    probe = _HEADS.set({} if heads else None)
     try:
         yield calls
     finally:
+        _HEADS.reset(probe)
         _PLAN.reset(token)
 
 

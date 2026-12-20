@@ -1275,3 +1275,175 @@ def test_bf16_prefill(monkeypatch, name, policy):
 def test_bf16_prefill_conflicts(monkeypatch, args):
     with pytest.raises(SystemExit):
         parse(monkeypatch, *args, "--bf16-prefill", "staged")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("--spark", "w3"),
+        ("--spark-1024", "w3"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--rust-32k",),
+    ],
+)
+def test_delta_panels(monkeypatch, args):
+    default = parse(monkeypatch, *args)
+    inline = parse(monkeypatch, *args, "--inline-decay")
+    panels = parse(monkeypatch, *args, "--delta-panels")
+    assert not default["delta_panels"] and not default["inline_decay"]
+    assert inline == dict(default, inline_decay=True, fused_delta_prepare=True)
+    assert panels == dict(inline, delta_panels=True)
+    assert panels == parse(monkeypatch, *args, "--inline-decay", "--delta-panels")
+
+
+@pytest.mark.parametrize("profile", ["bf16", "w3"])
+def test_prefix_barrier(monkeypatch, profile):
+    assert not parse(monkeypatch, "--spark-1024", profile)["fast_preflight"]
+    for options in (
+        ("--spark-1024", profile),
+        ("--spark", profile, "--linked-commit", "--device-preflight"),
+    ):
+        args = parse(monkeypatch, *options, "--fast-preflight")
+        assert (
+            args["fast_preflight"]
+            and args["linked_commit"]
+            and args["device_preflight"]
+        )
+    for options in (
+        (),
+        ("--spark", profile),
+        ("--spark", profile, "--device-preflight"),
+    ):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *options, "--fast-preflight")
+
+
+@pytest.mark.parametrize("profile", ["w3", "bf16"])
+def test_ranked_schedule(monkeypatch, profile):
+    args = parse(monkeypatch, "--spark-1024", profile, "--ranked-jobs")
+    plain = parse(monkeypatch, "--spark-1024", profile)
+    assert not plain["ranked_jobs"]
+    assert args == {**plain, "ranked_jobs": True}
+    for opts in ((), ("--spark", profile)):
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *opts, "--ranked-jobs")
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "w3"),
+        ("--spark", "w3", "--cached", "weights.safetensors"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--profile", "ring-mid", "--prompt-mixer"),
+    ],
+)
+def test_joint_prompt_heads(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["prompt_heads"] and plain["prompt_mixer"]
+    assert parse(monkeypatch, *flags, "--prompt-heads") == {
+        **plain,
+        "prompt_heads": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags", [(), ("--spark-1024", "bf16"), ("--profile", "ring-mid")]
+)
+def test_heads_require_mixer(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prompt-heads")
+    assert "--prompt-heads requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("profile", ["w3", "bf16"])
+def test_expert_major(monkeypatch, profile):
+    opts = ("--spark-1024", profile)
+    plain = parse(monkeypatch, *opts)
+    assert not plain["expert_major"] and not plain["ranked_jobs"]
+    assert parse(monkeypatch, *opts, "--expert-major") == {
+        **plain,
+        "expert_major": True,
+    }
+    for flags in [(), ("--spark", profile), (*opts, "--ranked-jobs")]:
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, *flags, "--expert-major")
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "w3"),
+        ("--spark", "w3", "--cached", "weights.safetensors"),
+        ("--spark-1024", "bf16", "--bf16-prefill", "staged"),
+        ("--spark", "bf16", "--bf16-prefill", "fused"),
+        ("--rust-32k", "--reuse-prefix", "--sparse-tail"),
+    ],
+)
+def test_grouped_prompt_heads(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["grouped_query_prefill"] and plain["sparse_values"]
+    assert parse(monkeypatch, *flags, "--grouped-query-prefill") == {
+        **plain,
+        "grouped_query_prefill": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags", [(), ("--spark-1024", "bf16"), ("--profile", "ring-mid")]
+)
+def test_grouped_require_sparse(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--grouped-query-prefill")
+    assert "--grouped-query-prefill requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--spark-1024", "bf16"),
+        ("--spark-1024", "w3"),
+        *(
+            (
+                "--spark",
+                family,
+                "--linked-shared",
+                "--linked-rows",
+                "fused",
+                "--device-preflight",
+                "--qsa-fixed",
+                "4",
+                "--cycle-width",
+                width,
+            )
+            for width in ("256", "512")
+            for family in ("bf16", "w3")
+        ),
+    ],
+)
+def test_expert_width(monkeypatch, flags):
+    plain = parse(monkeypatch, *flags)
+    assert not plain["expert_64"]
+    assert parse(monkeypatch, *flags, "--expert-64") == {
+        **plain,
+        "expert_major": True,
+        "expert_64": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        (),
+        ("--spark", "bf16"),
+        ("--spark", "w3"),
+        ("--spark-1024", "bf16", "--ranked-jobs"),
+        ("--spark-1024", "w3", "--ranked-jobs"),
+    ],
+)
+def test_expert_width_rejected(monkeypatch, capsys, flags):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--expert-64")
+    assert "--expert-" in capsys.readouterr().err

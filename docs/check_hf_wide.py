@@ -72,12 +72,157 @@ def anchor(inputs, mode):
 SHORT = ("norm", "mixer", "both")
 
 
+START_WIDTHS = (32, 32, 64, 64, 128, 256, 512, 1024)
+
+
+def expectations(arm):
+    ev.check(arm in ("wide", "start"), "Unknown preflight policy")
+    widths = START_WIDTHS
+    fast = arm == "start"
+    return {
+        "warmups": [1 if fast else 2 for _ in widths],
+        "forwards": 3 * len(widths),
+        "steps": max(widths),
+        "comparisons": sum(widths),
+        "status_reads": max(widths) if fast else sum(widths),
+        "bf16_logit_bytes": ev.V * sum(w * (w + 1) for w in widths),
+    }
+
+
+def check_start(data, arm, elapsed):
+    previous = expectations(arm)
+    ev.check(
+        type(data) is dict
+        and set(data) == {*previous, "ns"}
+        and all(type(data[k]) is type(v) and data[k] == v for k, v in previous.items())
+        and all(type(n) is int for n in data["warmups"])
+        and type(data["ns"]) is int
+        and 0 < data["ns"] < elapsed,
+        "Changed preflight work, comparisons or timing",
+    )
+
+
+def observe_start(api, stack, d):
+    """Count completed comparisons, reads and actual pre-capture forwards."""
+    from importlib import import_module
+    from time import perf_counter_ns
+    from unittest.mock import patch
+
+    import torch
+
+    target = import_module(api.__name__ + ".target")
+    test = import_module(api.__name__ + ".preflight")
+    prefix = import_module(api.__name__ + ".preflight_bits")._Prefix
+    capture, forward = target.Block._capture, target.forward
+    shared, compare, finish = test.shared, prefix.check, prefix.finish
+    warmups = []
+    checked = []
+    reads = []
+
+    def observe(block, taps):
+        if not block._direct:
+            return capture(block, taps)
+        count = 0
+
+        def counted(*a, **kw):
+            nonlocal count
+            count += 1
+            return forward(*a, **kw)
+
+        with patch.object(target, "forward", counted):
+            capture(block, taps)
+        warmups.append((block.width, count - 1))
+
+    def bits(obj, runner, cache, actual, expected):
+        compare(obj, runner, cache, actual, expected)
+        ev.check(
+            actual.dtype == torch.bfloat16
+            and actual.shape == (actual.size(0), 1, ev.V),
+            "Unexpected preflight output",
+        )
+        checked.append(actual.size(0))
+
+    def read(obj):
+        n = obj.pending
+        finish(obj)
+        reads.append(n)
+
+    def group(runner, blocks, trace):
+        widths = [b.width for b in blocks]
+        ev.check(
+            "startup" not in d
+            and widths == list(START_WIDTHS)
+            and sorted(w for w, _ in warmups) == widths,
+            "Changed preflight graph set",
+        )
+        index = len(trace)
+        clock = perf_counter_ns()
+        shared(runner, blocks, trace)
+        elapsed = perf_counter_ns() - clock
+        records = trace[index:]
+        sizes = [sum(w >= i for w in widths) for i in range(1, max(widths) + 1)]
+        ev.check(
+            [r["commits"] for r in records] == widths
+            and [r["reference_steps"] for r in records]
+            == [1024] + [0] * (len(widths) - 1)
+            and all(r["forwards"] == 3 for r in records)
+            and checked == [i for i, n in enumerate(sizes, 1) for _ in range(n)]
+            and reads == (sizes if d["arm"] == "start" else [1] * len(checked)),
+            "Missing live prefix, comparison or status read",
+        )
+        d["startup"] = {
+            "ns": elapsed,
+            "warmups": [n for _, n in sorted(warmups)],
+            "forwards": sum(r["forwards"] for r in records),
+            "steps": sum(r["reference_steps"] for r in records),
+            "comparisons": len(checked),
+            "status_reads": len(reads),
+            "bf16_logit_bytes": sum(checked) * 2 * ev.V,
+        }
+
+    for owner, name, fn in (
+        (target.Block, "_capture", observe),
+        (prefix, "check", bits),
+        (prefix, "finish", read),
+        (test, "shared", group),
+    ):
+        stack.enter_context(patch.object(owner, name, fn))
+
+
+def schedule(arm):
+    """Forty layers, one verifier for each eligible width."""
+    ev.check(arm in ("jobs", "wide", "expert"), "Unexpected job strategy")
+    return {
+        "compact_wide": 120 if arm == "wide" else 0,
+        **{f"rank_jobs_{n}": 40 if arm == "jobs" else 0 for n in (256, 512, 1024)},
+        **{f"expert_jobs_{n}": 40 if arm == "expert" else 0 for n in (256, 512, 1024)},
+    }
+
+
 def order(short=None):
-    ev.check(short is None or short in SHORT, "Unknown short residual arm")
+    ev.check(
+        short is None or short in SHORT or short in ("start", "jobs"),
+        "Unknown wide comparison",
+    )
+    if short == "jobs":
+        return ("wide", "jobs", "expert", "expert", "jobs", "wide")
     return ("wide", short, short, "wide") if short else ORDER
 
 
 def sources(short):
+    if short == "jobs":
+        return SOURCES | {
+            "src/ranked_routes.rs",
+            "torch-ext/gb10_qwen4_lowbit/moe.py",
+            "torch-ext/gb10_qwen4_lowbit/front.py",
+            "torch-ext/gb10_qwen4_lowbit/ranked_routes.py",
+        }
+    if short == "start":
+        return SOURCES | {
+            "src/preflight.rs",
+            "torch-ext/gb10_qwen4_lowbit/preflight.py",
+            "torch-ext/gb10_qwen4_lowbit/front.py",
+        }
     if not short:
         return SOURCES
     return SOURCES | {
@@ -89,6 +234,12 @@ def sources(short):
 
 
 def command(mode, arm):
+    if arm == "expert":
+        return command(mode, "wide") + ["--expert-major"]
+    if arm == "jobs":
+        return command(mode, "wide") + ["--ranked-jobs"]
+    if arm == "start":
+        return command(mode, "wide") + ["--fast-preflight"]
     if arm in SHORT:
         return command(mode, "wide") + ["--short-residual", arm]
     ev.check(arm in ORDER, "Unexpected arm")
@@ -108,7 +259,13 @@ def expected(ref, mode, arm):
     args.update(reuse_preflight=True)
     if arm in SHORT:
         args.update(short_residual=arm)
-    if arm == "wide" or arm in SHORT:
+    if arm == "start":
+        args.update(fast_preflight=True)
+    if arm == "jobs":
+        args.update(ranked_jobs=True)
+    if arm == "expert":
+        args.update(expert_major=True)
+    if arm in ("wide", "start", "jobs", "expert") or arm in SHORT:
         args.update(
             cycle_width=1024,
             linked_shared=True,
@@ -151,7 +308,9 @@ def check_path(path, n, arm):
     steps, proposed, accepted, count = (path[k] for k in STATS)
     maximum = path["largest"]
     ev.check(
-        2 <= maximum <= (1024 if arm == "wide" or arm in SHORT else 128)
+        2
+        <= maximum
+        <= (1024 if arm in ("wide", "start", "jobs", "expert") or arm in SHORT else 128)
         and 0 < steps <= proposed <= (maximum - 1) * steps
         and accepted <= proposed
         and n - 2 <= accepted + steps <= n - 1
@@ -182,7 +341,13 @@ def audit(d, inputs, mode, i, git, short=None):
     ref = spark.gold(inputs, mode)
     source = anchor(inputs, mode)
     arm = order(short)[i]
-    if short:
+    if short == "jobs":
+        ev.check(
+            d["jobs"] == schedule(arm)
+            and all(type(v) is int for v in d["jobs"].values()),
+            "Wrong wide graph capture",
+        )
+    if short in SHORT:
         import hc_tail_run as blocks
 
         blocks.check_graphs(mode, arm if arm in SHORT else None, d["captures"])
@@ -252,6 +417,9 @@ def audit(d, inputs, mode, i, git, short=None):
     for k, rec in zip(SAMPLES, d["timings"], strict=True):
         rate(rec, k, d["proof"][k], paths[k])
     result = {}
+    if short == "start":
+        check_start(d["startup"], arm, d["until_output_ns"] - prompt * 1e9)
+        result["preflight_s"] = d["startup"]["ns"] / 1e9
     for k in (*CASES, "all"):
         keys = [k] if k != "all" else CASES
         t = sum(row["total_ns"] for row in d["timings"] if row["key"] in keys)
@@ -291,14 +459,20 @@ def report(folder, inputs, git, short=None):
                 common = same
             ev.check(common == same, "Inconsistent kernel set")
             runs.append(d)
-        for a, b in ((0, 3), (1, 2)):
+        for a in range(len(schedule) // 2):
+            b = len(schedule) - 1 - a
             ev.check(
                 runs[a]["paths"] == runs[b]["paths"],
                 "Verification changed between processes",
             )
         n = sum(p["tokens"] for p in runs[0]["proof"].values())
         table[mode] = {"tokens": n, "logits": n * ev.V, "rows": rows}
-        if short:
+        if short in ("start", "jobs"):
+            ev.check(
+                all(runs[0]["paths"] == r["paths"] for r in runs[1:]),
+                "Changed target workload",
+            )
+        if short in SHORT:
             import hc_tail_run as blocks
 
             ev.check(
@@ -328,7 +502,7 @@ def report(folder, inputs, git, short=None):
     }
 
 
-def measure(a):
+def measure(a, *, extend=None, validate=None):
     if "kernels" in sys.modules or "huggingface_hub" in sys.modules:
         raise RuntimeError("Use a fresh Python process")
     mode, i = a.measure, a.index
@@ -340,6 +514,7 @@ def measure(a):
         "Choose a trial, checkpoint, fixtures and matching cache",
     )
     short = a.short
+    ev.check(0 <= i < len(order(short)), "Invalid index for requested policy")
     arm = order(short)[i]
     a.folder.mkdir(parents=True, exist_ok=True)
     out = a.folder / filename(mode, i)
@@ -401,7 +576,12 @@ def measure(a):
                 and inputs[0].flatten().tolist() == raw["struct"],
                 "Wrong first request",
             )
-            if short:
+            if short == "jobs":
+                d["jobs"] = {key: captured.count(key) for key in schedule(arm)}
+                ev.check(
+                    d["jobs"] == schedule(arm), f"Unexpected route graph {d['jobs']}"
+                )
+            if short in SHORT:
                 import hc_tail_run as blocks
 
                 d["captures"] = blocks.counts(captured)
@@ -471,12 +651,16 @@ def measure(a):
 
             if arm in SHORT:
                 d["micro"] = blocks.measure(runner, mode)
+            if extend is not None:
+                extend(runner, tok, d)
 
         captured = []
 
         def checked_load(name):
             api = load(name)
-            if short and name == "gb10-qwen4-lowbit":
+            if short == "start" and name == "gb10-qwen4-lowbit":
+                observe_start(api, stack, d)
+            if (short == "jobs" or short in SHORT) and name == "gb10-qwen4-lowbit":
                 nonlocal captured
                 captured = stack.enter_context(api.front.observe(graph_only=True))
             return api
@@ -512,14 +696,32 @@ def measure(a):
         )
         d["verified"] = ev.fingerprint(d)
         r.save(pending, d)
-        print(audit(ev.read(pending), a.inputs, mode, i, True, short))
+        if validate is not None:
+            validate(ev.read(pending))
+        else:
+            print(audit(ev.read(pending), a.inputs, mode, i, True, short))
         pending.rename(out)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--folder", type=Path)
-    p.add_argument(
+    variant = p.add_mutually_exclusive_group()
+    variant.add_argument(
+        "--jobs",
+        dest="short",
+        action="store_const",
+        const="jobs",
+        help="Compare gather and compaction to Rust jobs in first-occurrence and expert ID order.",
+    )
+    variant.add_argument(
+        "--start",
+        dest="short",
+        action="store_const",
+        const="start",
+        help="Compare device preflight with one read per synthetic prefix.",
+    )
+    variant.add_argument(
         "--short",
         choices=SHORT,
         help="Hold the 1,024-token policy fixed and compare short residual kernels",
@@ -528,12 +730,18 @@ if __name__ == "__main__":
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     p.add_argument("--measure", choices=snapshot.PINS)
-    p.add_argument("--index", type=int, choices=range(4))
+    p.add_argument("--index", type=int, choices=range(6))
     for key in ("root", "fixtures", "cached"):
         p.add_argument("--" + key, type=Path)
     args = p.parse_args()
     if args.folder is None:
-        args.folder = OUT.with_name("hf-short-" + args.short) if args.short else OUT
+        args.folder = (
+            OUT.with_name("hf-" + args.short)
+            if args.short in ("start", "jobs")
+            else OUT.with_name("hf-short-" + args.short)
+            if args.short
+            else OUT
+        )
     if args.measure:
         measure(args)
     else:

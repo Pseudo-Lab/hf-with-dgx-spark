@@ -141,6 +141,7 @@ def shared(runner, blocks, records):
     tokens = (torch.arange(width, device=runner.device) * 23 + 112).view(-1, 1)
     runner._load(cache, prefix)
     device = front._DEVICE_PREFLIGHT.get()
+    combine = front._FAST_PREFLIGHT.get()
     checked = []
     matrix = None
     for take, token in enumerate(tokens.split(1), 1):
@@ -156,7 +157,7 @@ def shared(runner, blocks, records):
                 raise RuntimeError("Changed synthetic logit layout")
             matrix[take - 1 : take].copy_(score)
             expected = matrix[:take]
-            proof = _Prefix(runner, cache)
+            proof = _Prefix(runner, cache, defer=combine)
         else:
             checked.append(runner._step(token).clone())
             expected = torch.cat(checked)
@@ -183,6 +184,9 @@ def shared(runner, blocks, records):
                 if name != key:
                     raise RuntimeError("Unexpected cache order")
                 _check(x, y, name)
+        if combine:
+            # Finish every comparison before advancing the reference.
+            proof.finish()
     # Publish only after every length of every candidate passed.
     summaries = [trial.summary() for trial in trials]
     for i, row in enumerate(summaries):

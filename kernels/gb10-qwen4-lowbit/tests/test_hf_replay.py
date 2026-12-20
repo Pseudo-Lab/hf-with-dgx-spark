@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
     "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
     "Qwen4LinkedBF16": "joint_linked joint_split out_linked out_split query_linked query_split vocab_linked vocab_split",
     "Qwen4NarrowINT8": "joint1_narrow joint1_original joint2_narrow joint2_original joint3_narrow joint3_original joint4_narrow joint4_original joint5_narrow joint5_original joint6_narrow joint6_original joint7_narrow joint7_original joint8_narrow joint8_original output1_narrow output1_original output2_narrow output2_original output3_narrow output3_original output4_narrow output4_original output5_narrow output5_original output6_narrow output6_original output7_narrow output7_original output8_narrow output8_original query1_narrow query1_original query2_narrow query2_original query3_narrow query3_original query4_narrow query4_original query5_narrow query5_original query6_narrow query6_original query7_narrow query7_original query8_narrow query8_original",
@@ -88,9 +89,11 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         for _ in range(10):
             work()
     for _ in range(2):
-        # A stale buffer must fail, even when the eager run was correct.
+        # Poison all bytes. Padding in an expert job is already 0xff.
         with torch.inference_mode():
-            item.out.view(torch.uint8).fill_(255)
+            item.out.view(torch.uint8).fill_(
+                0xA5 if family == "Qwen4ExpertJobs" else 255
+            )
         graph.replay()
         same(item.out, gold)
 
@@ -111,14 +114,21 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             graph.replay()
             same(item.out, ref)
 
-    if family in ("W3PromptTiles", "SignedAttention"):
+    if family in ("W3PromptTiles", "SignedAttention", "Qwen4ExpertJobs"):
         with torch.inference_mode():
             item.x.copy_(item.x.roll(5, 0))
             expected = getattr(item, "verify_" + workload)()
             assert not torch.equal(expected.view(torch.int16), gold.view(torch.int16))
-            item.out.view(torch.uint8).fill_(255)
+            item.out.view(torch.uint8).fill_(
+                0xA5 if family == "Qwen4ExpertJobs" else 255
+            )
             graph.replay()
             same(item.out, expected)
+            if family == "Qwen4ExpertJobs":
+                assert item.ranked is workload.endswith("_ranked")
+                cpu = item.table(item.x.cpu().tolist())
+                assert item.out.dtype == torch.int32 and item.out.cpu().tolist() == cpu
+                return
             if family == "W3PromptTiles":
                 assert item.staged is workload.endswith("_staged")
                 assert item.kernel.front._STAGED.get() is None

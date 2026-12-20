@@ -55,14 +55,14 @@ pub unsafe extern "ptx-kernel" fn solve(a: *const u32, b: *const f32, out: *mut 
     });
     barrier();
 
-    columns(sm, sm, block, tid, y, out);
+    columns::<false>(sm, sm, block, tid, y, out);
 }
 
 // The fused launch runs the same two independent solves in one CTA.
-// Use a shared coefficient matrix but separate transpose scratch (4096
-// bytes per RHS). All lanes must take the same sequence of barriers.
+// Use a shared coefficient matrix but separate transpose scratch (4 or
+// 16 KiB per RHS). All lanes must take the same sequence of barriers.
 #[inline(always)]
-pub(super) unsafe fn columns(
+pub(super) unsafe fn columns<const PANELS: bool>(
     sm: u32,
     scratch: u32,
     block: u32,
@@ -99,29 +99,68 @@ pub(super) unsafe fn columns(
             y[i] = acc;
         });
     });
-    // Swizzled 8x128 transpose.
-    let sm = scratch;
-    // Each thread stores two four-element vectors per panel.
-    barrier();
-    e8!(g, {
-        e8!(i, {
-            let j = g * 8 + i;
-            st(
-                sm + 4 * (tid * 8 + (i as u32 ^ (tid / 4 % 8))),
-                y[j].to_bits(),
-            );
-        });
-        barrier();
-        e2!(i, {
-            let j = i as u32 * 128 + tid;
-            let r = j / 2;
-            let u = (j % 2) * 4;
-            let mut vals = [0.0f32; 4];
-            e4!(i2, {
-                vals[i2] = f32::from_bits(ld(sm + 4 * (r * 8 + ((u + i2 as u32) ^ (r / 4 % 8)))));
+    if PANELS {
+        // Groups of 8x128, preserving column-major output. Swap two
+        // four-word vectors every four lanes so each 128-byte transaction
+        // visits all banks. Both RHSs reuse the same barrier sequence.
+        const T: usize = 4;
+        e8!(g, {
+            if g % T == 0 {
+                barrier();
+            }
+            let sh = scratch + (g % T) as u32 * 4096;
+            e2!(h, {
+                let i = g * 8 + h * 4;
+                let slot = (h as u32 * 4) ^ (tid & 4);
+                store4(
+                    sh + 4 * (tid * 8 + slot),
+                    [y[i], y[i + 1], y[i + 2], y[i + 3]].map(f32::to_bits),
+                );
             });
-            save(out, block * 8192 + r * 64 + g as u32 * 8 + u, vals);
+            if (g + 1) % T == 0 {
+                barrier();
+                e4!(q, {
+                    let sh = scratch + q as u32 * 4096;
+                    e2!(part, {
+                        let j = part as u32 * 128 + tid;
+                        let r = j / 2;
+                        let u = (j % 2) * 4;
+                        let vals = recv(sh + 4 * (r * 8 + (u ^ (r & 4))));
+                        save(
+                            out,
+                            block * 8192 + r * 64 + (g + 1 + q - T) as u32 * 8 + u,
+                            vals,
+                        );
+                    });
+                });
+            }
         });
+    } else {
+        // Swizzled 8x128 transpose.
+        let sm = scratch;
+        // Each thread stores two four-element vectors per panel.
         barrier();
-    });
+        e8!(g, {
+            e8!(i, {
+                let j = g * 8 + i;
+                st(
+                    sm + 4 * (tid * 8 + (i as u32 ^ (tid / 4 % 8))),
+                    y[j].to_bits(),
+                );
+            });
+            barrier();
+            e2!(i, {
+                let j = i as u32 * 128 + tid;
+                let r = j / 2;
+                let u = (j % 2) * 4;
+                let mut vals = [0.0f32; 4];
+                e4!(i2, {
+                    vals[i2] =
+                        f32::from_bits(ld(sm + 4 * (r * 8 + ((u + i2 as u32) ^ (r / 4 % 8)))));
+                });
+                save(out, block * 8192 + r * 64 + g as u32 * 8 + u, vals);
+            });
+            barrier();
+        });
+    }
 }
