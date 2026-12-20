@@ -166,6 +166,33 @@ unsafe fn words<const BITS: u32, const STREAM: bool>(
     result
 }
 
+// A reserved selector pattern names eight BF16 values in a side array.
+// For capacity 320, selectors 1..7 are zero and selector 0 is below 4.
+// For capacity 2048, selectors 2..7 are zero and selector 1 is below 2.
+// The host relocates any coincidental marker before packing. Malformed
+// words must still stay inside the selected expert's array.
+#[inline(always)]
+unsafe fn repaired<const LIMIT: u32, const LAYOUT: u32>(
+    word: u32,
+    tags: u32,
+    sm: u32,
+    low: *const u32,
+    pairs: u32,
+    expert: u32,
+) -> [u32; 4] {
+    if LIMIT != 0 && word < (if LIMIT == 320 { 4 } else { 32 }) {
+        let i = if LIMIT == 320 {
+            ((tags & 127) * 4 + word).min(319)
+        } else {
+            (tags & 127) * 16 + (word & 7) + ((word >> 1) & 8)
+        };
+        // For width 31 there are 31 u32s per 256 original weights,
+        // followed by LIMIT four-word records per expert.
+        return vector(low, (pairs / 8) * 31 + (expert * LIMIT + i) * 4);
+    }
+    sign_words::decode::<LAYOUT>(word, tags, sm)
+}
+
 // SAFETY: for BITS=2 or 3 the plane buffer is u64 aligned, with
 // E*M*K/32 u64s and (only at 3 bits) E*M*K/32 additional u32s.
 // Two-bit books have 16 BF16 pairs, three-bit books have 16 signed
@@ -180,6 +207,7 @@ unsafe fn apply<
     const VECTORS: bool,
     const WALSH: bool,
     const LAYOUT: u32,
+    const LIMIT: u32,
 >(
     x: *const u32,
     low: *const u32,
@@ -283,11 +311,21 @@ unsafe fn apply<
                     ($k:literal) => {{
                         let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
                             (
-                                sign_words::decode::<LAYOUT>(raw[$k], tags >> (7 * $k), shared),
-                                sign_words::decode::<LAYOUT>(
+                                repaired::<LIMIT, LAYOUT>(
+                                    raw[$k],
+                                    tags >> (7 * $k),
+                                    shared,
+                                    low,
+                                    pair_count,
+                                    e,
+                                ),
+                                repaired::<LIMIT, LAYOUT>(
                                     raw[$k + 1],
                                     tags >> (7 * ($k + 1)),
                                     shared,
+                                    low,
+                                    pair_count,
+                                    e,
                                 ),
                             )
                         } else if PAIRS {
@@ -380,6 +418,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, $batch, $stream, $pair, $vectors, $walsh, 0);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal,$walsh:literal,$layout:literal) => {
+        entry!($name, $k, $m, $bits, $batch, $stream, $pair, $vectors, $walsh, $layout, 0);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal,$walsh:literal,$layout:literal,$limit:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -394,12 +435,119 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits, $stream, $pair, $vectors, $walsh, $layout>(
+            apply::<$k, $m, $bits, $stream, $pair, $vectors, $walsh, $layout, $limit>(
                 x, low, book, labels, y, route, slots,
             )
         }
     };
 }
+
+// Both formats use the canonical 31-bit planes plus a bounded array
+// of eight BF16 values per marker. Both retain the same MMA order.
+entry!(
+    sign128_31_fix320_up,
+    2048,
+    1024,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    0,
+    320
+);
+entry!(
+    sign128_31_fix320_down,
+    512,
+    2048,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    0,
+    320
+);
+entry!(
+    sign128_31_fix320_batch_up,
+    2048,
+    1024,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false,
+    0,
+    320
+);
+entry!(
+    sign128_31_fix320_batch_down,
+    512,
+    2048,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false,
+    0,
+    320
+);
+entry!(
+    sign128_31_fix2048_up,
+    2048,
+    1024,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    0,
+    2048
+);
+entry!(
+    sign128_31_fix2048_down,
+    512,
+    2048,
+    31,
+    false,
+    false,
+    false,
+    false,
+    false,
+    0,
+    2048
+);
+entry!(
+    sign128_31_fix2048_batch_up,
+    2048,
+    1024,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false,
+    0,
+    2048
+);
+entry!(
+    sign128_31_fix2048_batch_down,
+    512,
+    2048,
+    31,
+    true,
+    false,
+    false,
+    false,
+    false,
+    0,
+    2048
+);
 
 // One prompt row, eight int64 routes, aligned book, 4..16 warps.
 // These direct reads have no batch descriptor or vector input.
