@@ -210,3 +210,76 @@ pub(super) unsafe fn values(word: u32, tags: u32, sm: u32) -> [u32; 4] {
         lut(z, w, 0x7362),
     ]
 }
+
+// The 2 KiB canonical table contains 64 records, each holding four
+// words of levels and two pairs of sign masks. A single-row launch
+// may change the layout in shared memory only. All copies preserve
+// the original BF16 bit patterns, including negative zero.
+#[inline(always)]
+unsafe fn put(base: u32, a: u32, b: u32, c: u32, d: u32) {
+    asm!("st.shared.v4.u32 [{p}], {{{a},{b},{c},{d}}};",p=in(reg32)base,a=in(reg32)a,b=in(reg32)b,c=in(reg32)c,d=in(reg32)d,options(nostack));
+}
+
+// SAFETY: a whole CTA reaches this call. The vector paths require a
+// 16-byte aligned source and at least 128 threads (four full warps).
+#[inline(always)]
+pub(super) unsafe fn stage<const LAYOUT: u32>(book: *const u32) -> u32 {
+    if LAYOUT == 0 {
+        return load(book);
+    }
+    let base: u32;
+    asm!("{{.shared .align 16 .b8 signed_rows[2048];mov.u32 {p},signed_rows;}}",p=out(reg32)base,options(nostack));
+    let t = _thread_idx_x();
+    if LAYOUT == 2 {
+        // With two-bit selectors PRMT only addresses bytes 0..3. Drop
+        // the two redundant words and keep both signs with each tag.
+        if t < 128 {
+            let src = 8 * (t >> 1);
+            let a = ld(book, src);
+            let c = ld(book, src + 2);
+            let sign = ld(book.cast::<u64>(), src / 2 + 2 + (t & 1));
+            put(base + 16 * t, a, c, sign as u32, (sign >> 32) as u32);
+        }
+    } else if LAYOUT == 1 {
+        // The two neighboring tags still share eight levels. Separate
+        // 64 rows of levels from the 128 pairs of masks.
+        if t < 64 {
+            let [a, b, c, d] = vector(book, 8 * t);
+            let [s0, s1, s2, s3] = vector(book, 8 * t + 4);
+            put(base + 16 * t, a, b, c, d);
+            put(base + 1024 + 16 * t, s0, s1, s2, s3);
+        }
+    }
+    asm!("bar.sync 0;", options(nostack));
+    base
+}
+
+#[inline(always)]
+pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) -> [u32; 4] {
+    if LAYOUT == 0 {
+        return values(word, tags, sm);
+    }
+    let (a, b, c, d, s0, s1): (u32, u32, u32, u32, u32, u32);
+    if LAYOUT == 2 {
+        let ptr = sm + (tags & 127) * 16;
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)c,c=out(reg32)s0,d=out(reg32)s1,p=in(reg32)ptr,options(readonly,nostack));
+        b = a;
+        d = c;
+    } else {
+        let ptr = sm + (tags & 126) * 8;
+        let mask = sm + 1024 + (tags & 127) * 8;
+        asm!("ld.shared.v4.u32 {{{a},{b},{c},{d}}}, [{p}];",a=out(reg32)a,b=out(reg32)b,c=out(reg32)c,d=out(reg32)d,p=in(reg32)ptr,options(readonly,nostack));
+        asm!("ld.shared.v2.u32 {{{a},{b}}}, [{p}];",a=out(reg32)s0,b=out(reg32)s1,p=in(reg32)mask,options(readonly,nostack));
+    }
+    let q = word & 0x77777777;
+    let x = lut(a, b, q);
+    let y = lut(c, d, q) ^ s0;
+    let z = lut(a, b, q >> 16);
+    let w = lut(c, d, q >> 16) ^ s1;
+    [
+        lut(x, y, 0x5140),
+        lut(x, y, 0x7362),
+        lut(z, w, 0x5140),
+        lut(z, w, 0x7362),
+    ]
+}

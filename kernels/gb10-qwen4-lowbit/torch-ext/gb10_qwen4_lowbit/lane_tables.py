@@ -8,11 +8,29 @@ as an independent four-bit carrier for either precision. All preparation
 takes place before graph capture. Projection only reads packed words.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 import torch
 
 from . import checks, front, microscale, parity, refine
+
+# Enabled before graph capture. The table is never rewritten in global
+# memory and can be shared with the other projections and graph replays.
+_SINGLE_ROUTE = ContextVar("single_route_tables", default=False)
+
+
+@contextmanager
+def single_route_tables(enabled=True):
+    """Use GB10 compact sign kernels for one input row (eight routes)."""
+    if type(enabled) is not bool:
+        raise ValueError("Use a boolean single-route policy")
+    token = _SINGLE_ROUTE.set(enabled)
+    try:
+        yield
+    finally:
+        _SINGLE_ROUTE.reset(token)
 
 
 def _shape(raw):
@@ -282,12 +300,28 @@ class Projection:
             raise ValueError("Streaming requires compact scalar tables")
         mode = self._width()
         family = "_stream" if stream else ""
+        # A sliced int32 table aligned to eight bytes is still valid.
+        # Only the token entries may issue a 16-byte global table load.
+        single = (
+            self.sign128
+            and not self.padded
+            and size == 1
+            and not stream
+            and _SINGLE_ROUTE.get()
+            and self.table.data_ptr() % 16 == 0
+        )
+        if single:
+            family = "_token"
         prefix = self._family()
         op = f"{prefix}{mode}{family}_" + ("up" if k == 2048 else "down")
         out = x.new_empty((8 * size, m))
         warps = 4 if k == 2048 else 8
         if stream:
             warps = 16 if self.bits == 2 else (2 if k == 2048 else 4)
+        if single:
+            warps = (
+                (8 if k == 2048 else 16) if self.bits == 2 else (4 if k == 2048 else 8)
+            )
         front._hit(op)
         front._launch(
             parity._functions(dev)[op],

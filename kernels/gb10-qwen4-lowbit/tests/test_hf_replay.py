@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "Qwen4SignDecode": "up2_repeat_canonical up2_repeat_stream up2_repeat_token up2_rotate_canonical up2_rotate_stream up2_rotate_token up3_repeat_canonical up3_repeat_stream up3_repeat_token up3_rotate_canonical up3_rotate_stream up3_rotate_token down2_repeat_canonical down2_repeat_stream down2_repeat_token down2_rotate_canonical down2_rotate_stream down2_rotate_token down3_repeat_canonical down3_repeat_stream down3_repeat_token down3_rotate_canonical down3_rotate_stream down3_rotate_token",
     "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
     "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
     "Qwen4LinkedBF16": "joint_linked joint_split out_linked out_split query_linked query_split vocab_linked vocab_split",
@@ -143,6 +144,18 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             )
             assert item.interleaved is workload.endswith(("_interleaved", "_quad"))
             assert item.quad is workload.endswith("_quad")
+
+    if family == "Qwen4SignDecode":
+        assert not item.tables._SINGLE_ROUTE.get()
+        assert len(item.inputs) == (16 if "_rotate_" in workload else 1)
+        assert item.policy == workload.split("_")[-1]
+        with torch.inference_mode():
+            item.x.neg_()
+            target = getattr(item, "verify_" + workload)()
+            assert not torch.equal(gold.view(torch.int16), target.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, target)
 
     if family == "AdaptiveLaneExperts":
         assert item.stream is workload.endswith("_stream")

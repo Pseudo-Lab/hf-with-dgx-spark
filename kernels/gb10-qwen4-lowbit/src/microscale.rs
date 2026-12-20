@@ -179,6 +179,7 @@ unsafe fn apply<
     const PAIRS: bool,
     const VECTORS: bool,
     const WALSH: bool,
+    const LAYOUT: u32,
 >(
     x: *const u32,
     low: *const u32,
@@ -217,7 +218,7 @@ unsafe fn apply<
         return;
     }
     let shared = if const { matches!(BITS, 23 | 31 | 32) } {
-        sign_words::load(book)
+        sign_words::stage::<LAYOUT>(book)
     } else if PAIRS {
         pair_words::load::<BITS>(book)
     } else if BITS == 2 {
@@ -245,7 +246,14 @@ unsafe fn apply<
     // for a long lifetime and unroll all eight panels on the down path.
     // Verifier panels have more independent work per job. Limit the
     // unrolling to two K64 tiles to keep multiple jobs in flight.
-    let step = if VECTORS {
+    let step = if LAYOUT != 0 {
+        // Keep four panels live for gate/up. Unroll the shorter down axis.
+        if K == 2048 {
+            4
+        } else {
+            8
+        }
+    } else if VECTORS {
         2
     } else if STREAM && (const { BITS == 25 || BITS == 23 } || K == 512) {
         8
@@ -275,8 +283,12 @@ unsafe fn apply<
                     ($k:literal) => {{
                         let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
                             (
-                                sign_words::values(raw[$k], tags >> (7 * $k), shared),
-                                sign_words::values(raw[$k + 1], tags >> (7 * ($k + 1)), shared),
+                                sign_words::decode::<LAYOUT>(raw[$k], tags >> (7 * $k), shared),
+                                sign_words::decode::<LAYOUT>(
+                                    raw[$k + 1],
+                                    tags >> (7 * ($k + 1)),
+                                    shared,
+                                ),
                             )
                         } else if PAIRS {
                             (
@@ -365,6 +377,9 @@ macro_rules! entry {
         entry!($name, $k, $m, $bits, $batch, $stream, $pair, $vectors, false);
     };
     ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal,$walsh:literal) => {
+        entry!($name, $k, $m, $bits, $batch, $stream, $pair, $vectors, $walsh, 0);
+    };
+    ($name:ident,$k:literal,$m:literal,$bits:literal,$batch:literal,$stream:literal,$pair:literal,$vectors:literal,$walsh:literal,$layout:literal) => {
         #[no_mangle]
         pub unsafe extern "ptx-kernel" fn $name(
             x: *const u32,
@@ -379,12 +394,65 @@ macro_rules! entry {
             } else {
                 (control, _grid_dim_y())
             };
-            apply::<$k, $m, $bits, $stream, $pair, $vectors, $walsh>(
+            apply::<$k, $m, $bits, $stream, $pair, $vectors, $walsh, $layout>(
                 x, low, book, labels, y, route, slots,
             )
         }
     };
 }
+
+// One prompt row, eight int64 routes, aligned book, 4..16 warps.
+// These direct reads have no batch descriptor or vector input.
+// Layout 2 packs four levels and both masks, layout 1 splits the
+// level and sign planes, layout 0 keeps canonical shared memory.
+entry!(
+    sign128_23_token_up,
+    2048,
+    1024,
+    23,
+    false,
+    true,
+    false,
+    false,
+    false,
+    1
+);
+entry!(
+    sign128_23_token_down,
+    512,
+    2048,
+    23,
+    false,
+    true,
+    false,
+    false,
+    false,
+    2
+);
+entry!(
+    sign128_31_token_up,
+    2048,
+    1024,
+    31,
+    false,
+    true,
+    false,
+    false,
+    false,
+    0
+);
+entry!(
+    sign128_31_token_down,
+    512,
+    2048,
+    31,
+    false,
+    true,
+    false,
+    false,
+    false,
+    1
+);
 
 // Seven-bit selectors. Width is in bits per group of eight. Both
 // projections have a 2048-byte lookup table and a separate tag plane

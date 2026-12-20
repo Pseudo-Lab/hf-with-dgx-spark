@@ -219,7 +219,7 @@ EXPECTED = {
         **{
             f"sign128_{bits}{kind}_{side}": 6
             for bits in (23, 31, 32)
-            for kind in ("", "_batch", "_stream", "_vector")
+            for kind in ("", "_batch", "_stream", "_vector", "_token")
             if bits != 32 or kind in ("", "_batch")
             for side in ("up", "down")
         },
@@ -504,7 +504,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1433,23 +1433,25 @@ def prompt_mix_ptx(text):
 
 def sign128_ptx(text):
     for bits in (23, 31, 32):
-        for tail in ("", "_batch", "_stream", "_vector"):
-            if bits == 32 and tail in ("_stream", "_vector"):
+        for tail in ("", "_batch", "_stream", "_vector", "_token"):
+            if bits == 32 and tail in ("_stream", "_vector", "_token"):
                 continue
             for side in ("up", "down"):
                 name = f"sign128_{bits}{tail}_{side}"
                 match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
                 check(match is not None, f"Missing {name}")
                 body = match.group(0)
+                # Two-bit single-row down lookups get levels and masks in
+                # one instruction. Every other entry needs both loads.
+                fused = bits == 23 and tail == "_token" and side == "down"
+                mm = body.count("mma.sync")
                 check(
-                    body.count("ld.shared.v2.u32")
-                    == body.count("ld.shared.v4.u32")
-                    == body.count("mma.sync")
-                    > 0
+                    body.count("ld.shared.v2.u32") == (0 if fused else mm)
+                    and body.count("ld.shared.v4.u32") == mm > 0
                     and body.count("bar.sync") == 1
                     and ".local " not in body
                     and ".ftz" not in body,
-                    f"Unexpected even-sign lookup or MMA sequence for {name}",
+                    f"Unexpected signed lookup or MMA sequence for {name}",
                 )
 
 

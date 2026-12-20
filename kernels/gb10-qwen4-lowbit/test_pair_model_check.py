@@ -62,7 +62,20 @@ class PairModel(unittest.TestCase):
             tagged = {"sets": {f"same{b}": 123, f"walsh{b}": 456}}
             self.assertEqual(check.item(tagged, b, "same"), 123)
             self.assertEqual(check.item(tagged, b, "walsh"), 456)
-            for family in ("walsh", "same", "sign128", "walsh128"):
+            cross = {
+                "sets": {
+                    str(b): {
+                        "trials": {"none": {"levels": [1]}, "quarter": {"levels": [2]}},
+                        "winner": "quarter",
+                        "last": {"words": "fourth"},
+                        "third": {"words": "third"},
+                    }
+                }
+            }
+            self.assertEqual(
+                check.item(cross, b, "cross128"), {"levels": [2], "words": "fourth"}
+            )
+            for family in ("walsh", "same", "sign128", "walsh128", "cross128"):
                 d = runs(b)
                 d["scheme"] = family
                 for x in d["passes"]:
@@ -73,14 +86,17 @@ class PairModel(unittest.TestCase):
                         + str(5 * check.lane.width(tag))
                         + "_"
                     )
-                    if family in ("sign128", "walsh128"):
+                    if family in ("sign128", "walsh128", "cross128"):
                         compact = tag.startswith("packed")
                         x["bytes"] += 80 * (2048 - 256) + (1509949440 if compact else 0)
                         prefix = "sign128_" + str(8 * b + 7 if compact else 32) + "_"
                         self.assertEqual(check.size(tag, scheme=family), x["bytes"])
-                    x["decode"] = check.prompt.stamp(
-                        [prefix + "up", prefix + "down"] * 40
+                    dec = prefix + (
+                        "token_"
+                        if family == "cross128" and tag.startswith("packed")
+                        else ""
                     )
+                    x["decode"] = check.prompt.stamp([dec + "up", dec + "down"] * 40)
                     x["prefill"] = dict.fromkeys(
                         check.ev.CASES,
                         check.prompt.stamp(
@@ -106,6 +122,48 @@ class PairModel(unittest.TestCase):
                         )
                     d["scheme"] = "same" if family == "walsh" else "walsh"
                     self.assertRaises(ValueError, check.examine, d, b, scheme=family)
+
+    def test_single_route(self):
+        with (
+            patch.object(check.lane.base, "timing"),
+            patch.object(check.prompt, "summary", return_value=42),
+        ):
+            for b in (2, 3):
+                d = runs(b)
+                d["scheme"] = "cross128"
+                tag = f"packed{b}"
+                self.assertRaises(ValueError, check.single_route, d, b)
+                rows = []
+                for variant in check.SINGLE_ORDER:
+                    p = deepcopy(d["passes"][2])
+                    prefix = f"sign128_{b * 8 + 7}_" + (
+                        "token_" if variant == "single" else ""
+                    )
+                    p.update(
+                        bytes=check.size(tag, scheme="cross128"),
+                        mode=variant,
+                        decode=check.prompt.stamp(
+                            [prefix + "up", prefix + "down"] * 40
+                        ),
+                    )
+                    rows.append(p)
+                d["single_route"] = rows
+                self.assertEqual(check.single_route(d, b), {"single_route": 42})
+                for field, wrong in [
+                    ("decode", rows[0]["decode"]),
+                    ("bytes", 0),
+                    ("mode", "canonical"),
+                    ("traces", {}),
+                    ("prefill", {}),
+                    ("inputs", {}),
+                    ("answers", []),
+                    ("runs", []),
+                ]:
+                    changed = deepcopy(d)
+                    changed["single_route"][1][field] = wrong
+                    self.assertRaises(ValueError, check.single_route, changed, b)
+                d["scheme"] = "walsh128"
+                self.assertRaises(ValueError, check.single_route, d, b)
 
     def test_passes(self):
         with patch.object(check.ev, "trace"), patch.object(check.lane.base, "timing"):
