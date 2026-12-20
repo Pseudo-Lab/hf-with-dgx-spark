@@ -52,6 +52,7 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_prefill.py", None),
     (BASE.parent / "docs", "check_hf_expert_prefill.py", "--git"),
     (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
+    (BASE.parent / "docs", "check_hf_panels.py", "--git"),
     (BASE.parent / "docs", "test_hf_panels.py", None),
     (BASE.parent / "docs", "check_hf_route_graphs.py", "--git"),
     (BASE.parent / "docs", "test_hf_route_graphs.py", None),
@@ -806,6 +807,10 @@ CHECKS = (
     (LOWBIT, "walsh_fit_check.py", "--git"),
     (LOWBIT, "test_walsh_fit_check.py", None),
     (LOWBIT, "walsh_fit_check.py", "--git", "--expanded"),
+    (LOWBIT, "extend_fit_check.py", "--git"),
+    (LOWBIT, "test_extend_fit_check.py", None),
+    (LOWBIT, "lane_time.py", "--git"),
+    (LOWBIT, "test_lane_time.py", None),
 )
 
 
