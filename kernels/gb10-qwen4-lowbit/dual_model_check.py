@@ -4,8 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-import dual_kernel_check as kernel
 import evidence as ev
+import quint_kernel_check as kernel
 import stripe_model_check as stripe
 
 prior = stripe.prior
@@ -13,8 +13,8 @@ packet = stripe.packet
 base = stripe.base
 ARM = stripe.ARM
 OUT = ev.OUT.parent / "dual-model"
-TAGS = stripe.TAGS
-ORDER = stripe.ORDER
+TAGS = ("packed2", ARM)
+ORDER = (*TAGS, *reversed(TAGS))
 SOURCES = (
     stripe.SOURCES
     | kernel.PROFILE.sources
@@ -22,27 +22,48 @@ SOURCES = (
 )
 same = stripe.same
 conversion = stripe.conversion
-identities = stripe.identities
+
+
+def select(summary):
+    # The decode workload has exactly one live position. Choose a
+    # static pair of warp counts before loading any generation results.
+    scores = summary["sum_layer_medians_us"]["1"]
+    candidates = kernel.NAMES[1:]
+    ev.check(
+        all(ev.finite(scores[k]) and scores[k] > 0 for k in candidates),
+        "Invalid timing",
+    )
+    best = min(candidates, key=lambda k: (scores[k], k))
+    return kernel.PROFILE.warps[best]
+
+
+def identities(inputs, arm):
+    return stripe.identities(inputs, arm) | {"token_warps": inputs[3]["token_warps"]}
+
+
 SAVED = 80 * (2048 - kernel.PROFILE.table_bytes)
 
 
 def storage(plan, arm, tag):
-    ref = stripe.storage(plan, arm, tag)
+    ev.check(tag in TAGS, "Unexpected decoder")
+    ref = stripe.storage(plan, arm, ARM)
     n = ref["bytes"] - SAVED
     return ref | {"bytes": n, "bpw": 8 * n / kernel.core.stripe.ELEMENTS}
 
 
 def calls(plan, arm, tag, *, grouped):
+    storage(plan, arm, tag)
+    family = "quint84" if tag == ARM else "dual84"
     return [
-        k.replace("stripe84", "dual84")
-        for k in stripe.calls(plan, arm, tag, grouped=grouped)
+        k.replace("stripe84", family)
+        for k in stripe.calls(plan, arm, ARM, grouped=grouped)
     ]
 
 
 def references(inputs, git):
     refs, controls, _, _, plan, grams, anchors = prior.references(inputs, git)
-    fit, width = kernel.dual.verify(inputs / "dual-grid", inputs, git)
-    raw, report = kernel.verify(inputs / "dual-kernel", inputs, git)
+    fit, width = kernel.dual.dual.verify(inputs / "dual-grid", inputs, git)
+    raw, report = kernel.verify(inputs / "quint-kernel", inputs, git)
     size = storage(plan, ARM, ARM)
     ev.check(
         width["full"]["bytes"] - SAVED == size["bytes"]
@@ -54,7 +75,7 @@ def references(inputs, git):
         refs,
         controls,
         fit,
-        {"dense": raw, "levels": fit["levels"]},
+        {"dense": raw, "levels": fit["levels"], "token_warps": select(report)},
         plan,
         grams,
         anchors,

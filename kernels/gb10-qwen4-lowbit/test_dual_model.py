@@ -73,13 +73,32 @@ class TestDualModel(unittest.TestCase):
             with self.assertRaises(ValueError):
                 spec.compare({"matrices": [old]}, {"matrices": [new | {field: value}]})
 
+    def test_select(self):
+        d = {
+            "sum_layer_medians_us": {
+                "1": {"q44": 4.0, "q48": 2.0, "q84": 2.0, "q88": 6.0, "dual": 1.0},
+                "8": {"q44": 0.0},
+            }
+        }
+        self.assertEqual(spec.select(d), [4, 8])
+        d["sum_layer_medians_us"]["1"]["q88"] = 1.9
+        self.assertEqual(spec.select(d), [8, 8])
+        d["sum_layer_medians_us"]["1"]["q88"] = float("inf")
+        with self.assertRaises(ValueError):
+            spec.select(d)
+
     def test_stamps(self):
         for i, tag in enumerate(spec.TAGS):
             self.assertEqual(
                 spec.calls(PLAN, spec.ARM, tag, grouped=True),
-                ["lane_jobs", "dual84_batch_up", "dual84_batch_down"] * 40,
+                [
+                    "lane_jobs",
+                    "quint84_batch_up" if i else "dual84_batch_up",
+                    "quint84_batch_down" if i else "dual84_batch_down",
+                ]
+                * 40,
             )
-            prefix = "dual84_token_" if i else "dual84_"
+            prefix = "quint84_token_" if i else "dual84_token_"
             self.assertEqual(
                 spec.calls(PLAN, spec.ARM, tag, grouped=False),
                 [prefix + "up", prefix + "down"] * 40,
