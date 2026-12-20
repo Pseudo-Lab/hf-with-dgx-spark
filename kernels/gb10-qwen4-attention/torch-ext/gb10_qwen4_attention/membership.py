@@ -93,6 +93,7 @@ def _functions(context, device):
             "equations",
             "solve",
             "delta_scan",
+            "delta_scan_heads",
             "query_tiles",
             "query_pairs",
             "value_pairs",

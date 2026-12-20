@@ -108,10 +108,15 @@ def _check(name, device, batch):
         from . import triangle
 
         return triangle._check(device, samples)
-    if name in ("chunk_scan", "rust_scan"):
+    if name in ("chunk_scan", "rust_scan", "rust_scan_heads"):
         from . import chunk_scan
 
-        return chunk_scan.check(device, generator, rust=name == "rust_scan")
+        return chunk_scan.check(
+            device,
+            generator,
+            rust=name != "chunk_scan",
+            head_first=name == "rust_scan_heads",
+        )
     if name == "sdpa":
         from .sdpa import _decode
 

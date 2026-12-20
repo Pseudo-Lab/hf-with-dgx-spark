@@ -63,14 +63,15 @@ def _inputs(n, adverse=True):
 
 @pytest.mark.parametrize("n", [256, 257, 319, 320, 321, 847, 2049, 4097, 8193, 32768])
 @torch.inference_mode()
-def test_exact_scan(n, kernel, gb10, same):
+@pytest.mark.parametrize("heads", [False, True])
+def test_exact_scan(n, kernel, gb10, same, heads):
     scan = kernel.chunk_scan
     args = _inputs(n)
     assert scan.eligible(*args)
     start = args[-2].clone()
-    with kernel.rust_scan() as seen:
+    with kernel.rust_scan(head_first=heads) as seen:
         y, last = scan.dispatch(*args)
-    assert seen == {"delta_scan": 1}
+    assert seen == {("delta_scan_heads" if heads else "delta_scan"): 1}
     assert last.data_ptr() != args[-2].data_ptr()
     same(start, args[-2])
     for fn in (scan.scan, gb10.prefill._loop):
@@ -105,21 +106,24 @@ def test_scan_sgemm_zero_signs(power, kernel, gb10, same):
         same(y, torch.full_like(y, ref))
     # The value residual is a strided subtraction. Preserve its layout.
     want = gb10.prefill._loop(*args)
-    for enabled in (True, False):
-        with kernel.rust_scan(enabled) as calls:
+    for enabled, heads in ((True, False), (False, False), (True, True)):
+        with kernel.rust_scan(enabled, head_first=heads) as calls:
             got = kernel.chunk_scan.dispatch(*args)
-        assert calls == ({"delta_scan": 1} if enabled else {})
+        assert calls == (
+            {("delta_scan_heads" if heads else "delta_scan"): 1} if enabled else {}
+        )
         for x, y in zip(got, want, strict=True):
             same(x, y)
 
 
 @torch.inference_mode()
-def test_graph_replay(kernel, gb10, same):
+@pytest.mark.parametrize("heads", [False, True])
+def test_graph_replay(kernel, gb10, same, heads):
     scan = kernel.chunk_scan
     args = _inputs(339, False)
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
-    with torch.cuda.stream(stream), kernel.rust_scan() as seen:
+    with torch.cuda.stream(stream), kernel.rust_scan(head_first=heads) as seen:
         assert scan.eligible(*args)
         scan.dispatch(*args)
         graph = torch.cuda.CUDAGraph()
@@ -131,25 +135,30 @@ def test_graph_replay(kernel, gb10, same):
             graph.replay()
             for got, wanted in zip(actual, gb10.prefill._loop(*args), strict=True):
                 same(got, wanted)
-        assert seen == {"delta_scan": 2}
+        assert seen == {("delta_scan_heads" if heads else "delta_scan"): 2}
     torch.cuda.current_stream().wait_stream(stream)
 
 
 @torch.inference_mode()
-def test_fallback(kernel, gb10, same, monkeypatch):
+@pytest.mark.parametrize("heads", [False, True])
+def test_fallback(kernel, gb10, same, monkeypatch, heads):
     scan = kernel.chunk_scan
     args = list(_inputs(257))
     expected = scan.scan(*args)
 
     def unchanged():
         assert scan.eligible(*args)
-        with kernel.rust_scan() as seen:
+        with kernel.rust_scan(head_first=heads) as seen:
             for got, ref in zip(scan.dispatch(*args), expected, strict=True):
                 same(got, ref)
         assert not seen
 
     with monkeypatch.context() as mp:
-        mp.setattr(scan, "qualified", lambda name, device: name != "rust_scan")
+        mp.setattr(
+            scan,
+            "qualified",
+            lambda name, device: name != ("rust_scan_heads" if heads else "rust_scan"),
+        )
         unchanged()
     with monkeypatch.context() as mp:
         mp.setattr(scan.membership, "_loaded", lambda device: None)
@@ -158,3 +167,34 @@ def test_fallback(kernel, gb10, same, monkeypatch):
     args[-2] = torch.empty(orig.numel() + 1, device=orig.device)[1:].view_as(orig)
     args[-2].copy_(orig)
     unchanged()
+
+
+def test_order_guards(kernel):
+    order = kernel.chunk_scan._head_first
+    with pytest.raises(TypeError), kernel.rust_scan(head_first=1):
+        pass
+    with pytest.raises(ValueError), kernel.rust_scan(False, head_first=True):
+        pass
+    assert not order.get()
+    with kernel.rust_scan(head_first=True):
+        assert order.get() and not Context().run(order.get)
+        with pytest.raises(RuntimeError), kernel.rust_scan():
+            assert not order.get()
+            raise RuntimeError
+        assert order.get()
+    assert not order.get()
+
+
+@torch.inference_mode()
+def test_head_order_raw(kernel, gb10, same):
+    scan = kernel.chunk_scan
+    # Two partial tiles, including signed zeros and subnormals. Keep
+    # sanitizer jobs small but cover all 128 independent blocks.
+    for n in (257, 339):
+        args = _inputs(n)
+        assert scan.eligible(*args)
+        with kernel.rust_scan(head_first=True) as calls:
+            actual = scan.dispatch(*args)
+        assert calls == {"delta_scan_heads": 1}
+        for got, ref in zip(actual, gb10.prefill._loop(*args), strict=True):
+            same(got, ref)
