@@ -219,9 +219,10 @@ EXPECTED = {
         "sign_walsh_assign": 3,
         "sign_pack": 3,
         "radix84_pack": 3,
+        "quint84_pack": 3,
         **{
             f"{family}{tail}_{side}": 6
-            for family in ("radix84", "stripe84", "dual84")
+            for family in ("radix84", "stripe84", "dual84", "quint84")
             for tail in ("", "_batch", "_token", "_vector")
             for side in ("up", "down")
         },
@@ -530,7 +531,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84)(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -538,7 +539,14 @@ def signatures(text):
                 or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
                     (
-                        name in ("lane_pack", "pair_pack", "sign_pack", "radix84_pack")
+                        name
+                        in (
+                            "lane_pack",
+                            "pair_pack",
+                            "sign_pack",
+                            "radix84_pack",
+                            "quint84_pack",
+                        )
                         or re.fullmatch("prefix_tile[234]", name)
                     )
                     and i == 2
@@ -1567,9 +1575,16 @@ def signed_vector_ptx(text):
         )
 
 
-def stripe84_ptx(text, *, dual=False):
+def stripe84_ptx(text, *, dual=False, quint=False):
     """Stage scaled levels once. Keep integer tags and the same MMA loop."""
-    family = "dual84" if dual else "stripe84"
+    family = "quint84" if quint else "dual84" if dual else "stripe84"
+    if quint:
+        match = re.search(r"(?ms)^\.visible \.entry quint84_pack\(.*?^}", text)
+        check(
+            match is not None
+            and all(s not in match.group(0) for s in ("div.", "rem.", ".local ")),
+            "Unexpected packet index division",
+        )
     products = 4 if dual else 2
     for suffix in ("", "_token", "_batch", "_vector"):
         for side in ("up", "down"):
@@ -1579,10 +1594,18 @@ def stripe84_ptx(text, *, dual=False):
             body = match.group(0)
             vectors = suffix == "_vector"
             mm = 32 if side == "down" or vectors else 16
+            if quint:
+                # The main loop issues one packet for five tiles. The
+                # tail loads one each for the last two or three panels.
+                tail = 3 if side == "down" else 2
+                mm = 4 * (5 + tail)
+                packets = 1 + tail
+            else:
+                packets = mm // 4
             check(
                 body.count("mul.rn.bf16x2") == products
                 and body.count("ld.global.v4.u32")
-                == 1 + (3 if vectors else 1) * mm // 4
+                == 1 + packets + (mm // 2 if vectors else 0)
                 and body.count("st.shared.v4.u32") == (2 if dual else 1)
                 and body.count("bar.sync") == 1
                 and body.count("ld.shared.v2.u32") == (mm if dual else 0)
@@ -2174,6 +2197,7 @@ def run(names, *, build=False, compile_again=False):
             radix84_ptx(ptx.read_text())
             stripe84_ptx(ptx.read_text())
             stripe84_ptx(ptx.read_text(), dual=True)
+            stripe84_ptx(ptx.read_text(), dual=True, quint=True)
             exceptions_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())

@@ -39,7 +39,9 @@ def scaled(w, codes):
     ).bfloat16()
 
 
-def test_dual_routes(gb10, same):
+@pytest.mark.parametrize("quint", [False, True], ids=["dual84", "quint84"])
+def test_dual_routes(gb10, same, quint):
+    family = "quint84" if quint else "dual84"
     api = import_module(gb10.__name__ + ".lane_tables")
     nested = import_module(gb10.__name__ + ".nested")
     dev = torch.device("cuda", torch.cuda.current_device())
@@ -58,11 +60,14 @@ def test_dual_routes(gb10, same):
         codes = (37 * torch.arange(8 * m // 128, device=dev)).byte().view(8, -1)
         codes[0, :4] = torch.tensor([0, 127, 128, 129], device=dev, dtype=torch.uint8)
         codes[-1, -1] = 255
-        op = api.dual_stripes(base, codes, grid)
-        assert op.low.data_ptr() == base.low.data_ptr()
+        old = api.dual_stripes(base, codes, grid)
+        op = api.quintets(raw, codes, grid) if quint else old
+        assert op.quint is quint and op.low.nbytes == base.low.nbytes
+        assert (op.low.data_ptr() == base.low.data_ptr()) is (not quint)
+        assert torch.equal(old.table, op.table)
         assert op.table.nbytes == 672 + codes.numel()
         view = nested.Expert(op, grouped=True).view()
-        assert view.dual and view.striped and view.radix84
+        assert view.quint is quint and view.dual and view.striped and view.radix84
         gold.append(scaled(unpack(raw, tags, grid), codes))
         for bad in (
             grid[:-1],
@@ -93,12 +98,14 @@ def test_dual_routes(gb10, same):
             replace(op, striped=1),
             replace(op, dual=1),
             replace(op, dual=False),
+            replace(op, quint=1),
+            replace(op, quint=not quint),
         ):
             with pytest.raises(ValueError):
                 bad.validate()
         with pytest.raises(ValueError):
             nested.Expert(op, stream=True)
-        bases.append(api.scale_stripes(base, codes))
+        bases.append(old if quint else api.scale_stripes(base, codes))
         ops.append(view)
     x = torch.randn(3, 2048, dtype=torch.bfloat16, device=dev)
     x[0, ::257] = -0.0
@@ -116,7 +123,7 @@ def test_dual_routes(gb10, same):
                 same(op.project(single, ids[:1]), want[:8])
             same(panel(packed if i == 0 else vectors, i == 0), want)
         assert hits == [
-            "dual84" + suffix + "_" + side for suffix in ("", "_token", "_vector")
+            family + suffix + "_" + side for suffix in ("", "_token", "_vector")
         ]
         bad = ids[:1].clone()
         bad[0] = torch.tensor(
@@ -129,14 +136,15 @@ def test_dual_routes(gb10, same):
     expected = dense(act(gate) * value, ids, gold[1])
     with api.front.observe() as calls:
         same(api.grouped(x, ids, *ops, act), expected)
-    assert calls == ["lane_jobs", "dual84_batch_up", "dual84_batch_down"]
+    assert calls == ["lane_jobs", family + "_batch_up", family + "_batch_down"]
     with pytest.raises(ValueError):
         api.grouped(x, ids, ops[0], bases[1], act)
     with pytest.raises(ValueError):
         api._panel(binding, x, ids, bases[0], ops[1])
 
 
-def test_every_multiplier(gb10, same):
+@pytest.mark.parametrize("quint", [False, True], ids=["dual84", "quint84"])
+def test_every_multiplier(gb10, same, quint):
     api = import_module(gb10.__name__ + ".lane_tables")
     # Every BF16 multiplicand c+0x3f00, every tag, and all four symbols.
     dev = torch.device("cuda", torch.cuda.current_device())
@@ -151,7 +159,11 @@ def test_every_multiplier(gb10, same):
         step = 8 * m // 128
         for offset in range(0, 256, step):
             codes = torch.arange(offset, offset + step, device=dev).byte().view(8, -1)
-            op = api.dual_stripes(base, codes, grid)
+            op = (
+                api.quintets(raw, codes, grid)
+                if quint
+                else api.dual_stripes(base, codes, grid)
+            )
             w = scaled(weight, codes)
             answer = dense(x, ids, w)
             same(op.project(x, ids), answer)

@@ -196,6 +196,73 @@ pub unsafe extern "ptx-kernel" fn radix84_pack(src: *const u32, dst: *mut u32, c
     }
 }
 
+// SAFETY: the same launch shape, input validation and exact allocation as
+// radix84_pack. Leave the selector plane in place. Each full packet spans
+// five consecutive K64 panels of a single lane. Collect the remaining two
+// or three panels of every warp in one tail with only one final partial packet.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn quint84_pack(src: *const u32, dst: *mut u32, control: u64) {
+    if control & 1 == 0 {
+        quint_pack::<16>(src, dst);
+    } else {
+        quint_pack::<64>(src, dst);
+    }
+}
+
+#[inline(always)]
+unsafe fn quint_pack<const COLS: u32>(src: *const u32, dst: *mut u32) {
+    let t = _block_idx_x() * 128 + _thread_idx_x();
+    let p = _grid_dim_x() * 128;
+    let cols = COLS;
+    let mut selectors = [0u32; 2];
+    each4!(4, j, {
+        let w = ld(src, original(t, cols, j as u32));
+        selectors[j / 2] |= (w & 0x33333333) << (2 * (j % 2));
+    });
+    *dst.add((2 * t) as usize) = selectors[0];
+    *dst.add((2 * t + 1) as usize) = selectors[1];
+
+    let packet = t / 4;
+    let first = packet * 5;
+    if first >= p {
+        return;
+    }
+    let width = cols / 2;
+    let groups = width / 5;
+    let tail = width % 5;
+    let bulk = p / width * (width - tail);
+    let mut word = 0u32;
+    for j in (0..5).rev() {
+        let index = if first < bulk {
+            let g = packet / 32;
+            let panel = g / groups * width + (g % groups) * 5 + j;
+            panel * 32 + packet % 32
+        } else {
+            let z = first - bulk + j;
+            (z / (tail * 32) * width + width - tail) * 32 + z % (tail * 32)
+        };
+        let digit = if index < p {
+            tag(ld(src, original(index, cols, t % 4)))
+        } else {
+            0
+        };
+        word = word * 84 + digit;
+    }
+    *dst.add((2 * p + t) as usize) = word;
+}
+
+// Every extracted digit is bounded even if the packed word was damaged.
+#[inline(always)]
+pub(super) fn peel(packet: &mut [u32; 4]) -> u32 {
+    let mut tags = 0;
+    each4!(4, j, {
+        let v = packet[j];
+        packet[j] = v / 84;
+        tags |= (v % 84) << (7 * j);
+    });
+    tags
+}
+
 // Compute floor(x / 84^s) % 84 with integer operations. For s>0, first
 // remove the 2^(2s) factor and call the result y. With d=21^s,
 // e=floor(log2(d)), m=ceil(2^(32+e)/d), multiplication overestimates
@@ -209,7 +276,7 @@ fn digit(x: u32, s: u32, m: u32, e: u32) -> u32 {
 }
 
 #[inline(always)]
-unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
+pub(super) unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
     // All lanes in a five-way packet share the same aligned 16 bytes.
     let packet = ptr / 5;
     let s = ptr - packet * 5;
@@ -420,7 +487,7 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
         d = c;
     } else {
         let ptr = sm + (tags & 126) * 8;
-        let mask = if LAYOUT == 4 {
+        let mask = if LAYOUT == 4 || LAYOUT == 5 {
             sm + 672 + (tags & 15) * 8
         } else {
             sm + 1024 + (tags & 127) * 8
@@ -431,7 +498,7 @@ pub(super) unsafe fn decode<const LAYOUT: u32>(word: u32, tags: u32, sm: u32) ->
     // The tag's lower bank addresses positions 0..3, upper 4..7.
     // Clear both spare selector bits before PRMT. No tag-dependent
     // bank switch or extra condition on the matrix product path.
-    let q = if LAYOUT == 4 {
+    let q = if LAYOUT == 4 || LAYOUT == 5 {
         (word & 0x33333333) | 0x44440000
     } else {
         word & 0x77777777
