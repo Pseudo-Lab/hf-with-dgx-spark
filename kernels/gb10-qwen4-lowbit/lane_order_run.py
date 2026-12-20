@@ -34,6 +34,31 @@ class Last:
         return self.forward.pack(words, padded=padded)
 
 
+def check_synthetic(encoder, fit, b):
+    records = check.probe(fit, b)
+    enc = build.signed(encoder, fit, b)
+    for row in records.values():
+        x = (
+            torch.tensor(row["bf16"], device="cuda", dtype=torch.int32)
+            .short()
+            .view(torch.bfloat16)
+            .repeat(64)
+            .view(-1, 4, 4, 2)
+            .transpose(1, 2)
+            .contiguous()
+            .view(1, 1, 512)
+        )
+        for case, fn in (("first", enc.forward), ("last", enc)):
+            raw = fn.encode(x)
+            ev.check(
+                raw.shape == (1, 1, 64)
+                and raw.dtype == torch.int32
+                and bool((raw == row[case]).all()),
+                "Assignment disagrees on synthetic BF16 group",
+            )
+    return records
+
+
 @torch.inference_mode()
 def run(a):
     r.setup()
@@ -54,8 +79,9 @@ def run(a):
     tok, work = many_run.inputs(a.root, refs[1], check.INDICES)
     cases = list(holdout.questions(r.q))
     name = f"packed{b}"
-    start = r.clock()
     encoder = SimpleNamespace(Encoder=lambda t: Last(nested.lane_tables, t))
+    d["probe"] = check_synthetic(encoder, refs[4], b)
+    start = r.clock()
     fit = refs[4] | {"words": {str(b): check.sample(cpu, b)}}
     banks = build.prepare(a.root, encoder, fit, b, d, compact_only=True)
     d["prepare_ns"] = r.clock() - start

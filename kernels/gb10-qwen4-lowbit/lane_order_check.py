@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import struct
 import subprocess
 from pathlib import Path
 
@@ -63,6 +64,75 @@ def same_code(d, base, git):
 def mask(bits):
     ev.check(type(bits) is int and bits in (2, 3), "Expected two or three symbol bits")
     return ((1 << bits) - 1) * 0x11111111 | 0x8888
+
+
+# Each group is in logical lane order. These are synthetic raw BF16 bits,
+# separate from the corpus counts, chosen to isolate different kinds of ties.
+CASES = {
+    2: {
+        "order": [14738, 47506, 15456, 48224, 14757, 47525, 15174, 47942],
+        "midpoint": [15172, 48317, 48054, 15421, 15616, 48317, 48054, 15421],
+        "zero": [0] * 8,
+    },
+    3: {
+        "order": [15358, 48126, 14613, 47381, 15037, 47805, 15425, 48193],
+        "midpoint": [48304, 48342, 48266, 48147, 47823, 15293, 15459, 15552],
+        "zero": [0] * 8,
+    },
+}
+
+
+def as_bits(x):
+    return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def value(w):
+    return struct.unpack("<f", struct.pack("<I", w))[0]
+
+
+def rn(x):
+    return value(as_bits(x))
+
+
+def scores(raw, levels):
+    serial, tree, words = [], [], []
+    for tag, row in enumerate(levels):
+        errors = []
+        pair = [0, 0]
+        for p, w in enumerate(raw):
+            diffs = [rn(value(w << 16) - value(q << 16)) for q in row]
+            distances = [rn(d * d) for d in diffs]
+            best = min(distances)
+            errors.append(best)
+            tied = [j for j, e in enumerate(distances) if e == best]
+            for h, digit in enumerate((tied[0], tied[-1])):
+                pair[h] |= (digit | (((tag >> p) & 1) << 3)) << (4 * p)
+        words.append(pair)
+        total = 0.0
+        for term in errors:
+            total = rn(total + term)
+        serial.append(total)
+        while len(errors) > 1:
+            errors = [rn(a + b) for a, b in zip(errors[::2], errors[1::2], strict=True)]
+        tree.append(errors[0])
+    low = serial.index(min(serial))
+    high = len(serial) - 1 - serial[::-1].index(min(serial))
+    balanced = tree.index(min(tree))
+    return {
+        "first": words[low][0],
+        "last": words[high][1],
+        "tree_first": words[balanced][0],
+        "tags": [low, high, balanced],
+        "serial_fp32": list(map(as_bits, serial)),
+        "tree_fp32": list(map(as_bits, tree)),
+    }
+
+
+def probe(fit, bits):
+    return {
+        k: dict(bf16=w, **scores(w, fit["grids"][str(bits)]))
+        for k, w in CASES[bits].items()
+    }
 
 
 def read(root, bits, git, refs=None):
@@ -156,6 +226,7 @@ def report(d, inputs, git, bits):
         and d["cpu"] == cpu["verified"],
         "Wrong order or baseline",
     )
+    ev.check(d["probe"] == probe(refs[4], bits), "Changed assignment witnesses")
     conversion = qa.lane.checks(
         d,
         refs,

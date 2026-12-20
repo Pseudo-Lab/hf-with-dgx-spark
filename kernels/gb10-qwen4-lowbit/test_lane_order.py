@@ -29,6 +29,23 @@ class Policies(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.mask(4)
 
+    def test_synthetic(self):
+        fit = c.ev.read(c.qa.lane.fit.OUT / "result.json")
+        for b, t in [(2, 2), (3, 4)]:
+            rows = c.probe(fit, b)
+            order = rows["order"]
+            self.assertEqual(order["tags"], [t + 1, t + 1, t])
+            self.assertEqual(order["first"], order["last"])
+            self.assertNotEqual(order["first"], order["tree_first"])
+            self.assertEqual(order["serial_fp32"][t] - order["serial_fp32"][t + 1], 1)
+            self.assertEqual(order["tree_fp32"][t], order["tree_fp32"][t + 1])
+            midpoint = rows["midpoint"]
+            self.assertEqual(midpoint["tags"], [0, 0, 0])
+            self.assertEqual(midpoint["last"] - midpoint["first"], 1)
+            zero = rows["zero"]
+            self.assertLess(zero["tags"][0], zero["tags"][1])
+            self.assertNotEqual(zero["first"], zero["last"])
+
     def test_cpu_consistency(self):
         for b in (2, 3):
             stored = c.ev.read(c.qa.OUT / f"panel{b}.json")
