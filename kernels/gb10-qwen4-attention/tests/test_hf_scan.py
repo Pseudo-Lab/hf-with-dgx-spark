@@ -7,12 +7,12 @@ import pytest
 import torch
 
 
-def workload():
+def workload(name="Qwen4DeltaScan"):
     path = Path(__file__).resolve().parents[1] / "benchmarks" / "benchmark.py"
     spec = importlib.util.spec_from_file_location("gb10_hf_scan", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.Qwen4DeltaScan
+    return getattr(mod, name)
 
 
 @pytest.mark.parametrize("dt", [torch.float32, torch.bfloat16])
@@ -76,4 +76,49 @@ def test_delta_replay(kernel, gb10, label):
         graph_b.replay()
         cls.same(job.out, check, torch.bfloat16)
         cls.same(job.final, state, torch.float32)
+    torch.cuda.current_stream().wait_stream(stream)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA replay")
+@pytest.mark.parametrize("n", [256, 1025, 8154])
+@torch.inference_mode()
+def test_schedule_replay(kernel, gb10, n):
+    cls = workload("Qwen4DeltaHeadOrder")
+    assert cls.bitwise_verification and cls.cuda_graph
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    records = []
+    with torch.cuda.stream(stream):
+        for suffix, name in (("slice", "delta_scan"), ("heads", "delta_scan_heads")):
+            torch.manual_seed(cls.seed)
+            job = cls()
+            job.kernel = kernel
+            job.device = torch.device("cuda")
+            label = f"p{n}_{suffix}"
+            getattr(job, "setup_" + label)()
+            assert job.params["symbol"] == name and job.params["tokens"] == n
+            records.append({k: v for k, v in job.params.items() if k != "symbol"})
+            fn = getattr(job, "benchmark_" + label)
+            verify = getattr(job, "verify_" + label)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream):
+                fn()
+            with kernel.rust_scan(head_first=suffix == "slice"):
+                # A previously captured schedule does not change with the scope.
+                for update in (False, True):
+                    if update:
+                        job.args[1].neg_()
+                        job.args[6].mul_(0.25)
+                        job.args[5][:, 0].zero_()
+                    job.out.fill_(float("nan"))
+                    job.final.fill_(float("nan"))
+                    graph.replay()
+                    cls.same(job.out, verify(), torch.bfloat16)
+                    a, b = kernel.integration.prefill._loop(*job.args)
+                    cls.same(job.out, a, torch.bfloat16)
+                    cls.same(job.final, b, torch.float32)
+                    job.final.view(torch.int32).flatten()[-1].bitwise_xor_(1)
+                    with pytest.raises(RuntimeError, match="bit mismatch"):
+                        cls.same(job.final, b, torch.float32)
+        assert records[0] == records[1]
     torch.cuda.current_stream().wait_stream(stream)
