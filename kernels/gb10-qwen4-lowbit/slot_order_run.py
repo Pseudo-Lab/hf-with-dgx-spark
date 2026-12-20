@@ -46,17 +46,17 @@ def prompts(root):
     return tok, results
 
 
-def state(slot, key):
-    length = check.REQUESTS[key][0] + check.N - 1
+def state(slot, key, *, spec=check):
+    length = spec.REQUESTS[key][0] + spec.N - 1
     ev.check(
         slot.length == length == slot.position.item(), "Uncommitted or stale cache"
     )
     return r.cache_stamp(r.from_runner(slot, length), length)
 
 
-def stamp(tok, key, ids, parts, cache):
-    ev.tokens(ids, check.N)
-    ev.check(len(parts) == check.N, "Incomplete logit history")
+def stamp(tok, key, ids, parts, cache, *, spec=check):
+    ev.tokens(ids, spec.N)
+    ev.check(len(parts) == spec.N, "Incomplete logit history")
     raw = torch.cat([v.reshape(1, ev.V) for v in parts]).float()
     ev.check(
         torch.isfinite(raw).all().item() and raw.argmax(-1).tolist() == ids,
@@ -66,7 +66,7 @@ def stamp(tok, key, ids, parts, cache):
     gaps = (values[:, 0] - values[:, 1]).tolist()
     scores = accuracy.checksum(raw)
     result = {
-        "input": check.REQUESTS[key][1],
+        "input": spec.REQUESTS[key][1],
         "tokens": len(ids),
         "shape": list(raw.shape),
         "output": accuracy.digest(ids),
@@ -84,16 +84,16 @@ def stamp(tok, key, ids, parts, cache):
                 "logits": accuracy.checksum(raw[i - 1]),
                 "gap": gaps[i - 1],
             }
-            for i in check.WATCH
+            for i in spec.WATCH
         },
         "eos": [i for i, t in enumerate(ids, 1) if t in ev.EOS],
     }
-    check.proof(result, key)
+    spec.proof(result, key)
     return result
 
 
-def native(model, tok, key, x):
-    cfg = r.q.greedy(model, check.N)
+def native(model, tok, key, x, *, spec=check):
+    cfg = r.q.greedy(model, spec.N)
     cfg.return_dict_in_generate = cfg.output_logits = cfg.output_scores = True
     cfg.eos_token_id = None
     saved = model.generation_config.eos_token_id
@@ -112,7 +112,12 @@ def native(model, tok, key, x):
         "Transformers processed the scores",
     )
     return stamp(
-        tok, key, ids, out.logits, r.cache_stamp(r.cached(out.cache), n + check.N - 1)
+        tok,
+        key,
+        ids,
+        out.logits,
+        r.cache_stamp(r.cached(out.cache), n + spec.N - 1),
+        spec=spec,
     )
 
 
@@ -130,17 +135,19 @@ def nonstop(runner):
         runner.eos = previous
 
 
-def solo(runner, tok, key, x):
-    ids, parts = runner.generate(x.input_ids, check.N, fixed=True, output_logits=True)
-    return stamp(tok, key, ids, parts, state(runner, key))
+def solo(runner, tok, key, x, *, spec=check):
+    ids, parts = runner.generate(x.input_ids, spec.N, fixed=True, output_logits=True)
+    return stamp(tok, key, ids, parts, state(runner, key, spec=spec), spec=spec)
 
 
-def replay(worker, tok, x, keys):
+def replay(worker, tok, x, keys, *, spec=check):
     inputs = [x[k].input_ids.clone() for k in keys]
     row = {"slots": keys}
     if len(keys) == 2:
-        ids, parts = worker.generate(inputs, check.N, fixed=True, output_logits=True)
-        caches = {i: state(slot, keys[i]) for i, slot in enumerate(worker.slots)}
+        ids, parts = worker.generate(inputs, spec.N, fixed=True, output_logits=True)
+        caches = {
+            i: state(slot, keys[i], spec=spec) for i, slot in enumerate(worker.slots)
+        }
         row["steps"] = len(worker.arrivals)
     else:
         caches = {}
@@ -149,16 +156,16 @@ def replay(worker, tok, x, keys):
             ev.check(
                 i not in caches and slot is worker.slots[i], "Unexpected final callback"
             )
-            caches[i] = state(slot, keys[i])
+            caches[i] = state(slot, keys[i], spec=spec)
 
         ids, parts = worker.generate_queue(
-            inputs, check.N, output_logits=True, inspect_final=final
+            inputs, spec.N, output_logits=True, inspect_final=final
         )
         row["commits"] = ["".join(map(str, counts)) for counts in worker.commits]
-        check.schedule(row["commits"])
+        spec.schedule(row["commits"])
     ev.check(set(caches) == set(range(len(keys))), "Missing cache")
     row["proofs"] = [
-        stamp(tok, key, seq, scores, caches[i])
+        stamp(tok, key, seq, scores, caches[i], spec=spec)
         for i, (key, seq, scores) in enumerate(zip(keys, ids, parts, strict=True))
     ]
     return row
