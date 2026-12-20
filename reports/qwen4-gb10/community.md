@@ -481,3 +481,48 @@ python -BES receipt_http_check.py "$RESULT" --inputs "$DATA" --git --write
 ```
 
 [공개 파일 추출기](../../kernels/gb10-qwen4-lowbit/receipt_source.py)는 질문 묶음과 수치 자료의 고정 해시를 확인한다. 게시자의 신원을 검증하지는 않는다. 저장된 [외부 측정치](gb10-01/receipt-gb10/external.json)와 [내부 측정치](gb10-01/receipt-gb10/summary.json)는 `python -BES receipt_http_check.py --git`으로 네트워크와 가중치 없이 확인할 수 있다.
+
+## DGPP의 FP8 단일 장비 기록과 동시 요청 차이
+
+**Qwen 4로 8개 요청을 동시에 처리할 때 DGPP의 전체 처리량은 203.2~275.7토큰/초다.** [프로젝트의 세부 표](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L410)는 대기와 입력 처리를 포함한다. 디코딩에 든 시간만 분모로 쓰면 209.0~287.0토큰/초가 된다. [README 요약](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/README.md#L71)의 197~279와는 반올림만으로 맞지 않아, [프로젝트가 우선하는 문서](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/README.md#L100)의 값을 사용했다.
+
+[측정 조건](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L32)은 DGX Spark 1대, 전문가·밀집 투영·출력층과 KV에 FP8, n-gram 메모리 매핑, 8슬롯, MTP2다. [고정 기록](gb10-01/dgpp.json)에서 장비 두 대의 결과는 제외했다. [각 구간](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L606)은 256토큰을 상한으로 다섯 유형을 세 번씩 측정해 유형별 중앙값의 최솟값과 최댓값을 취했다. 같은 입력을 몇 번 반복했을 때의 산포는 알 수 없다.
+
+| 동시 요청 | 디코딩 토큰/초 | 요청 전체 토큰/초 |
+|---:|---:|---:|
+| 1 | 75.8~108.6 | 73.0~103.2 |
+| 2 | 97.1~149.8 | 94.3~142.2 |
+| 4 | 149.8~213.7 | 145.4~204.0 |
+| 8 | 209.0~287.0 | 203.2~275.7 |
+
+[한 요청의 디코딩](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L706)은 산문 77.1, 코드 93.3, JSON 108.6, 수학 92.8, 대화 75.8토큰/초였다. 유형별 중앙값의 산술평균은 89.52다. 같은 토큰 수씩 만든다고 가정한 조화평균은 87.93이다. 원본 요청별 길이와 소요 시간이 공개되지 않아 실제 합산 속도는 계산하지 않았다. [초안 없는 기준](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L752)은 50.8~51.0토큰/초다.
+
+[우리의 8요청 HTTP 실험](localai.md#동시-48요청에서-mtp로-한-번에-여러-토큰-검증하기)에서는 512토큰 입력, 128토큰 출력, MTP1에서 첫 토큰을 포함한 합계가 W3 199.05, BF16 121.35토큰/초였다. 이 조건의 W3 값은 위의 8요청 범위 아래에 있다. 가중치와 초안, 길이, 요청 유형이 모두 다르므로 숫자만으로 커널 성능 순위를 정하기 어렵다. [반복 필드가 많은 긴 JSON](spark-1024.md)에서 얻은 최고 처리량도 이 표의 JSON과 별도로 본다.
+
+### 초안을 쓰는지와 동반 요청이 있는지는 따로 검사해야 한다
+
+[정답 수](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L941)는 HumanEval 152/164, GSM8K 294/300, 스키마 추출 100/100으로 보고됐다. [답변 길이 상한으로 끝난 다섯 건](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L614)은 재시도에서 맞힌 것을 정답 수에 더하지 않았다. 공개 집계에서 읽은 수치다. KREW의 450문항이나 HumanEval+ 재채점과는 문제가 다르다.
+
+[DGPP 모델 카드](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/model_cards/Qwen4-35B-A3B-FP8.md#L160)에 따르면 초안을 켜고 끈 15건의 탐욕 생성 기록은 같았으나, [같은 요청을 단독으로 넣을 때와 일곱 요청 옆에 둘 때](https://github.com/HawkBearPig/dgpp/blob/1d6f36369c654f3bad2c228186f3a15b54274cd1/docs/benchmarks.md#L1058)는 달랐다. [당시 검사기](https://github.com/HawkBearPig/dgpp/blob/8ac256def4460ac3bb4bdf23da7eb61b892a2d30/scripts/serve_load.py#L340)는 텍스트와 토큰 수가 같은지 판정한다. 전체 모델이 Python 기준과 같은지는 확인하지 않았다고 명시한다. [Sparkles의 순서 실험과 KREW의 2·4슬롯 검사](sparkles.md#같은-두-요청의-자리를-바꾸면-출력이-달라질까)도 함께 볼 수 있다.
+
+[추출 및 감사 코드](../../kernels/gb10-qwen4-lowbit/dgpp_qwen.py)는 측정에 사용한 커밋의 원본 요청 8개와 [실행 옵션](https://github.com/HawkBearPig/dgpp/blob/8ac256def4460ac3bb4bdf23da7eb61b892a2d30/scripts/serve_campaign.py#L253)을 확인한다. 외부 코드는 실행하지 않는다. 고정한 SHA-256과 일치하는 소스의 구문 트리에서 문자열 배열만 읽는다. 우리 체크포인트에 사용자 메시지 하나, thinking 끔, 생성 접두사를 적용하면 차례로 75·72·79·75·73·77·69·76토큰이다. 이는 외부 서버의 토큰 ID와 같다는 검증이 아니다.
+
+```bash
+# kernels/gb10-qwen4-lowbit 에서 오프라인 검산
+python3 -BES dgpp_qwen.py
+python3 -BES test_dgpp_qwen.py
+
+# 원본과 대조하려면 빈 PEER 경로와 고정한 CKPT를 사용
+base=https://raw.githubusercontent.com/HawkBearPig/dgpp
+docs=1d6f36369c654f3bad2c228186f3a15b54274cd1
+measured=8ac256def4460ac3bb4bdf23da7eb61b892a2d30
+mkdir "$PEER"
+for f in README.md docs/benchmarks.md docs/model_cards/Qwen4-35B-A3B-FP8.md; do
+  curl -fsSL "$base/$docs/$f" -o "$PEER/${f##*/}"
+done
+for f in serve_load.py serve_campaign.py; do
+  curl -fsSL "$base/$measured/scripts/$f" -o "$PEER/$f"
+done
+python3 -BES dgpp_qwen.py --peer "$PEER"
+python -B dgpp_qwen.py --peer "$PEER" --root "$CKPT"
+```

@@ -32,6 +32,45 @@ footer{padding-top:16px}a{color:#005c73}
 #notice{padding:10px 12px;border-left:3px solid #aa632b;background:#fdf6ea;margin-top:14px;font-size:14px}
 @media(max-width:760px){.grid,.nums{grid-template-columns:1fr}.grid{gap:13px}.entry strong{font-size:19px}.control{margin-top:8px}header p{font-size:14px}.line{row-gap:0}}
 @media print{body{background:white}header{background:white;color:var(--ink)}header p,header .label{color:var(--note)}.track,.swatch{print-color-adjust:exact}.controls,input{display:none}}
+#plans p{margin:8px 0}
+#plans .planOpts{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 12px}
+#plans select{margin:0;width:auto;max-width:100%}
+#plans .planMode{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#plans label{font-size:14px;color:var(--note)}
+#plans input[type="checkbox"]{width:17px;height:17px;vertical-align:middle;accent-color:var(--sea);margin:0 5px 2px 0}
+#planGrid{margin:12px 0 8px;font-size:14px}
+#planScope{font-weight:660}
+.pr{display:grid;grid-template-columns:1.45fr .72fr 1.3fr 1fr .85fr;align-items:center;gap:10px;padding:9px 10px;text-align:right;border-block-start:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pr.head{border-top:none;color:var(--note);font-size:13px;line-height:1.5}
+.pr button{text-align:left;font-size:14px;display:block;width:100%;line-height:1.44;overflow-wrap:anywhere}
+.pr button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pr>span:first-child{text-align:left}
+.pr b{font-weight:660}
+.pr small{display:block;color:var(--note);font-size:12px}
+.pr.chosen{background:#f2f7f8;border-radius:8px}
+.plot{height:7px;position:relative;margin:5px 0;border-radius:3px;background:#e8f0f2}
+.plot:before{content:'';position:absolute;width:1px;left:50%;top:-2px;bottom:-2px;background:#7b97a3}
+.plot i{border-radius:2px;position:absolute;top:0;height:100%;background:var(--sea)}
+.plot i.cost{background:#a64c25}
+.pr .mobile{display:none}
+#plans .planContext{border-left:3px solid var(--base);background:#f3f7fc;margin-top:10px;padding:10px 14px;font-size:14px}
+#plans .planContext code{display:block;overflow-wrap:anywhere;line-height:1.45}
+#plans .planContext p{margin:4px 0}
+#plans .planContext .sub{margin-top:7px}
+#plans .muted{color:var(--note);font-size:14px}
+#plans button:focus-visible,#plans select:focus-visible{outline:3px solid #8a53c8;outline-offset:2px}
+@media(max-width:760px){
+ .pr{grid-template-columns:1fr 1fr;font-size:14px;gap:5px 14px;padding:14px 8px;align-items:start}
+ .pr .mobile{display:block;color:var(--note);font-size:12px}
+ .pr.head{display:none}
+ .pr>button{grid-column:1/-1;text-align:center}
+ .pr span:nth-child(even){text-align:left}
+ .pr .plot{margin-top:4px}
+ .pr small{display:inline}
+ #plans .planMode{width:100%}
+ #plans select{width:100%}
+ #plans .planOpts{gap:10px}
+}
 </style>
 <header><div class="wrap">
 <div class="label">HF KREW　/　DGX SPARK　/　QWEN4-35B-A3B</div>
@@ -67,6 +106,30 @@ footer{padding-top:16px}a{color:#005c73}
 <p>출력 수와 패턴이 같은 세 입력에 대한 단순 합산입니다. 동시 요청, 임의 질문의 속도, 장시간 운용에서의 발열과 모델의 답변 품질은 예측하지 않습니다.</p>
 </details>
 </section>
+<section id="plans" class="more">
+<h2>1,024행 설정에서 커널과 준비 방법 비교하기</h2>
+<p class="sub">위에서 고른 가중치와 추가 요청 수를 사용합니다. 각 실험은 같은 빌드의 기본 설정과 비교합니다. 실험을 바꾸면 기본값의 실측 시간도 달라집니다.</p>
+<div class="planOpts">
+<div class="planMode"><label for="planRun">실험</label>
+<select id="planRun">
+<option value="combined">선택한 조합 재검증</option>
+<option value="jobs">시작 검사와 전문가 배치</option>
+<option value="resident">어텐션과 출력층 미리 복원</option>
+</select></div>
+<label><input id="useLaunch" type="checkbox" checked>준비와 첫 JSON 한 건 포함</label>
+</div>
+<p id="planScope" aria-live="polite"></p>
+<div id="planGrid"></div>
+<p class="sub">막대는 기본보다 절약한 시간입니다. 왼쪽 주황은 더 오래 걸린 경우입니다. 설정 이름을 누르면 실행 옵션과 두 번의 시간 차이를 확인할 수 있습니다.</p>
+<div class="planContext" id="planDetail" aria-live="polite"></div>
+<details>
+<summary>요청 시간과 메모리 읽기</summary>
+<p>각 설정은 정순과 역순에서 새 프로세스로 한 번씩 측정했습니다. 첫 요청은 실행기 진입부터 JSON 한 건을 출력할 때까지입니다. 추가 요청은 같은 프로세스에서 입력별로 두 번씩 잰 시간의 평균을 곱합니다. 정순과 역순의 계산 결과를 다시 평균합니다.</p>
+<p>정순과 역순에서 다른 쪽이 빨랐다면 두 번의 값만으로 판단하기 어렵습니다. 메모리는 전체 실행 중 PyTorch 텐서의 최대 할당량입니다. 그래프, 드라이버, 시스템의 추가 사용량까지 나타내는 한도는 아닙니다.</p>
+<p>조합을 선택할 때 반복 JSON을 기준으로 삼고 대화와 산문의 처리량도 확인했습니다. 기존 입력에서 다시 측정한 결과이므로 다른 모델이나 새 프롬프트에 일반화하기 어렵습니다. 식별자와 명령행 옵션은 각 빌드에 맞습니다.</p>
+</details>
+</section>
+<script id="variants" type="application/json">{"pins":{"jobs":"c9027c2ced8956025ee66404d966022dc1adfd93","resident":"60574a1707c20425b1bdbbf8b2a9abc5c703f919","combined":"d7c181dacac9c8d25cdca1de1d7300a4a30e7218"},"groups":{"jobs":{"bf16":{"wide":{"flag":"--spark-1024 bf16","runs":[{"first":117698467326,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13527989205,13335590809],"struct":[9908024002,9937380774],"prose":[20013401907,19700267327]}},{"first":112100423612,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13500128827,13351314462],"struct":[9922198201,9929390751],"prose":[20006935375,19730469318]}}]},"start":{"flag":"--spark-1024 bf16 --fast-preflight","runs":[{"first":121370651305,"peak":77016402432,"reserved":81205919744,"warm":{"conv":[13629871899,13506920589],"struct":[9923918005,9912309782],"prose":[20100070200,19907022228]}},{"first":108531529836,"peak":77016402432,"reserved":81205919744,"warm":{"conv":[13648455321,13396767516],"struct":[9931311058,9944713083],"prose":[19973653770,19766421392]}}]},"jobs":{"flag":"--spark-1024 bf16 --ranked-jobs","runs":[{"first":108372605163,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13438742313,13348879639],"struct":[9896563533,9896013428],"prose":[19827127019,19648187603]}},{"first":110724462859,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13477664421,13340422147],"struct":[9910010005,9913901523],"prose":[19879379287,19710609642]}}]},"expert":{"flag":"--spark-1024 bf16 --expert-major","runs":[{"first":110635787355,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13511856466,13401268501],"struct":[9014248100,9031737639],"prose":[19981269039,19749163324]}},{"first":109745500258,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13539603346,13317392369],"struct":[8991636252,9000090789],"prose":[20072136428,19701688374]}}]},"broad":{"flag":"--spark-1024 bf16 --expert-64","runs":[{"first":109376454303,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13528451255,13391411604],"struct":[8912213722,8891780905],"prose":[20019895750,19725818694]}},{"first":105880996855,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13501322235,13286819605],"struct":[8900014063,8906777534],"prose":[19755159097,19746660947]}}]},"vectors":{"flag":"--spark-1024 bf16 --bf16-tile-vectors","runs":[{"first":110380248142,"peak":80144185856,"reserved":83112230912,"warm":{"conv":[13560664193,13422779702],"struct":[9793857864,9801744527],"prose":[20044336506,19756869328]}},{"first":109683287842,"peak":80144185856,"reserved":83112230912,"warm":{"conv":[13548403429,13382268323],"struct":[9811683956,9814788540],"prose":[19902968234,19720828044]}}]},"compact":{"flag":"--spark-1024 bf16 --bf16-panel compact","runs":[{"first":113729082336,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13638129239,13362031682],"struct":[9648533572,9628533601],"prose":[20019383591,19723498137]}},{"first":124578761211,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13516624230,13454466164],"struct":[9788977155,9817028279],"prose":[20060409192,19837176910]}}]},"prepared":{"flag":"--spark-1024 bf16 --bf16-panel prepared","runs":[{"first":109095716413,"peak":82602048000,"reserved":84827701248,"warm":{"conv":[13772495140,13418949635],"struct":[9317047531,9320053271],"prose":[20155630954,19815463527]}},{"first":107768860334,"peak":82602048000,"reserved":84827701248,"warm":{"conv":[13787075818,13391822370],"struct":[9328099949,9327350119],"prose":[19993127321,19741066588]}}]}},"w3-shared":{"wide":{"flag":"--spark-1024 w3","runs":[{"first":59737789939,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7314498179,7311148776],"struct":[6098708636,6101383210],"prose":[10008109074,10001918309]}},{"first":59388121829,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7307751785,7323141021],"struct":[6098907915,6109539928],"prose":[10012228598,10019583962]}}]},"start":{"flag":"--spark-1024 w3 --fast-preflight","runs":[{"first":56319052055,"peak":51439919104,"reserved":56482594816,"warm":{"conv":[7295587379,7293386488],"struct":[6103231350,6096220246],"prose":[9990780078,9986052738]}},{"first":56940082274,"peak":51439919104,"reserved":56482594816,"warm":{"conv":[7307365814,7299901838],"struct":[6100697357,6102567139],"prose":[9989473101,9990944404]}}]},"jobs":{"flag":"--spark-1024 w3 --ranked-jobs","runs":[{"first":61232304675,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7328434499,7316144002],"struct":[6083128785,6081854682],"prose":[10001515967,10007300799]}},{"first":59154503547,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7290768559,7297828975],"struct":[6079445357,6091614784],"prose":[9968306829,9962519849]}}]},"expert":{"flag":"--spark-1024 w3 --expert-major","runs":[{"first":60377005099,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7294238249,7367599834],"struct":[5922362192,5938292940],"prose":[9980863421,9986265301]}},{"first":60206762767,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7286378368,7284459835],"struct":[5917399448,5919308811],"prose":[9966298724,9962721116]}}]},"broad":{"flag":"--spark-1024 w3 --expert-64","runs":[{"first":60574577220,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7315860926,7285191043],"struct":[5864997374,5881455055],"prose":[9985515802,9977716023]}},{"first":59317184309,"peak":54543587328,"reserved":56807653376,"warm":{"conv":[7378626910,7326108799],"struct":[5868969920,5868061264],"prose":[10047057844,10025939517]}}]}}},"resident":{"bf16":{"wide":{"flag":"--spark-1024 bf16","runs":[{"first":106181656722,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13488389555,13343714783],"struct":[9919143894,9918207811],"prose":[20121661684,19750103566]}},{"first":111848777049,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13582141998,13365773137],"struct":[9916014980,9920945730],"prose":[19917603637,19715858350]}}]},"keep-attention":{"flag":"--spark-1024 bf16 --bf16-panel prepared","runs":[{"first":107430879466,"peak":82602048000,"reserved":84827701248,"warm":{"conv":[13508035215,13550878278],"struct":[9315145913,9400163238],"prose":[19872461390,19937991598]}},{"first":107644089074,"peak":82602048000,"reserved":84827701248,"warm":{"conv":[13523029169,13419546224],"struct":[9316050247,9307367015],"prose":[20115662022,19917211159]}}]},"keep-both":{"flag":"--spark-1024 bf16 --bf16-panel prepared --prepare-vocab","runs":[{"first":111984198799,"peak":83619166720,"reserved":85844819968,"warm":{"conv":[13571478444,13360109049],"struct":[9195007047,9206581648],"prose":[20141604181,19770386268]}},{"first":109895192913,"peak":83619166720,"reserved":85844819968,"warm":{"conv":[13655357442,13379942453],"struct":[9234097919,9238992497],"prose":[19960225825,19733578188]}}]},"keep-vocab":{"flag":"--spark-1024 bf16 --prepare-vocab","runs":[{"first":113498229736,"peak":81102584320,"reserved":84051755008,"warm":{"conv":[13583105871,13366874839],"struct":[9835371590,9818634567],"prose":[19969048359,19744928112]}},{"first":114177383921,"peak":81102584320,"reserved":84051755008,"warm":{"conv":[13492058630,13380930807],"struct":[9836606478,9852438877],"prose":[20142540346,19766491978]}}]}},"w3-shared":{"wide":{"flag":"--spark-1024 w3","runs":[{"first":61724966855,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7336695219,7372868214],"struct":[6151634614,6165697935],"prose":[10087424323,10114568777]}},{"first":60654906206,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7319923930,7338939869],"struct":[6106679476,6109696171],"prose":[10041530629,10040168358]}}]},"keep-attention":{"flag":"--spark-1024 w3 --prepare-int8","runs":[{"first":59297222322,"peak":57063282688,"reserved":59064188928,"warm":{"conv":[7312330815,7308785593],"struct":[6020793122,6025273338],"prose":[9983801667,9988143651]}},{"first":60268013181,"peak":57063282688,"reserved":59064188928,"warm":{"conv":[7301628565,7318387970],"struct":[6026120363,6028463669],"prose":[10153819858,10017989481]}}]},"keep-both":{"flag":"--spark-1024 w3 --prepare-int8 --prepare-vocab","runs":[{"first":59683723755,"peak":58080401408,"reserved":60081307648,"warm":{"conv":[7332971912,7321179137],"struct":[5861812643,5875705185],"prose":[10049967445,10036988707]}},{"first":59422109036,"peak":58080401408,"reserved":60081307648,"warm":{"conv":[7289830732,7301350865],"struct":[5867636470,5879418926],"prose":[9992766369,9988843506]}}]},"keep-vocab":{"flag":"--spark-1024 w3 --prepare-vocab","runs":[{"first":60058100829,"peak":55563819008,"reserved":57828966400,"warm":{"conv":[7329408588,7329715656],"struct":[5976165603,5967683263],"prose":[10025024410,10040671789]}},{"first":57892271210,"peak":55563819008,"reserved":57828966400,"warm":{"conv":[7316153025,7321446316],"struct":[5944996354,5951715458],"prose":[10012710348,10017542776]}}]}}},"combined":{"bf16":{"wide":{"flag":"--spark-1024 bf16","runs":[{"first":109401035429,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13571361987,13336541518],"struct":[9933081388,9910853698],"prose":[19996440096,19679396764]}},{"first":110850048565,"peak":80085465600,"reserved":83034636288,"warm":{"conv":[13578280960,13443645510],"struct":[9946839550,9950163234],"prose":[20138058429,19792027660]}}]},"combined":{"flag":"--spark-1024 bf16 --expert-64 --bf16-panel prepared --prepare-vocab","runs":[{"first":119756821376,"peak":83619166720,"reserved":85844819968,"warm":{"conv":[13549963468,13329051191],"struct":[8171348812,8193128771],"prose":[19964661524,19803931548]}},{"first":110394183866,"peak":83619166720,"reserved":85844819968,"warm":{"conv":[13472133202,13331315728],"struct":[8217191623,8192911306],"prose":[19897695311,19663020208]}}]}},"w3-shared":{"wide":{"flag":"--spark-1024 w3","runs":[{"first":64102838753,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7300402999,7302188963],"struct":[6098797755,6101398463],"prose":[9989057874,9995082241]}},{"first":58897104451,"peak":54546700288,"reserved":56811847680,"warm":{"conv":[7284538589,7293872144],"struct":[6093493258,6107365522],"prose":[9955906080,10105624490]}}]},"combined":{"flag":"--spark-1024 w3 --fast-preflight --expert-64 --prepare-int8 --prepare-vocab","runs":[{"first":55164851841,"peak":54972983296,"reserved":60077113344,"warm":{"conv":[7293186350,7301293820],"struct":[5635577337,5634707974],"prose":[10012453145,9995134360]}},{"first":56265811678,"peak":54972983296,"reserved":60077113344,"warm":{"conv":[7317189336,7314764159],"struct":[5626436913,5652462693],"prose":[9998524847,9977470941]}}]}}}}}</script>
 <footer>저장소에서 확인할 수 있는 <a href="spark-1024.md">절차와 제한</a> · <a href="gb10-01/hf-wide/summary.json">원자료 집계</a> · 처음 부르는 명령부터 포함한 GB10 한 대의 기록</footer>
 <noscript>수치 표시에는 JavaScript가 필요합니다. 보고서에서 원자료를 열 수 있습니다.</noscript>
 </main>
@@ -98,10 +161,91 @@ function show(id,title,stats,max){
  block.querySelector(".bar").style.width=(stats.total-stats.first)/max*100+"%";
  block.querySelector(".sub").textContent="첫 요청 "+sec(stats.first)+" + 추가 "+sec(stats.total-stats.first)+" · 두 실행 추정값 "+stats.times.map(sec).join(" / ");
 }
+const planSource=JSON.parse(el("variants").textContent)
+const planNames={wide:"기본 1,024행",combined:"선택 조합",start:"시작 검사 단축",jobs:"순위별 작업",expert:"전문가별 작업",broad:"전문가별 64행",vectors:"BF16 벡터 읽기",compact:"압축 어텐션",prepared:"어텐션 미리 복원","keep-attention":"어텐션만","keep-vocab":"출력층만","keep-both":"두 곳 모두"}
+let pickedArm="combined",lastGroup=""
+function planCosts(group,counts,cold) {
+  const numbers=runs=>runs.map(r=>(cold?r.first:0)+cases.reduce((sum,k)=>sum+counts[k]*mean(r.warm[k]),0))
+  const baseline=numbers(group.wide.runs)
+  return Object.entries(group).map(([arm,item])=>{
+    const costs=numbers(item.runs),paired=costs.map((v,i)=>baseline[i]-v)
+    return {arm,flag:item.flag,paired,total:mean(costs),saved:mean(paired),peak:Math.max(...item.runs.map(r=>r.peak))/2**30,
+      reserved:Math.max(...item.runs.map(r=>r.reserved))/2**30}
+  })
+}
+const saving=ns=>(Math.abs(ns)<5e6?"0.00초":(ns>0?"+":"−")+sec(Math.abs(ns)))
+function fasterJSON(group,key) {
+  // The first request is always one 200-object JSON. The slider can add 40.
+  const pairs=group[key].runs.map((r,i)=>{
+    const b=group.wide.runs[i]
+    return [b.first-r.first,mean(b.warm.struct)-mean(r.warm.struct)]
+  })
+  function range([cold,gain]){
+    let first=null,last=null
+    for(let total=1;total<=41;total++)if(cold+(total-1)*gain>0){
+      if(first===null)first=total
+      last=total
+    }
+    if(first===null)return "없음"
+    return (first===last?first:first+"~"+last)+"건"
+  }
+  return [range([mean(pairs.map(p=>p[0])),mean(pairs.map(p=>p[1]))]),...pairs.map(range)]
+}
+function drawPlans(counts){
+  const group=el("planRun").value, mode=el("mode").value, cold=el("useLaunch").checked
+  const n=Number(cold)+cases.reduce((s,k)=>s+counts[k],0)
+  const title=mode==="bf16"?"무손실 BF16":"같은 W3"
+  const jobs=planSource.groups[group][mode]
+  if(group!==lastGroup||!(pickedArm in jobs))pickedArm=Object.keys(jobs)[1]
+  lastGroup=group
+  el("planScope").textContent=title+" · "+n+"건"+(n?" · "+(cold&&n===1?"첫 실행 실측 평균":"누적 시간 추정"):"")
+  const table=el("planGrid"),detail=el("planDetail")
+  table.replaceChildren()
+  if(!n){
+    detail.textContent="위에서 추가 요청 수를 늘리거나 첫 JSON을 포함해 보세요."
+    return
+  }
+  const rows=planCosts(jobs,counts,cold)
+  const scale=Math.max(1,...rows.map(x=>Math.abs(x.saved)))
+  table.innerHTML='<div class="pr head"><span>실행 설정</span><span>시간</span><span>기본 대비 절약</span><span>정순 / 역순</span><span>최대 할당</span></div>'
+  const pair=v=>v>0?"빠름":v<0?"느림":"동일"
+  const info=(name,value)=>'<span><span class="mobile">'+name+'</span>'+value+'</span>'
+  for(const r of rows){
+    const div=document.createElement("div"),base=r.arm==="wide"
+    div.className="pr"+(r.arm===pickedArm?" chosen":"")
+    const width=50*Math.abs(r.saved)/scale
+    const mark='<span class="plot" style="display:block" aria-hidden="true"><i class="'+(r.saved<0?"cost":"")+'" style="left:'+(r.saved>=0?50:50-width)+'%;width:'+width+'%"></i></span>'
+    div.innerHTML='<button aria-pressed="'+(r.arm===pickedArm)+'">'+planNames[r.arm]+'</button>'+
+      info("시간","<b>"+sec(r.total)+"</b>")+
+      info("기본 대비 절약",base?"기준":saving(r.saved)+mark)+
+      info("정순 / 역순",base?"기준":r.paired.map(pair).join(" / "))+
+      info("최대 할당",r.peak.toFixed(2)+" GiB")
+    div.firstElementChild.onclick=()=>{
+      pickedArm=r.arm
+      drawPlans(counts)
+      table.querySelector("button[aria-pressed=true]").focus({preventScroll:true})
+    }
+    table.appendChild(div)
+  }
+  const r=rows.find(x=>x.arm===pickedArm)
+  detail.innerHTML="<b>"+planNames[r.arm]+"</b><p></p><code></code><div class='sub'></div>"
+  detail.querySelector("code").textContent=r.flag+(mode==="bf16"?"":" --cached \"$CACHE\"")
+  detail.querySelector("p").textContent=(r.arm==="wide"?"이 실험의 기준입니다.":"기본 대비 절약 · 정순 "+saving(r.paired[0])+" / 역순 "+saving(r.paired[1]))+" · 최대 예약 "+r.reserved.toFixed(2)+" GiB"
+  if(r.arm!=="wide") {
+    const extra=document.createElement("p")
+    extra.className="planCross"
+    const [avg,forward,reverse]=fasterJSON(jobs,r.arm)
+    extra.textContent="준비부터 JSON만 1~41건 생성할 때 기본보다 빠른 구간 추정 · 평균 "+avg+" · 정순 "+forward+" · 역순 "+reverse
+    detail.insertBefore(extra,detail.querySelector("code"))
+  }
+  detail.querySelector(".sub").textContent="빌드 "+planSource.pins[group].slice(0,12)+(mode==="bf16"?"":" · CACHE는 같은 ring-mid 파일입니다.")
+}
+el("planRun").onchange=el("useLaunch").onchange=draw
 function draw(){
  const bf=el("mode").value==="bf16",arms=data[el("mode").value];
  const counts=Object.fromEntries(cases.map(k=>[k,+el(k).value]));
  for(const k of cases) el("count-"+k).value="+"+counts[k]+"건";
+ drawPlans(counts)
  const n=Object.values(counts).reduce((a,b)=>a+b,1);
  const a=summarize(arms.base,counts),b=summarize(arms.wide,counts);
  const margin=a.total-b.total,max=Math.max(a.total,b.total);

@@ -45,6 +45,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_replay_hf_release.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git"),
     (BASE.parent / "docs", "test_hf_wide.py", None),
+    (BASE.parent / "docs", "check_hf_combined.py", "--git"),
+    (BASE.parent / "docs", "test_hf_combined.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--resident"),
     (BASE.parent / "docs", "check_hf_vocab_panel.py", "--git"),
     (BASE.parent / "docs", "test_hf_vocab_panel.py", None),
@@ -98,6 +100,8 @@ CHECKS = (
     (DATA.parent, "test_young_storage.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--short", "both"),
     (BASE.parent / "docs", "check_hf_start.py", None),
+    (BASE.parent / "docs", "check_hf_plans.py", None),
+    (BASE.parent / "docs", "test_hf_plans.py", None),
     (BASE.parent / "docs", "check_hf_residual.py", "--git"),
     (BASE.parent / "docs", "test_hf_residual.py", None),
     (BASE.parent / "docs", "check_hf_w3_routes.py", "--git"),
@@ -877,6 +881,10 @@ CHECKS = (
     (LOWBIT, "w3_public_check.py", "--git"),
     (LOWBIT, "w3_public_order.py", "--git"),
     (LOWBIT, "test_w3_public_order.py", None),
+    (LOWBIT, "slot_order_check.py", "--git"),
+    (LOWBIT, "test_slot_order.py", None),
+    (LOWBIT, "dgpp_qwen.py", None),
+    (LOWBIT, "test_dgpp_qwen.py", None),
 )
 
 
