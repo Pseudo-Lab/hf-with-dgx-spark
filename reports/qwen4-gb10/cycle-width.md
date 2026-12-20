@@ -165,3 +165,70 @@ done
 python -BES cycle_width_check.py "$WORK/cycle-fixed-isolated" --inputs "$INPUTS" --fixed --git --write
 python -BES cycle_retest_check.py --git --fixed
 ```
+
+## PLE 투영 두 개를 묶으면 전체 모델도 그만큼 빨라질까
+
+**`--linked-ple`의 처리량 변화는 BF16 JSON +2.13%, W3 네 입력 합산 +0.36%였다.** W3에서는 네 요청 10,234토큰의 소요 시간이 9.461초에서 9.427초로 34ms 줄었다. CSV는 약간 느려졌다. 이 차이만으로 PLE 적용 범위를 모든 요청으로 확대할 근거는 부족하다.
+
+조건은 [무손실 BF16과 W3의 512행 고정 QSA 실험](gb10-01/cycle-fixed/bf16.json)에서 가져왔다. 512행을 상한으로 고정해 [1,024행 실험](spark-1024.md)과 따로 비교했다. BF16은 두 경로 모두 `--graph-grams recent --ahead-grams`를 사용했다. W3는 같은 `ring-mid` 캐시를 사용했다. 이 입력에서 대화와 산문은 검증이 32행에 이르지 않아 비교에서 제외했다.
+
+| 모델·요청 | 생성 토큰 | 32행 이상 검증 | 소요 시간(초) | 토큰/초 | 처리량 변화 |
+|---|---:|---:|---:|---:|---:|
+| BF16 JSON | 7,630 | 15 | 10.6248 → 10.4027 | 718.13 → 733.47 | +2.13% |
+| W3 JSON | 7,230 | 14 | 6.2402 → 6.2124 | 1,158.61 → 1,163.80 | +0.45% |
+| W3 CSV | 791 | 2 | 1.0136 → 1.0141 | 780.42 → 780.02 | −0.05% |
+| W3 수열 | 1,516 | 6 | 1.2924 → 1.2886 | 1,172.99 → 1,176.43 | +0.29% |
+| W3 한국어 | 697 | 2 | 0.9145 → 0.9114 | 762.14 → 764.77 | +0.34% |
+
+- [CUDA Rust 커널](../../kernels/gb10-qwen4-lowbit/src/ple_panel.rs)은 PLE의 2,048차원 입력에서 키 8,192개와 값 2,048개를 함께 계산한다. 기존 경로는 16행씩 분리했다. 새 경로는 [행렬 두 개를 준비할 때 재배열](../../kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/ple_panel.py)해 40 MiB를 추가로 유지하고, 한 번의 실행에서 32행씩 나눠 처리한다. 7개 그래프에 포함되는지 확인했다. 매 토큰마다 기준 행렬곱을 실행하지 않는다.
+- 프로세스는 가중치별로 **분리 → 결합 → 결합 → 분리** 순서다. 각 프로세스에서 고정 입력별로 한 번 검증 후 세 번 측정했다. 표는 조건별 여섯 시간의 평균이며 처리량은 첫 토큰을 포함한다. 준비와 별도 로짓 검증은 뺐다. 프로세스별 평균은 BF16 10.5278 / 10.3749 / 10.4305 / 10.7217초, W3 네 요청 합계 9.4576 / 9.3928 / 9.4603 / 9.4639초였다.
+- BF16의 네 번째 프로세스 첫 측정은 681.25토큰/초로 낮았다. 전체 평균에 이 기록을 포함했다. 각 프로세스에서 첫 번째 측정을 똑같이 제외하면 10.488 → 10.384초, 처리량은 +1.00%다.
+- 원래 생성한 토큰과 끝나는 위치, 모든 위치의 FP32 로짓, 일곱 캐시의 원시 바이트 지문, 제안과 채택 이력이 [기존 실행](gb10-01/cycle-fixed/w3.json)과 일치했다. 시간 측정 중에도 생성 ID와 캐시, 검증 경로를 대조했다. 아래 수량은 입력별 한 번씩의 합계다. 마지막 열은 첫 두 프로세스와 마지막 두 프로세스 각각에서 결합 쪽의 처리량 변화다.
+
+| 모델 | 생성 ID | FP32 로짓 | 최종 캐시 원소 | 두 실행 순서에서의 변화 |
+|---|---:|---:|---:|---|
+| BF16 | 7,630 | 1,894,681,600 | 98,393,120 | +1.47% / +2.79% |
+| W3 | 10,234 | 2,541,306,880 | 179,047,040 | +0.69% / +0.04% |
+
+[집계 및 시간 표본](gb10-01/linked-ple/summary.json) · [실행기](../../kernels/gb10-qwen4-lowbit/linked_ple_run.py) · [검산기](../../kernels/gb10-qwen4-lowbit/linked_ple_check.py) · [측정 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/3adff82ec8b78b39f1c95425dec33dd04156a599/kernels)
+
+```bash
+for mode in w3 bf16; do
+  for index in 0 1 2 3; do
+    python -Bu linked_ple_run.py "$CKPT" "$PRIV" "$INPUTS" "$FIX" "$WORK/linked-ple" "$mode" "$index"
+  done
+done
+python -BES linked_ple_check.py "$WORK/linked-ple" --inputs "$INPUTS" --git --write
+```
+
+<details>
+<summary>Compute Sanitizer의 필터를 바꿔 확인한 이유</summary>
+
+[검증 커밋](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/a5109392f9a463de44aa4c86cd84784687e33872/kernels/gb10-qwen4-lowbit)에서 관련 GPU 테스트 561개가 통과했다. 별도로 `tests/test_ple_panel.py -k binding`에 기기 검사를 적용했다. 메모리 범위와 경쟁 상태는 `ple_project32`로 필터링했다. 초기화와 동기화는 커널 필터 없이 검사했다. 네 경우 최종 오류 0개였고 경쟁 경고가 없었다. CUDA API 반환값 진단은 `--report-api-errors no`로 분리했다.
+
+초기화 검사도 처음에는 같은 필터를 사용했다. 호스트로 4,608바이트를 복사할 때 초기화 경고가 나왔고 첫 검사는 360초 제한에 걸렸다. **PLE를 전혀 호출하지 않는** 아래 라우팅 대조군에서도 필터를 걸면 144건이 나왔다. 같은 데이터를 필터 없이 검사하면 0건이었다. 크기는 16행 × 8슬롯 × 9개 int32와 같다. [NVIDIA 초기화 추적 설명](https://docs.nvidia.com/compute-sanitizer/ComputeSanitizer/index.html#command-line-options)에서 언급한 필터 밖 쓰기의 추적 문제와 일치한다. 당시 설치한 2025.3.1.0 도움말에는 `--initcheck-track-filtered-global-memory`가 없었다. 필터를 쓴 초기화 검사 자체를 성공으로 집계하지 않았다.
+
+```python
+from cuda.bindings import driver
+import torch
+import gb10_qwen4_lowbit as api
+
+device = torch.device("cuda", torch.cuda.current_device())
+torch.empty(1, device=device)
+status, ctx = driver.cuCtxGetCurrent()
+assert int(ctx) and status == driver.CUresult.CUDA_SUCCESS
+f = api.front
+binding = (*f._functions(int(ctx), device.index), f._launch)
+rows = [[255, 1 if t >= 7 else 2, *range(8 + 6*t, 14 + 6*t)] for t in range(16)]
+assert f._matches_slots(binding, device, rows)
+```
+
+검증 빌드와 같은 Python 환경에서 위 코드를 `route.py`로 저장해 두 명령을 비교한다.
+
+```bash
+compute-sanitizer --tool initcheck --report-api-errors no python -B route.py
+compute-sanitizer --tool initcheck --report-api-errors no --print-limit 2 \
+  --kernel-name 'regex=^ple_project32$' python -B route.py
+```
+
+</details>

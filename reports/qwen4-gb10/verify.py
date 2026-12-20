@@ -750,6 +750,8 @@ CHECKS = (
     (LOWBIT, "cycle_retest_check.py", "--git", "--fixed"),
     (LOWBIT, "ahead_grams_check.py", "--git"),
     (LOWBIT, "test_ahead_grams.py", None),
+    (LOWBIT, "linked_ple_check.py", "--git"),
+    (LOWBIT, "test_linked_ple.py", None),
 )
 
 
@@ -951,6 +953,7 @@ FOCUS = {
         "cycle_retest_check.py",
         "cycle_startup_check.py",
         "ahead_grams_check.py",
+        "linked_ple_check.py",
     ),
     "loading": (
         "expert_incident_check.py",
