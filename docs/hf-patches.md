@@ -367,3 +367,21 @@ python3 -BES docs/check_hf_proposals.py "$HF_KERNELS"
 python3 -BES docs/verify-clock/check.py --git
 python3 -BES docs/verify-clock/test_checks.py
 ```
+
+## 시퀀스와 최종 상태를 함께 검사하기
+
+DeltaNet은 이번에 내보낼 BF16 시퀀스와 다음 호출이 이어받을 FP32 상태를 반환한다. [원본 CLI](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/kernels/src/kernels/_internals/cli/benchmark.py#L509-L521)에 시퀀스만 내보내면 상태가 틀려도 통과한다. 두 텐서를 튜플로 내보내면 올바른 결과에도 타입 오류가 난다. **GB10에서 실제 스캔을 실행한 뒤 마지막 상태 원소만 바꿔 두 문제를 재현했다.**
+
+| 반환 또는 결함 | 원본 CLI | 튜플과 허용오차 | 튜플과 비트 비교 |
+|---|---|---|---|
+| 상태에 1을 더하고 시퀀스만 노출 | 통과 | 통과 | 통과 |
+| 두 출력 모두 정상, 1,025토큰 | 타입 오류 | 통과 | 통과 |
+| 두 출력 모두 정상, 32,257토큰 | 미실행 | 통과 | 통과 |
+| 상태에 1을 더함 | 미실행 | 검출 | 검출 |
+| 기준 함수가 틀린 버퍼를 덮어씀 | 미실행 | 검출 | 검출 |
+| 기준 함수가 상태를 생략함 | 미실행 | 검출 | 검출 |
+| FP32 상태의 최하위 비트만 반전 | 미실행 | 통과 | 검출 |
+
+[독립 패치](benchmark-tuple.diff)는 비어 있지 않은 1단계 튜플을 받아 순서대로 모양, 자료형, 장치, 값을 비교한다. [비트 비교용 변형](benchmark-tuple-exact.diff)은 [비트 검사 패치](benchmark-bitwise.diff) 위에 적용한다. 검증할 출력을 명시하는 것은 벤치마크 작성자의 몫이다. 두 버전 모두 기준 함수를 부르기 전에 후보 버퍼를 복제한다. 복제는 측정 밖에서 하며 32,257토큰 사례에서는 약 254MiB의 추가 공간을 쓴다. 매 추론마다 기준 계산을 추가하지 않는다.
+
+[CPU 14건·GB10 16건의 CLI 결과](../reports/qwen4-gb10/gb10-01/hf-tuples.json)와 [영문 제안 및 실행 순서](verify-tuple/README.md)를 함께 제공한다. CPU에서는 음의 0을 정상적인 양의 0과 구별하는지도 확인했다. 개발판 테스트는 패치 조합별로 GB10에서 75·78·91·94개를 통과했다. 이들은 서로 겹치는 검사다. 외부 이슈나 PR은 게시하지 않았다.
