@@ -18,6 +18,39 @@ _panels = ContextVar("gb10_delta_panels", default=False)
 _inline = ContextVar("gb10_inline_decay", default=False)
 _plan = ContextVar("gb10_fused_delta_prepare", default=None)
 
+_record = ContextVar("gb10_fused_delta_record", default=None)
+
+
+@contextmanager
+def _capture_prepare(n, device):
+    """Admit one warmed length during a private Qwen4 prefill capture."""
+    if (
+        type(n) is not int
+        or not 256 <= n <= 2048
+        or _record.get() is not None
+        or torch.cuda.is_current_stream_capturing()
+        or not prompt._capturing_equations.get()
+    ):
+        raise ValueError("Expected an owned 256..2048 prefill recording")
+    hits = Counter()
+    token = _record.set((n, device, hits))
+    try:
+        yield hits
+    finally:
+        _record.reset(token)
+
+
+def _recordable(q):
+    if not torch.cuda.is_current_stream_capturing():
+        return True
+    record = _record.get()
+    return (
+        record is not None
+        and record[0] == q.size(1)
+        and record[1] == q.device
+        and prompt._capturing_equations.get()
+    )
+
 
 @contextmanager
 def fused_delta_prepare(enabled=True, *, inline_decay=False, panels=False):
@@ -141,7 +174,9 @@ def prepare(q, k, v, g, beta, cum):
     if not (
         supported(q)
         and _raw(q, k, v, g, beta)
-        and not torch.cuda.is_current_stream_capturing()
+        # Qualification and module loading must already have succeeded in
+        # eager warmup. Both helpers refuse a cold lookup during capture.
+        and _recordable(q)
         and not torch.are_deterministic_algorithms_enabled()
         and torch.get_float32_matmul_precision() == "highest"
         and os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE") != "1"
@@ -161,6 +196,9 @@ def prepare(q, k, v, g, beta, cum):
     apply = _inline_launch if inline else _compute
     result = apply(functions[name], q, k, v, beta, cum)
     calls[name] += 1
+    record = _record.get()
+    if record is not None and torch.cuda.is_current_stream_capturing():
+        record[2][name] += 1
     return (*result, cum)
 
 
