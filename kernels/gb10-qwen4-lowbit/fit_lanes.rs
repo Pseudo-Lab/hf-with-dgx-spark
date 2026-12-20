@@ -517,9 +517,59 @@ fn replay<const D: usize>(args: &[String]) {
     evaluate::<D, 128, 1>(&args[4], &args[5], &book);
 }
 
+// Train exactly the rows addressable by a smaller tag. Duplicate the
+// first sixteen levels in unused slots at every step. Walsh signs are
+// periodic in 16 and the lower row wins on ties, so no unused slot can
+// ever influence centroids, errors or the canonical output stream.
+fn bounded(args: &[String]) {
+    const K: usize = 128;
+    const D: usize = 4;
+    let active = args[2].parse::<usize>().unwrap();
+    assert!(matches!(active, 64 | 76 | 84 | 90));
+    let raw = std::fs::read(&args[3]).unwrap();
+    assert_eq!(raw.len(), active * D * 2);
+    let prior: [[f32; D]; K] = std::array::from_fn(|i| {
+        let index = if i < active { i } else { i % 16 };
+        std::array::from_fn(|j| {
+            let p = 2 * (index * D + j);
+            float(u16::from_le_bytes([raw[p], raw[p + 1]]))
+        })
+    });
+    for pair in prior.chunks_exact(2) {
+        assert!(pair[0].iter().all(|v| v.abs() <= 8.));
+        assert_eq!(pair[0].map(|v| (-v).to_bits()), pair[1].map(f32::to_bits));
+    }
+    let train = reorder(&p4::load(&args[4]), true);
+    let screen = reorder(&p4::load(&args[5]), true);
+    let mut grid = prior;
+    let mut best = (f64::INFINITY, prior);
+    for i in 0..=96 {
+        let (loss, mut next) = update::<D, K, 1>(&train, 8, &grid, &prior, 2);
+        if [0, 1, 2, 4, 8, 16, 32, 48, 64, 96].contains(&i) {
+            let (val, _) = update::<D, K, 1>(&screen, 8, &grid, &prior, 2);
+            println!("loss {i} {loss} {val}");
+            if val < best.0 {
+                best = (val, grid);
+            }
+        }
+        for slot in active..K {
+            next[slot] = next[slot % 16];
+        }
+        grid = next;
+    }
+    for row in best.1 {
+        println!("book {:?}", row.map(|v| v.to_bits() >> 16));
+    }
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     match args.get(1).map(|s| s.as_str()) {
+        Some("bounded") => {
+            assert_eq!(args.len(), 6);
+            bounded(&args);
+            return;
+        }
         Some("sweep") => {
             assert_eq!(args.len(), 7);
             match args[2].as_str() {
