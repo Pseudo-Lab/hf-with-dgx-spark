@@ -1,4 +1,4 @@
-"""Fit ordinary and Walsh sign patterns on the same weight-only panels."""
+"""Fit 16 or 128 sign patterns on the same weight-only panels."""
 
 import argparse
 import hashlib
@@ -7,6 +7,7 @@ import os
 import struct
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import adaptive_run
@@ -16,7 +17,7 @@ import lane_fit_check as base
 import walsh_fit_check as audit
 
 
-def fit(folder, root, prior):
+def fit(folder, root, prior, *, expanded=False):
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ev.HERE, text=True
     ).strip()
@@ -54,7 +55,8 @@ def fit(folder, root, prior):
             values = [v for row in grid for v in row]
             start = work / ("levels" + bits)
             start.write_bytes(struct.pack(f"<{len(values)}H", *values))
-            for mode in ("same", "walsh"):
+
+            def one(mode, bits=bits, start=start):
                 key = mode + bits
                 payload = work / key
                 text = adaptive_run.run_cmd(
@@ -69,15 +71,23 @@ def fit(folder, root, prior):
                     payload,
                 )
                 rows, levels, _, loss = lane_fit.unpack(text)
-                result["sets"][key] = {
+                return key, {
                     "levels": levels,
                     "trace": loss,
                     "rows": rows,
                     "step": min(loss, key=lambda line: line[2])[0],
                     "words": adaptive_run.file_hash(payload),
                 }
+
+            modes = (
+                ("same128", "walsh128", "sign128") if expanded else ("same", "walsh")
+            )
+            # One independent process per pattern. Join before changing
+            # label width so the source panels remain identical.
+            with ThreadPoolExecutor(max_workers=len(modes)) as pool:
+                result["sets"].update(pool.map(one, modes))
     result["verified"] = ev.fingerprint(result)
-    summary = audit.audit(result, original, git=True)
+    summary = audit.audit(result, original, git=True, expanded=expanded)
     for name, data in (("fit", result), ("summary", summary)):
         target = folder / (name + ".json")
         tmp = target.with_suffix(".pending")
@@ -90,6 +100,11 @@ if __name__ == "__main__":
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--prior", type=Path, default=base.OUT / "result.json")
     p.add_argument("--folder", type=Path, required=True)
+    p.add_argument(
+        "--expanded",
+        action="store_true",
+        help="Compare three policies at seven bits per tag",
+    )
     a = p.parse_args()
     a.folder.mkdir(parents=True, exist_ok=True)
-    fit(a.folder, a.root, a.prior)
+    fit(a.folder, a.root, a.prior, expanded=a.expanded)
