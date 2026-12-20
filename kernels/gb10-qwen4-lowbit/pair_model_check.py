@@ -12,6 +12,7 @@ import lane_prompt_check as prompt
 import lane_quality_check as panel
 import pair_fit_check as fit
 import walsh_fit_check as signs
+import walsh_grid_check as grid
 
 OUT = lane.OUT.parent / "pair-model"
 SOURCES = panel.SOURCES | {
@@ -23,17 +24,30 @@ SOURCES = panel.SOURCES | {
 }
 
 
-SCHEMES = ("pair", "same", "walsh", "sign128", "walsh128")
-EXPANDED = ("sign128", "walsh128")
+SCHEMES = ("pair", "same", "walsh", "sign128", "walsh128", "cross128")
+EXPANDED = ("sign128", "walsh128", "cross128")
 
 
 def extra(scheme):
     ev.check(scheme in SCHEMES, "Unknown table family")
+    if scheme == "cross128":
+        return {
+            *grid.SOURCES,
+            "walsh_fit_check.py",
+            "walsh_grid_check.py",
+            "extend_fit_check.py",
+        }
     return set() if scheme == "pair" else {*signs.SOURCES, "walsh_fit_check.py"}
 
 
 def item(data, bits, scheme):
     extra(scheme)
+    if scheme == "cross128":
+        x = data["sets"][str(bits)]
+        return {
+            "levels": x["trials"][x["winner"]]["levels"],
+            "words": x["last"]["words"],
+        }
     return data["sets"][(scheme if scheme != "pair" else "") + str(bits)]
 
 
@@ -54,6 +68,10 @@ def references(root, git, bits, *, scheme="pair"):
     if scheme == "pair":
         data = ev.read(root / "pair-fit/result.json")
         fit.audit(data, refs[4], git=git)
+    elif scheme == "cross128":
+        data = ev.read(root / "walsh-grid/fit.json")
+        grid.audit(data, grid.references(root, git=git), git=git)
+        grid.gpu(ev.read(root / "walsh-grid/gpu.json"), data, git=git)
     else:
         expanded = scheme in EXPANDED
         data = ev.read(root / ("sign128-fit" if expanded else "walsh-fit") / "fit.json")

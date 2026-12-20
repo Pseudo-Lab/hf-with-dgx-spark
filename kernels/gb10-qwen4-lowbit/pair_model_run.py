@@ -5,6 +5,8 @@ import gc
 from importlib import import_module
 from pathlib import Path
 
+import torch
+
 import evidence as ev
 import holdout
 import lane_model_run as build
@@ -13,7 +15,6 @@ import nested_run
 import pair_model_check as check
 import record as r
 import study
-import torch
 
 
 def unpack(fit, bits):
@@ -126,7 +127,7 @@ def run(a):
             book,
             bits,
             d,
-            walsh=a.scheme in ("walsh", "walsh128"),
+            walsh=a.scheme in ("walsh", "walsh128", "cross128"),
             sign128=a.scheme in check.EXPANDED,
         )
     d["prepare_ns"] = r.clock() - start
