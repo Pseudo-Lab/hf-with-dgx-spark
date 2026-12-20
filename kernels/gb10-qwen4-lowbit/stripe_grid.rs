@@ -65,7 +65,7 @@ fn tasks(factors: &[u8], stripe: usize) -> Vec<Job> {
 fn encode(
     raw: &[u8],
     k: usize,
-    levels: &grid::Grid,
+    reconstruct: impl Fn(&[u8], f32) -> (Vec<u8>, f64) + Sync,
     train: f64,
     threads: usize,
 ) -> (f64, f64, Vec<u8>, Vec<u8>) {
@@ -87,7 +87,7 @@ fn encode(
                 for &index in &job.stripes {
                     packed.extend_from_slice(&raw[stripe * index..stripe * (index + 1)]);
                 }
-                let (bytes, loss) = grid::scaled_words(&packed, levels, scale(job.factor));
+                let (bytes, loss) = reconstruct(&packed, scale(job.factor));
                 results.push((job, bytes, loss));
             }
             results
@@ -137,6 +137,15 @@ fn digest(data: &[u8]) -> String {
 
 fn main() {
     let args = std::env::args().collect::<Vec<_>>();
+    let books = grid::load(&args[1], 1);
+    convert(&args, |raw, factor| {
+        grid::scaled_words(raw, &books[0], factor)
+    });
+}
+
+// Both one-bank and two-bank encoders group the very same 128-row
+// stripes and use the same BF16 scales and scatter order.
+pub(crate) fn convert(args: &[String], reconstruct: impl Fn(&[u8], f32) -> (Vec<u8>, f64) + Sync) {
     assert_eq!(args.len(), 4);
     let path = Path::new(&args[1]);
     let mib = args[2].parse::<usize>().unwrap();
@@ -152,10 +161,9 @@ fn main() {
             .try_into()
             .unwrap(),
     );
-    let books = grid::load(&args[1], 1);
     let mut data = vec![0; mib * MIB];
     std::io::stdin().read_exact(&mut data).unwrap();
-    let (energy, loss, scales, words) = encode(&data, k, &books[0], train, threads);
+    let (energy, loss, scales, words) = encode(&data, k, reconstruct, train, threads);
     fs::write(path.with_extension("scales"), scales).unwrap();
     println!("{energy} {loss}");
     println!("{}", digest(&data));
@@ -198,8 +206,9 @@ mod tests {
                 b.repeat(128 * 512)
             })
             .collect::<Vec<_>>();
-        let one = encode(&bytes, 512, &book, 1., 1);
-        assert_eq!(one, encode(&bytes, 512, &book, 1., 4));
+        let build = |raw: &[u8], scale| grid::scaled_words(raw, &book, scale);
+        let one = encode(&bytes, 512, build, 1., 1);
+        assert_eq!(one, encode(&bytes, 512, build, 1., 4));
         assert_eq!(one.1, 0.);
         assert_eq!(one.2, [128, 192, 0, 192, 128]);
         for (j, block) in one.3.chunks_exact(128 * 512 / 2).enumerate() {
