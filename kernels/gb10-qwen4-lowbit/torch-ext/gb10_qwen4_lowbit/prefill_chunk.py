@@ -10,9 +10,15 @@ import triton.language as tl
 from . import checks
 
 
-def width_for(sizes):
+def width_for(sizes, *, quartet=False):
     """Stack complete groups only. An extra all-zero chunk can change the state."""
-    if len(sizes) not in (8, 16) or not all(type(v) is int for v in sizes):
+    # A tail of four in a larger FIFO group keeps its original schedule.
+    # Only a cohort with qualified four-request waves may opt in.
+    if type(quartet) is not bool:
+        raise ValueError("Expected a boolean quartet flag")
+    if len(sizes) not in ((4, 8, 16) if quartet else (8, 16)) or not all(
+        type(v) is int for v in sizes
+    ):
         return None
     if 33 <= min(sizes) and max(sizes) <= 64:
         return 64
@@ -57,9 +63,9 @@ def _conv(X, W, Table, Span, Output, width, tokens, count, PACKED: tl.constexpr)
     tl.store(Output + (base + t) * 8192 + col, tl.where(valid, act, 0.0))
 
 
-def plan(sizes, device):
+def plan(sizes, device, *, quartet=False):
     """Copy one span table per group of fresh prompts, shared by all 30 layers."""
-    width = width_for(sizes)
+    width = width_for(sizes, quartet=quartet)
     if width is None:
         return None
     _backend(device)

@@ -227,7 +227,7 @@ fn save(dir: &Path, name: &str, g: &[Grid], scheme: &Scheme) {
         }
     }
 }
-fn train(
+fn train<const EXTEND: bool>(
     a: &[Matrix],
     b: &[Matrix],
     start: &[m::Grid],
@@ -262,19 +262,21 @@ fn train(
     });
     let mut centers = prior;
     let mut best = (f64::INFINITY, 0, Vec::new());
-    for step in 0..=512 {
+    let limit = if EXTEND { 8192 } else { 512 };
+    for step in 0..=limit {
         let grids: Vec<_> = scales.iter().map(|&s| materialize(&centers, s)).collect();
         let fit = pass::<true>(a, &grids, &scheme, threads);
         if [
             0, 1, 2, 4, 8, 16, 32, 48, 64, 96, 128, 160, 192, 224, 256, 320, 384, 448, 512,
         ]
         .contains(&step)
+            || step > 512 && step % 128 == 0
         {
             let (train, raw) = losses(a, &fit);
             let (screen, other) = losses(b, &pass::<false>(b, &grids, &scheme, threads));
             println!("loss {name} {step} {train} {raw} {screen} {other}");
             if screen < best.0 {
-                best = (screen, step, grids);
+                best = (screen, step, grids.clone());
             }
         }
         let mut sum = ZERO;
@@ -288,6 +290,36 @@ fn train(
             }
         }
         centers = from_fn(|p| from_fn(|d| (sum[p][d] + 8. * prior[p][d]) / (num[p][d] + 8.)));
+        if EXTEND && step >= 512 {
+            if step == 512 {
+                save(dir, "prefix", &grids, &scheme);
+            }
+            // Assignment and the center update depend only on the
+            // materialized grids. If the next grids have identical
+            // bits (including signed zeros), all subsequent passes
+            // are identical on the same data and reduction order.
+            let next: Vec<_> = scales.iter().map(|&s| materialize(&centers, s)).collect();
+            let fixed = next.iter().zip(&grids).all(|(x, y)| {
+                x.iter()
+                    .flatten()
+                    .zip(y.iter().flatten())
+                    .all(|(u, v)| u.to_bits() == v.to_bits())
+            });
+            if fixed || step == limit {
+                if step % 128 != 0 {
+                    let (train, raw) = losses(a, &fit);
+                    let (screen, other) = losses(b, &pass::<false>(b, &grids, &scheme, threads));
+                    println!("loss {name} {step} {train} {raw} {screen} {other}");
+                    if screen < best.0 {
+                        best = (screen, step, grids.clone());
+                    }
+                }
+                println!("stop {step} {fixed}");
+                save(dir, "end", &grids, &scheme);
+                save(dir, "next", &next, &scheme);
+                break;
+            }
+        }
     }
     println!("winner {name} {} {}", best.1, best.0);
     save(dir, name, &best.2, &scheme);
@@ -345,18 +377,22 @@ pub(crate) fn scaled_words(
 fn main() {
     let a: Vec<_> = std::env::args().collect();
     match a[1].as_str() {
-        "train" => {
+        "train" | "extend" => {
             let g = m::load(&a[2], 80);
             let fit = read(&a[3]);
             let screen = read(&a[4]);
             let n: usize = a[5].parse().unwrap();
             assert!((1..=16).contains(&n));
-            let masks = search::train(&g, &fit, &screen, n);
             let dir = Path::new(&a[6]);
+            if a[1] == "extend" {
+                train::<true>(&fit, &screen, &g, walsh(), "walsh-half", n, dir);
+                return;
+            }
+            let masks = search::train(&g, &fit, &screen, n);
             for prefix in ["walsh", "search"] {
                 for pattern in ["control", "pair", "half", "balanced", "rotate"] {
                     let name = format!("{prefix}-{pattern}");
-                    train(&fit, &screen, &g, masks, &name, n, dir);
+                    train::<false>(&fit, &screen, &g, masks, &name, n, dir);
                 }
             }
         }

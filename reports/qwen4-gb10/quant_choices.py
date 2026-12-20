@@ -1,6 +1,7 @@
 """Build a local two-model view using only row identities and equality classes."""
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -104,6 +105,10 @@ def comparison(summary, bits):
         type(before) is int and type(after) is int and before > after > 0,
         "Storage order",
     )
+    return {"saved": before - after, "profiles": profiles(summary, left, right)}
+
+
+def profiles(summary, left, right):
     profiles = {}
     for extent in ("both", "short", "code"):
         profiles[extent] = {}
@@ -126,7 +131,7 @@ def comparison(summary, bits):
                 "Changed timing ratio",
             )
             profiles[extent][metric] = [a, b, r, *pairs]
-    return {"saved": before - after, "profiles": profiles}
+    return profiles
 
 
 def experiment(kind, b):
@@ -184,7 +189,100 @@ def experiment(kind, b):
     }, rows
 
 
-def collect():
+def repair_data(limit, table, direct, summary):
+    """Show storage and execution costs separately for the two correction formats."""
+    require(type(limit) is int and limit in (320, 2048), "Bad repair budget")
+    for data, role in ((table, "table"), (direct, "literal")):
+        require(
+            data["revision"] == REV
+            and data["role"] == role
+            and data["limit"] == limit
+            and data["bits"] == 3,
+            "Wrong repair study",
+        )
+    control, ordinary, packed, again, reverse, base = table["passes"]
+    (lhs,) = direct["passes"]
+    require(
+        [r["mode"] for r in (*table["passes"], lhs)]
+        == [
+            "control",
+            "general",
+            "patched",
+            "patched",
+            "general",
+            "control",
+            "literal",
+        ],
+        "Wrong repair timing order",
+    )
+    answers = packed["answers"]
+    require(
+        answers == lhs["answers"]
+        and all(r["index"] == i for i, r in enumerate(answers)),
+        "Different repair output or order",
+    )
+    fingerprint = hashlib.sha256(
+        json.dumps(answers, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()
+    rows = [a["result"] for a in answers]
+    require(
+        summary["answer_ledger"] == fingerprint
+        and summary["quality"]["tokens"] == sum(r["length"] for r in rows)
+        and summary["quality"]["bf16"]["correct"] == sum(r["correct"] for r in rows),
+        "Changed repair answers",
+    )
+    allocation = summary["size"]
+    stored, resident = allocation["payload"], allocation["resident"]
+    require(
+        type(stored) is int
+        and type(resident) is int
+        and 0 < stored <= resident
+        and (stored == resident) == (limit == 320)
+        and allocation["bits"] == 8 * stored / PARAMETERS
+        and allocation["resident_bits"] == 8 * resident / PARAMETERS
+        and control["bytes"] == base["bytes"] < stored
+        and resident - control["bytes"] == 40 * 256 * 2 * limit * 16
+        and all(r["bytes"] == resident for r in (ordinary, packed, again, reverse))
+        and summary["format"]["live"] == resident
+        and summary["format"]["checked_values"] == 32212254720,
+        "Changed repair allocation",
+    )
+    dispatch = summary["dispatch"]
+    require(
+        dispatch["rates"]["patched"] == summary["rates"]["patched"]
+        and ordinary["traces"]
+        == packed["traces"]
+        == again["traces"]
+        == reverse["traces"],
+        "Changed repair timing control",
+    )
+    times = dispatch["rates"]["patched"]["both"]
+    return {
+        "key": f"repair{limit}",
+        "name": "8개씩 복원" if limit == 320 else "한 값씩 복원",
+        "width": 3.875,
+        "bytes": stored,
+        "resident": resident,
+        "all": times["all"],
+        "decode": times["decode"],
+        "path": f"repair-model/table-{limit}",
+        "corrected": True,
+        "compare": {"saved": 0, "profiles": profiles(dispatch, "general", "patched")},
+    }, rows
+
+
+def additions():
+    data = read("repair-model/summary")
+    for limit in (320, 2048):
+        yield repair_data(
+            limit,
+            read(f"repair-model/table-{limit}"),
+            read(f"repair-model/literal-{limit}"),
+            data["studies"][str(limit)],
+        )
+
+
+def collect(*, extended=False):
     native = read("holdout/reference")
     ref = native["results"]
     require(
@@ -207,11 +305,16 @@ def collect():
             meta, rows = experiment(family, b)
             meta["rows"] = encode(ref, rows, registry)
             runs.append(meta)
+    if extended:
+        for meta, rows in additions():
+            meta["rows"] = encode(ref, rows, registry)
+            runs.append(meta)
+        require(len({r["key"] for r in runs}) == len(runs), "Repeated experiment")
     return {"cases": cases, "runs": runs, "parameters": PARAMETERS, "revision": REV}
 
 
 def build(path, *, write=False):
-    dataset = collect()
+    dataset = collect(extended=True)
     serialized = json.dumps(
         dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

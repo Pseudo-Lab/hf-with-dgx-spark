@@ -17,7 +17,7 @@ def rates(g, beta, span, width):
     if (
         type(width) is not int
         or width not in (64, 128)
-        or rows not in (8, 16)
+        or rows not in (4, 8, 16)
         or not rows * (33 if width == 64 else 65) <= n <= rows * width
         or not supported(g)
         or not tensor(g, g.device, torch.float32, (1, n, 32))
@@ -48,7 +48,7 @@ def rates(g, beta, span, width):
 def dispatch(t, cum, beta):
     rows, width = t.shape[:2]
     if (
-        rows not in (8, 16)
+        rows not in (4, 8, 16)
         or width not in (64, 128)
         or not supported(t)
         or not tensor(t, t.device, torch.bfloat16, (rows, width, 8192))
@@ -57,7 +57,7 @@ def dispatch(t, cum, beta):
         or t.data_ptr() % 8
     ):
         raise ValueError(
-            "Use 8 or 16 independent short DeltaNet prompts with aligned QKV"
+            "Use 4, 8 or 16 independent short DeltaNet prompts with aligned QKV"
         )
     fns = membership._loaded(t.device)
     if fns is None:

@@ -392,6 +392,7 @@ class Cohort:
 
     bf16_tiles = _captured_bf16_tiles = False
     window_limit = _captured_limit = 0
+    _prompt_plan = None
 
     @torch.inference_mode()
     def __init__(
@@ -631,8 +632,101 @@ class Cohort:
         sub._preflight(seeds[:4])
         return sub
 
+    @torch.inference_mode()
+    def set_prefill_group(self, width=4, *, projections=None):
+        """Select the initial prompt grouping for eight MTP3 requests.
+
+        Keep four prompts by default. Width eight shares expert reads across
+        both waves. 'cut' (W3) and 'bf16-cut' (lossless) also share retained
+        projections. 'chunk' (W3) and 'bf16-chunk' add grouped DeltaNet
+        updates when all four or eight requests in a wave have one or two
+        chunks in common. Mixed chunk counts keep the shared projections
+        but separate state updates. If any length falls outside 33..128,
+        use ordinary groups of four. Disable prefix interleaving.
+
+        Qualify the new schedule with synthetic prompts before installing it.
+        Reuse the existing verifier graph and individual slot state.
+        """
+        r = self.runner
+        _available(r, self.width)
+        if (
+            type(width) is not int
+            or width not in (4, 8)
+            or self.width != 8
+            or self._captured_width != 8
+            or self.block != 4
+            or r.predictor is not self._draft
+            or self._draft.width != 4
+            or self._draft.taps
+            or r.capacity != 2048
+            or self._prefix is not None
+            or self._captured_interval
+        ):
+            raise ValueError(
+                "Use four or eight prompts in an eight-slot MTP3 cohort without interleaving"
+            )
+        if projections is None and width == 4:
+            self._prompt_plan = None
+            return self
+        w3 = _layout(r)
+        if projections is not None and (
+            type(projections) is not str
+            or projections
+            not in (("cut", "chunk") if w3 else ("bf16-cut", "bf16-chunk"))
+        ):
+            raise ValueError(
+                "Use cut or chunk for W3, bf16-cut or bf16-chunk for lossless"
+            )
+        from .prefill_join import Projections
+
+        op = None
+        if projections is not None:
+            op = Projections(
+                r,
+                cuts=True,
+                exact=not w3,
+                chunks=projections in ("chunk", "bf16-chunk"),
+                _cohort_draft=self._draft,
+            )
+        plan = (width, op)
+        r.busy = True
+        try:
+            for lengths in (
+                (33, 34, 39, 40, 45, 57, 63, 64),
+                (65, 66, 95, 96, 97, 108, 120, 128),
+                (33, 65, 64, 96, 97, 117, 53, 128),
+            ):
+                seeds = [
+                    (torch.arange(n, device=r.device) * 17 + 125 + j * 613).view(1, -1)
+                    for j, n in enumerate(lengths)
+                ]
+                self._check_inputs(seeds, self._joined_prompts(seeds, plan))
+        finally:
+            r.busy = False
+        self._prompt_plan = plan
+        return self
+
+    def _joined_prompts(self, prompts, plan):
+        width, op = plan
+        for start in range(0, 8, width):
+            for row in prefill_group.packed(
+                self.runner,
+                prompts[start : start + width],
+                retain_hidden=True,
+                projections=op,
+            ):
+                yield row, row.hidden
+
     def _prefill(self, prompts, *, before_layer=None):
         lengths = [x.size(1) for x in prompts]
+        if (
+            self._prompt_plan is not None
+            and before_layer is None
+            and len(lengths) == 8
+            and all(33 <= n <= 128 for n in lengths)
+        ):
+            yield from self._joined_prompts(prompts, self._prompt_plan)
+            return
         groups = tuple(prefill_group.spans(lengths, 4))
         for a, b in groups:
             if b == a + 1:
@@ -657,15 +751,10 @@ class Cohort:
             self.slots[j]._window_buffer.accept(take)
         self.slots[j].length += take
 
-    def _preflight(self, seeds):
-        # Compare private prefill plus every legal take, including mixed
-        # partial commits. Synthetic prefixes cover all four QSA phases.
-        # Capture is the only time this worker needs the serial decoder.
-        r, b = self.runner, self.block
+    def _check_inputs(self, seeds, rows):
+        r = self.runner
         caches = []
-        for slot, ids, (row, hidden) in zip(
-            self.slots, seeds, self._prefill(seeds), strict=True
-        ):
+        for slot, ids, (row, hidden) in zip(self.slots, seeds, rows, strict=True):
             ref, h = r._inputs(ids)
             stream._check(hidden, h, "prefill hidden")
             stream._check(row.logits, ref.logits, "prefill scores")
@@ -673,6 +762,14 @@ class Cohort:
             slot._load(row.cache, ids.size(1))
             _compare(slot, r, ref.cache)
             caches.append(ref.cache)
+        return caches
+
+    def _preflight(self, seeds):
+        # Compare private prefill plus every legal take, including mixed
+        # partial commits. Synthetic prefixes cover all four QSA phases.
+        # Only capture or a change of prefill plan runs these comparisons.
+        r, b = self.runner, self.block
+        caches = self._check_inputs(seeds, self._prefill(seeds))
         probe = (
             torch.arange(self.tokens.numel(), device=r.device).view_as(self.tokens) * 97
             + 711
