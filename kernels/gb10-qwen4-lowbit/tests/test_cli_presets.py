@@ -1167,3 +1167,69 @@ def test_linked_commit(monkeypatch, mode):
             "reuse_preflight",
         )
     )
+
+
+@pytest.mark.parametrize(
+    "mode,extra",
+    [
+        ("bf16", ()),
+        ("w3", ()),
+        ("w3", ("--cached", "ring-mid.safetensors")),
+        ("w3", ("--save-cache", "new.safetensors")),
+    ],
+)
+def test_spark_1024(monkeypatch, mode, extra):
+    actual = parse(monkeypatch, "--spark-1024", mode, *extra, "--thinking", "--jsonl")
+    variant = (
+        ("--graph-grams", "recent", "--ahead-grams")
+        if mode == "bf16"
+        else ("--w3-narrow", "--narrow-int8")
+    )
+    explicit = parse(
+        monkeypatch,
+        "--spark",
+        mode,
+        *extra,
+        "--thinking",
+        "--jsonl",
+        *variant,
+        "--qsa-fixed",
+        "8",
+        "--linked-rows",
+        "fused",
+        "--linked-shared",
+        "--cycle-width",
+        "1024",
+        "--linked-ple",
+        "--device-preflight",
+        "--linked-commit",
+        "--compact-draft-graphs",
+        "--count-hint",
+    )
+    assert actual == explicit
+    assert actual["cycle_width"] == 1024 and not actual["screen_head"]
+    assert actual["rust_int8"] == (mode == "w3")
+    assert parse(monkeypatch, "--spark", mode, *extra)["cycle_width"] == 128
+
+
+@pytest.mark.parametrize(
+    "mode,extra",
+    [
+        ("bf16", ("--w3-narrow",)),
+        ("bf16", ("--cached", "weights.safetensors")),
+        ("bf16", ("--narrow-int8",)),
+        ("w3", ("--ahead-grams",)),
+        ("w3", ("--graph-grams", "recent")),
+        ("w3", ("--linked-rows", "rope")),
+        ("bf16", ("--qsa-fixed", "4")),
+        ("bf16", ("--qsa-bands",)),
+        ("bf16", ("--cycle-width", "128")),
+        ("w3", ("--cycle-width", "512")),
+        ("w3", ("--spark", "bf16")),
+        ("w3", ("--screen-head",)),
+        ("bf16", ("--batch-size", "2")),
+    ],
+)
+def test_spark_1024_conflicts(monkeypatch, mode, extra):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark-1024", mode, *extra)

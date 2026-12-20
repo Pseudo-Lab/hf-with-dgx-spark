@@ -1408,8 +1408,8 @@ def _linked_options(api, args):
         yield
 
 
-def main(*, loader=None):
-    """Use one package loader for the target and its binary draft."""
+def main(*, loader=None, after_requests=None):
+    """Allow an offline audit after the last timed request of one stream."""
     if loader is None:
         loader = package
     parser = argparse.ArgumentParser(description=__doc__)
@@ -2184,7 +2184,7 @@ def main(*, loader=None):
         "--cycle-width",
         choices=(128, 256, 512, 1024),
         type=int,
-        default=128,
+        default=None,
         help="Maximum verifier rows for --periodic-fields. 256 and above use full-vocabulary 32K BF16 or W3 column verification. For 512 or 1024 select --qsa-fixed. At 1024 use --device-preflight --compact-draft-graphs.",
     )
     parser.add_argument(
@@ -2218,7 +2218,18 @@ def main(*, loader=None):
         choices=("bf16", "w3"),
         help="Single-stream 32K GB10 MTP7 with all target logits. bf16 preserves original weights. w3 uses ring-mid and changes outputs. Use --cached PATH for a trusted local W3 file.",
     )
+    parser.add_argument(
+        "--spark-1024",
+        choices=("bf16", "w3"),
+        help="Single-stream Spark with up to 1024 verified positions. Uses the original BF16 model or a lossy ring-mid W3 model. Long repetitive outputs benefit most.",
+    )
     args = parser.parse_intermixed_args()
+    if args.spark_1024 is not None:
+        from spark_profile import wide
+
+        wide(parser, args)
+    elif args.cycle_width is None:
+        args.cycle_width = 128
     if args.count_hint and args.spark is None:
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
@@ -3140,6 +3151,8 @@ def main(*, loader=None):
                 print(json.dumps(row, ensure_ascii=False), flush=True)
             else:
                 print(text, flush=True)
+        if after_requests is not None:
+            after_requests(runner, tok, inputs)
 
 
 if __name__ == "__main__":
