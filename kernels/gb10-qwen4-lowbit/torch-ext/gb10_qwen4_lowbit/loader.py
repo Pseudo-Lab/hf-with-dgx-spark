@@ -294,6 +294,7 @@ def _load(
     micro_lookup=True,
     rust_table=True,
     expert_mask=None,
+    signed_pack=None,
 ):
     device = torch.device("cuda", torch.cuda.current_device())
     root = Path(root)
@@ -384,6 +385,8 @@ def _load(
         microscale.qualify(device)
     for b in sorted(
         {width for pair in plan for width in pair if not micro or width != 4}
+        if signed_pack is None
+        else set()
     ):
         qualify(
             device,
@@ -441,12 +444,20 @@ def _load(
         )
     for i, pair in enumerate(() if map_pack else plan):
         matrices = []
-        if weighted and (not micro or 3 in pair or expert_mask is not None):
+        if (
+            signed_pack is None
+            and weighted
+            and (not micro or 3 in pair or expert_mask is not None)
+        ):
             incoming = moments.incoming(layers[i].mlp_hyper_connection.hc_norm.weight)
         prior = None
         for key, shape, b in zip(("gate_up_proj", "down_proj"), PROJECTIONS, pair):
             name = f"{PREFIX}{i}.mlp.experts.{key}"
             w = read(name, shape, torch.bfloat16)
+            if signed_pack is not None:
+                matrices.append(signed_pack(w))
+                del w
+                continue
             if expert_mask is not None:
                 side = len(matrices)
                 if side == 0:

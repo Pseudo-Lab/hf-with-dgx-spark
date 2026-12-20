@@ -76,6 +76,21 @@ def tag_pairs(words, start, count):
     return torch.stack([left, right], dim=1).flatten()
 
 
+def packet_tags(words, start, count):
+    """Independent base-84 integer division, outside recorded inference."""
+    group, skip = divmod(start, 5)
+    n = (skip + count + 4) // 5
+    a = words.view(-1, 4)[group : group + n].long() & 0xFFFFFFFF
+    values = []
+    for _ in range(5):
+        row = a.remainder(84)
+        values.append(
+            row[:, 0] | (row[:, 1] << 7) | (row[:, 2] << 14) | (row[:, 3] << 21)
+        )
+        a = torch.div(a, 84, rounding_mode="floor")
+    return torch.stack(values, dim=1).flatten()[skip : skip + count].int()
+
+
 def complete(panel, raw, encoded, *, walsh=False, sign128=False):
     """Compare every symbol and tag, after undoing the tile permutation."""
     n, m, k = encoded.validate()
@@ -108,6 +123,11 @@ def complete(panel, raw, encoded, *, walsh=False, sign128=False):
     step = 4
     plane = n * m * k // 32
     passed = torch.ones((), device=raw.device, dtype=torch.bool)
+    packet = getattr(encoded, "radix84", False)
+    if packet:
+        meta = words[2 * plane :].long() & 0xFFFFFFFF
+        passed &= (meta < 84**5).all() & (meta[-4:] < 84 ** (plane % 5 or 5)).all()
+        del meta
     for first in range(0, n, step):
         start = first * m * width
         count = step * m * width
@@ -120,7 +140,9 @@ def complete(panel, raw, encoded, *, walsh=False, sign128=False):
         low = words[: 2 * plane].view(plane, 2)[start : start + count]
         meta = words[encoded.bits * plane :]
         tags = (
-            tag_pairs(meta, start, count)
+            packet_tags(meta, start, count)
+            if packet
+            else tag_pairs(meta, start, count)
             if sign128
             else meta.view(torch.int16)[start : start + count].int()
         )
@@ -236,8 +258,11 @@ def setup(args, spec, bits, *, refs=None, extra_sources=()):
     _, base_panel, _, sha, fit, _ = refs
     path = args.private / "channel4.safetensors"
     ev.check(study.file_hash(path) == sha, "Wrong base checkpoint")
-    d = r.environment(
-        [retrieval_check.source(n) for n in sorted(spec.SOURCES.union(extra_sources))]
+    d = r.named_environment(
+        {
+            n: retrieval_check.source(n)
+            for n in sorted(spec.SOURCES.union(extra_sources))
+        }
     )
     d.update(
         source=sha,

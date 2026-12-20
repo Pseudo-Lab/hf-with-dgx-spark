@@ -106,6 +106,7 @@ def expand(parser, args):
         "ranked_jobs",
         "bf16_tile_vectors",
         "bf16_panel",
+        "prepare_vocab",
         "prompt_routes",
         "expert_major",
         "expert_64",
@@ -137,7 +138,7 @@ def expand(parser, args):
     if args.spark == "bf16":
         keep.update(("graph_grams", "ahead_grams"))
     elif args.spark == "w3":
-        keep.update(("narrow_int8", "w3_narrow"))
+        keep.update(("narrow_int8", "w3_narrow", "prepare_int8"))
     if args.reserve_gib is not None:
         keep.add("reserve_gib")
     for key, value in vars(args).items():

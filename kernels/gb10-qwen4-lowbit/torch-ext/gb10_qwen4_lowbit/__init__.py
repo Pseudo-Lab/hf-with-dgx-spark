@@ -24,6 +24,7 @@ from .recode import recode_h16
 from .refit import refit_w3
 from .replay import optimize
 from .residual_norm import fused_residual
+from .signed_tables import load_signed
 from .survivor import rust_viterbi
 from .table_fit import rust_ple_fit
 
@@ -48,6 +49,7 @@ __all__ = [
     "load_microscale",
     "load_mtp",
     "load_quantized",
+    "load_signed",
     "microscale",
     "mixed_decode",
     "optimize",

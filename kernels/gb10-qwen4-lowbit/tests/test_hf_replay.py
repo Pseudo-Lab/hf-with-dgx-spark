@@ -16,6 +16,7 @@ def script():
 
 
 CASES = {
+    "Qwen4SignedVerifier": "sign31_n2_s0_separate sign31_n2_s0_group sign31_n2_s4_separate sign31_n2_s4_group sign31_n2_s8_separate sign31_n2_s8_group sign31_n8_s0_separate sign31_n8_s0_group sign31_n8_s4_separate sign31_n8_s4_group sign31_n8_s8_separate sign31_n8_s8_group sign31_n16_s0_separate sign31_n16_s0_group sign31_n16_s4_separate sign31_n16_s4_group sign31_n16_s8_separate sign31_n16_s8_group walsh84_n2_s0_separate walsh84_n2_s0_group walsh84_n2_s4_separate walsh84_n2_s4_group walsh84_n2_s8_separate walsh84_n2_s8_group walsh84_n8_s0_separate walsh84_n8_s0_group walsh84_n8_s4_separate walsh84_n8_s4_group walsh84_n8_s8_separate walsh84_n8_s8_group walsh84_n16_s0_separate walsh84_n16_s0_group walsh84_n16_s4_separate walsh84_n16_s4_group walsh84_n16_s8_separate walsh84_n16_s8_group",
     "Qwen4SignDecode": "up2_repeat_canonical up2_repeat_stream up2_repeat_token up2_rotate_canonical up2_rotate_stream up2_rotate_token up3_repeat_canonical up3_repeat_stream up3_repeat_token up3_rotate_canonical up3_rotate_stream up3_rotate_token down2_repeat_canonical down2_repeat_stream down2_repeat_token down2_rotate_canonical down2_rotate_stream down2_rotate_token down3_repeat_canonical down3_repeat_stream down3_repeat_token down3_rotate_canonical down3_rotate_stream down3_rotate_token",
     "Qwen4ExpertJobs": "g256_spread_original g256_spread_ranked g256_common_original g256_common_ranked g512_spread_original g512_spread_ranked g512_common_original g512_common_ranked g1024_spread_original g1024_spread_ranked g1024_common_original g1024_common_ranked",
     "Qwen4PrefillExperts": "p38_original p38_staged p2045_original p2045_staged p8154_original p8154_staged",
@@ -144,6 +145,19 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             )
             assert item.interleaved is workload.endswith(("_interleaved", "_quad"))
             assert item.quad is workload.endswith("_quad")
+
+    if family == "Qwen4SignedVerifier":
+        assert not item.tables._VERIFIER.get()
+        assert item.group is workload.endswith("_group")
+        assert item.n == int(workload.split("_")[1][1:])
+        with torch.inference_mode():
+            item.x.neg_()
+            target = getattr(item, "verify_" + workload)()
+            assert not torch.equal(gold.view(torch.int16), target.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, target)
+        assert not item.kernel.checks._CAPTURING.get()
 
     if family == "Qwen4SignDecode":
         assert not item.tables._SINGLE_ROUTE.get()
@@ -383,3 +397,20 @@ def test_sign_decode_from_grad_enabled_cli(gb10, same):
         assert torch.is_grad_enabled()
         assert not torch.is_inference_mode_enabled()
         assert not item.tables._SINGLE_ROUTE.get()
+
+
+@pytest.mark.parametrize("job", ["sign31_n2_s8_separate", "walsh84_n8_s4_group"])
+def test_signed_verifier_from_grad_enabled_cli(gb10, same, job):
+    with torch.inference_mode(False), torch.enable_grad():
+        item = script().Qwen4SignedVerifier()
+        item.kernel = gb10
+        item.device = "cuda"
+        getattr(item, "setup_" + job)()
+        assert torch.is_grad_enabled()
+        expected = getattr(item, "verify_" + job)()
+        getattr(item, "benchmark_" + job)()
+        same(item.out, expected)
+        assert torch.is_grad_enabled()
+        assert not torch.is_inference_mode_enabled()
+        assert not item.tables._VERIFIER.get()
+        assert not item.kernel.checks._CAPTURING.get()

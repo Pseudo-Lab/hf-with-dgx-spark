@@ -31,6 +31,7 @@ def graph(**kw):
         "linked_bf16": False,
         "bf16_panel": None,
         "_bf16_panels": None,
+        "_vocab_panel": None,
         "linked_experts": None,
         "linked_shared": False,
         "_linked_columns": None,
@@ -165,7 +166,14 @@ def test_linked_experts(api, monkeypatch, kind):
             target._expert_plan(r, 128, 32)
         with pytest.raises(RuntimeError, match="replay"):
             target.Block.verify(
-                NS(_linked_columns=plans[0], _bf16_panels=None, runner=r), None, None
+                NS(
+                    _linked_columns=plans[0],
+                    _bf16_panels=None,
+                    _vocab_panel=None,
+                    runner=r,
+                ),
+                None,
+                None,
             )
     assert front._LINKED_EXPERTS.get() is None
     assert not front._W3_TILE_VECTORS.get()

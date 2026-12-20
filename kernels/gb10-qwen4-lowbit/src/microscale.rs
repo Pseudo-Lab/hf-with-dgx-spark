@@ -270,7 +270,7 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if const { matches!(BITS, 23 | 31 | 32) } {
+    let shared = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
         sign_words::stage::<LAYOUT>(book)
     } else if PAIRS {
         pair_words::load::<BITS>(book)
@@ -299,7 +299,18 @@ unsafe fn apply<
     // for a long lifetime and unroll all eight panels on the down path.
     // Verifier panels have more independent work per job. Limit the
     // unrolling to two K64 tiles to keep multiple jobs in flight.
-    let step = if LAYOUT == 1 && LIMIT != 0 {
+    let step = if const { VECTORS && matches!(BITS, 23 | 31 | 84) } {
+        // Schedule the packed sign table separately from the single-token kernels.
+        match (BITS, K) {
+            (23, 2048) => 4,
+            (31, 2048) => 8,
+            (84, 2048) => 8,
+            (23, 512) => 8,
+            (31, 512) => 8,
+            (84, 512) => 8,
+            _ => 2,
+        }
+    } else if LAYOUT == 1 && LIMIT != 0 {
         // Eight independent K64 panels. Split the levels and signs in
         // shared memory for these aligned single-route projections.
         8
@@ -326,7 +337,7 @@ unsafe fn apply<
                 // One u64 per lane in the coarse plane. The refinement
                 // reader indexes u32s, so skip both halves of every pair.
                 let pair_count = cap as u32 * (M * (K / 32));
-                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32) } {
+                let (raw, tags) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                     sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
                 } else if PAIRS {
                     (pair_words::fetch::<BITS>(low, ptr, pair_count), 0)
@@ -338,7 +349,7 @@ unsafe fn apply<
                 let base = lane & 28;
                 macro_rules! advance {
                     ($k:literal) => {{
-                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32) } {
+                        let (a, b) = if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                             (
                                 repaired::<LIMIT, LAYOUT, K>(
                                     raw[$k],
@@ -470,6 +481,33 @@ macro_rules! entry {
         }
     };
 }
+
+// Signed verifier blocks use 16-byte-aligned tables. Layout 1 or 2
+// also needs at least four warps. All warps share one 9-word job.
+entry!(
+    radix84_vector_up,
+    2048,
+    1024,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    2
+);
+entry!(
+    radix84_vector_down,
+    512,
+    2048,
+    84,
+    true,
+    true,
+    false,
+    true,
+    false,
+    2
+);
 
 // Token dispatch requires 16-byte-aligned sign tables, eight warps,
 // direct int64 routes, plus the same bounded records as the batch path.
@@ -633,6 +671,68 @@ entry!(
     2048
 );
 
+// 84 selects the bounded five-digit tag layout (not a bit count).
+// Integer expand precedes the same eight BF16 products as sign128_23.
+// Only the token path reads an aligned table with at least four warps.
+entry!(
+    radix84_token_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    1
+);
+entry!(
+    radix84_token_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    2
+);
+entry!(radix84_up, 2048, 1024, 84, false, false, false, false, false);
+entry!(
+    radix84_down,
+    512,
+    2048,
+    84,
+    false,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    radix84_batch_up,
+    2048,
+    1024,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+entry!(
+    radix84_batch_down,
+    512,
+    2048,
+    84,
+    true,
+    false,
+    false,
+    false,
+    false
+);
+
 // One prompt row, eight int64 routes, aligned book, 4..16 warps.
 // These direct reads have no batch descriptor or vector input.
 // Layout 2 packs four levels and both masks, layout 1 splits the
@@ -764,7 +864,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    2
 );
 entry!(
     sign128_23_vector_down,
@@ -775,7 +876,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    2
 );
 entry!(
     sign128_31_up,
@@ -852,7 +954,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    1
 );
 entry!(
     sign128_31_vector_down,
@@ -863,7 +966,8 @@ entry!(
     true,
     false,
     true,
-    false
+    false,
+    1
 );
 entry!(
     sign128_32_up,

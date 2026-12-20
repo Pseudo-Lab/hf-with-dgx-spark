@@ -41,6 +41,7 @@ _LINKED_VOCAB = ContextVar("gb10_linked_vocab", default=False)
 
 
 _LINKED_LAYOUT = ContextVar("gb10_linked_layout", default=None)
+_PREPARED_INT8 = ContextVar("gb10_prepared_int8", default=False)
 _LINKED_STATE = ContextVar("gb10_linked_state", default=False)
 _LINKED_ROWS = ContextVar("gb10_linked_rows", default=None)
 
@@ -203,7 +204,7 @@ def linked_state(enabled=True):
 
 
 @contextmanager
-def linked_attention(layout):
+def linked_attention(layout, *, prepared=False):
     """Use one projection for 128 positions, retaining causal state stripes.
 
     Applies only to linked 128-row graph capture. Smaller linked panels
@@ -211,12 +212,16 @@ def linked_attention(layout):
     """
     if type(layout) is not str or layout not in ("interleaved", "quad"):
         raise ValueError("Expected interleaved or quad attention")
+    if type(prepared) is not bool or (prepared and layout != "quad"):
+        raise ValueError("Only the 128-position quad layout supports prepared INT8")
     with paired_panel(mixed=True):
+        signed = _PREPARED_INT8.set(prepared)
         saved = _LINKED_LAYOUT.set(layout)
         try:
             yield
         finally:
             _LINKED_LAYOUT.reset(saved)
+            _PREPARED_INT8.reset(signed)
 
 
 _LINKED_SHARED = ContextVar("gb10_linked_shared", default=False)
@@ -259,22 +264,27 @@ def linked_experts(layout):
 
 
 _LINKED_VOCAB128 = ContextVar("gb10_linked_vocab128", default=False)
+_PREPARED_VOCAB = ContextVar("gb10_prepared_vocab", default=False)
 
 
 @contextmanager
-def linked_vocab128(enabled=True):
+def linked_vocab128(enabled=True, *, prepared=False):
     """Capture one full W4 or lossless vocabulary grid for 128 adjacent positions.
 
     Also enables the corresponding 32-row head for shorter linked verifiers.
     Ordinary batch graphs and the shortlist remain separate.
     """
-    if type(enabled) is not bool:
-        raise TypeError("linked_vocab128 expects a Boolean")
+    if type(enabled) is not bool or type(prepared) is not bool:
+        raise TypeError("linked_vocab128 expects Boolean arguments")
+    if prepared and not enabled:
+        raise ValueError("Preparation needs linked_vocab128")
     with linked_vocab32(enabled or _LINKED_VOCAB.get()):
         saved = _LINKED_VOCAB128.set(enabled)
+        flag = _PREPARED_VOCAB.set(prepared)
         try:
             yield
         finally:
+            _PREPARED_VOCAB.reset(flag)
             _LINKED_VOCAB128.reset(saved)
 
 
@@ -653,6 +663,15 @@ def _functions(context, index):
             "sign_assign",
             "sign_walsh_assign",
             "sign_pack",
+            "radix84_pack",
+            "radix84_up",
+            "radix84_down",
+            "radix84_batch_up",
+            "radix84_batch_down",
+            "radix84_token_up",
+            "radix84_token_down",
+            "radix84_vector_up",
+            "radix84_vector_down",
             "sign128_23_up",
             "sign128_23_down",
             "sign128_23_token_up",
@@ -807,6 +826,7 @@ def _functions(context, index):
             "vocab4_d128",
             "vocab12_d32",
             "vocab12_d128",
+            "vocab_prepared_d128",
             "vocab4_seed",
             "vocab4_score",
             "native_head2",

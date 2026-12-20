@@ -112,6 +112,25 @@ def _trellis_build(api, args, options):
     return model
 
 
+SIGNS = ("sign31", "walsh84")
+
+
+def _signed_request(args):
+    if (
+        args.engine == "classic"
+        or args.batch_size != 1
+        or args.double_suffix
+        or args.staged_prefill
+        or args.rust_mixed_decode
+        or args.rust_w3
+        or args.rust_h16
+        or args.rust_cyclic
+    ):
+        raise ValueError(
+            "Signed tables need one stream, their own expert kernels and at most 16 verification positions"
+        )
+
+
 def prepare(api, a):
     trellis_fit = getattr(a, "rust_trellis_fit", False)
     if type(trellis_fit) is not bool or (
@@ -154,7 +173,10 @@ def prepare(api, a):
         return api.load_cache(a.root, a.cached)
     if a.profile == "lossless-plus":
         return api.load_lossless(a.root, dense="extended")
-    if a.profile in ("expert4", "expert35"):
+    if a.profile in SIGNS:
+        _signed_request(a)
+        model = api.load_signed(a.root, a.profile)
+    elif a.profile in ("expert4", "expert35"):
         if getattr(a, "engine", None) == "classic":
             raise ValueError("Per-expert W3/P4 requires stream decoding")
         import expert_widths
@@ -559,6 +581,7 @@ def _packed_request(args):
             "expert35",
             "spectral4",
             "variance4",
+            *SIGNS,
         )
         or getattr(args, "cached", None)
     )
@@ -1401,7 +1424,11 @@ def _linked_options(api, args):
         if getattr(args, "w3_narrow", False):
             linked.enter_context(api.front.narrow_experts())
         if args.linked_layout:
-            linked.enter_context(api.front.linked_attention(args.linked_layout))
+            linked.enter_context(
+                api.front.linked_attention(args.linked_layout, prepared=True)
+                if getattr(args, "prepare_int8", False)
+                else api.front.linked_attention(args.linked_layout)
+            )
         elif args.linked_mixed:
             linked.enter_context(api.front.paired_panel(mixed=True))
         if args.linked_vocab32:
@@ -1409,7 +1436,11 @@ def _linked_options(api, args):
         if args.linked_bf16:
             linked.enter_context(api.front.linked_bf16(layout=args.bf16_panel))
         if args.linked_vocab128:
-            linked.enter_context(api.front.linked_vocab128())
+            linked.enter_context(
+                api.front.linked_vocab128(prepared=True)
+                if getattr(args, "prepare_vocab", False)
+                else api.front.linked_vocab128()
+            )
         if args.linked_experts:
             linked.enter_context(api.front.linked_experts(args.linked_experts))
         if args.linked_rows:
@@ -1453,6 +1484,7 @@ def main(*, loader=None, after_requests=None):
             "expert35",
             "spectral4",
             "variance4",
+            *SIGNS,
             *MIXED,
             *UNIFORM,
         ],
@@ -1620,6 +1652,14 @@ def main(*, loader=None, after_requests=None):
             "fused prefill and MTP7 with up to 127 suffix proposals. "
             "Requires all four local kernels. Large tables benefit most."
         ),
+    )
+    parser.add_argument(
+        "--signed-panel",
+        choices=(2, 3, 4, 5, 6, 7, 8, 16),
+        action="append",
+        type=int,
+        default=[],
+        help="Group equal expert choices at this MTP width on sign31 or walsh84. Repeat to choose several widths.",
     )
     proposals.add_argument(
         "--rust-int8-mtp7",
@@ -2237,6 +2277,16 @@ def main(*, loader=None, after_requests=None):
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
     )
     parser.add_argument(
+        "--prepare-vocab",
+        action="store_true",
+        help="Decode the Spark vocabulary weights once for 128-row projections. Retains 970 MiB, preserving the compact path for shorter batches.",
+    )
+    parser.add_argument(
+        "--prepare-int8",
+        action="store_true",
+        help="For W3 Spark, restore the 110 INT8 attention matrices once for 128-row verifier projections. Keeps 2400 MiB extra until the decoder closes.",
+    )
+    parser.add_argument(
         "--bf16-panel",
         choices=("standard", "compact", "prepared"),
         default="standard",
@@ -2331,6 +2381,10 @@ def main(*, loader=None, after_requests=None):
         parser.error("--count-hint requires --spark bf16 or w3")
     if args.compact_draft_graphs and args.spark is None:
         parser.error("--compact-draft-graphs requires --spark bf16 or w3")
+    if args.prepare_vocab and args.spark is None:
+        parser.error("--prepare-vocab requires --spark or --spark-1024")
+    if args.prepare_int8 and args.spark != "w3":
+        parser.error("--prepare-int8 requires --spark w3 or --spark-1024 w3")
     if args.bf16_panel != "standard" and args.spark != "bf16":
         parser.error("--bf16-panel requires --spark bf16 or --spark-1024 bf16")
     if args.bf16_tile_vectors:
@@ -2877,6 +2931,17 @@ def main(*, loader=None, after_requests=None):
         parser.error(
             "Use the stream decoder with lossless-plus, or --screen-bits 4 with an affine W4 head"
         )
+    if args.signed_panel and (
+        (args.profile not in SIGNS and not args.cached)
+        or args.mtp != "wide"
+        or not args.rust_int8
+        or args.double_suffix
+        or (16 in args.signed_panel and not args.wide_suffix)
+        or len(args.signed_panel) != len(set(args.signed_panel))
+    ):
+        parser.error(
+            "Choose distinct --signed-panel widths for signed INT8 MTP7. Width 16 requires --wide-suffix"
+        )
     if args.rust_embeddings and args.profile == "lossless-plus":
         parser.error("--rust-embeddings requires a W3 PLE table")
     if args.save_cache and (args.profile == "lossless-plus" or args.cached):
@@ -2939,6 +3004,14 @@ def main(*, loader=None, after_requests=None):
     attn = loader("gb10-qwen4-attention")
     rms = loader("gb10-rmsnorm-gated")
     model = prepare(api, args)
+    signed_profile = getattr(model, "_gb10_signed", None)
+    if args.signed_panel and signed_profile not in SIGNS:
+        parser.error("--signed-panel requires a sign31 or walsh84 cache")
+    if signed_profile is not None:
+        _signed_request(args)
+        # Match the signed-table verifier for both fresh conversions and caches.
+        if args.rust_int8:
+            args.rust_gate_kv = True
     if args.rust_embeddings:
         api.compact_embeddings_(model)
     configuration = options(api, model, args, loader=loader)
@@ -2964,6 +3037,12 @@ def main(*, loader=None, after_requests=None):
     draft = configuration["draft"]
     with (
         torch.inference_mode(),
+        api.signed_tables.lane_tables.single_route_tables()
+        if signed_profile == "walsh84"
+        else nullcontext(),
+        api.signed_tables.lane_tables.verifier_panels(tuple(args.signed_panel))
+        if args.signed_panel
+        else nullcontext(),
         _linked_options(api, args),
         api.front.w3_single_down() if args.w3_single_down else nullcontext(),
         attn.long_first() if args.qsa_long_first else nullcontext(),
@@ -3102,13 +3181,15 @@ def main(*, loader=None, after_requests=None):
                     "verification_blocks": len(accepted),
                     "ttft_seconds": timer.times[1] - start,
                     "decode_tok_s": rate,
-                    "profile": args.profile or "user-cache",
+                    "profile": args.profile or signed_profile or "user-cache",
                     "prompt_tokens": ids.size(1),
                     "generated_ids": output,
                     "eos": output[-1] in (248044, 248046),
                     "total_seconds": elapsed,
                     "text": text,
                 }
+                if args.signed_panel:
+                    row["signed_panels"] = sorted(args.signed_panel)
                 if args.reuse_prefix:
                     row["prefix_reuse"] = prefix_report()
                 if budget is not None:
@@ -3235,6 +3316,10 @@ def main(*, loader=None, after_requests=None):
                                     )
                             if args.linked_layout:
                                 row["linked_layout"] = runner.blocks[128].linked_layout
+                                if args.prepare_int8:
+                                    row["prepared_int8_bytes"] = runner.blocks[
+                                        128
+                                    ]._bf16_panels.nbytes
                             if args.linked_mixed:
                                 row["linked_mixed"] = True
                             if args.linked_qsa:
@@ -3261,6 +3346,10 @@ def main(*, loader=None, after_requests=None):
                             if args.linked_state:
                                 row["linked_state"] = runner.blocks[32].linked_state
                             if args.linked_vocab128:
+                                if args.prepare_vocab:
+                                    row["prepared_vocab_bytes"] = runner.blocks[
+                                        128
+                                    ]._vocab_panel.nbytes
                                 row["linked_vocab128"] = runner.blocks[
                                     128
                                 ].rust_vocab128

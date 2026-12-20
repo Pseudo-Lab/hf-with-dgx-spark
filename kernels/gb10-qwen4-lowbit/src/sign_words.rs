@@ -151,12 +151,95 @@ pub unsafe extern "ptx-kernel" fn sign_pack(src: *const u32, dst: *mut u32, cont
     }
 }
 
+// Compute a canonical word address for one of four groups on a K64
+// panel. P=N/32 lanes in the entire projection, including all experts.
+#[inline(always)]
+fn original(t: u32, cols: u32, j: u32) -> u32 {
+    let tile = t / 32;
+    let lane = t % 32;
+    let row = tile / (cols / 2) * 16 + lane / 4 + (j % 2) * 8;
+    (row * cols + tile % (cols / 2) * 2 + j / 2) * 4 + lane % 4
+}
+
+// SAFETY: same launch and source as sign_pack. The host verifies that
+// every selector fits two bits and every tag is below 84. Allocate
+// 2*P + 4*ceil(P/5) words. The last four words may cover a partial group.
+// Avoid a fifth read when the source ends part way through a packet.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn radix84_pack(src: *const u32, dst: *mut u32, control: u64) {
+    let t = _block_idx_x() * 128 + _thread_idx_x();
+    let p = _grid_dim_x() * 128;
+    let cols = if control & 1 == 0 { 16 } else { 64 };
+    let mut words = [0u32; 2];
+    each4!(4, j, {
+        let w = ld(src, original(t, cols, j as u32));
+        words[j / 2] |= (w & 0x33333333) << (2 * (j % 2));
+    });
+    *dst.add((2 * t) as usize) = words[0];
+    *dst.add((2 * t + 1) as usize) = words[1];
+
+    // The first 4*ceil(P/5) threads each own one output u32. The
+    // interleave is [packet,selector group], padded only at the very end.
+    let first = t / 4 * 5;
+    if first < p {
+        let mut value = 0u32;
+        for pos in (0..5u32).rev() {
+            let lane = first + pos;
+            let digit = if lane < p {
+                tag(ld(src, original(lane, cols, t % 4)))
+            } else {
+                0
+            };
+            value = value * 84 + digit;
+        }
+        *dst.add((2 * p + t) as usize) = value;
+    }
+}
+
+// Compute floor(x / 84^s) % 84 with integer operations. For s>0, first
+// remove the 2^(2s) factor and call the result y. With d=21^s,
+// e=floor(log2(d)), m=ceil(2^(32+e)/d), multiplication overestimates
+// y/d by less than 2^(-2s-e) < 1/d. It cannot cross the next integer.
+// This also bounds the tag for every possible damaged 32-bit packet.
+#[inline(always)]
+fn digit(x: u32, s: u32, m: u32, e: u32) -> u32 {
+    let y = x >> (2 * s);
+    let q = ((y as u64 * m as u64) >> 32) as u32;
+    (if s == 0 { x } else { q >> e }) % 84
+}
+
+#[inline(always)]
+unsafe fn unpack84(low: *const u32, ptr: u32, p: u32) -> u32 {
+    // All lanes in a five-way packet share the same aligned 16 bytes.
+    let packet = ptr / 5;
+    let s = ptr - packet * 5;
+    let v = vector(low, 2 * p + packet * 4);
+    // Spell out the selection to keep the LLVM switch table out of
+    // device global memory. The shift for 21^s is 4s + floor((s+1)/4).
+    let m: u32;
+    asm!("{{ .reg .pred first, second, third;",
+        "setp.eq.u32 first,{s},1; setp.eq.u32 second,{s},2; setp.eq.u32 third,{s},3;",
+        "selp.b32 {m},0xe27328f1,0xac8880b8,third;",
+        "selp.b32 {m},0x949b92de,{m},second;",
+        "selp.b32 {m},0xc30c30c4,{m},first; }}",
+        s=in(reg32)s, m=out(reg32)m, options(nostack, nomem, pure));
+    let e = 4 * s + (s + 1) / 4;
+    let mut tags = 0;
+    each4!(4, j, {
+        tags |= digit(v[j], s, m, e) << (7 * j);
+    });
+    tags
+}
+
 #[inline(always)]
 pub(super) unsafe fn fetch<const WIDTH: u32, const STREAM: bool>(
     low: *const u32,
     ptr: u32,
     p: u32,
 ) -> ([u32; 4], u32) {
+    if WIDTH == 84 {
+        return (words::<2, STREAM>(low, ptr, 0), unpack84(low, ptr, p));
+    }
     if WIDTH == 32 {
         let v = vector(low, ptr * 4);
         return (

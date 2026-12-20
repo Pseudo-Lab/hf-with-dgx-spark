@@ -319,7 +319,9 @@ def _linked_inputs(
         else:
             op = layer.self_attn if indexed else layer.linear_attn
             values = [y for _, y, _ in ready]
-            if getattr(runner, "rust_int8", False):
+            if getattr(runner, "rust_int8", False) and not (
+                span == 8 and front._PREPARED_INT8.get()
+            ):
                 from . import int8_panel
 
                 projected = int8_panel.inputs(runner.front, op, values, indexed)
@@ -340,11 +342,11 @@ def _linked_inputs(
 
 
 def _linked_outputs(runner, layer, i, waiting):
-    from . import bf16_panel, int8_panel
+    from . import bf16_panel, front, int8_panel
 
     xs, rows, fs = zip(*waiting, strict=True)
     op = layer.self_attn.o_proj if i in runner.prefixes else layer.linear_attn.out_proj
-    if runner.rust_int8:
+    if runner.rust_int8 and not (len(rows) == 8 and front._PREPARED_INT8.get()):
         ys = int8_panel.outputs(runner.front, op, rows)
     else:
         ys = bf16_panel.outputs(
@@ -527,15 +529,22 @@ def _linked(
         # Share independent vocabulary projections within 128 rows.
         # Keep their original storage for the one-panel case.
         chunks = list(features)
-        results = [
-            pairs.vocabulary(
-                runner.front,
-                runner.model.lm_head,
-                chunks[j : j + 8],
-                interleaved=n in (128, 256, 512, 1024) and front._LINKED_VOCAB128.get(),
-            )
-            for j in range(0, len(chunks), 8)
-        ]
+        wide = n in (128, 256, 512, 1024) and front._LINKED_VOCAB128.get()
+        cache = None
+        if wide and front._PREPARED_VOCAB.get():
+            cache = runner._vocab_panel
+        results = []
+        for j in range(0, len(chunks), 8):
+            parts = chunks[j : j + 8]
+            if cache is not None:
+                result = cache.project(
+                    runner.front, runner.model.lm_head, torch.cat(parts)
+                )
+            else:
+                result = pairs.vocabulary(
+                    runner.front, runner.model.lm_head, parts, interleaved=wide
+                )
+            results.append(result)
         output = results[0] if len(results) == 1 else torch.cat(results)
     else:
         for top in features:
@@ -879,7 +888,7 @@ class Block:
             if getattr(runner, "rust_int8", False):
                 from . import int8_panel
 
-                int8_panel.ready(runner)
+                int8_modules = int8_panel.ready(runner)
             else:
                 panel_ready(runner)
         if type(rust_mixer) is not bool or (
@@ -929,7 +938,9 @@ class Block:
         if self.linked_layout:
             if attn_tile != 32 or not runner.rust_int8:
                 raise ValueError("Interleaving requires 32-row INT8 panels")
-            int8_panel.check_wave(runner, quad=self.linked_layout == "quad")
+            self._bf16_panels = int8_panel.check_wave(
+                runner, quad=self.linked_layout == "quad", modules=int8_modules
+            )
         self.rust_vocab32 = (
             width in (32, 64, 128, 256, 512, 1024) and front._LINKED_VOCAB.get()
         )
@@ -947,6 +958,11 @@ class Block:
             raise ValueError(
                 "Linked 128-row vocabulary needs a full W4 or lossless head"
             )
+        self._vocab_panel = None
+        if self.rust_vocab128 and front._PREPARED_VOCAB.get():
+            from . import vocab_panel
+
+            self._vocab_panel = vocab_panel.prepare(runner)
         self.rust_mixer = rust_mixer
         self.attn_tile = attn_tile
         if (
@@ -1073,6 +1089,11 @@ class Block:
             runner._commit_plans.append(self._commit_plan)
 
     def verify(self, current, proposal):
+        if self._vocab_panel is not None and (
+            self._vocab_panel is not self.runner._vocab_panel
+            or not self._vocab_panel.ready(self.runner.model.lm_head)
+        ):
+            raise RuntimeError("Changed vocabulary on linked replay")
         if self._bf16_panels is not None and (
             self._bf16_panels is not self.runner._bf16_panels
         ):
@@ -1124,6 +1145,7 @@ def _same_capture(base, short):
         "linked_bf16",
         "bf16_panel",
         "_bf16_panels",
+        "_vocab_panel",
         "rust_vocab128",
         "linked_experts",
         "linked_shared",

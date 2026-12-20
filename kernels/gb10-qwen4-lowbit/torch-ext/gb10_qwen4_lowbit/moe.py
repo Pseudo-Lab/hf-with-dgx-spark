@@ -417,7 +417,7 @@ def _finish(
             or (up.panel and up.stream)
         ):
             raise ValueError("Mismatched verification panels")
-        if n > 1 and up.panel:
+        if n > 1 and nested.lane_tables._selected(up, down, n):
             panel, vectors = nested.lane_tables._panel(
                 lane_binding, flat, labels, up.view(), down.view()
             )

@@ -21,6 +21,43 @@ from . import checks, front, microscale, parity, refine
 _SINGLE_ROUTE = ContextVar("single_route_tables", default=())
 
 
+_VERIFIER = ContextVar("signed_verifier_widths", default=())
+
+
+@contextmanager
+def verifier_panels(widths=()):
+    """Select verifier widths before capture. One-token kernels are unchanged."""
+    if (
+        type(widths) is not tuple
+        or any(type(n) is not int or n not in (*range(2, 9), 16) for n in widths)
+        or len(set(widths)) != len(widths)
+    ):
+        raise ValueError("Use distinct signed MTP widths 2..8 or 16")
+    token = _VERIFIER.set(widths)
+    try:
+        yield
+    finally:
+        _VERIFIER.reset(token)
+
+
+def _selected(up, down, n):
+    # Keep the scalar fallback for legal eight-byte dictionary slices.
+    if not up.sign128:
+        return up.panel
+    if up.panel or n in _VERIFIER.get():
+        if (
+            up.stream
+            or down.stream
+            or up.padded
+            or down.padded
+            or up.exceptions
+            or down.exceptions
+        ):
+            raise ValueError("Use compact unmodified signed tables")
+        return up.table.data_ptr() % 16 == down.table.data_ptr() % 16 == 0
+    return False
+
+
 @contextmanager
 def single_route_tables(enabled=True, *, down_only=False):
     """Select compact sign decoders by input width before graph capture."""
@@ -135,6 +172,20 @@ def reference(raw, levels, *, walsh=False, sign128=False):
     return out
 
 
+def _active84(raw):
+    """Reject inactive rows, 3-bit selectors or a set spare bit before packing."""
+    # Extract the deposited tag without compacting its bits. This encoding
+    # is strictly increasing, so unsigned comparisons stay exact.
+    top = sum(((83 >> i) & 1) << (4 * i + 3) for i in range(7))
+    invalid = ((raw & -0x3BBBBBBC) != 0) | ((raw & 0x08888888) > top)
+    if invalid.any():
+        raise ValueError("Expected two-bit selectors and signed tags in 0..83")
+
+
+def _packet_words(planes):
+    return 4 * ((planes + 4) // 5)
+
+
 class Encoder:
     def __init__(self, levels, *, walsh=False, sign128=False):
         self.bits = _levels(levels, sign128)
@@ -202,7 +253,7 @@ class Encoder:
         )
         return raw
 
-    def pack(self, raw, *, padded=False):
+    def pack(self, raw, *, padded=False, radix84=False):
         shape = _shape(raw)
         dev = raw.device
         _ready(dev)
@@ -217,11 +268,21 @@ class Encoder:
         refine._tensor(self.table, (512 if self.sign128 else 64,), torch.int32, dev, 8)
         mode = 4 if padded else self.bits
         planes = raw.numel() // 4
-        tag_words = planes * 7 // 8 if self.sign128 else planes // 2
+        if type(radix84) is not bool or (
+            radix84 and (not self.sign128 or not self.walsh or padded or self.bits != 2)
+        ):
+            raise ValueError(
+                "Five-digit packets require unpadded two-bit Walsh selectors"
+            )
+        if radix84:
+            _active84(raw)
+            tag_words = _packet_words(planes)
+        else:
+            tag_words = planes * 7 // 8 if self.sign128 else planes // 2
         words = raw.new_empty(planes * 4 if padded else planes * mode + tag_words)
         _op(
             dev,
-            "sign_pack" if self.sign128 else "lane_pack",
+            "radix84_pack" if radix84 else "sign_pack" if self.sign128 else "lane_pack",
             planes // 128,
             128,
             raw,
@@ -236,6 +297,7 @@ class Encoder:
             padded,
             walsh=self.walsh,
             sign128=self.sign128,
+            radix84=radix84,
         )
 
 
@@ -250,13 +312,18 @@ class Projection:
     walsh: bool = False
     sign128: bool = False
     exceptions: int = 0
+    radix84: bool = False
 
     def _width(self):
+        if self.radix84:
+            raise ValueError("Packet padding depends on the number of groups")
         if self.sign128:
             return 32 if self.padded else 8 * self.bits + 7
         return 40 if self.padded else 10 * self.bits + 5
 
     def _format(self):
+        if self.radix84:
+            return "radix84"
         tail = f"_fix{self.exceptions}" if self.exceptions else ""
         return f"{self._family()}{self._width()}{tail}"
 
@@ -275,6 +342,17 @@ class Projection:
             or type(self.walsh) is not bool
             or type(self.sign128) is not bool
             or (self.pairs and (self.walsh or self.sign128))
+            or type(self.radix84) is not bool
+            or (
+                self.radix84
+                and (
+                    self.padded
+                    or not self.sign128
+                    or not self.walsh
+                    or self.bits != 2
+                    or self.exceptions != 0
+                )
+            )
             or type(self.exceptions) is not int
             or self.exceptions not in (0, 320, 2048)
             or (self.exceptions and (not self.sign128 or self.padded or self.bits != 3))
@@ -285,7 +363,10 @@ class Projection:
         size = (
             n * m * k // 8 if self.padded else (n * m * k // 64) * (2 * self.bits + 1)
         )
-        if self.sign128 and not self.padded:
+        if self.radix84:
+            planes = n * m * k // 32
+            size = planes * 2 + _packet_words(planes)
+        elif self.sign128 and not self.padded:
             size = n * m * k // 256 * self._width() + n * self.exceptions * 4
         refine._tensor(self.low, (size,), torch.int32, self.low.device, 16)
         words = 512 if self.sign128 else 64
@@ -309,7 +390,7 @@ class Projection:
         refine._tensor(labels, (size, 8), torch.int64, dev, 8)
         refine._tensor(x, (size if k == 2048 else size * 8, k), torch.bfloat16, dev, 4)
         if type(stream) is not bool or (
-            stream and (self.padded or self.pairs or self.exceptions)
+            stream and (self.padded or self.pairs or self.exceptions or self.radix84)
         ):
             raise ValueError("Streaming requires compact scalar tables")
         family = "_stream" if stream else ""
@@ -386,6 +467,7 @@ def grouped(x, labels, up, down, act):
         or up.walsh is not down.walsh
         or up.sign128 is not down.sign128
         or up.exceptions != down.exceptions
+        or up.radix84 is not down.radix84
         or up.low.device != down.low.device
         or not isinstance(labels, torch.Tensor)
         or labels.device != up.low.device
@@ -441,6 +523,7 @@ def _panel(binding, x, ids, up, down):
         or up.sign128 is not down.sign128
         or up.exceptions
         or down.exceptions
+        or up.radix84 is not down.radix84
         or up.bits != down.bits
         or not isinstance(ids, torch.Tensor)
         or ids.ndim != 2
@@ -462,9 +545,16 @@ def _panel(binding, x, ids, up, down):
     refine._tensor(ids, (n, 8), torch.int64, dev, 8)
     refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
     _, functions, launch = binding
+    if up.sign128 and (up.table.data_ptr() % 16 or down.table.data_ptr() % 16):
+        raise ValueError("Signed panel tables require 16-byte alignment")
     jobs, packed = front._gather(binding, ids, activation=x)
-    base = f"{up._family()}{up._width()}_vector"
-    config = ((base + "_up", 2 if up.bits == 2 else 4), (base + "_down", 2))
+    base = f"{up._format()}_vector"
+    sizes = (2 if up.bits == 2 else 4, 2)
+    if up.sign128:
+        sizes = {"sign128_23": (4, 4), "sign128_31": (4, 8), "radix84": (4, 8)}[
+            up._format()
+        ]
+    config = ((base + "_up", sizes[0]), (base + "_down", sizes[1]))
 
     def project(inputs, first):
         op = up if first else down

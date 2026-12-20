@@ -218,6 +218,12 @@ EXPECTED = {
         "sign_assign": 3,
         "sign_walsh_assign": 3,
         "sign_pack": 3,
+        "radix84_pack": 3,
+        **{
+            f"radix84{tail}_{side}": 6
+            for tail in ("", "_batch", "_token", "_vector")
+            for side in ("up", "down")
+        },
         **{
             f"sign128_31_fix{cap}{tail}_{side}": 6
             for cap in (320, 2048)
@@ -304,6 +310,7 @@ EXPECTED = {
         "vocab4_d128": 6,
         "vocab12_d32": 6,
         "vocab12_d128": 6,
+        "vocab_prepared_d128": 4,
         "vocab4_seed": 7,
         "vocab4_score": 9,
         "native_head2": 9,
@@ -516,7 +523,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|radix84(?:_batch|_token|_vector)?|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -524,7 +531,7 @@ def signatures(text):
                 or (name in ("p4_encode", "p4_lookup", "lane_jobs") and i == 3)
                 or (
                     (
-                        name in ("lane_pack", "pair_pack", "sign_pack")
+                        name in ("lane_pack", "pair_pack", "sign_pack", "radix84_pack")
                         or re.fullmatch("prefix_tile[234]", name)
                     )
                     and i == 2
@@ -581,6 +588,7 @@ def signatures(text):
                 ("prefill_rates", 5),
                 ("bf16_compact_in128", 8),
                 ("bf16_compact_out128", 8),
+                ("vocab_prepared_d128", 3),
                 ("bf16_prepared_in128", 4),
                 ("bf16_prepared_out128", 4),
                 ("query_pairs", 7),
@@ -1463,9 +1471,60 @@ def prompt_mix_ptx(text):
         )
 
 
+def signed_vector_ptx(text):
+    """Pin accesses and four MMA operations per 64 input columns."""
+    variants = {
+        ("sign128_23", "up"): (16, 2),
+        ("sign128_31", "up"): (32, 1),
+        ("radix84", "up"): (32, 2),
+        ("sign128_23", "down"): (32, 2),
+        ("sign128_31", "down"): (32, 1),
+        ("radix84", "down"): (32, 2),
+    }
+    for (family, side), (mma, layout) in variants.items():
+        name = f"{family}_vector_{side}"
+        m = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(m is not None, f"Missing {name}")
+        body = m.group(0)
+        vectors = mma * (3 if family == "radix84" else 2) // 4 + 2 * int(layout == 1)
+        check(
+            body.count("ld.global.v4.u32") == vectors
+            and body.count("ld.shared.v2.u32") == (0 if layout == 2 else mma)
+            and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mma
+            and body.count("prmt.b32") == 8 * mma
+            and body.count("bar.sync") == 1
+            and all(k not in body for k in ("div.", "rem.", ".local ", ".ftz")),
+            f"Unexpected lookup or routing instructions for {name}",
+        )
+
+
+def radix84_ptx(text):
+    """Pin vector packet reads and the exact shared decoder for each entry."""
+    check("switch_$_table_$_radix84" not in text, "Unexpected global digit table")
+    for suffix in ("", "_batch", "_token"):
+        for side in ("up", "down"):
+            name = f"radix84{suffix}_{side}"
+            match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+            check(match is not None, f"Missing {name}")
+            body = match.group(0)
+            token = suffix == "_token"
+            fused = token and side == "down"
+            mm = 32 if fused else 16
+            check(
+                body.count("ld.global.v4.u32") == mm // 4 + 2 * int(token and not fused)
+                and body.count("ld.shared.v2.u32") == (0 if fused else mm)
+                and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mm
+                and body.count("prmt.b32") == 8 * mm
+                and body.count("bar.sync") == 1
+                and all(w not in body for w in ("div.", "rem.", ".local ", ".ftz")),
+                f"Unexpected packet reads or MMA sequence for {name}",
+            )
+
+
 def sign128_ptx(text):
+    signed_vector_ptx(text)
     for bits in (23, 31, 32):
-        for tail in ("", "_batch", "_stream", "_vector", "_token"):
+        for tail in ("", "_batch", "_stream", "_token"):
             if bits == 32 and tail in ("_stream", "_vector", "_token"):
                 continue
             for side in ("up", "down"):
@@ -1753,6 +1812,7 @@ def eight_channel_ptx(text):
         ("bf16_compact_in128", 2, 4096, 64, 0, 96),
         ("bf16_compact_out128", 1, 4096, 64, 0, 256),
         ("bf16_prepared_in128", 1, 512, 8, 4, 0),
+        ("vocab_prepared_d128", 2, 2048, 32, 8, 0),
         ("bf16_prepared_out128", 1, 512, 0, 20, 0),
     ):
         entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
@@ -2012,6 +2072,7 @@ def run(names, *, build=False, compile_again=False):
             lane_stream_ptx(ptx.read_text())
             walsh_ptx(ptx.read_text())
             sign128_ptx(ptx.read_text())
+            radix84_ptx(ptx.read_text())
             exceptions_ptx(ptx.read_text())
             pair_ptx(ptx.read_text())
             gate_kv_ptx(ptx.read_text())

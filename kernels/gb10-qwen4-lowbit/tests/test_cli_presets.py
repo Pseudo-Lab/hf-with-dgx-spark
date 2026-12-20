@@ -1608,3 +1608,36 @@ def test_bf16_panel(monkeypatch):
     ):
         with pytest.raises(SystemExit):
             parse(monkeypatch, *flags)
+
+
+def test_prepared_int8(monkeypatch):
+    for name in ("--spark", "--spark-1024"):
+        current = parse(monkeypatch, name, "w3")
+        assert not current["prepare_int8"] and current["linked_layout"] == "quad"
+        assert parse(monkeypatch, name, "w3", "--prepare-int8") == {
+            **current,
+            "prepare_int8": True,
+        }
+        with pytest.raises(SystemExit):
+            parse(monkeypatch, name, "bf16", "--prepare-int8")
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--prepare-int8")
+
+
+def test_prepare_vocab(monkeypatch):
+    for name in ("--spark", "--spark-1024"):
+        for profile in ("w3", "bf16"):
+            current = parse(monkeypatch, name, profile)
+            assert not current["prepare_vocab"]
+            assert parse(monkeypatch, name, profile, "--prepare-vocab") == {
+                **current,
+                "prepare_vocab": True,
+            }
+            extra = (
+                ("--prepare-int8",) if profile == "w3" else ("--bf16-panel", "prepared")
+            )
+            assert parse(monkeypatch, name, profile, "--prepare-vocab", *extra)[
+                "prepare_vocab"
+            ]
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--prepare-vocab")
