@@ -87,6 +87,56 @@ class PairedRows(unittest.TestCase):
         row = table.encode(self.ref, changed, registry)[0]
         self.assertEqual(row[:2], [0, 1])
 
+    def test_corrected_costs(self):
+        runs = table.collect(extended=True)["runs"]
+        self.assertEqual(runs[:13], self.dataset["runs"])
+        rows = {d["key"]: d for d in runs}
+        ref = runs[0]["rows"]
+        for budget, stored, resident, gained, lost, ratio in (
+            (320, 27_979_926_776, 27_979_926_776, 18, 22, 1.0188343525812347),
+            (2048, 27_976_568_056, 28_546_157_816, 28, 22, 1.0214839285965822),
+        ):
+            row = rows[f"repair{budget}"]
+            self.assertTrue(row["corrected"])
+            self.assertEqual(row["bytes"], stored)
+            self.assertEqual(row["resident"], resident)
+            self.assertLessEqual(stored * 8, 4 * table.PARAMETERS)
+            self.assertEqual(resident * 8 <= 4 * table.PARAMETERS, budget == 320)
+            comp = row["compare"]
+            self.assertEqual(comp["saved"], 0)
+            self.assertAlmostEqual(comp["profiles"]["both"]["all"][2], ratio)
+            samples = list(zip(ref, row["rows"], strict=True))
+            self.assertEqual(sum(x[0] == y[0] for x, y in samples), 156)
+            self.assertEqual(sum(x[1] == y[1] for x, y in samples), 0)
+            self.assertEqual(sum(y[2] and not x[2] for x, y in samples), gained)
+            self.assertEqual(sum(x[2] and not y[2] for x, y in samples), lost)
+
+    def test_corrected_controls(self):
+        data = table.read("repair-model/table-2048")
+        gold = table.read("repair-model/literal-2048")
+        study = table.read("repair-model/summary")["studies"]["2048"]
+        for i, keys, value in [
+            (2, ("answer_ledger",), ""),
+            (2, ("size", "resident"), study["size"]["payload"]),
+            (2, ("size", "payload"), 1),
+            (2, ("dispatch", "rates", "general", "both", "all"), 0.0),
+            (0, ("passes", 2, "mode"), "general"),
+            (0, ("passes", 1, "traces"), []),
+            (1, ("passes", 0, "answers", 0, "index"), 7),
+        ]:
+            with self.subTest(keys=keys):
+                args = copy.deepcopy([data, gold, study])
+                node = args[i]
+                for key in keys[:-1]:
+                    node = node[key]
+                node[keys[-1]] = value
+                with self.assertRaises(ValueError):
+                    table.repair_data(2048, *args)
+        for run in (data["passes"][2], gold["passes"][0]):
+            run["answers"][:2] = run["answers"][:2][::-1]
+        with self.assertRaisesRegex(ValueError, "output or order"):
+            table.repair_data(2048, data, gold, study)
+
     def test_math_pairing(self):
         changed = copy.deepcopy(self.ref)
         changed[-1]["row"] = 9_999_999
