@@ -157,8 +157,14 @@ def timed(api, binding, variants, x, ids, want):
             for _ in range(2):
                 call(t)
             graph = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(graph, stream=stream):
-                output[t] = call(t)
+            # Only opt in for a capture owned by this runner. The two
+            # uncaptured warmups above enforce normal device checks.
+            token = api.checks._CAPTURING.set(True)
+            try:
+                with torch.cuda.graph(graph, stream=stream):
+                    output[t] = call(t)
+            finally:
+                api.checks._CAPTURING.reset(token)
             graphs[t] = graph
             graph.replay()
         same(output["unit"], output["plain"])
