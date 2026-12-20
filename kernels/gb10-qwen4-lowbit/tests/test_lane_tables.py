@@ -638,6 +638,44 @@ def test_sign128_bounds(gb10, same, bits, walsh):
         expected = bases[i].project(data, ids)
         same(expected, ops[i].project(data, ids))
         same(expected, ops[i].project(data, ids, stream=True))
+        # Decode one position with a new route vector on every replay.
+        # A context change only affects future captures.
+        prefix = f"sign128_{8 * bits + 7}_"
+        side = ("up", "down")[i]
+        single = data[: 1 if i == 0 else 8]
+        direct = ids[:1].clone()
+        unaligned = torch.empty(514, dtype=torch.int32, device=dev)[2:]
+        unaligned.copy_(ops[i].table)
+        shifted = replace(ops[i], table=unaligned)
+        assert unaligned.data_ptr() % 16 == 8
+        with mod.single_route_tables(), gb10.front.observe() as names:
+            same(expected[:8], ops[i].project(single, direct))
+            same(expected, ops[i].project(data, ids))
+            same(expected[:8], shifted.project(single, direct))
+            with mod.single_route_tables(False):
+                same(expected[:8], ops[i].project(single, direct))
+            same(expected[:8], ops[i].project(single, direct, stream=True))
+            same(expected[:8], ops[i].project(single, direct))
+        assert [s for s in names if s.startswith(prefix)] == [
+            prefix + suffix + side
+            for suffix in ("token_", "", "", "", "stream_", "token_")
+        ]
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        graph = torch.cuda.CUDAGraph()
+        with mod.single_route_tables(), torch.cuda.graph(graph, stream=stream):
+            capture = gb10.checks._CAPTURING
+            mark = capture.set(True)
+            try:
+                replayed = ops[i].project(single, direct)
+            finally:
+                capture.reset(mark)
+        torch.cuda.current_stream().wait_stream(stream)
+        for route in ([7] * 8, [-1, 0, 4, 7, 8, 257, 1, 1], list(range(8))):
+            direct.copy_(torch.tensor([route], device=dev))
+            replayed.fill_(float("nan"))
+            graph.replay()
+            same(bases[i].project(single, direct), replayed)
         # Both vector kernels consume transposed 4x4 tiles of BF16
         # pairs. gather_vectors produces these for up, and _activate
         # does the same for down. Compare against unpermuted inputs

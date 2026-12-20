@@ -3728,3 +3728,242 @@ for _size in (256, 512, 1024):
     for _distribution in ("spread", "common"):
         for _ranked in (False, True):
             _job_case(_size, _distribution, _ranked)
+
+
+class Qwen4SignDecode(Benchmark):
+    """One or sixteen independent eight-route calls, never a batched prompt.
+
+    Synthetic canonical words span the seven tag bits and both signs of
+    zero. Each group selects eight different experts. Replays either reuse
+    one group or traverse a larger working set. The latter includes one
+    output stack, identical across implementations. No checkpoint needed.
+    """
+
+    bitwise_verification = True
+    cuda_graph = True
+    seed = 8219
+
+    def _setup(self, bits, up, groups, policy):
+        import hashlib
+
+        self.tables = importlib.import_module(self.kernel.__name__ + ".lane_tables")
+        m, k = (1024, 2048) if up else (2048, 512)
+        dev = self.device
+        e = groups * 8
+        gen = torch.Generator(device=dev).manual_seed(self.seed)
+        # An exact sign mirror per adjacent pair of rows, including 0.
+        a = torch.arange(64 << bits, device=dev).view(64, -1)
+        first = ((a - 64) / 1024).bfloat16()
+        levels = torch.stack((first, -first), 1).reshape(128, -1)
+        raw = torch.randint(
+            -(1 << 31),
+            1 << 31,
+            (e, m, k // 8),
+            dtype=torch.int32,
+            device=dev,
+            generator=gen,
+        )
+        raw &= 0x3BBBBBBB if bits == 2 else 0x7FFFFFFF
+        enc = self.tables.Encoder(levels, walsh=True, sign128=True)
+        self.op = enc.pack(raw)
+        self.x = torch.randn(
+            groups if up else e, k, dtype=torch.bfloat16, device=dev, generator=gen
+        )
+        labels = torch.randperm(e, device=dev, generator=gen)
+        self.inputs = list(
+            zip(self.x.chunk(groups), labels.view(groups, 8).split(1), strict=True)
+        )
+        self.up = up
+        self.policy = policy
+        ref = self.tables.reference(raw, levels, walsh=True, sign128=True)
+        self.ref = ref.index_select(0, labels)
+        del ref
+        h = hashlib.sha256()
+        for value in (self.x, labels, levels, raw):
+            h.update(value.contiguous().view(torch.uint8).cpu().numpy())
+        expected = self._reference()
+        side = "up" if up else "down"
+        mode = "" if policy == "canonical" else "_" + policy
+        key = f"sign128_{8 * bits + 7}{mode}_{side}"
+        self.params = {
+            "groups": groups,
+            "bits": bits,
+            "up": up,
+            "policy": policy,
+            "bytes": self.op.low.nbytes + self.op.table.nbytes,
+            "inputs_sha256": h.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                expected.contiguous().view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+            "entry": key,
+        }
+        with self.kernel.front.observe() as calls:
+            self._run()
+        if calls != [key] * groups:
+            raise RuntimeError(f"Expected {groups} calls to {key}, got {calls}")
+        _check_projection(self.out, expected)
+
+    def _reference(self):
+        x = self.x.repeat_interleave(8, dim=0) if self.up else self.x
+        return (
+            torch.bmm(self.ref, x.unsqueeze(-1))
+            .squeeze(-1)
+            .view(-1, 8, self.ref.size(1))
+        )
+
+    def _run(self):
+        context = self.kernel.checks._CAPTURING
+        token = context.set(torch.cuda.is_current_stream_capturing())
+        try:
+            with self.tables.single_route_tables(self.policy == "token"):
+                rows = [
+                    self.op.project(x, labels, stream=self.policy == "stream")
+                    for x, labels in self.inputs
+                ]
+            self.out = rows[0].unsqueeze(0) if len(rows) == 1 else torch.stack(rows)
+        finally:
+            context.reset(token)
+
+    def setup_up2_repeat_canonical(self):
+        self._setup(2, True, 1, "canonical")
+
+    benchmark_up2_repeat_canonical = _run
+    verify_up2_repeat_canonical = _reference
+
+    def setup_up2_repeat_stream(self):
+        self._setup(2, True, 1, "stream")
+
+    benchmark_up2_repeat_stream = _run
+    verify_up2_repeat_stream = _reference
+
+    def setup_up2_repeat_token(self):
+        self._setup(2, True, 1, "token")
+
+    benchmark_up2_repeat_token = _run
+    verify_up2_repeat_token = _reference
+
+    def setup_up2_rotate_canonical(self):
+        self._setup(2, True, 16, "canonical")
+
+    benchmark_up2_rotate_canonical = _run
+    verify_up2_rotate_canonical = _reference
+
+    def setup_up2_rotate_stream(self):
+        self._setup(2, True, 16, "stream")
+
+    benchmark_up2_rotate_stream = _run
+    verify_up2_rotate_stream = _reference
+
+    def setup_up2_rotate_token(self):
+        self._setup(2, True, 16, "token")
+
+    benchmark_up2_rotate_token = _run
+    verify_up2_rotate_token = _reference
+
+    def setup_up3_repeat_canonical(self):
+        self._setup(3, True, 1, "canonical")
+
+    benchmark_up3_repeat_canonical = _run
+    verify_up3_repeat_canonical = _reference
+
+    def setup_up3_repeat_stream(self):
+        self._setup(3, True, 1, "stream")
+
+    benchmark_up3_repeat_stream = _run
+    verify_up3_repeat_stream = _reference
+
+    def setup_up3_repeat_token(self):
+        self._setup(3, True, 1, "token")
+
+    benchmark_up3_repeat_token = _run
+    verify_up3_repeat_token = _reference
+
+    def setup_up3_rotate_canonical(self):
+        self._setup(3, True, 16, "canonical")
+
+    benchmark_up3_rotate_canonical = _run
+    verify_up3_rotate_canonical = _reference
+
+    def setup_up3_rotate_stream(self):
+        self._setup(3, True, 16, "stream")
+
+    benchmark_up3_rotate_stream = _run
+    verify_up3_rotate_stream = _reference
+
+    def setup_up3_rotate_token(self):
+        self._setup(3, True, 16, "token")
+
+    benchmark_up3_rotate_token = _run
+    verify_up3_rotate_token = _reference
+
+    def setup_down2_repeat_canonical(self):
+        self._setup(2, False, 1, "canonical")
+
+    benchmark_down2_repeat_canonical = _run
+    verify_down2_repeat_canonical = _reference
+
+    def setup_down2_repeat_stream(self):
+        self._setup(2, False, 1, "stream")
+
+    benchmark_down2_repeat_stream = _run
+    verify_down2_repeat_stream = _reference
+
+    def setup_down2_repeat_token(self):
+        self._setup(2, False, 1, "token")
+
+    benchmark_down2_repeat_token = _run
+    verify_down2_repeat_token = _reference
+
+    def setup_down2_rotate_canonical(self):
+        self._setup(2, False, 16, "canonical")
+
+    benchmark_down2_rotate_canonical = _run
+    verify_down2_rotate_canonical = _reference
+
+    def setup_down2_rotate_stream(self):
+        self._setup(2, False, 16, "stream")
+
+    benchmark_down2_rotate_stream = _run
+    verify_down2_rotate_stream = _reference
+
+    def setup_down2_rotate_token(self):
+        self._setup(2, False, 16, "token")
+
+    benchmark_down2_rotate_token = _run
+    verify_down2_rotate_token = _reference
+
+    def setup_down3_repeat_canonical(self):
+        self._setup(3, False, 1, "canonical")
+
+    benchmark_down3_repeat_canonical = _run
+    verify_down3_repeat_canonical = _reference
+
+    def setup_down3_repeat_stream(self):
+        self._setup(3, False, 1, "stream")
+
+    benchmark_down3_repeat_stream = _run
+    verify_down3_repeat_stream = _reference
+
+    def setup_down3_repeat_token(self):
+        self._setup(3, False, 1, "token")
+
+    benchmark_down3_repeat_token = _run
+    verify_down3_repeat_token = _reference
+
+    def setup_down3_rotate_canonical(self):
+        self._setup(3, False, 16, "canonical")
+
+    benchmark_down3_rotate_canonical = _run
+    verify_down3_rotate_canonical = _reference
+
+    def setup_down3_rotate_stream(self):
+        self._setup(3, False, 16, "stream")
+
+    benchmark_down3_rotate_stream = _run
+    verify_down3_rotate_stream = _reference
+
+    def setup_down3_rotate_token(self):
+        self._setup(3, False, 16, "token")
+
+    benchmark_down3_rotate_token = _run
+    verify_down3_rotate_token = _reference

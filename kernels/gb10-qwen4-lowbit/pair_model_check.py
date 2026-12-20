@@ -89,11 +89,20 @@ def size(tag, *, scheme="pair"):
     return lane.size(tag) + 80 * ((1024 if tag == "packed2" else 4096) - 256)
 
 
-def calls(tag, *, grouped, scheme="pair"):
+SINGLE_ORDER = ("canonical", "single", "single", "canonical")
+
+
+def calls(tag, *, grouped, scheme="pair", single=False):
     extra(scheme)
     prefix = f"{'lane' if scheme == 'same' else scheme}{5 * lane.width(tag)}_"
     if scheme in EXPANDED:
         prefix = f"sign128_{lane.word_width(tag, sign128=True)}_"
+    if single:
+        ev.check(
+            not grouped and tag.startswith("packed") and scheme in EXPANDED,
+            "Single-row tables need compact signs",
+        )
+        prefix += "token_"
     if grouped:
         return ["lane_jobs", prefix + "batch_up", prefix + "batch_down"] * 40
     return [prefix + "up", prefix + "down"] * 40
@@ -110,7 +119,15 @@ def examine(d, bits, *, scheme="pair"):
         tag = p["mode"]
         ev.check(
             p["bytes"] == size(tag, scheme=scheme)
-            and p["decode"] == prompt.stamp(calls(tag, grouped=False, scheme=scheme))
+            and p["decode"]
+            == prompt.stamp(
+                calls(
+                    tag,
+                    grouped=False,
+                    scheme=scheme,
+                    single=scheme == "cross128" and tag.startswith("packed"),
+                )
+            )
             and p["prefill"]
             == {
                 k: prompt.stamp(calls(tag, grouped=True, scheme=scheme))
@@ -136,6 +153,40 @@ def examine(d, bits, *, scheme="pair"):
                 "answers" not in p and "validation_ns" not in p, "Unexpected replay"
             )
     return first
+
+
+def single_route(d, bits):
+    """Verify both captures against the full independent padded trace."""
+    scheme = d.get("scheme")
+    if scheme != "cross128":
+        ev.check("single_route" not in d, "Unexpected token comparison")
+        return {}
+    rows = d.get("single_route", [])
+    ev.check([p["mode"] for p in rows] == list(SINGLE_ORDER), "Wrong single-row order")
+    tag = f"packed{bits}"
+    reference = d["passes"][1]
+    for p in rows:
+        expected = calls(
+            tag, grouped=False, scheme=scheme, single=p["mode"] == "single"
+        )
+        ev.check(
+            p["bytes"] == size(tag, scheme=scheme)
+            and p["decode"] == prompt.stamp(expected)
+            and p["prefill"] == reference["prefill"]
+            and p["inputs"] == reference["inputs"]
+            and p["traces"] == reference["traces"]
+            and "answers" not in p
+            and "validation_ns" not in p
+            and len(p["runs"]) == 2 * prompt.REPS,
+            "Changed signed tables, launches or state",
+        )
+        for j in range(0, len(p["runs"]), 2):
+            lane.base.timing(p["runs"][j : j + 2], reference["traces"])
+    return {
+        "single_route": prompt.summary(
+            {"passes": rows}, stream=True, arms_order=SINGLE_ORDER[:2]
+        )
+    }
 
 
 def audit(d, inputs, git, bits, *, scheme="pair"):
@@ -207,6 +258,7 @@ def audit(d, inputs, git, bits, *, scheme="pair"):
             for name in lane.modes(bits)
         },
         **prompt.summary(d, stream=True, arms_order=lane.modes(bits)),
+        **single_route(d, bits),
     }
 
 

@@ -5,8 +5,6 @@ import gc
 from importlib import import_module
 from pathlib import Path
 
-import torch
-
 import evidence as ev
 import holdout
 import lane_model_run as build
@@ -15,6 +13,7 @@ import nested_run
 import pair_model_check as check
 import record as r
 import study
+import torch
 
 
 def unpack(fit, bits):
@@ -134,10 +133,14 @@ def run(a):
     check.lane.matrices(
         d, refs[-1], expected_sample=row["words"], sign128=a.scheme in check.EXPANDED
     )
-    for tag in check.lane.order(bits):
+
+    def measure(tag, enabled):
+        # Set the launch policy before capturing. A replay never reselects
+        # kernels and does not invoke a comparison or a reference decoder.
         gc.collect()
         torch.cuda.empty_cache()
         with (
+            nested.lane_tables.single_route_tables(enabled),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
             api.decoder(
@@ -160,13 +163,27 @@ def run(a):
             ev.check(width == check.size(tag, scheme=a.scheme), "Unexpected model size")
             study.equal(
                 stamp(calls),
-                check.prompt.stamp(check.calls(tag, grouped=False, scheme=a.scheme)),
+                check.prompt.stamp(
+                    check.calls(tag, grouped=False, scheme=a.scheme, single=enabled)
+                ),
                 "Wrong decode kernels",
             )
             entry = evaluate(worker, api, tok, work, cases, tag, d["passes"], a.scheme)
             entry.update(bytes=width, decode=stamp(calls))
-            d["passes"].append(entry)
-            print("pass", tag, check.prompt.metrics(entry["runs"]), flush=True)
+            print("pass", tag, enabled, check.prompt.metrics(entry["runs"]), flush=True)
+            return entry
+
+    for tag in check.lane.order(bits):
+        single = a.scheme == "cross128" and tag.startswith("packed")
+        d["passes"].append(measure(tag, single))
+    if a.scheme == "cross128":
+        # Keep the storage comparison intact. Isolate the kernel change
+        # with an ABBA comparison on the *same* compact tensor objects.
+        d["single_route"] = []
+        for variant in check.SINGLE_ORDER:
+            entry = measure(f"packed{bits}", variant == "single")
+            entry["mode"] = variant
+            d["single_route"].append(entry)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
