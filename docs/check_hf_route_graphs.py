@@ -1,4 +1,4 @@
-"""Measure preparation and replay of short staged prompt graphs, with changed inputs."""
+"""Measure preparation and replay of staged prompt graphs, with changed inputs."""
 
 import argparse
 import json
@@ -27,7 +27,23 @@ TAILS = {
     "prefix129": "7e1c1a88b48918ebc9dccbda6fde607d9464f828c8495fbe15787a770066bfba",
     "prefix255": "bd0614a1ab8b0c8ed794750db4dc30907606567db69ae40823f914901b589687",
 }
+LONG = {
+    "prefix256": "64f18408ac0cbd84931302cbe9e614479c62e8d71409111aa97cae98bfb3efcb",
+    "prefix257": "5f7817548cc9e6060945b437b8d65799a73625a20b0c169fb19e5e2089524f07",
+    "prefix511": "df71f2d2fd811be7fea931e0e0004dc1ab36ee8c2a6dc32d8155f535713d0028",
+    "prefix512": "dda0ac8bc88d0be20f91f77627ba5d7a75e549b4bf22eaac600ee1571dafc664",
+    "prefix513": "c466719d3959b08b92c4efb0926efe995696811d338ef10b9f28b04de20b8bac",
+    "prefix1023": "2ad5e067cb0a8f6c4e08ce87dd1ef155f21bf3091f516b55fc8d7f712f7c2b51",
+    "prefix1024": "3981c24a094a52d9492f26a97f6992aa5cf97da73ec321fa55a85c9be694ba5f",
+    "prefix1025": "a605b4e1c52922ea59c9e112a8f4df3135f3e6afbe66397f7e04e2fe5c4f5ccf",
+    "prefix2048": "b9c48a7b6be31e9524f4b027d604c8923e66383bcd22fa7d0c59d8a0b5428340",
+    "4096-table": "6a58701f4ec48cd00ed755dcd00c0090c95a6ee8f2d95c11878f64239ec46bc2",
+    "4096-explain": "6a58701f4ec48cd00ed755dcd00c0090c95a6ee8f2d95c11878f64239ec46bc2",
+}
 LENGTHS = {k: routes.PROMPTS[k] for k in TAILS}
+MIXERS = {k: routes.PROMPTS[k] for k in LONG}
+MIX_OUT = OUT.with_name("hf-mixer-graphs")
+MIX_ANSWERS = ("4096-table", "4096-explain")
 POLICIES = ("direct", "graph")
 ANSWERS = ("conv", "prose")
 
@@ -44,13 +60,14 @@ def schedule(i):
     ]
 
 
-def ordered(i):
-    return routes.order(i, LENGTHS)
+def ordered(i, mix=False):
+    return routes.order(i, MIXERS if mix else LENGTHS)
 
 
-def clock(d, i):
+def clock(d, i, mix=False):
+    answers = MIX_ANSWERS if mix else ANSWERS
     expected = [
-        (key, policy, side) for key in ordered(i) for policy, side in schedule(i)
+        (key, policy, side) for key in ordered(i, mix) for policy, side in schedule(i)
     ]
     for (k, p, s), row in zip(expected, d["calls"], strict=True):
         ev.check(
@@ -63,14 +80,20 @@ def clock(d, i):
             "Changed order, input, first token or time",
         )
     keys = [
-        (k, p) for k in ordered(i) if k in ANSWERS for p in routes.order(i, POLICIES)
+        (k, p)
+        for k in ordered(i, mix)
+        if k in answers
+        for p in routes.order(i, POLICIES)
     ]
     for (k, p), row in zip(keys, d["complete"], strict=True):
         ev.check(row["policy"] == p, "Wrong complete order")
         pf.timed(row, k, d["answer"][k])
 
 
-def audit(d, inputs, i, git):
+def audit(d, inputs, i, git, mix=False):
+    tails, lengths, answers = (
+        (LONG, MIXERS, MIX_ANSWERS) if mix else (TAILS, LENGTHS, ANSWERS)
+    )
     common, ref = pf.environment(
         d, inputs, i, git, drivers=DRIVERS, options=OPTIONS, sources=SOURCES
     )
@@ -86,18 +109,18 @@ def audit(d, inputs, i, git):
     ev.check(
         d["previous"] == prior["verified"]
         and all(
-            set(d[field]) == set(TAILS)
+            set(d[field]) == set(tails)
             for field in ("prompt", "tail", "events", "graphs")
         )
-        and set(d["answer"]) == set(ANSWERS),
+        and set(d["answer"]) == set(answers),
         "Wrong reference or incomplete inputs",
     )
-    for k, n in LENGTHS.items():
+    for k, n in lengths.items():
         a = d["prompt"][k]
         b = d["tail"][k]
         ev.check(
             a == prior["prompt"][k]
-            and b["input"] == TAILS[k] != a["input"]
+            and b["input"] == tails[k] != a["input"]
             and a["routes"] != b["routes"]
             and b["logits"] != a["logits"]
             and a["cache"] != b["cache"],
@@ -133,12 +156,13 @@ def audit(d, inputs, i, git):
                 "Different graph result",
             )
             ev.sha(got["jobs"])
-    for k in ANSWERS:
+    for k in answers:
         ev.check(
-            d["answer"][k] == prior["answer"][k] == ref["proof"][k],
+            d["answer"][k] == prior["answer"][k]
+            and (mix or d["answer"][k] == ref["proof"][k]),
             "Changed complete answer",
         )
-    clock(d, i)
+    clock(d, i, mix)
     return common
 
 
@@ -181,14 +205,14 @@ def replay_proof(api, runner, plan, x, p, control):
     }
 
 
-def trial(api, runner, items, k, d, ref):
+def trial(api, runner, items, k, d, expected):
     from unittest.mock import patch
 
     import basalt_speed_run as base
     import record as r
     import torch
 
-    n = LENGTHS[k]
+    n = routes.PROMPTS[k]
     i = d["index"]
     events = d["events"][k] = {}
     proof = {}
@@ -235,17 +259,19 @@ def trial(api, runner, items, k, d, ref):
                 {"key": k, "input": s, "policy": policy, "ns": ns, "id": ids[0]}
             )
     print(i, k, elapsed, record["bytes"], file=sys.stderr, flush=True)
-    if k in ANSWERS:
+    if expected is not None:
+        limit = pf.kr.MAXIMUM[pf.ANSWERS[k][1]] if k in pf.ANSWERS else 1200
         for policy in routes.order(i, POLICIES):
             with select(runner, plan, policy):
-                p = base.verify_generation(runner, items["a"], 1200)
-                ev.check(p == ref["proof"][k], "Changed full answer on " + k)
+                p = base.verify_generation(runner, items["a"], limit)
+                ev.check(p == expected, "Changed full answer on " + k)
                 d["answer"][k] = p
-                row = base.time_generation(runner, items["a"], p, 1200)
+                row = base.time_generation(runner, items["a"], p, limit)
                 d["complete"].append(dict(row, key=k, policy=policy))
 
 
-def sweep(runner, tok, buf, d, raw, ref, targets, *, inputs):
+def sweep(runner, tok, buf, d, raw, ref, targets, *, inputs, mix=False):
+    import record as r
     import torch
 
     # The first CLI request used a captured 38-token graph. Rebuild on the
@@ -255,17 +281,28 @@ def sweep(runner, tok, buf, d, raw, ref, targets, *, inputs):
     api = pf.setup(runner, buf, d)
     prior = ev.read(inputs / "hf-prompt-routes" / pf.filename(d["index"]))
     d.update(tail={}, graphs={}, previous=prior["verified"])
-    for k in ordered(d["index"]):
-        n = LENGTHS[k]
-        samples = {"a": raw[k] if k in raw else raw["pp1"][:n], "b": raw["pp1"][-n:]}
+    for k in ordered(d["index"], mix):
+        n = routes.PROMPTS[k]
+        expected = None
+        if k in pf.ANSWERS:
+            cap, name = pf.ANSWERS[k]
+            x = r.q.encode(tok, pf.kr.prompt(cap, name)).input_ids
+            expected = prior["answer"][k]
+            if d["mode"] == "bf16":
+                ev.check(expected == targets[k], "Changed native Korean answer")
+        else:
+            ids = raw[k] if k in raw else raw["pp1"][:n]
+            x = torch.tensor([ids], device="cuda", dtype=torch.long)
+            if k in ANSWERS:
+                expected = ref["proof"][k]
         data = {
-            name: torch.tensor([ids], device="cuda", dtype=torch.long)
-            for name, ids in samples.items()
+            "a": x,
+            "b": torch.tensor([raw["pp1"][-n:]], device="cuda", dtype=torch.long),
         }
-        trial(api, runner, data, k, d, ref)
+        trial(api, runner, data, k, d, expected)
 
 
-def aggregate(rows):
+def aggregate(rows, mix=False):
     ev.check([d["index"] for d in rows] == list(routes.INDICES), "Wrong worker order")
     result = {}
     for mode in ("bf16", "w3-shared"):
@@ -275,7 +312,7 @@ def aggregate(rows):
             ev.check(a[field] == b[field], "Different proof after reversal")
         data = result[mode] = {}
         cases = data["cases"] = {}
-        for k in LENGTHS:
+        for k in MIXERS if mix else LENGTHS:
             x, y = [d["graphs"][k] for d in workers]
             ev.check(x["proof"] == y["proof"], "Different replay proof")
             cost = (x["prepare_ns"] + y["prepare_ns"]) / 2
@@ -319,7 +356,8 @@ def aggregate(rows):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--measure", type=int, choices=routes.INDICES)
-    p.add_argument("--folder", type=Path, default=OUT)
+    p.add_argument("--mixers", action="store_true")
+    p.add_argument("--folder", type=Path)
     p.add_argument("--inputs", type=Path, default=OUT.parent)
     p.add_argument("--root", type=Path)
     p.add_argument("--fixtures", type=Path)
@@ -327,6 +365,9 @@ def main():
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
+    if not a.folder:
+        a.folder = MIX_OUT if a.mixers else OUT
+    validate = partial(audit, mix=a.mixers)
     if a.measure is not None:
         ev.check(
             a.folder.resolve() != (a.inputs / "hf-prompt-routes").resolve(),
@@ -334,8 +375,8 @@ def main():
         )
         return pf.measure(
             a,
-            probe=partial(sweep, inputs=a.inputs),
-            validate=audit,
+            probe=partial(sweep, inputs=a.inputs, mix=a.mixers),
+            validate=validate,
             drivers=DRIVERS,
             options=OPTIONS,
             sources=SOURCES,
@@ -344,12 +385,12 @@ def main():
     common = None
     for i in routes.INDICES:
         d = ev.read(a.folder / pf.filename(i))
-        tag = audit(d, a.inputs, i, a.git)
+        tag = validate(d, a.inputs, i, a.git)
         if common is None:
             common = tag
         ev.check(common == tag, "Mixed kernel packages")
         rows.append(d)
-    result = aggregate(rows)
+    result = aggregate(rows, a.mixers)
     path = a.folder / "summary.json"
     if a.write:
         path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

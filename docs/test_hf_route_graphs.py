@@ -6,7 +6,7 @@ from copy import deepcopy
 import check_hf_route_graphs as g
 
 
-def fixture(i):
+def fixture(i, mix=False):
     d = {
         "index": i,
         "mode": g.pf.config(i)[0],
@@ -18,7 +18,7 @@ def fixture(i):
         "calls": [],
         "complete": [],
     }
-    for k in g.ordered(i):
+    for k in g.ordered(i, mix):
         d["prompt"][k] = {"id": 42}
         d["tail"][k] = {"id": 87}
         d["graphs"][k] = {"prepare_ns": 51, "bytes": 450, "proof": {}}
@@ -32,7 +32,7 @@ def fixture(i):
                     "id": 42 if label == "a" else 87,
                 }
             )
-        if k in g.ANSWERS:
+        if k in (g.MIX_ANSWERS if mix else g.ANSWERS):
             p = d["answer"][k] = {"tokens": 5, "cache": {}, "output": "digest"}
             for policy in g.routes.order(i, g.POLICIES):
                 d["complete"].append(
@@ -74,6 +74,24 @@ class Checks(unittest.TestCase):
             self.assertRaises(ValueError, g.clock, x, 0)
         d["calls"].pop()
         self.assertRaises(ValueError, g.clock, d, 0)
+
+    def test_boundaries(self):
+        rows = []
+        for i in g.routes.INDICES:
+            d = fixture(i, True)
+            g.clock(d, i, True)
+            self.assertRaises(ValueError, g.clock, d, i)
+            self.assertRaises(ValueError, g.clock, fixture(i), i, True)
+            self.assertEqual(len(d["calls"]), 352)
+            self.assertEqual(len(d["complete"]), 4)
+            rows.append(d)
+        for cell in g.aggregate(rows, True).values():
+            self.assertEqual(set(cell["cases"]), set(g.LONG))
+            for n in (256, 257, 511, 512, 513, 1023, 1024, 1025, 2048):
+                self.assertEqual(cell["cases"][f"prefix{n}"]["payback"], 6)
+        self.assertEqual([g.MIXERS[k] for k in g.MIX_ANSWERS], [2045, 2045])
+        self.assertEqual(g.LONG["4096-explain"], g.LONG["4096-table"])
+        self.assertNotEqual(g.MIX_OUT, g.OUT)
 
     def test_payback(self):
         rows = [fixture(i) for i in g.routes.INDICES]
