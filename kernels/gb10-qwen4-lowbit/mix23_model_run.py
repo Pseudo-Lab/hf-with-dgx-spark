@@ -2,6 +2,7 @@
 
 import argparse
 import gc
+from contextlib import nullcontext
 from pathlib import Path
 
 import accuracy
@@ -67,28 +68,34 @@ def embedding(api, model, root, grams, bits, d):
     check.embedding(d, grams, bits)
 
 
-def encode(root, nested, inputs, arm, d, *, spec=check):
+def encode(root, nested, inputs, arm, d, *, spec=check, per_matrix=False):
     _, _, _, books, plan, _, _ = inputs
     schedule = spec.schedule(plan, arm)
     start = r.clock()
-    tables = {
-        k: build.signed(
+
+    def encoder(k, v):
+        return build.signed(
             nested.lane_tables,
             {"grids": {"2": v}},
             2,
             walsh=k != "same",
             sign128=k in ("cross128", "84"),
         )
-        for k, v in books.items()
-        if k in schedule
-    }
+
+    # A signed encoder allocates a BF16 lookup for the complete input domain.
+    # Keep at most one temporary per-matrix encoder alive on this path.
+    tables = (
+        {}
+        if per_matrix
+        else {k: encoder(k, v) for k, v in books.items() if k in schedule}
+    )
     shards = ev.read(root / "model.safetensors.index.json")["weight_map"]
     banks = {t: [] for t in spec.TAGS}
     buf = torch.empty(16 * 2**20, dtype=torch.uint8)
     d["matrices"] = []
     for i, key in enumerate(schedule):
-        enc = tables[key]
         for side, m, k in check.fit.GEOMETRY:
+            enc = encoder(key, books[i, side]) if per_matrix else tables[key]
             host, source = nested_run.read(root, shards, i, side, m, k)
             x = host.cuda()
             del host
@@ -127,7 +134,7 @@ def encode(root, nested, inputs, arm, d, *, spec=check):
                 }
                 bank.append(w)
             d["matrices"].append(row)
-            del raw
+            del raw, enc
         if (i + 1) % 5 == 0:
             print("encoded", arm, i + 1, torch.cuda.memory_allocated(), flush=True)
     d["prepare_ns"] = r.clock() - start
@@ -136,7 +143,7 @@ def encode(root, nested, inputs, arm, d, *, spec=check):
 
 
 @torch.inference_mode()
-def run(a, *, spec=check):
+def run(a, *, spec=check, per_matrix=False, load_banks=None, launch_policy=None):
     r.setup()
     arm = a.arm
     a.folder.mkdir(exist_ok=True, parents=True)
@@ -151,11 +158,16 @@ def run(a, *, spec=check):
     d.update(**spec.identities(inputs, arm), passes=[])
     api, _, att, rms = packages
     embedding(api, model, a.root, grams, int(arm[-1]), d)
-    banks = encode(a.root, nested, inputs, arm, d, spec=spec)
+    if load_banks is None:
+        banks = encode(a.root, nested, inputs, arm, d, spec=spec, per_matrix=per_matrix)
+    else:
+        ev.check(not per_matrix, "Use a single weight converter")
+        banks = load_banks(a, nested, inputs, d)
     for tag in spec.ORDER:
         gc.collect()
         torch.cuda.empty_cache()
         with (
+            nullcontext() if launch_policy is None else launch_policy(nested, inputs),
             nested.lane_tables.single_route_tables(tag in ("packed2", "packet2")),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
