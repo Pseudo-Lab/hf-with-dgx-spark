@@ -1,10 +1,12 @@
 # 세 사람이 함께 진행할 Hugging Face 기여 계획
 
-**첫 제안은 `kernels benchmark`가 오답을 통과시키는 문제다.** CPU에서 숫자 두 개로 재현되고 수정 범위가 작다. 동시에 기존 Transformers 성능 논의에 보탤 재측정을 준비한다. FlashAttention 4는 동기화할 소스 차이를 확인했고, Qwen-Image VAE는 수정본과 실제 체크포인트를 GB10에서 대조했다.
+**[huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에 `kernels benchmark`가 오답을 통과시키는 문제를 보고했다.** CPU에서 숫자 두 개로 재현된다. 수정 범위는 기준 함수가 실행되기 직전의 출력 보존으로 한정했다. 아래에 Transformers 성능 논의와 FlashAttention 4, Qwen-Image VAE를 담당할 사람이 확인할 자료도 모았다.
 
-이 문서는 팀의 제안이다. 프로젝트 GitHub에 세 PR의 리뷰와 두 수정본의 후속 리뷰를 남겼다. 이번 정리로 Hugging Face에 이슈나 PR을 새로 열거나 Hub에 패키지를 올리지는 않았다. 아래 SHA는 검토한 소스이며 제출 직전에 최신 버전과 열린 이슈를 다시 확인한다.
+`junejae` 계정으로 2026년 12월 21일 [영문 재현 코드와 수정 제안](hf-benchmark-issue.md)을 등록했다. 메인테이너의 검토를 기다리고 있다. 코드 PR과 Hub 배포는 진행하지 않았다. 프로젝트 저장소의 리뷰와 상위 저장소에 보낸 제안을 구분한다.
 
 ## 1. 첫 이슈에 필요한 증거
+
+제출 직전 [`main`의 비교 코드](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520)와 [결과 기록 변경 #1023](https://github.com/huggingface/kernels/pull/1023), [Hub 업로드 변경 #1078](https://github.com/huggingface/kernels/pull/1078)을 확인했다. 열린 이슈와 닫힌 이슈, PR의 본문과 댓글에서 `self.out`, `verify_fn`, `run_benchmark_class`, `benchmark`와 `buffer` 등을 검색했다. 당시 열린 PR 12건 중 검증 실행기 또는 해당 테스트를 바꾸는 건은 없었다. 공개된 범위에서 같은 보고나 수정은 찾지 못했다.
 
 [프로젝트 PR #1](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/1)의 Qwen 4 커널은 출력 버퍼를 재사용한다. 이를 흉내 낸 [의도적으로 틀린 최소 예제](verify-buffer/README.md)는 `[1, 2]`를 쓴다. 기준 함수가 같은 버퍼에 정답 `[1, 1]`을 쓰면 [비교 시점](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/kernels/src/kernels/_internals/cli/benchmark.py#L509-L521)에 두 값이 이미 같아진다.
 
@@ -24,7 +26,7 @@ python3 -BES docs/verify-buffer/check.py --fixed
 ```
 
 - **제안 범위**는 기준 함수를 호출하기 직전에 출력을 보존하는 것이다. 시간 측정 밖에서 출력 한 벌과 동기화 한 번이 추가된다. 큰 텐서의 추가 메모리 비용도 밝힌다. 허용 오차와 시간 측정 반복문은 유지한다.
-- **제출 순서**는 [영문 이슈 초안](hf-benchmark-issue.md) 검토 → 기존 논의와 중복 확인 → 이슈에서 범위 합의 → 작은 회귀 테스트와 수정 검토다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따라 메인테이너 동의와 추천 상태를 확인한다. AI가 주로 작성한 변경은 재현 프롬프트를 이슈에 공유하고 PR 템플릿의 사용 내역을 공개한다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다.
+- **다음 단계**는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 출력 보존 비용과 수정 범위에 대한 메인테이너의 의견을 확인하는 것이다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따르면 동의와 추천이 필요하다. 제출 당시 [추천 명단](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/VOUCHED.td)에 `junejae`가 없었다. 이슈에는 AI 사용 내역과 재현 프롬프트를 공개했다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다. 동의가 오면 사람이 출력 공유, 부분 겹침, 속성 재할당에 대한 회귀 테스트와 수정안을 검토해 제출한다.
 - **후속 후보**는 [크기 검사](verify-shape/README.md), [정수 인덱스](verify-indices/README.md), [그래프 재생](hf-benchmark-replay.md), [선택적 비트 비교](hf-benchmark-bits.md)다. 첫 이슈에 묶지 않는다. 이미 수정됐거나 유지보수자가 다른 방향을 택하면 해당 검사를 재현 자료로 남긴다.
 
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까

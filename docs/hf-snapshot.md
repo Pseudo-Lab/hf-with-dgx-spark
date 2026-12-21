@@ -4,7 +4,7 @@
 
 **여기서 만든 저장소 이름은 후보이며 공개 배포한 주소가 아니다.** [kernels-community의 기여 안내](https://github.com/huggingface/kernels-community/blob/main/CONTRIBUTING.md)는 직접 관리하는 커널을 자체 GitHub 조직에서 개발하고 Hub의 자체 네임스페이스에 게시하도록 권한다. KREW가 먼저 확인할 부분은 네 빌드를 같은 환경에서 함께 불러와 원본과 같은 결과를 내는지다.
 
-자체 커널을 배포하려면 [Hub의 커널 저장소 안내](https://huggingface.co/docs/kernels/migration)에 따라 게시할 계정이나 조직의 커널 생성 권한과 저장소 유형을 확인한다. 이 로컬 검사는 Hub의 쓰기 권한을 확인하지 않는다. `huggingface/kernels` 공통 코드의 [기여 절차](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에서는 [작은 CPU 재현 예제와 이슈 초안](hf-benchmark-issue.md)으로 범위를 먼저 논의한다. 메인테이너가 범위에 동의한 후 추천 여부와 생성형 AI 사용 공개 항목을 확인한다. 자체 커널 배포와 공통 라이브러리 수정은 별도 절차다.
+자체 커널을 배포하려면 [Hub의 커널 저장소 안내](https://huggingface.co/docs/kernels/migration)에 따라 게시할 계정이나 조직의 커널 생성 권한과 저장소 유형을 확인한다. 이 로컬 검사는 Hub의 쓰기 권한을 확인하지 않는다. `huggingface/kernels` 공통 코드의 [기여 절차](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에서는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 [작은 CPU 재현 예제](hf-benchmark-issue.md)를 바탕으로 범위를 논의한다. 메인테이너가 범위에 동의한 후 추천 여부와 생성형 AI 사용 공개 항목을 확인한다. 자체 커널 배포와 공통 라이브러리 수정은 별도 절차다.
 
 ## 네 패키지를 다시 빌드한 뒤
 
@@ -135,7 +135,7 @@ python -IB docs/check_hf_layer.py --model "$CKPT" --out "$NEW_RECORD" --git
 
 [TVM FFI 휠과 Rust CUDA 빌드](hf-tvm-rust.md)에서 패키지 의존성, 로더 위치, 링크 순서와 로컬 설치 문제를 재현했다. 두 버전의 빌더를 수정한 사본에서 CPU 예제 네 개를 각각 새 환경에 설치하고 출력 비트를 확인했다.
 
-[Hugging Face의 기여 지침](https://github.com/huggingface/kernels/blob/main/CONTRIBUTING.md)에 따라 공통 도구 변경은 먼저 문제를 재현한 이슈로 논의하고 유지보수자의 범위 동의와 기여자 등록 절차를 확인한다. 이 저장소에는 검토용 패치와 재현 결과만 두었다. HF 이슈, PR, 커널, 측정 데이터셋을 외부에 등록하지 않았다.
+[Hugging Face의 기여 지침](https://github.com/huggingface/kernels/blob/main/CONTRIBUTING.md)에 따라 공통 도구 변경은 먼저 문제를 재현한 이슈로 논의하고 유지보수자의 범위 동의와 기여자 등록 절차를 확인한다. 이 저장소에는 검토용 패치와 재현 결과만 두었다. 출력 버퍼 문제는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에 보고했다. 코드 PR, 커널, 측정 데이터셋은 올리지 않았다.
 
 | 기여 후보 | 가장 작은 검토 단위 |
 | --- | --- |
