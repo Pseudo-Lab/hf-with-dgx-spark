@@ -1,4 +1,4 @@
-"""Run one greedy batch of four or eight chats with the Qwen4 MTP layer."""
+"""Run batches of four or eight greedy chats with the Qwen4 MTP layer."""
 
 import argparse
 import json
@@ -40,9 +40,26 @@ def inputs(args, source):
         prompts = args.prompts
     else:
         prompts = json.load(source)
+    return validate(args, prompts)
+
+
+def validate(args, prompts):
     if not isinstance(prompts, list) or not prompts:
         raise ValueError("Standard input must be a JSON array of strings")
-    depth, room = options(prompts, args.capacity, args.max_new_tokens, args.depth)
+    join = getattr(args, "join_prefill", None)
+    if join is not None and (
+        type(join) is not int
+        or join not in (4, 8)
+        or args.capacity != 2048
+        or len(prompts) != 8
+        or (args.depth is not None and (type(args.depth) is not int or args.depth != 3))
+    ):
+        raise ValueError(
+            "--join-prefill requires eight requests, --depth 3 and --capacity 2048"
+        )
+    depth, room = options(
+        prompts, args.capacity, args.max_new_tokens, 3 if join else args.depth
+    )
     if args.staged_prefill and args.w3_cache is None:
         raise ValueError("--staged-prefill requires --w3-cache")
     if args.window_limit and depth not in (3, 7):
@@ -56,11 +73,95 @@ def inputs(args, source):
     return prompts, depth, room
 
 
-def generate(args, prompts, depth, room):
-    import torch
-    from transformers import AutoTokenizer
+def batches(args, source):
+    """Read just one batch ahead of loading, then wait for each response."""
+    if not args.jsonl:
+        yield inputs(args, source)
+        return
+    if args.prompts:
+        raise ValueError("--jsonl reads standard input only")
+    width = None
+    for number, line in enumerate(source, 1):
+        try:
+            incoming = validate(args, json.loads(line))
+            n = len(incoming[0])
+            if width is None:
+                width = n
+            if n != width:
+                raise ValueError(f"Expected {width} requests in every batch")
+        except ValueError as exc:
+            raise ValueError(f"JSONL line {number}: {exc}") from exc
+        yield incoming
+    if width is None:
+        raise ValueError("--jsonl expects at least one array")
 
+
+def tokenize(prompts, tok, encode, args, room):
+    ids = [encode(tok, p, args.thinking) for p in prompts]
+    for i, x in enumerate(ids):
+        if x.size(1) > room:
+            raise ValueError(
+                f"Prompt {i} uses {x.size(1)} positions, maximum {room} including the chat template"
+            )
+    return ids
+
+
+def install(worker, width, *, w3):
+    if width is not None:
+        worker.set_prefill_group(width, projections="chunk" if w3 else "bf16-chunk")
+
+
+def respond(args, worker, depth, ids, tok, *, synchronize, batch, setup):
+    w3 = args.w3_cache is not None
+    synchronize()
+    start = perf_counter()
+    outputs, _ = worker.generate_queue(ids, args.max_new_tokens)
+    synchronize()
+    seconds = perf_counter() - start
+    summary = {
+        "target": "w3" if w3 else "bf16",
+        "depth": depth,
+        "window_limit": args.window_limit,
+        "requests": len(ids),
+        "projections": args.projections,
+        "fixed": args.fixed,
+        "staged_prefill": args.staged_prefill,
+        "verifications": len(worker.commits),
+        "output_tokens": sum(map(len, outputs)),
+        "generation_seconds": seconds,
+        "aggregate_tps": sum(map(len, outputs)) / seconds,
+    }
+    if args.join_prefill:
+        summary.update(
+            join_prefill=args.join_prefill,
+            join_eligible=all(33 <= x.size(1) <= 128 for x in ids),
+        )
+    if args.jsonl:
+        summary["batch"] = batch
+    if setup is not None and (args.jsonl or args.join_prefill):
+        summary["setup_seconds"] = setup
+    print(json.dumps(summary, sort_keys=True), file=sys.stderr, flush=True)
+    for i, (prompt, seq) in enumerate(zip(ids, outputs, strict=True)):
+        row = {
+            "index": i,
+            "prompt_tokens": prompt.numel(),
+            "tokens": len(seq),
+            "finish": "stop" if seq[-1] in EOS else "length",
+            "text": tok.decode(seq, skip_special_tokens=True),
+        }
+        if args.jsonl:
+            row["batch"] = batch
+        if args.include_ids:
+            row["ids"] = seq
+        print(json.dumps(row, ensure_ascii=False))
+    sys.stdout.flush()
+
+
+def generate(args, prompts, depth, room, *, more=()):
+    started = perf_counter()
+    import torch
     from generate import encode, package
+    from transformers import AutoTokenizer
 
     torch.set_num_threads(4)
     torch.manual_seed(741)
@@ -70,12 +171,7 @@ def generate(args, prompts, depth, room):
     if args.reserve_gib is not None:
         cap = gb10_memory.apply(torch.cuda, args.reserve_gib)
         print("CUDA allocator", json.dumps(cap, sort_keys=True), file=sys.stderr)
-    ids = [encode(tok, p, args.thinking) for p in prompts]
-    for i, x in enumerate(ids):
-        if x.size(1) > room:
-            raise ValueError(
-                f"Prompt {i} uses {x.size(1)} positions, maximum {room} including the chat template"
-            )
+    ids = tokenize(prompts, tok, encode, args, room)
     low = package("gb10-qwen4-lowbit")
     att = package("gb10-qwen4-attention")
     rms = package("gb10-rmsnorm-gated")
@@ -112,8 +208,8 @@ def generate(args, prompts, depth, room):
             rust_delta=True,
             rust_gate_kv=True,
             rust_int8=w3,
-            screen_head=not w3,
-            screen_bits=5 if w3 else 4,
+            screen_head=not w3 and not args.join_prefill,
+            screen_bits=5 if w3 or args.join_prefill else 4,
         ) as runner,
         runner.staged_prefill() if args.staged_prefill else nullcontext(),
     ):
@@ -125,36 +221,33 @@ def generate(args, prompts, depth, room):
             bf16_tiles=args.bf16_tiles,
             window_limit=args.window_limit,
         )
+        install(worker, args.join_prefill, w3=w3)
         torch.cuda.synchronize()
-        start = perf_counter()
-        outputs, _ = worker.generate_queue(ids, args.max_new_tokens)
-        torch.cuda.synchronize()
-        seconds = perf_counter() - start
-        summary = {
-            "target": "w3" if w3 else "bf16",
-            "depth": depth,
-            "window_limit": args.window_limit,
-            "requests": len(ids),
-            "projections": args.projections,
-            "fixed": args.fixed,
-            "staged_prefill": args.staged_prefill,
-            "verifications": len(worker.commits),
-            "output_tokens": sum(map(len, outputs)),
-            "generation_seconds": seconds,
-            "aggregate_tps": sum(map(len, outputs)) / seconds,
-        }
-        print(json.dumps(summary, sort_keys=True), file=sys.stderr)
-        for i, (prompt, seq) in enumerate(zip(ids, outputs, strict=True)):
-            row = {
-                "index": i,
-                "prompt_tokens": prompt.numel(),
-                "tokens": len(seq),
-                "finish": "stop" if seq[-1] in EOS else "length",
-                "text": tok.decode(seq, skip_special_tokens=True),
-            }
-            if args.include_ids:
-                row["ids"] = seq
-            print(json.dumps(row, ensure_ascii=False))
+        setup = perf_counter() - started
+        respond(
+            args,
+            worker,
+            depth,
+            ids,
+            tok,
+            synchronize=torch.cuda.synchronize,
+            batch=0,
+            setup=setup,
+        )
+        del ids
+        for i, (incoming, _, _) in enumerate(more, 1):
+            ids = tokenize(incoming, tok, encode, args, room)
+            respond(
+                args,
+                worker,
+                depth,
+                ids,
+                tok,
+                synchronize=torch.cuda.synchronize,
+                batch=i,
+                setup=None,
+            )
+            del ids
 
 
 def main():
@@ -164,6 +257,17 @@ def main():
         "prompts",
         nargs="*",
         help="Four or eight strings. If absent read one JSON array on stdin.",
+    )
+    p.add_argument(
+        "--jsonl",
+        action="store_true",
+        help="Read one same-size JSON array per line on stdin, reusing one worker",
+    )
+    p.add_argument(
+        "--join-prefill",
+        type=int,
+        choices=(4, 8),
+        help="Share input projections and compatible DeltaNet chunks in groups of 4 or 8. Requires eight chats and capacity 2048. Selects MTP3 with full logits. Outside 33..128 input tokens use ordinary prompt groups.",
     )
     p.add_argument("--max-new-tokens", type=int, default=128)
     p.add_argument("--capacity", type=int, choices=(2048, 4096), default=2048)
@@ -214,8 +318,8 @@ def main():
     p.add_argument("--include-ids", action="store_true")
     a = p.parse_intermixed_args()
     try:
-        prompts, depth, room = inputs(a, sys.stdin)
-        generate(a, prompts, depth, room)
+        stream = batches(a, sys.stdin)
+        generate(a, *next(stream), more=stream)
     except ValueError as exc:
         p.error(str(exc))
 

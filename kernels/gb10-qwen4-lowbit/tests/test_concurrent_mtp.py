@@ -374,3 +374,153 @@ def test_deferred_slot_finalization(kernel, monkeypatch, width, interval):
     c.window_limit = 16
     with pytest.raises(RuntimeError, match="changed"):
         c.generate_queue(p, 6)
+
+
+def _prompt_cohort(kernel, monkeypatch, w3=True):
+    mod = import_module(kernel.__name__ + ".concurrent_mtp")
+    shared = import_module(kernel.__name__ + ".prefill_join")
+    c = cohort(kernel, monkeypatch, 4, width=8)
+    del c._prefill
+    c.runner.capacity = 2048
+    c._draft.taps = ()
+    monkeypatch.setattr(mod, "_layout", lambda r: w3)
+    calls = []
+
+    def planner(r, *, cuts, chunks, exact, _cohort_draft):
+        assert r is c.runner and _cohort_draft is c._draft and cuts
+        assert exact is not w3
+        return SimpleNamespace(cuts=cuts, chunks=chunks, exact=exact)
+
+    def pack(r, p, *, retain_hidden, projections=None, before_layer=None):
+        assert retain_hidden and before_layer is None
+        calls.append((r.busy, len(p), projections))
+        return [SimpleNamespace(hidden=x) for x in p]
+
+    def verify(seeds, rows):
+        assert c.runner.busy
+        assert [id(h) for _, h in rows] == [id(x) for x in seeds]
+
+    monkeypatch.setattr(shared, "Projections", planner)
+    monkeypatch.setattr(mod.prefill_group, "packed", pack)
+    monkeypatch.setattr(c, "_check_inputs", verify)
+    return c, calls
+
+
+@pytest.mark.parametrize(
+    "w3,policy,width",
+    [
+        (True, "cut", 4),
+        (False, "bf16-cut", 4),
+        (True, "chunk", 8),
+        (True, "chunk", 4),
+        (False, "bf16-chunk", 4),
+        (False, "bf16-chunk", 8),
+        (True, "cut", 8),
+        (False, "bf16-cut", 8),
+        (True, None, 8),
+    ],
+)
+def test_prompt_group(kernel, monkeypatch, w3, policy, width):
+    c, calls = _prompt_cohort(kernel, monkeypatch, w3)
+    assert c.set_prefill_group(width, projections=policy) is c
+    assert not c.runner.busy and len(calls) == 3 * 8 // width
+    op = c._prompt_plan[1]
+    assert calls == [(True, width, op)] * (3 * 8 // width)
+    if policy:
+        assert op.chunks == policy.endswith("chunk") and op.exact != w3
+    else:
+        assert op is None
+    for first in (32, 33, 64, 65, 128, 129):
+        calls.clear()
+        prompts = [torch.zeros(1, n) for n in [first] + [71] * 7]
+        assert [id(h) for _, h in c._prefill(prompts)] == list(map(id, prompts))
+        if first in (32, 129):
+            assert calls == [(False, 4, None)] * 2
+        else:
+            assert calls == [(False, width, op)] * (8 // width)
+    calls.clear()
+    c.set_prefill_group()
+    assert c._prompt_plan is None and not calls
+
+
+def test_prompt_rejection(kernel, monkeypatch):
+    c, calls = _prompt_cohort(kernel, monkeypatch)
+    for width, mode in [
+        (True, None),
+        (4.0, None),
+        (16, "cut"),
+        (4, "bf16-chunk"),
+        (8, True),
+        (8, "bf16-cut"),
+        (8, "join"),
+    ]:
+        with pytest.raises(ValueError):
+            c.set_prefill_group(width, projections=mode)
+    for obj, field, value in (
+        (c, "_prefix", object()),
+        (c, "_captured_interval", 5),
+        (c, "_captured_width", 4),
+        (c, "width", 4),
+        (c, "block", 2),
+        (c.runner, "capacity", 4096),
+        (c._draft, "taps", (1,)),
+        (c.runner, "predictor", object()),
+        (c._draft, "width", 2),
+    ):
+        with monkeypatch.context() as changes:
+            changes.setattr(obj, field, value)
+            with pytest.raises(ValueError):
+                c.set_prefill_group(8)
+    c.runner.busy = True
+    with pytest.raises(RuntimeError):
+        c.set_prefill_group()
+    assert not calls
+
+
+def test_failed_prompt_proof(kernel, monkeypatch):
+    c, _ = _prompt_cohort(kernel, monkeypatch)
+    c.set_prefill_group(4, projections="cut")
+    current = c._prompt_plan
+
+    def reject(seeds, rows):
+        assert c.runner.busy and len(list(rows)) == 8
+        raise RuntimeError("Synthetic mismatch")
+
+    monkeypatch.setattr(c, "_check_inputs", reject)
+    with pytest.raises(RuntimeError, match="Synthetic mismatch"):
+        c.set_prefill_group(8, projections="chunk")
+    assert c._prompt_plan is current and not c.runner.busy
+
+
+@pytest.mark.parametrize("role", ["in_proj_qkv", "in_proj_z", "out_proj"])
+def test_vector_attention_format(kernel, role):
+    join = import_module(kernel.__name__ + ".prefill_join")
+    qkv = import_module(kernel.__name__ + ".qkv")
+    lossless = import_module(kernel.__name__ + ".lossless")
+    symmetric = import_module(kernel.__name__ + ".symmetric")
+
+    def make(cls):
+        obj = cls.__new__(cls)
+        torch.nn.Module.__init__(obj)
+        return obj
+
+    def accept(w, exact=True, vector=True):
+        return join._attention_format(w, role, exact=exact, vector=vector)
+
+    w = make(qkv.QKV if role == "in_proj_qkv" else qkv.Projection)
+    if role != "in_proj_qkv":
+        w.shape = qkv.EXTRA[role]
+    w.tiles = SimpleNamespace(vectorized=True)
+    assert accept(w)
+    assert not accept(w, exact=False)
+    assert not accept(w, vector=False)
+    w.tiles.vectorized = False
+    assert not accept(w)
+    w.tiles.vectorized = True
+    w.shape = (1, 1, 1)
+    assert not accept(w)
+    v = make(lossless.Verbatim)
+    assert not accept(v) and accept(v, vector=False)
+    s = make(symmetric.Symmetric)
+    assert not accept(s) and accept(s, exact=False, vector=False)
+    assert not accept(s, exact=True, vector=False)
