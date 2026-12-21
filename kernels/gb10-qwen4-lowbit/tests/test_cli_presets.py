@@ -1387,7 +1387,7 @@ def test_grouped_prompt_heads(monkeypatch, flags):
     assert not plain["grouped_query_prefill"] and plain["sparse_values"]
     assert not plain["qsa_channel_blocks"]
     assert plain["qsa_prompt_tiles"] is None
-    for mode in ("bands", "pairs", "auto"):
+    for mode in ("bands", "pairs", "auto", "values8"):
         assert parse(
             monkeypatch, *flags, "--grouped-query-prefill", "--qsa-prompt-tiles", mode
         ) == {**plain, "grouped_query_prefill": True, "qsa_prompt_tiles": mode}

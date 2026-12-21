@@ -2012,8 +2012,12 @@ def main(*, loader=None, after_requests=None):
     )
     parser.add_argument(
         "--qsa-prompt-tiles",
-        choices=("bands", "pairs", "auto"),
-        help="Group 4 (bands) or 2 (pairs) prompt positions per CTA or select by length (requires --grouped-query-prefill)",
+        choices=("bands", "pairs", "auto", "values8"),
+        help=(
+            "Group 4 (bands) or 2 (pairs) prompt positions per CTA. "
+            "Choose by length with auto or use the same split with ordered "
+            "eight-key value panels (values8). Requires --grouped-query-prefill."
+        ),
     )
     parser.add_argument(
         "--qsa-channel-blocks",
