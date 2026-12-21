@@ -64,9 +64,11 @@ python3 -BES reports/qwen4-gb10/verify.py --git
 
 ### 검토에 쓸 수 있는 CPU가 여러 개라면
 
-`--jobs 4`는 독립적인 검사를 최대 네 개씩 실행한다. 기본값은 1이다. 검사 범위에 맞춰 아래 두 명령 중 하나를 실행한다.
+`--jobs 4`는 독립적인 검사를 최대 네 개씩 실행한다. 기본값은 1이다. [동료 PR 세 건의 검토 과정](../../docs/team-review/README.md)과 별도 측정 결과를 확인하는 명령도 있다.
 
 ```bash
+# 팀의 독립 검증 자료만 검사
+python3 -BES reports/qwen4-gb10/verify.py --focus team --jobs 2
 # 네 패키지와 Hugging Face 기여 후보
 python3 -BES reports/qwen4-gb10/verify.py --git --focus hf --jobs 4
 # 전체

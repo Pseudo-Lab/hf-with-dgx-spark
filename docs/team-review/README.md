@@ -2,6 +2,8 @@
 
 이 디렉터리의 검사는 [Hugging Face 기여 계획](../hf-contribution-strategy.md)을 검토할 때 쓸 수 있다. 리뷰 당시 커밋의 코드 또는 결과 파일을 별도 디렉터리에서 읽는다. 아래의 첫 검사는 모델 가중치나 GPU 없이 실행한다. 이후 [수정본에서 같은 검사](#수정-후-같은-검사로-확인한-결과)와 [GB10 추가 검증](#gb10에서-독립적으로-확인한-범위)을 진행했다. [FA4의 배포 파일 대조](#flashattention-4-배포본을-직접-대조하기)도 따로 재현할 수 있다.
 
+**이미 수집한 팀 검증 결과만 확인하려면** 저장소 루트에서 `python3 -BES reports/qwen4-gb10/verify.py --focus team`을 실행한다. 외부 저장소를 내려받거나 GPU를 쓰지 않는다. 아래의 PR별 재현에는 지정한 커밋이 필요하다.
+
 ## 최초 리뷰의 CPU 검사
 
 각 PR에서 실행할 코드를 검토한 뒤 **서로 다른 체크아웃**을 준비한다. 아래 명령은 이 문서가 있는 프로젝트의 저장소 루트에서 실행한다. 가져온 PR 이력에 리뷰 대상 커밋이 있는지 확인한다. `git archive`에 지정한 디렉터리만 임시 위치에 푼다. 현재 브랜치나 다른 사람의 브랜치를 바꾸지 않는다.
@@ -13,12 +15,12 @@ extract_review() {
     git fetch --no-tags "$repo" "refs/pull/$1/head" &&
     git merge-base --is-ancestor "$2" FETCH_HEAD &&
     mkdir "$work/pr$1" &&
-    git archive -o "$work/pr$1.tar" "$2" "$3" &&
+    git archive -o "$work/pr$1.tar" "$2" "${@:3}" &&
     tar -xf "$work/pr$1.tar" -C "$work/pr$1"
 }
 extract_review 2 b28c58ba30e6a7b81a3c35285bcffcef0f809566 kernels/flash-attn4-gb10
 extract_review 4 113b4833cfb268a48c461ef745969d67264b7b9b kernels/gb10-qwen-image-vae/torch-ext/qwen_image_vae
-extract_review 5 bbfe91bf3b2b8dfcdbe8455543154d164f87832d reports/qwen35-gdn-gb10
+extract_review 5 bbfe91bf3b2b8dfcdbe8455543154d164f87832d reports/qwen35-gdn-gb10 kernels/qwen35-gdn-gb10
 ```
 
 검증 환경은 Linux AArch64, Python 3.12, PyTorch 2.14.1+cu130이다. VAE를 불러올 때 Diffusers 0.39.0, Transformers 5.27.1, Triton 3.8.0을 사용했다. PR #5는 Python 표준 라이브러리만 사용한다. 체크아웃의 소스가 실제로 실행되는 #2, #4는 검토한 버전에서 아래와 같이 **실패해야 문제가 재현된 것**이다. 임포트 실패나 다른 예외는 재현으로 보지 않는다.
@@ -60,6 +62,18 @@ python3 -BES docs/team-review/prefill_check.py "$work/pr5"
 
 저장된 6건에서 첫 후보와 상위 20개 집합은 같아도 로짓은 서로 달랐다. 이 CSV만으로 생성 전체의 비트 동등성, 캐시 정확성, 장치 동기화 여부를 판정할 수 없다. 다음 단계는 수정된 환경과 두 번째 Spark에서의 교차 재측정이다.
 
+### #5에서 제안한 두 변경을 CPU로 확인하기
+
+[검토용 패치](prefill.diff)는 `bbfe91b`의 `time_gdn_prefill.py`에만 적용된다. [실행 검사](check_prefill_patch.py)는 대상 소스와 측정 CSV가 리뷰 당시와 일치하는지 확인한 뒤 임시 복사본에만 적용한다. 동료 브랜치에는 변경을 남기지 않는다.
+
+```bash
+python3 -BES docs/team-review/check_prefill_patch.py "$work/pr5"
+```
+
+- CUDA를 흉내 낸 객체로 모델이 `cuda:1`에 있을 때를 시험했다. 기존에는 측정 전후 30번 모두 장치 인자 없이 동기화했다. 패치는 30번 모두 모델 장치를 지정했다. CPU 경로에는 동기화가 없었다. **두 GPU에서 실측한 결과는 아니다.**
+- PR의 원시 시간 60개를 나노초 단위 정수로 반올림해 모의 시계에 넣었다. `--jsonl 새파일 --run-order 1`처럼 순서를 넘기면 60개를 손실 없이 다시 읽을 수 있었다. 512토큰에서 Atlas 두 실행의 중앙값 평균은 219.57ms다. 화면에 표시된 소수 첫째 자리로만 계산하면 219.60ms가 된다.
+- 원래 표시와 예열 횟수는 유지한다. 출력 파일을 덮어쓰지 않는다. JSONL의 `without_atlas`는 실행 옵션이다. 실제로 사용한 커널과 리비전은 별도 추적이 필요하다.
+
 ## 수정 후 같은 검사로 확인한 결과
 
 아래는 첫 리뷰 이후 올라온 커밋이다. 기존 코드와 같은 입력을 넣었을 때 두 검사 모두 정상 종료했다. 위의 `extract_review` 함수가 정의된 셸에서 별도 폴더로 꺼내 실행할 수 있다.
@@ -82,7 +96,7 @@ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 python3 -IB -m unittest discover -s "$w
 
 ## GB10에서 독립적으로 확인한 범위
 
-원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 두 PR에서 처음 논의한 네 항목은 같은 재현 사례와 추가 검사를 통과해 해결 처리했다. 아래는 별도로 실행한 **정확도** 검사다. 기존 처리량이나 지연 시간을 재측정하지 않았다.
+원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 첫 리뷰의 네 기술 항목을 같은 사례로 검사했다. #2의 [Hub 링크 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)까지 확인해 두 PR에서 다섯 건을 해결 처리했다. 아래는 별도로 실행한 **정확도** 검사다. 기존 처리량이나 지연 시간을 재측정하지 않았다.
 
 ### [#2의 입력 한 건과 8개 구현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6437203361)
 

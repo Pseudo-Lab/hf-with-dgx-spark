@@ -20,12 +20,23 @@ class Review(unittest.TestCase):
             self.assertGreater(len(tasks), 0)
             self.assertLess(len(tasks), len(verify.CHECKS))
             self.assertEqual(tasks, tuple(t for t in verify.CHECKS if t in tasks))
-        for name in ("hf", "quality"):
+        for name in ("hf", "quality", "team"):
             with (
                 patch.object(verify, "CHECKS", ()),
                 self.assertRaisesRegex(ValueError, "(registered|Missing)"),
             ):
                 verify.select(name)
+
+    def test_team_is_offline_and_scoped_to_review_files(self):
+        team = verify.BASE.parent / "docs" / "team-review"
+        chosen = verify.select("team")
+        self.assertIn((team, "test_review.py", None), chosen)
+        self.assertIn((team / "vae", "verify_vae.py", None), chosen)
+        self.assertTrue(set(chosen) <= set(verify.select("hf")))
+        for root, name, history, *_ in chosen:
+            self.assertTrue(root.is_relative_to(team))
+            self.assertIsNone(history)
+            self.assertNotIn(name, ("check_flash_hub.py", "check_prefill_patch.py"))
 
     def test_quality_includes_the_displayed_comparisons(self):
         checks = verify.select("quality")

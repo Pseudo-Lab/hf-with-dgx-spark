@@ -122,6 +122,7 @@ CHECKS = (
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-routed", "test_check.py", None),
     (BASE.parent / "docs" / "mx-routed", "test_host_cache.py", None),
+    (BASE.parent / "docs" / "team-review", "test_review.py", None),
     (BASE.parent / "docs" / "team-review/vae", "verify_vae.py", None),
     (BASE.parent / "docs" / "team-review/vae", "test_vae.py", None),
     (BASE.parent / "docs", "check_hf_head_repeat.py", "--git"),
@@ -1106,6 +1107,7 @@ SUMMARY = (
 # Named review subsets. Preserve the full registry order within each subset.
 FOCUS = {
     "summary": (),
+    "team": (),
     "attention": (
         "qsa_check.py",
         "index_order_check.py",
@@ -1353,6 +1355,12 @@ def select(focus):
                 f"Missing summary checks {sorted(row[1] for row in missing)}"
             )
         return tuple(row for row in CHECKS if row in SUMMARY)
+    if focus == "team":
+        team = BASE.parent / "docs" / "team-review"
+        chosen = tuple(row for row in CHECKS if row[0].is_relative_to(team))
+        if (team, "test_review.py", None) not in chosen:
+            raise ValueError("Missing team review checks")
+        return chosen
     if focus == "hf":
         chosen = tuple(
             row for row in CHECKS if row[0].is_relative_to(BASE.parent / "docs")
