@@ -7,6 +7,11 @@
 //! For one chunk lengths are 33..=64, for two they are 65..=128. Raw
 //! inputs are [tokens,32]. The caller owns a contiguous FP32 cumulative
 //! array [batch,32,chunks,64] and BF16 scale [batch,chunks*64,32].
+//!
+//! For prefill_rates_rows grid.x=8, control=(total_chunks << 32) |
+//! tokens. Span contains triples (offset,length,first_chunk) partitioning
+//! the padded output. The arrays are [total_chunks,32,64] (cumulative)
+//! and [total_chunks,64,32] (scale). One tree per original prompt.
 use core::arch::{asm, nvptx::*};
 
 #[inline(always)]
@@ -42,8 +47,26 @@ unsafe fn prefix(mut x: f32, lane: u32) -> f32 {
     x
 }
 
-#[no_mangle]
-pub unsafe extern "ptx-kernel" fn prefill_rates(
+macro_rules! entry {
+    ($name:ident,$packed:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            g: *const f32,
+            beta: *const u16,
+            span: *const u32,
+            cumulative: *mut f32,
+            scale: *mut u16,
+            control: u64,
+        ) {
+            rates::<$packed>(g, beta, span, cumulative, scale, control)
+        }
+    };
+}
+entry!(prefill_rates, false);
+entry!(prefill_rates_rows, true);
+
+#[inline(always)]
+unsafe fn rates<const PACKED: bool>(
     g: *const f32,
     beta: *const u16,
     span: *const u32,
@@ -52,17 +75,32 @@ pub unsafe extern "ptx-kernel" fn prefill_rates(
     control: u64,
 ) {
     let row = _block_idx_y();
-    let chunks = _grid_dim_x() / 4;
-    let width = 64 * chunks;
+    let slots = _grid_dim_x() / 4;
     let warp = _block_idx_x() * 8 + _thread_idx_x() / 32;
-    let h = warp / chunks;
-    let c = warp % chunks;
+    let h = warp / slots;
+    let c = warp % slots;
     let lane = _thread_idx_x() % 32;
-    let start = *span.add((row * 2) as usize);
-    let n = *span.add((row * 2 + 1) as usize);
-    if n > width || (start as u64) + (n as u64) > control {
-        return;
-    }
+    let at = (row * if PACKED { 3 } else { 2 }) as usize;
+    let start = *span.add(at);
+    let n = *span.add(at + 1);
+    let (first, chunks) = if PACKED {
+        let total = control >> 32;
+        let first = *span.add(at + 2);
+        if !(33..=128).contains(&n) || total > 32 || start as u64 + n as u64 > control as u32 as u64
+        {
+            return;
+        }
+        let chunks = (n + 63) / 64;
+        if c >= chunks || first as u64 + chunks as u64 > total {
+            return;
+        }
+        (first, chunks)
+    } else {
+        if n > 64 * slots || (start as u64) + (n as u64) > control {
+            return;
+        }
+        (row * slots, slots)
+    };
     let t = c * 64 + lane;
     let read = |p: u32| {
         let mut x = 0.0f32;
@@ -72,7 +110,7 @@ pub unsafe extern "ptx-kernel" fn prefill_rates(
             x = *g.add(src);
             b = *beta.add(src);
         }
-        *scale.add(((row * width + p) * 32 + h) as usize) = b;
+        *scale.add(((first * 64 + p) * 32 + h) as usize) = b;
         x
     };
     let mut a = read(t);
@@ -80,8 +118,8 @@ pub unsafe extern "ptx-kernel" fn prefill_rates(
     if lane == 0 {
         a = add(a, 0.0);
     }
-    let first = prefix(a, lane);
-    let carry = from_lane(first, 31);
+    let left = prefix(a, lane);
+    let carry = from_lane(left, 31);
     if chunks == 1 {
         // 32 threads per reference row, a single 64-value tree.
         b = add(prefix(b, lane), carry);
@@ -93,7 +131,11 @@ pub unsafe extern "ptx-kernel" fn prefill_rates(
         }
         b = prefix(b, lane);
     }
-    let dst = ((row * 32 + h) * width + t) as usize;
-    *cumulative.add(dst) = first;
+    let dst = if PACKED {
+        ((first + c) * 32 + h) * 64 + lane
+    } else {
+        (row * 32 + h) * (64 * slots) + t
+    } as usize;
+    *cumulative.add(dst) = left;
     *cumulative.add(dst + 32) = b;
 }

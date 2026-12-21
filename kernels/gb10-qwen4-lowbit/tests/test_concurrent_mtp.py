@@ -386,10 +386,10 @@ def _prompt_cohort(kernel, monkeypatch, w3=True):
     monkeypatch.setattr(mod, "_layout", lambda r: w3)
     calls = []
 
-    def planner(r, *, cuts, chunks, exact, _cohort_draft):
+    def planner(r, *, cuts, chunks, exact, ragged, _cohort_draft):
         assert r is c.runner and _cohort_draft is c._draft and cuts
         assert exact is not w3
-        return SimpleNamespace(cuts=cuts, chunks=chunks, exact=exact)
+        return SimpleNamespace(cuts=cuts, chunks=chunks, exact=exact, ragged=ragged)
 
     def pack(r, p, *, retain_hidden, projections=None, before_layer=None):
         assert retain_hidden and before_layer is None
@@ -415,6 +415,10 @@ def _prompt_cohort(kernel, monkeypatch, w3=True):
         (True, "chunk", 4),
         (False, "bf16-chunk", 4),
         (False, "bf16-chunk", 8),
+        (True, "ragged", 4),
+        (True, "ragged", 8),
+        (False, "bf16-ragged", 4),
+        (False, "bf16-ragged", 8),
         (True, "cut", 8),
         (False, "bf16-cut", 8),
         (True, None, 8),
@@ -427,7 +431,8 @@ def test_prompt_group(kernel, monkeypatch, w3, policy, width):
     op = c._prompt_plan[1]
     assert calls == [(True, width, op)] * (3 * 8 // width)
     if policy:
-        assert op.chunks == policy.endswith("chunk") and op.exact != w3
+        assert op.chunks == policy.endswith(("chunk", "ragged")) and op.exact != w3
+        assert op.ragged == policy.endswith("ragged")
     else:
         assert op is None
     for first in (32, 33, 64, 65, 128, 129):
@@ -450,6 +455,7 @@ def test_prompt_rejection(kernel, monkeypatch):
         (4.0, None),
         (16, "cut"),
         (4, "bf16-chunk"),
+        (4, "bf16-ragged"),
         (8, True),
         (8, "bf16-cut"),
         (8, "join"),

@@ -62,7 +62,16 @@ def _attention_format(w, role, *, exact, vector):
 
 
 class Projections:
-    def __init__(self, runner, *, cuts, exact=False, chunks=False, _cohort_draft=None):
+    def __init__(
+        self,
+        runner,
+        *,
+        cuts,
+        exact=False,
+        chunks=False,
+        ragged=False,
+        _cohort_draft=None,
+    ):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
             Qwen4MoeTextGatedDeltaNet,
             apply_mask_to_padding_states,
@@ -77,6 +86,8 @@ class Projections:
             type(cuts) is not bool
             or type(exact) is not bool
             or type(chunks) is not bool
+            or type(ragged) is not bool
+            or (ragged and (not chunks or _cohort_draft is None))
             or (exact and not cuts)
             or (chunks and (not cuts or (exact and _cohort_draft is None)))
             or runner.head is not None
@@ -160,6 +171,7 @@ class Projections:
         self.tables = runner.tables
         self.cuts = cuts
         self.chunks = chunks
+        self.ragged = ragged
         self.short = (
             import_module(runner.attention.__name__ + ".short_prefill")
             if chunks
@@ -193,7 +205,11 @@ class Projections:
         g = -op.A_log.float().exp() * F.softplus(a.float() + op.dt_bias)
         beta = b.sigmoid()
         if layout is not None:
-            front._hit("prompt_chunk")
+            front._hit(
+                "prompt_rows"
+                if isinstance(layout, prefill_chunk.Rows)
+                else "prompt_chunk"
+            )
             y = prefill_chunk.run(
                 self.short, op, qkv, reqs, sizes, self.tables[0], g, beta, layout
             )
