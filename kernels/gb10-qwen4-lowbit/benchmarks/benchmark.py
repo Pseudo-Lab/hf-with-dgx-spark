@@ -4333,3 +4333,222 @@ def _vocab_panel_case(profile, prepared):
 for _vocab in ("w4", "lossless"):
     for _keep_head in (False, True):
         _vocab_panel_case(_vocab, _keep_head)
+
+
+class Qwen4RowTiles(_ExpertPrefill, Benchmark):
+    """One full expert layer after sorting and job construction.
+
+    Compare 64, 96 and 128 token rows per long job. Use the same measured
+    BF16 routing counts for both weight formats. Weights, order within each
+    token and activations are synthetic. Check the independent dense expert
+    results outside graph capture and timing, including after input edits.
+    Time against the fixed 64-row device plan. The 64 vs 64 pair measures
+    timing noise. The dense grouped_mm needs host copies on this stack.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    counts: ClassVar[dict[int, str]] = {
+        8154: _ExpertPrefill.counts[8154],
+        16676: _ExpertPrefill.counts[16676],
+        32257: (
+            "36016800030002002503b607ec00670218004f03926058003b1ba4004c005a03b8009c0f7d30"
+            "040012000000c3005e00000039126800e8010000170000004807ae000500a120bf0002000000"
+            "0000030008000300000048000e00aa195c092b081600e7002801010013029a00000039000500"
+            "0500a8002200805300000000f400140022008f00720002002300dd0201005b0000001a04450f"
+            "a204e20000002437700ef50000000f008f022300c7001b00010017003600c80201000100fb02"
+            "ef000d0002002e006700b2002000ac010f0003003d001d0073020100270019000a0009005402"
+            "00000f00c206c80063000300110000002a00000000001301610016000000d2000f0158000100"
+            "00017d01ee070400d200140023009008090002007d001901130a0000f80fac0000000800f200"
+            "800158002e004900aa00120111031a008b000c00c6380100000009003300610472009c020000"
+            "02006f00f3026100f403bf232708ac0200000000000019017b002d0000007c1a09077e00150c"
+            "7700f002d50950070d000c0053000300080085130000e6259a0000006e09b802170000000100"
+            "43000000ce003d007b004e004726880d9900fa01f700ee00780d020037007700a002b400d200"
+            "0200b3023901ed0211007000000101000100300105000f0006002d03722f00000d0115030e00"
+            "090052001801ec00000003008301cb065000"
+        ),
+    }
+
+    @torch.inference_mode()
+    def prepare(self, n, mode, width):
+        import hashlib
+
+        if not (
+            type(n) is int
+            and n in self.counts
+            and mode in ("bf16", "w3")
+            and type(width) is int
+            and width in (64, 96, 128)
+        ):
+            raise ValueError("Use a measured length and a supported row width")
+        counts = self.histogram(n)
+        self.mode = mode
+        dev = torch.empty(0, device=self.device).device
+        api = self.kernel
+        front = api.front
+        self.stage = importlib.import_module(api.__name__ + ".exponent_stage")
+        cyclic = self.cyclic = importlib.import_module(api.__name__ + ".w3")
+        self.binding = self.stage.exponent.qualify(dev)
+        rng = torch.Generator(device=dev).manual_seed(self.seed + n)
+        routing = torch.tensor(
+            [j for j, c in enumerate(counts) for _ in range(c)], device=dev
+        )
+        self.ids = (
+            routing.view(8, n)
+            .T[torch.randperm(n, device=dev, generator=rng)]
+            .contiguous()
+        )
+        k = api.kernels
+        self.index, self.plan = (
+            k._extended_schedule(self.ids)
+            if n > 8192
+            else k.schedule(self.ids, checked=True)
+        )
+        self.baseline = self.plan
+        if width != 64:
+            index, plan = k._extended_schedule(
+                self.ids, tiles=k._RowTiles(width, width)
+            )
+            if not torch.equal(index, self.index) or not torch.equal(
+                plan[0], self.plan[0]
+            ):
+                raise RuntimeError("Changed sorted rows")
+            self.plan = plan
+
+        def sample(*shape):
+            return torch.randn(shape, dtype=torch.bfloat16, device=dev, generator=rng)
+
+        self.x = sample(n, 2048)
+        self.x[0].zero_()
+        self.x[1] *= 2.0**-126
+        self.x[::19, ::32] = -0.0
+        self.gates = sample(n, 8).softmax(-1)
+        self.act = torch.nn.SiLU().eval()
+        self.table = self.act(
+            torch.arange(65536, device=dev).short().view(torch.bfloat16)
+        )
+        digest = hashlib.sha256()
+
+        def stamp(t):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+
+        for t in (self.x, self.ids, self.gates, self.index):
+            stamp(t)
+
+        def build(m, k):
+            if mode == "bf16":
+                bank = sample(8, m, k) / 32
+                bank[::2, 0].zero_()
+                bank[1::2, 3, ::32] *= 2.0**10
+                gain = (
+                    1 + torch.arange(32, device=dev, dtype=torch.bfloat16) / 64
+                ).view(32, 1, 1, 1)
+                stamp(bank)
+                stamp(gain)
+                dense = (bank * gain).view(256, m, k)
+                return self.stage.exponent.Exponents(dense, self.binding), dense
+            w = api.trellis.Expert((256, m, k), 3, 128, dev, cyclic=True)
+            for codes in (w.low, w.high):
+                codes.random_(-32768, 32768, generator=rng)
+            w.column.uniform_(0.25, 1.75, generator=rng)
+            w.scale.uniform_(-0.125, 0.125, generator=rng)
+            for t in (w.low, w.high, w.scale, w.column, w.bias):
+                stamp(t)
+            # Restore from the original layout before transposing W3 storage.
+            dense = w.reference()
+            return cyclic.transform(w), dense
+
+        self.up, self.raw_up = build(1024, 2048)
+        self.down, self.raw_down = build(2048, 512)
+        self.cols = cyclic.ColumnPlan([self.up, self.down]) if mode == "w3" else None
+        with front.observe() as hits:
+            self.invoke()
+        mode_key = "exp" if mode == "bf16" else "w3"
+        tile = "fused_long" if width == 64 else f"rows{width}"
+        if any(hits.count(f"{mode_key}_{tile}_{side}") != 1 for side in ("up", "down")):
+            raise RuntimeError(f"Missing wide expert projections {hits}")
+        gold = self.dense()
+        if not torch.isfinite(gold).all():
+            raise RuntimeError("Invalid expert result")
+        Qwen4LinkedBF16.compare(self.out, gold)
+        Qwen4LinkedBF16.compare(self.reference(), gold)
+        self.params = {
+            "tokens": n,
+            "rows": n * 8,
+            "layer": 17,
+            "experts": sum(c > 0 for c in counts),
+            "width": width,
+            "weights": mode,
+            "input_sha256": digest.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                gold.contiguous().view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+            "output_elements": n * 2048,
+            "jobs": self.plan[2][4:6],
+        }
+
+    @torch.inference_mode()
+    def invoke(self):
+        self.out = self._project(self.plan)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(self.baseline)
+
+    def _project(self, plan):
+        f = self.kernel.front
+        if self.mode == "bf16":
+            inv = self.stage._inverse(self.binding, self.index)
+            args = (self.index, plan, self.table)
+            y = self.stage._project(self.binding, self.x, self.up, *args)
+            z = self.stage._project(self.binding, y, self.down, *args)
+        else:
+            mark = self.cyclic.checks._CAPTURING.set(True)
+            try:
+                with (
+                    f.active(self.binding, self.ids[:, 0][None]),
+                    f._staged_prefill(self.cols, gate=self.table),
+                ):
+                    y, inv = f._gate_up(
+                        self.binding,
+                        self.x,
+                        self.index,
+                        plan,
+                        self.up,
+                        self.table,
+                        self.act,
+                    )
+                    z = self.kernel.kernels.grouped(y, self.down, plan)
+            finally:
+                self.cyclic.checks._CAPTURING.reset(mark)
+        return f._reduce(self.binding, z, self.gates, inv)
+
+    @torch.inference_mode()
+    def dense(self):
+        f = self.kernel.front
+        x, inv = f._fanout(self.binding, self.x, self.index)
+        a, b = F.grouped_mm(x, self.raw_up.transpose(1, 2), offs=self.plan[0]).chunk(
+            2, -1
+        )
+        y = F.silu(a) * b
+        del x, a, b
+        z = F.grouped_mm(y, self.raw_down.transpose(1, 2), offs=self.plan[0])
+        return f._reduce(self.binding, z, self.gates, inv)
+
+
+def _row_tiles(n, mode, width):
+    def setup(self):
+        self.prepare(n, mode, width)
+
+    key = f"{mode}_p{n}_r{width}"
+    cls = Qwen4RowTiles
+    setattr(cls, "setup_" + key, setup)
+    setattr(cls, "benchmark_" + key, cls.invoke)
+    setattr(cls, "verify_" + key, cls.reference)
+
+
+for _tokens in Qwen4RowTiles.counts:
+    for _policy in ("bf16", "w3"):
+        for _tile in (64, 96, 128):
+            _row_tiles(_tokens, _policy, _tile)

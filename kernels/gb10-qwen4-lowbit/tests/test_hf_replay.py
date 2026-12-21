@@ -16,6 +16,12 @@ def script():
 
 
 CASES = {
+    "Qwen4RowTiles": " ".join(
+        f"{m}_p{n}_r{w}"
+        for n in (8154, 16676, 32257)
+        for m in ("bf16", "w3")
+        for w in (64, 96, 128)
+    ),
     "Qwen4SignedVerifier": " ".join(
         f"{profile}_n{n}_s{stride}_{route}"
         for profile in ("sign31", "walsh84", "stripe84", "dual84")
@@ -95,6 +101,8 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
     getattr(item, "setup_" + workload)()
     work = getattr(item, "benchmark_" + workload)
     gold = getattr(item, "verify_" + workload)().clone()
+    if family == "Qwen4RowTiles":
+        same(gold, item.dense())
     work()
     same(item.out, gold)
     stream = torch.cuda.Stream()
@@ -117,6 +125,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family in (
+        "Qwen4RowTiles",
         "Qwen4PrefillExperts",
         "Qwen4LinkedBF16",
         "Qwen4VocabPanel",
@@ -129,6 +138,8 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         with torch.inference_mode():
             item.x.neg_()
             ref = getattr(item, "verify_" + workload)()
+            if family == "Qwen4RowTiles":
+                same(ref, item.dense())
             assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
             item.out.view(torch.uint8).fill_(255)
             graph.replay()
