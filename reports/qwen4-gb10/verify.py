@@ -132,6 +132,8 @@ CHECKS = (
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-routed", "test_check.py", None),
     (BASE.parent / "docs" / "mx-routed", "test_host_cache.py", None),
+    (BASE.parent / "docs" / "mx-routed", "activation_check.py", "--git"),
+    (BASE.parent / "docs" / "mx-routed", "test_activation.py", None),
     (BASE.parent / "docs" / "mx-routed", "fresh_check.py", "--git"),
     (BASE.parent / "docs" / "mx-routed", "test_fresh.py", None),
     (BASE.parent / "docs" / "team-review", "test_review.py", None),

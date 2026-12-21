@@ -1,0 +1,544 @@
+{
+  "arms": {
+    "reference": {
+      "grades": {
+        "n": 1000,
+        "correct": 628,
+        "first": 591,
+        "choice": 643,
+        "unreadable": 69,
+        "limit": 141,
+        "same_first_letter": 867
+      },
+      "from_restricted_choice": {
+        "correct_to_unreadable": 21,
+        "correct_to_wrong_letter": 4,
+        "wrong_to_correct": 10
+      },
+      "changes": {
+        "gains": 0,
+        "losses": 0,
+        "pp": 0.0,
+        "same_ids": 1000,
+        "same_logits": 1000,
+        "changed_correct": 0,
+        "lost_unreadable": 0,
+        "lost_wrong_letter": 0,
+        "changed_choice": 0
+      },
+      "tokens": 6771,
+      "logits": 1681374720,
+      "cache": 18278019840,
+      "signature": "6d0effabeb64e43f321a16d7623cb9040d8a861d6ec203f70e4b17a03bd375ca"
+    },
+    "expanded4": {
+      "grades": {
+        "n": 1000,
+        "correct": 591,
+        "first": 507,
+        "choice": 606,
+        "unreadable": 88,
+        "limit": 227,
+        "same_first_letter": 774
+      },
+      "from_restricted_choice": {
+        "correct_to_unreadable": 26,
+        "correct_to_wrong_letter": 7,
+        "wrong_to_correct": 18
+      },
+      "changes": {
+        "gains": 80,
+        "losses": 117,
+        "pp": -3.7,
+        "same_ids": 490,
+        "same_logits": 0,
+        "changed_correct": 121,
+        "lost_unreadable": 24,
+        "lost_wrong_letter": 93,
+        "changed_choice": 268
+      },
+      "tokens": 9272,
+      "logits": 2302423040,
+      "cache": 18304418560,
+      "signature": "937f7c18371899761b1216a9d837645ddad023bd04cdea853ba785107cd5cfd6"
+    },
+    "expanded16": {
+      "grades": {
+        "n": 1000,
+        "correct": 603,
+        "first": 570,
+        "choice": 638,
+        "unreadable": 100,
+        "limit": 159,
+        "same_first_letter": 845
+      },
+      "from_restricted_choice": {
+        "correct_to_unreadable": 40,
+        "correct_to_wrong_letter": 3,
+        "wrong_to_correct": 8
+      },
+      "changes": {
+        "gains": 60,
+        "losses": 85,
+        "pp": -2.5,
+        "same_ids": 602,
+        "same_logits": 0,
+        "changed_correct": 74,
+        "lost_unreadable": 21,
+        "lost_wrong_letter": 64,
+        "changed_choice": 229
+      },
+      "tokens": 7033,
+      "logits": 1746434560,
+      "cache": 18280788480,
+      "signature": "ec131b45bac1b9826460480902463103a14af816349dead1cb98d03da9be8d82"
+    },
+    "ring": {
+      "grades": {
+        "n": 1000,
+        "correct": 585,
+        "first": 564,
+        "choice": 629,
+        "unreadable": 114,
+        "limit": 140,
+        "same_first_letter": 841
+      },
+      "from_restricted_choice": {
+        "correct_to_unreadable": 43,
+        "correct_to_wrong_letter": 4,
+        "wrong_to_correct": 3
+      },
+      "changes": {
+        "gains": 68,
+        "losses": 111,
+        "pp": -4.3,
+        "same_ids": 567,
+        "same_logits": 0,
+        "changed_correct": 72,
+        "lost_unreadable": 33,
+        "lost_wrong_letter": 78,
+        "changed_choice": 260
+      },
+      "tokens": 6382,
+      "logits": 1584778240,
+      "cache": 18273896960,
+      "signature": "39f272359742bda39e647c0315ba29a5a145ed9de6f0c207dfb2a7f2919c98ed"
+    }
+  },
+  "a4_to_bf16_activation": {
+    "changes": {
+      "gains": 93,
+      "losses": 81,
+      "pp": 1.2,
+      "same_ids": 533,
+      "same_logits": 0,
+      "changed_correct": 113,
+      "lost_unreadable": 22,
+      "lost_wrong_letter": 59,
+      "changed_choice": 237
+    },
+    "bf_a4_a16": {
+      "000": 266,
+      "001": 26,
+      "010": 46,
+      "011": 34,
+      "100": 50,
+      "101": 67,
+      "110": 35,
+      "111": 476
+    },
+    "choice_gains": 103,
+    "choice_losses": 71
+  },
+  "ring_to_expanded16": {
+    "gains": 99,
+    "losses": 81,
+    "pp": 1.8,
+    "same_ids": 580,
+    "same_logits": 0,
+    "changed_correct": 58,
+    "lost_unreadable": 15,
+    "lost_wrong_letter": 66,
+    "changed_choice": 258
+  },
+  "subjects": {
+    "Electronics-Engineering": {
+      "changes": {
+        "gains": 11,
+        "losses": 5,
+        "pp": 6.0,
+        "same_ids": 55,
+        "same_logits": 0,
+        "changed_correct": 10,
+        "lost_unreadable": 3,
+        "lost_wrong_letter": 2,
+        "changed_choice": 27
+      },
+      "bf_a4_a16": {
+        "000": 27,
+        "001": 2,
+        "010": 3,
+        "011": 3,
+        "100": 3,
+        "101": 9,
+        "110": 2,
+        "111": 51
+      },
+      "choice_gains": 15,
+      "choice_losses": 6,
+      "correct": {
+        "reference": 65,
+        "expanded4": 59,
+        "expanded16": 65,
+        "ring": 58
+      }
+    },
+    "Fashion": {
+      "changes": {
+        "gains": 7,
+        "losses": 9,
+        "pp": -2.0,
+        "same_ids": 59,
+        "same_logits": 0,
+        "changed_correct": 11,
+        "lost_unreadable": 1,
+        "lost_wrong_letter": 8,
+        "changed_choice": 24
+      },
+      "bf_a4_a16": {
+        "000": 26,
+        "001": 1,
+        "010": 5,
+        "011": 5,
+        "100": 6,
+        "101": 6,
+        "110": 4,
+        "111": 47
+      },
+      "choice_gains": 8,
+      "choice_losses": 8,
+      "correct": {
+        "reference": 63,
+        "expanded4": 61,
+        "expanded16": 59,
+        "ring": 54
+      }
+    },
+    "Geomatics": {
+      "changes": {
+        "gains": 7,
+        "losses": 8,
+        "pp": -1.0,
+        "same_ids": 44,
+        "same_logits": 0,
+        "changed_correct": 4,
+        "lost_unreadable": 5,
+        "lost_wrong_letter": 3,
+        "changed_choice": 32
+      },
+      "bf_a4_a16": {
+        "000": 41,
+        "001": 3,
+        "010": 6,
+        "011": 5,
+        "100": 13,
+        "101": 4,
+        "110": 2,
+        "111": 26
+      },
+      "choice_gains": 15,
+      "choice_losses": 4,
+      "correct": {
+        "reference": 45,
+        "expanded4": 39,
+        "expanded16": 38,
+        "ring": 40
+      }
+    },
+    "Interior-Architecture-and-Design": {
+      "changes": {
+        "gains": 11,
+        "losses": 7,
+        "pp": 4.0,
+        "same_ids": 61,
+        "same_logits": 0,
+        "changed_correct": 12,
+        "lost_unreadable": 0,
+        "lost_wrong_letter": 7,
+        "changed_choice": 23
+      },
+      "bf_a4_a16": {
+        "000": 21,
+        "001": 4,
+        "010": 5,
+        "011": 6,
+        "100": 4,
+        "101": 7,
+        "110": 2,
+        "111": 51
+      },
+      "choice_gains": 12,
+      "choice_losses": 7,
+      "correct": {
+        "reference": 64,
+        "expanded4": 64,
+        "expanded16": 68,
+        "ring": 65
+      }
+    },
+    "Management": {
+      "changes": {
+        "gains": 8,
+        "losses": 8,
+        "pp": 0.0,
+        "same_ids": 53,
+        "same_logits": 0,
+        "changed_correct": 14,
+        "lost_unreadable": 4,
+        "lost_wrong_letter": 4,
+        "changed_choice": 21
+      },
+      "bf_a4_a16": {
+        "000": 26,
+        "001": 3,
+        "010": 6,
+        "011": 3,
+        "100": 5,
+        "101": 5,
+        "110": 2,
+        "111": 50
+      },
+      "choice_gains": 7,
+      "choice_losses": 8,
+      "correct": {
+        "reference": 62,
+        "expanded4": 61,
+        "expanded16": 61,
+        "ring": 59
+      }
+    },
+    "Marketing": {
+      "changes": {
+        "gains": 7,
+        "losses": 10,
+        "pp": -3.0,
+        "same_ids": 65,
+        "same_logits": 0,
+        "changed_correct": 12,
+        "lost_unreadable": 1,
+        "lost_wrong_letter": 9,
+        "changed_choice": 18
+      },
+      "bf_a4_a16": {
+        "000": 11,
+        "001": 0,
+        "010": 5,
+        "011": 1,
+        "100": 1,
+        "101": 7,
+        "110": 5,
+        "111": 70
+      },
+      "choice_gains": 7,
+      "choice_losses": 8,
+      "correct": {
+        "reference": 83,
+        "expanded4": 81,
+        "expanded16": 78,
+        "ring": 75
+      }
+    },
+    "Materials-Engineering": {
+      "changes": {
+        "gains": 14,
+        "losses": 8,
+        "pp": 6.0,
+        "same_ids": 51,
+        "same_logits": 0,
+        "changed_correct": 8,
+        "lost_unreadable": 1,
+        "lost_wrong_letter": 7,
+        "changed_choice": 32
+      },
+      "bf_a4_a16": {
+        "000": 35,
+        "001": 2,
+        "010": 4,
+        "011": 4,
+        "100": 5,
+        "101": 12,
+        "110": 4,
+        "111": 34
+      },
+      "choice_gains": 15,
+      "choice_losses": 9,
+      "correct": {
+        "reference": 55,
+        "expanded4": 46,
+        "expanded16": 52,
+        "ring": 64
+      }
+    },
+    "Political-Science-and-Sociology": {
+      "changes": {
+        "gains": 8,
+        "losses": 7,
+        "pp": 1.0,
+        "same_ids": 56,
+        "same_logits": 0,
+        "changed_correct": 15,
+        "lost_unreadable": 2,
+        "lost_wrong_letter": 5,
+        "changed_choice": 19
+      },
+      "bf_a4_a16": {
+        "000": 25,
+        "001": 6,
+        "010": 3,
+        "011": 1,
+        "100": 2,
+        "101": 2,
+        "110": 4,
+        "111": 57
+      },
+      "choice_gains": 9,
+      "choice_losses": 5,
+      "correct": {
+        "reference": 65,
+        "expanded4": 65,
+        "expanded16": 66,
+        "ring": 56
+      }
+    },
+    "Psychology": {
+      "changes": {
+        "gains": 12,
+        "losses": 12,
+        "pp": 0.0,
+        "same_ids": 43,
+        "same_logits": 0,
+        "changed_correct": 14,
+        "lost_unreadable": 2,
+        "lost_wrong_letter": 10,
+        "changed_choice": 21
+      },
+      "bf_a4_a16": {
+        "000": 27,
+        "001": 5,
+        "010": 5,
+        "011": 6,
+        "100": 5,
+        "101": 7,
+        "110": 7,
+        "111": 38
+      },
+      "choice_gains": 9,
+      "choice_losses": 8,
+      "correct": {
+        "reference": 57,
+        "expanded4": 56,
+        "expanded16": 56,
+        "ring": 55
+      }
+    },
+    "Social-Welfare": {
+      "changes": {
+        "gains": 8,
+        "losses": 7,
+        "pp": 1.0,
+        "same_ids": 46,
+        "same_logits": 0,
+        "changed_correct": 13,
+        "lost_unreadable": 3,
+        "lost_wrong_letter": 4,
+        "changed_choice": 20
+      },
+      "bf_a4_a16": {
+        "000": 27,
+        "001": 0,
+        "010": 4,
+        "011": 0,
+        "100": 6,
+        "101": 8,
+        "110": 3,
+        "111": 52
+      },
+      "choice_gains": 6,
+      "choice_losses": 8,
+      "correct": {
+        "reference": 69,
+        "expanded4": 59,
+        "expanded16": 60,
+        "ring": 59
+      }
+    }
+  },
+  "paired_interval_97_5": [
+    -1.8,
+    4.2
+  ],
+  "paired_exploratory_p": 0.4044033069094145,
+  "baseline_margins": [
+    {
+      "n": 170,
+      "gains": 32,
+      "losses": 21,
+      "pp": 6.470588235294118,
+      "same_ids": 36,
+      "same_logits": 0,
+      "changed_correct": 4,
+      "lost_unreadable": 4,
+      "lost_wrong_letter": 17,
+      "changed_choice": 98
+    },
+    {
+      "n": 311,
+      "gains": 23,
+      "losses": 40,
+      "pp": -5.466237942122186,
+      "same_ids": 139,
+      "same_logits": 0,
+      "changed_correct": 28,
+      "lost_unreadable": 11,
+      "lost_wrong_letter": 29,
+      "changed_choice": 99
+    },
+    {
+      "n": 519,
+      "gains": 5,
+      "losses": 24,
+      "pp": -3.6608863198458574,
+      "same_ids": 427,
+      "same_logits": 0,
+      "changed_correct": 42,
+      "lost_unreadable": 6,
+      "lost_wrong_letter": 18,
+      "changed_choice": 32
+    }
+  ],
+  "inputs": {
+    "expanded4": "9b72f4cf4ceaa483d68fae8e10c8a3776d949cdec06121c8f475721b9f4fbe6b",
+    "expanded16": "77bbdd8039ccd09a79e7ad99026887e5e437f5c041de964ba3ba5f51f68448c8",
+    "ring": "5931beddd106665b349367cc0ccdc4055c4ab500108b848400c3091f8504a3e9"
+  },
+  "anchor": "178e0063f152c383c52ca46af45770005101949e780a47f50906b1c72e0e1e48",
+  "reference": "8e5a83a050e1b6021a462989fd6835d1ecd6342e427a9c1fb425c60dfb9e2e3f",
+  "protocol": "053f0d09215153ffd7f0003cfd7acb1ecd869d37",
+  "controls": [
+    {
+      "rows": 8,
+      "elements": 4096,
+      "changed": 3051
+    },
+    {
+      "rows": 144,
+      "elements": 73728,
+      "changed": 72257
+    },
+    {
+      "rows": 1024,
+      "elements": 524288,
+      "changed": 520036
+    }
+  ]
+}
