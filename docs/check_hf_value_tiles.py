@@ -126,6 +126,19 @@ def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
     probe(runner, buf, d, prompts, EXTENT)
 
 
+def entry_points(schedule):
+    """Every timing round permutes the same named kernels."""
+    names = tuple(schedule[0])
+    check(
+        bool(names)
+        and all(type(name) is str for name in names)
+        and len(set(names)) == len(names)
+        and all(sorted(row) == sorted(names) for row in schedule),
+        "Inconsistent tile schedule",
+    )
+    return ("attend", *names)
+
+
 def probe(
     runner,
     buf,
@@ -148,7 +161,7 @@ def probe(
     ops = attn.integration.prompt
     check(
         ops._PAIR_START == tiles.PAIR_START
-        and all(ops.qualified(k, runner.device) for k in ("attend", *schedule_for(0))),
+        and all(ops.qualified(k, runner.device) for k in entry_points(schedule_for(0))),
         "Failed startup bit qualification",
     )
     original = ops._attend

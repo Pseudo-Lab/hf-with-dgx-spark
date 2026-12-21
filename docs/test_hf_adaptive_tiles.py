@@ -36,6 +36,14 @@ class HeldOutTest(unittest.TestCase):
                 rows = fake(i, turn, 4, n)
                 self.assertEqual(q.timings(rows, i, turn, 4, n)["ratio"], 2.0)
 
+    def test_qualified_symbols(self):
+        for order, names in ((q.order, q.NAMES), (q.v.order, q.v.NAMES)):
+            self.assertEqual(q.v.entry_points(order(0)), ("attend", *names))
+            invalid = order(0)
+            invalid[-1].pop()
+            with self.assertRaises(ValueError):
+                q.v.entry_points(invalid)
+
     def test_changed(self):
         for mutate in (
             lambda x: x.pop(),
