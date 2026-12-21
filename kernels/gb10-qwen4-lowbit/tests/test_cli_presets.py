@@ -6,6 +6,35 @@ import generate
 import pytest
 
 
+@pytest.mark.parametrize(
+    "flags,kind",
+    [
+        (("--spark-1024", "bf16", "--bf16-prefill", "staged"), "exp"),
+        (("--spark-1024", "w3"), "w3"),
+        (("--spark", "w3", "--cached", "p.safetensors"), "w3"),
+    ],
+)
+def test_json_rows_after_expansion(monkeypatch, flags, kind):
+    from types import SimpleNamespace
+
+    config = SimpleNamespace(
+        **parse(monkeypatch, *flags, "--prompt-rows", "128", "--jsonl")
+    )
+    assert config.spark is None
+    record = generate._prompt_projection_record
+    assert record([], 38, config) == {
+        "prompt_rows_requested": 128,
+        "prompt_rows_layers": 0,
+    }
+    hits = [f"{kind}_rows128_{side}" for side in ("up", "down")] * 40
+    assert record(hits, 16676, config) == {
+        "prompt_rows_requested": 128,
+        "prompt_rows_layers": 40,
+    }
+    with pytest.raises(RuntimeError):
+        record(hits[1:], 16676, config)
+
+
 class Parsed(Exception):
     pass
 
