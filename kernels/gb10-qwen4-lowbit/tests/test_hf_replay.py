@@ -16,6 +16,12 @@ def script():
 
 
 CASES = {
+    "Qwen4RowTiles": " ".join(
+        f"{m}_p{n}_r{w}"
+        for n in (8154, 16676, 32257)
+        for m in ("bf16", "w3")
+        for w in (64, 96, 128)
+    ),
     "Qwen4SignedVerifier": " ".join(
         f"{profile}_n{n}_s{stride}_{route}"
         for profile in ("sign31", "walsh84", "stripe84", "dual84")
@@ -117,6 +123,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family in (
+        "Qwen4RowTiles",
         "Qwen4PrefillExperts",
         "Qwen4LinkedBF16",
         "Qwen4VocabPanel",
