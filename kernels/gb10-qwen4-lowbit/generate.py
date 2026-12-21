@@ -1470,6 +1470,18 @@ def _prompt_projections(api, n, width):
     return nullcontext()
 
 
+def _prompt_projection_record(hits, n, args):
+    # expand() replaces the preset name with explicit options before loading.
+    # Use the validated execution mode, including a W3 cache with no profile.
+    if args.bf16_prefill == "staged":
+        mode = "bf16"
+    elif args.rust_w3 and args.fused_gate_prefill:
+        mode = "w3"
+    else:
+        raise ValueError("Missing staged BF16 or W3 prompt projection")
+    return _prompt_projection_stats(hits, n, mode, args.prompt_rows)
+
+
 def _prompt_projection_stats(hits, n, mode, width):
     """Count both Rust launches for each layer, ignoring unrelated decode calls."""
     if (
@@ -3333,11 +3345,7 @@ def main(*, loader=None, after_requests=None):
                             "w3_inverse"
                         ) + gate_hits.count("w3_prompt_inverse")
                 if args.prompt_rows is not None:
-                    row.update(
-                        _prompt_projection_stats(
-                            gate_hits, ids.size(1), args.spark, args.prompt_rows
-                        )
-                    )
+                    row.update(_prompt_projection_record(gate_hits, ids.size(1), args))
                 if args.prompt_routes:
                     route_replay = "prefill_replay" in gate_hits
                     row["prompt_route_layers"] = (
