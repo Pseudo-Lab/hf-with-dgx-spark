@@ -10,7 +10,8 @@ def prompt(kernel):
     return importlib.import_module(f"{kernel.__name__}.prompt")
 
 
-def test_values8_dispatch(kernel, monkeypatch):
+@pytest.mark.parametrize(("mode", "cut"), [("values8", 30720), ("adaptive8", 20480)])
+def test_values8_dispatch(kernel, monkeypatch, mode, cut):
     p = prompt(kernel)
     fns = {"attend_bands8": 3, "attend_pairs8": 4}
     monkeypatch.setattr(p.membership, "_loaded", lambda _: fns)
@@ -20,10 +21,10 @@ def test_values8_dispatch(kernel, monkeypatch):
         return p._full(1, torch.empty(n, 1))
 
     with kernel.pipelined_qsa(
-        skip_empty=True, grouped=True, prompt_tiles="values8"
+        skip_empty=True, grouped=True, prompt_tiles=mode
     ) as calls:
-        assert select(2049) == select(p._PAIR_START - 1) == p._ValueTile(3, 32)
-        assert select(p._PAIR_START) == select(32768) == p._ValueTile(4, 16)
+        assert select(2049) == select(cut - 1) == p._ValueTile(3, 32)
+        assert select(cut) == select(32768) == p._ValueTile(4, 16)
         del fns["attend_pairs8"]
         assert select(32768) == 1
         monkeypatch.setattr(p, "qualified", lambda *args: False)

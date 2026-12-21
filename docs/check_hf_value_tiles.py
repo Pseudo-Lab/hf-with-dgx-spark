@@ -49,16 +49,24 @@ def order(i):
     return [[NAMES[(i + r + j) % 4] for j in (0, 1, 3, 2)] for r in range(4)]
 
 
-def sample(ops, fn, args, index, n, original, turn):
+def dispatch(n):
+    return selected(n), selected(n) + "8"
+
+
+def sample(
+    ops, fn, args, index, n, original, turn, *, choose=dispatch, schedule_for=order
+):
     import record as rec
     import torch
 
     q, _k, _v, bits = args
     functions = ops.membership._loaded(q.device)
-    bound = {name: ops._tile_grid(name, functions[name]) for name in NAMES}
-    chosen = selected(n) + "8"
+    schedule = schedule_for(index + turn)
+    names = schedule[0]
+    bound = {name: ops._tile_grid(name, functions[name]) for name in names}
+    control, chosen = choose(n)
     check(fn == bound[chosen] and n == q.size(-2), "Unexpected value tile")
-    old = original(bound[selected(n)], *args)
+    old = original(bound[control], *args)
     check(
         old.shape == (1, n, 16, 256) and old.dtype == torch.bfloat16,
         "Unexpected output",
@@ -71,11 +79,10 @@ def sample(ops, fn, args, index, n, original, turn):
             "Different QSA bits",
         )
 
-    for name in NAMES:
+    for name in names:
         identical(original(bound[name], *args))
-    schedule = order(index + turn)
-    clocks = {name: [] for name in NAMES}
-    evts = [torch.cuda.Event(enable_timing=True) for _ in range(5)]
+    clocks = {name: [] for name in names}
+    evts = [torch.cuda.Event(enable_timing=True) for _ in range(len(names) + 1)]
     for labels in schedule:
         batch = {}
         evts[0].record()
@@ -100,9 +107,7 @@ def sample(ops, fn, args, index, n, original, turn):
     }
 
 
-def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
-    from unittest.mock import patch
-
+def build_prompts(runner, tok, raw, unit):
     import torch
 
     prompts = tiles.inputs(tok, raw)
@@ -113,24 +118,59 @@ def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
     for k in ("8192-1", "32768-1"):
         prompts[k] = torch.tensor([work[k]], device=runner.device, dtype=torch.long)
     check(prompts.keys() == EXTENT.keys(), "Missing cases")
+    return prompts
+
+
+def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
+    prompts = build_prompts(runner, tok, raw, unit)
+    probe(runner, buf, d, prompts, EXTENT)
+
+
+def probe(
+    runner,
+    buf,
+    d,
+    prompts,
+    cases,
+    *,
+    choose=dispatch,
+    schedule_for=order,
+    pair=("auto", "values8"),
+    timed=None,
+):
+    from unittest.mock import patch
+
+    import torch
+
+    check(prompts.keys() == cases.keys(), "Unexpected prompt panel")
     api = pf.setup(runner, buf, d)
     attn = runner.attention
     ops = attn.integration.prompt
     check(
         ops._PAIR_START == tiles.PAIR_START
-        and all(ops.qualified(k, runner.device) for k in ("attend", *NAMES)),
+        and all(ops.qualified(k, runner.device) for k in ("attend", *schedule_for(0))),
         "Failed startup bit qualification",
     )
     original = ops._attend
     invoke = ops.attend
     d.update(samples={}, tokenizer=cold.VOCAB)
-    for turn, (key, n) in enumerate(EXTENT.items()):
+    for turn, (key, n) in enumerate(cases.items()):
         torch.cuda.empty_cache()
         x = prompts[key]
         results = []
 
         def wrapper(fn, q, k, v, bits, results=results, n=n, turn=turn):
-            y, row = sample(ops, fn, (q, k, v, bits), len(results), n, original, turn)
+            y, row = sample(
+                ops,
+                fn,
+                (q, k, v, bits),
+                len(results),
+                n,
+                original,
+                turn,
+                choose=choose,
+                schedule_for=schedule_for,
+            )
             results.append(row)
             return y
 
@@ -146,12 +186,12 @@ def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
 
         control = {"arm": d["arm"], "prompt": {}, "events": {}}
         with attn.pipelined_qsa(
-            skip_empty=True, grouped=True, prompt_tiles="auto"
+            skip_empty=True, grouped=True, prompt_tiles=pair[0]
         ) as a:
             baseline = pf.first(runner, api, x, n, key, control)
         with (
             attn.pipelined_qsa(
-                skip_empty=True, grouped=True, prompt_tiles="values8"
+                skip_empty=True, grouped=True, prompt_tiles=pair[1]
             ) as b,
             patch.object(ops, "_attend", wrapper),
             patch.object(ops, "attend", visit),
@@ -164,7 +204,11 @@ def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
             "baseline": ev.fingerprint(baseline),
             "layers": results,
         }
-        stats = summarize(d["samples"][key], n, turn)
+        stats = summarize(
+            d["samples"][key], n, turn, choose=choose, schedule_for=schedule_for
+        )
+        if timed is not None:
+            timed(runner, d, x, key, turn)
         print(
             d["index"],
             key,
@@ -175,25 +219,26 @@ def observe(runner, tok, buf, d, raw, ref, targets, *, unit):
         )
 
 
-def summarize(panel, n, turn):
-    chosen = selected(n)
+def summarize(panel, n, turn, *, choose=dispatch, schedule_for=order):
+    chosen, candidate = choose(n)
+    names = schedule_for(0)[0]
     ev.sha(panel["baseline"])
     check(
         panel["original"] == {chosen: 10}
-        and panel["candidate"] == {chosen + "8": 10}
+        and panel["candidate"] == {candidate: 10}
         and len(panel["layers"]) == 10,
         "Different QSA dispatch",
     )
-    total = dict.fromkeys(NAMES, 0.0)
+    total = dict.fromkeys(names, 0.0)
     wins = 0
     for i, layer in enumerate(panel["layers"]):
         check(
             set(layer) == {"layer", "selected", "mask", "out", "order", "ms"}
             and type(layer["layer"]) is int
             and layer["layer"] == masks.LAYERS[i]
-            and layer["selected"] == chosen + "8"
-            and layer["order"] == order(i + turn)
-            and set(layer["ms"]) == set(NAMES),
+            and layer["selected"] == candidate
+            and layer["order"] == schedule_for(i + turn)
+            and set(layer["ms"]) == set(names),
             "Unexpected QSA layer, tile or order",
         )
         ev.sha(layer["mask"])
@@ -202,7 +247,7 @@ def summarize(panel, n, turn):
         for name, samples in layer["ms"].items():
             check(
                 type(samples) is list
-                and len(samples) == 4
+                and len(samples) == len(layer["order"])
                 and all(
                     type(x) is float and math.isfinite(x) and x > 0 for x in samples
                 ),
@@ -210,13 +255,13 @@ def summarize(panel, n, turn):
             )
             med[name] = statistics.median(samples)
             total[name] += med[name]
-        wins += int(med[chosen + "8"] < med[chosen])
+        wins += int(med[candidate] < med[chosen])
     return {
         "tokens": n,
-        "selected": chosen + "8",
+        "selected": candidate,
         "ms": total,
         "wins": wins,
-        "ratio": total[chosen] / total[chosen + "8"],
+        "ratio": total[chosen] / total[candidate],
     }
 
 
@@ -286,12 +331,16 @@ def audit(d, inputs, i, git):
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    cli(__doc__, OUT, observe, audit, DRIVERS, OPTIONS, EXTENT)
+
+
+def cli(description, out, observer, validator, drivers, options, cases):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument("--measure", type=int, choices=WORKERS)
     for arg in ("root", "fixtures", "repo", "cached"):
         p.add_argument("--" + arg, type=Path)
-    p.add_argument("--inputs", type=Path, default=OUT.parent)
-    p.add_argument("--folder", type=Path, default=OUT)
+    p.add_argument("--inputs", type=Path, default=out.parent)
+    p.add_argument("--folder", type=Path, default=out)
     p.add_argument("--git", action="store_true")
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
@@ -310,10 +359,10 @@ def main():
         )
         pf.measure(
             a,
-            probe=partial(observe, unit=unit),
-            validate=audit,
-            drivers=DRIVERS,
-            options=OPTIONS,
+            probe=partial(observer, unit=unit),
+            validate=validator,
+            drivers=drivers,
+            options=options,
             sources=SOURCES,
         )
         return
@@ -321,7 +370,7 @@ def main():
     common = None
     for i in WORKERS:
         doc = ev.read(a.folder / pf.filename(i))
-        meta, row = audit(doc, a.inputs, i, a.git)
+        meta, row = validator(doc, a.inputs, i, a.git)
         check(common is None or meta == common, "Different builds")
         common = meta
         report[pf.ORDER[i]] = {"verified": doc["verified"], "cases": row}
@@ -333,7 +382,7 @@ def main():
     check(report == ev.read(path), "Unexpected value tile summary")
     print(
         "Verified attention on",
-        len(EXTENT) * len(masks.LAYERS) * len(WORKERS),
+        len(cases) * len(masks.LAYERS) * len(WORKERS),
         "layer inputs",
     )
 
