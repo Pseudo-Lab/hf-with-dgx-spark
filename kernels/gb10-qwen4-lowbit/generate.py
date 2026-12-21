@@ -1423,6 +1423,10 @@ def _linked_options(api, args):
             linked.enter_context(api.front.narrow_int8())
         if getattr(args, "w3_narrow", False):
             linked.enter_context(api.front.narrow_experts())
+            if gate := getattr(args, "w3_gate", None):
+                linked.enter_context(
+                    api.front._gated_experts(gate[:-1], warps=int(gate[-1]))
+                )
         if args.linked_layout:
             linked.enter_context(
                 api.front.linked_attention(args.linked_layout, prepared=True)
@@ -2200,6 +2204,13 @@ def main(*, loader=None, after_requests=None):
         help="Pack W3 columns once for 2..8-position MTP graphs. Requires --rust-w3 and --mtp-wide or --rust-int8-mtp7. Costs 50 MiB shared with linked column experts.",
     )
     parser.add_argument(
+        "--w3-gate",
+        choices=tuple(
+            m + str(w) for m in ("serial", "shared", "twin") for w in (2, 4, 8)
+        ),
+        help="Opt into CUDA Rust W3 projection and BF16 SiLU fusion on narrow MTP verifiers. Suffix selects warps per block. Requires --w3-narrow.",
+    )
+    parser.add_argument(
         "--w3-single-down",
         action="store_true",
         help="Use CUDA Rust for the W3 down projection of a singleton expert during grouped prefill with --w3-join.",
@@ -2679,6 +2690,8 @@ def main(*, loader=None, after_requests=None):
         args.series_suffix = True
     if args.series_suffix:
         args.wide_suffix = True
+    if args.w3_gate and not args.w3_narrow:
+        parser.error("--w3-gate requires --w3-narrow")
     if args.w3_narrow and not (
         args.rust_w3
         and args.mtp == "wide"
@@ -3256,6 +3269,8 @@ def main(*, loader=None, after_requests=None):
                     row["rust_cyclic"] = True
                 if args.rust_w3:
                     row["rust_w3"] = True
+                    if args.w3_gate:
+                        row["w3_gate"] = args.w3_gate
                     if args.w3_narrow:
                         row["w3_narrow"] = sorted(
                             n

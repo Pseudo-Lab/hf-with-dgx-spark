@@ -261,7 +261,8 @@ def compare(api, att, runner, tensors, tok, d, mtp):
 
 
 @torch.inference_mode()
-def run(a):
+def evaluate(a, keys, sources, callback):
+    """Load one model, preflight a shared decoder and return its proof for auditing."""
     r.setup()
     _, mtp = check.prior.prior.control(a.inputs, True)
     raw = base.bench.tokens(a.fixtures)
@@ -273,22 +274,17 @@ def run(a):
     ev.check(not target.exists() and not pending.exists(), "Use a new output")
     path = a.private / (base.PROFILE + ".safetensors")
     ev.check(study.file_hash(path) == mtp["source"], "Wrong W3 cache")
-    d = r.environment([retrieval_check.source(n) for n in sorted(check.SOURCE)])
+    d = r.environment([retrieval_check.source(n) for n in sorted(sources)])
     d.update(
         source=mtp["source"],
-        config=check.config(),
         fixtures=manifest,
         anchor=mtp["verified"],
-        events={},
-        proof={},
-        trace={},
-        graphs={},
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
     )
     tok = AutoTokenizer.from_pretrained(
         a.root / "tokenizer-compat", local_files_only=True
     )
-    items = {k: raw[k] for k in check.prior.CASES}
+    items = {k: raw[k] for k in keys}
     cfg = base.policy()
     torch.cuda.reset_peak_memory_stats()
     api, binary, att, rms = dash_run.modules()
@@ -320,10 +316,19 @@ def run(a):
     ):
         ev.check(runner.head is None, "Unscreened target required")
 
-        routes = compare(api, att, runner, tensors, tok, d, mtp)
+        result = callback(api, att, runner, tensors, tok, d, mtp)
     d["peak"] = torch.cuda.max_memory_allocated()
     d["verified"] = ev.fingerprint(d)
     r.save(pending, d)
+    return pending, target, result
+
+
+def run(a):
+    def replay(api, att, runner, tensors, tok, d, mtp):
+        d.update(config=check.config(), events={}, proof={}, trace={}, graphs={})
+        return compare(api, att, runner, tensors, tok, d, mtp)
+
+    pending, target, routes = evaluate(a, check.prior.CASES, check.SOURCE, replay)
     info = check.audit(ev.read(pending), routes, a.inputs, True)
     print(info["all"], flush=True)
     with (a.folder / "routes.bin").open("xb") as f:
