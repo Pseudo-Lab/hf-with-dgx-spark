@@ -44,7 +44,10 @@ def capture(api, stream, ops, x, ids, name):
     suffix = name.partition("_")[2]
     route = {"": "_token_", "reg": "_warp_"}.get(suffix, "_" + suffix + "_")
     pair = [family + route + side for side in ("up", "down")]
-    ev.check(hits == pair * check.CALLS, "Unexpected captured token path")
+    ev.check(
+        len(x) == len(ids) and len(x) in (127, check.CALLS) and hits == pair * len(x),
+        "Unexpected captured token path",
+    )
     return graph, outputs, [hits.count(k) for k in pair]
 
 
@@ -138,7 +141,74 @@ def hot(captures, x, ids, inputs, routes, layer, length, order, goal, study):
     }
 
 
-def layer(private, api, refs, rng, raw, i, study, *, repeat=False):
+def trace_windows(api, stream, ops, control, inputs, layer, study):
+    """The trace drives each label. Activation vectors deliberately stay synthetic."""
+    import hashlib
+
+    data = torch.frombuffer(bytearray(study.read()), dtype=torch.uint8)
+    data = (
+        data.view(study.STEPS, 40, study.SLOTS, 8)[:, layer]
+        .contiguous()
+        .to(device=inputs.device, dtype=torch.long)
+    )
+    bank = {}
+    for size in study.SIZES:
+        x = inputs.repeat(check.VISITS, 1)[:size]
+        ids = data[:size, 0].contiguous()
+        bank[size] = (
+            x,
+            ids,
+            {name: capture(api, stream, ops, x, ids, name) for name in study.NAMES},
+        )
+    hasher = hashlib.sha256()
+    batches = []
+    calls = {str(n): {key: c[2] for key, c in v[2].items()} for n, v in bank.items()}
+    for seq, (slot, start, length) in enumerate(study.blocks(layer)):
+        x, ids, captures = bank[length]
+        labels = data[start : start + length, slot].contiguous()
+        sample = (
+            torch.arange(start, start + length, device=x.device) + 7 * slot
+        ) % len(inputs)
+        values = inputs.index_select(0, sample)
+        with api.single_route_tables(False):
+            # Original dual84 storage, independent of the quint84 reordering.
+            gate = control[0].project(values, labels)
+            expected = control[1].project(core.act(gate), labels)
+        ev.check(torch.isfinite(expected).all().item(), "Invalid dual reference")
+        hasher.update(expected.view(torch.uint8).cpu().numpy())
+        ticks = {}
+        for layout in study.sequence(layer, seq):
+            index = torch.tensor(study.permutation(layout, length), device=x.device)
+            ids.copy_(labels.index_select(0, index))
+            x.copy_(values.index_select(0, index))
+            goal = expected.view(length, 8, 2048).index_select(0, index)
+            order = study.order(layer, seq, layout)
+            for name in order[: len(study.NAMES)]:
+                captures[name][0].replay()
+            times = []
+            for name in order:
+                a, b = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+                a.record()
+                captures[name][0].replay()
+                b.record()
+                times.append((a, b))
+            stream.synchronize()
+            ticks[layout] = [a.elapsed_time(b) for a, b in times]
+            for _, out, _ in captures.values():
+                core.same(torch.stack(out), goal)
+        batches.append(ticks)
+    digest = hasher.hexdigest()
+    return {
+        "calls": calls,
+        "reference": digest,
+        "same": dict.fromkeys(study.NAMES, digest),
+        "elapsed_ms": batches,
+        "routes": study.SHA,
+        "schedule": study.fingerprint(layer),
+    }
+
+
+def layer(private, api, refs, rng, raw, i, study, *, repeat=False, trace=False):
     prior = raw["layers"][i]
     inputs = torch.randn(32, 2048, device="cuda", dtype=torch.bfloat16, generator=rng)
     routes = torch.arange(256, device=inputs.device).reshape(32, 8)
@@ -180,6 +250,14 @@ def layer(private, api, refs, rng, raw, i, study, *, repeat=False):
     }
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
+    if trace:
+        with torch.cuda.stream(stream):
+            result["windows"] = trace_windows(
+                api, stream, ordered, earlier, inputs, i, study
+            )
+        torch.cuda.current_stream().wait_stream(stream)
+        study.measured(result, i, prior)
+        return result
     with torch.cuda.stream(stream):
         x = inputs.repeat(check.VISITS, 1)
         ids = routes.repeat(check.VISITS, 1)
@@ -220,8 +298,10 @@ def layer(private, api, refs, rng, raw, i, study, *, repeat=False):
 @torch.inference_mode()
 def run(a):
     torch.set_num_threads(1)
-    if a.warp_signs or a.quint_digits or a.quint_hot or a.quint_pairs:
-        if a.quint_pairs:
+    if a.warp_signs or a.quint_digits or a.quint_hot or a.quint_pairs or a.quint_trace:
+        if a.quint_trace:
+            import quint_trace_check as study
+        elif a.quint_pairs:
             import quint_pairs_check as study
         elif a.quint_hot:
             import quint_hot_check as study
@@ -273,7 +353,17 @@ def run(a):
     }
     for i in range(40):
         d["layers"].append(
-            layer(a.private, api, refs, rng, raw, i, study, repeat=a.quint_hot)
+            layer(
+                a.private,
+                api,
+                refs,
+                rng,
+                raw,
+                i,
+                study,
+                repeat=a.quint_hot,
+                trace=a.quint_trace,
+            )
         )
         print("verified", i, torch.cuda.max_memory_allocated(), flush=True)
         gc.collect()
@@ -293,6 +383,11 @@ if __name__ == "__main__":
     p.add_argument("folder", type=Path)
     p.add_argument("--inputs", type=Path, default=ev.OUT.parent)
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--quint-trace",
+        action="store_true",
+        help="Replay all W3 queue labels on two-bank weights with fixed synthetic input vectors",
+    )
     mode.add_argument(
         "--quint-pairs",
         action="store_true",
