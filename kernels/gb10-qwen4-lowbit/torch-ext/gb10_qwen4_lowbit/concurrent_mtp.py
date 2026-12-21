@@ -633,7 +633,7 @@ class Cohort:
         return sub
 
     @torch.inference_mode()
-    def set_prefill_group(self, width=4, *, projections=None):
+    def set_prefill_group(self, width=4, *, projections=None, coefficients=None):
         """Select the initial prompt grouping for eight MTP3 requests.
 
         Keep four prompts by default. Width eight shares expert reads across
@@ -646,6 +646,10 @@ class Cohort:
         chunk for finite data before skipping zero products. Each request
         keeps its own state. If any length falls outside 33..128,
         use ordinary groups of four. Disable prefix interleaving.
+
+        Only the two flat modes accept a coefficient selection. 'gate'
+        fuses the two matrix multiplies, 'rates' also looks up the pointwise
+        result and 'decay' uses a compact table with a linear upper tail.
 
         Qualify the new schedule with synthetic prompts before installing it.
         Reuse the existing verifier graph and individual slot state.
@@ -668,6 +672,13 @@ class Cohort:
             raise ValueError(
                 "Use four or eight prompts in an eight-slot MTP3 cohort without interleaving"
             )
+        if coefficients is not None and (
+            type(coefficients) is not str
+            or coefficients not in ("gate", "rates", "decay")
+            or type(projections) is not str
+            or projections not in ("flat", "bf16-flat")
+        ):
+            raise ValueError("Use gate, rates or decay with a flat prompt group")
         if projections is None and width == 4:
             self._prompt_plan = None
             return self
@@ -695,6 +706,7 @@ class Cohort:
                 chunks=projections.endswith(("chunk", "ragged", "flat")),
                 ragged=projections.endswith(("ragged", "flat")),
                 flat=projections.endswith("flat"),
+                coefficients=coefficients,
                 _cohort_draft=self._draft,
             )
         plan = (width, op)

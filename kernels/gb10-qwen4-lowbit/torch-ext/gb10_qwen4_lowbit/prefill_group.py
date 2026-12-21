@@ -323,6 +323,7 @@ def packed(
     ):
         raise ValueError("Only ordinary fresh MTP prompts allow prefix steps")
     layout = None
+    gate_plan = None
     if projections is not None:
         from .prefill_join import eligible
 
@@ -338,6 +339,14 @@ def packed(
                 layout = prefill_chunk.plan(sizes, runner.device, quartet=retain_hidden)
             if layout is None and retain_hidden and projections.ragged:
                 layout = prefill_chunk.plan_rows(sizes, runner.device, quartet=True)
+            if projections.pair is not None:
+                from . import prompt_gate
+
+                if not isinstance(layout, prefill_chunk.Rows):
+                    raise ValueError(
+                        "Use fresh packed prompts with coefficient sharing"
+                    )
+                gate_plan = prompt_gate.Plan(sizes, runner.device)
     if caches is not None and not _PADDED.get():
         raise ValueError("Only a private captured group owns preallocated caches")
     if caches is None:
@@ -353,7 +362,7 @@ def packed(
             inputs = (
                 [_attend(layer, req) for req in requests]
                 if projections is None
-                else projections.attend(layer, requests, sizes, layout)
+                else projections.attend(layer, requests, sizes, layout, gate_plan)
             )
             for req, output in zip(requests, _experts(layer.mlp, inputs), strict=True):
                 req.x = front._inject(req.x, output, req.factors)
