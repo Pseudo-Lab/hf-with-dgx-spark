@@ -62,7 +62,7 @@ with torch.inference_mode():
     image = wrapped.decode(posterior.mode()).sample
 ```
 
-Keys match exact module types. Each replacement receives the module followed by its normal forward arguments. The adapter shallow-copies matching modules and their parents once, sharing parameters and buffers with the original. Finish model configuration before wrapping and rewrap after structural changes. Use this path for stateless inference layers. The original model retains its own methods. In this example the decoder keeps its temporal cache logic.
+Keys match exact module types. Each replacement receives the module followed by its normal forward arguments. The adapter shallow-copies matching modules and their parents once, sharing parameters and buffers with the original. When tiling or slicing is enabled on the original or through the wrapper, calls use the original model. The replacement view refreshes both flags when it resumes. Rewrap after structural changes. Use this path for stateless inference layers. The original model retains its own methods. In this example the decoder keeps its temporal cache logic.
 
 Use `supports(operation, tensor)` to restrict replacements to compatible inputs. For positional `forward(x, ...)`, allow `"forward"` only when every replacement is safe throughout the entire call. Otherwise the base adapter uses the original forward. For Diffusers-style VAEs with a posterior in `encode(...).latent_dist`, `kernel.KLAdapter` composes encode, posterior sampling or mode selection, and decode.
 
@@ -93,4 +93,4 @@ The first two contributions vanish. No later frame needs the intermediate featur
 - BF16 and FP16 use the current temporal slice for eligible convolutions, keep 3D convolution at layout-sensitive boundaries, and reuse channels-last normalization, residual addition and spatial upsampling helpers. Rounding can differ from Diffusers.
 - For `torch.compile`, compile a function that calls the package and returns tensors. RMSNorm runs through a custom operator. Padding, residual addition and upsampling use the same Triton helpers and layout-dependent PyTorch fallbacks as eager execution.
 
-See the [benchmark report](../../reports/qwen-image-vae-gb10/README.md) for the prototype timings and package checks. [NOTICE](NOTICE) lists upstream sources.
+See the [benchmark report](../../reports/qwen-image-vae-gb10/README.md) for the historical timing grid, the B200 recheck and numerical tests. [NOTICE](NOTICE) lists upstream sources.

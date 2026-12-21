@@ -90,10 +90,17 @@ class VAEAdapter(nn.Module):
             and self.supports(operation, tensor)
         )
 
+    def _sync_view_flags(self):
+        for name in ("use_tiling", "use_slicing"):
+            if hasattr(self.original, name):
+                setattr(self._view, name, getattr(self.original, name))
+
     def _dispatch(self, operation, tensor, return_dict, args, kwargs):
         vae = self.original
         fast = getattr(self.kernel, operation + "_image", None)
         if not args and not kwargs and (fast is not None or self.replacements) and self._can_run(operation, tensor):
+            if self.replacements:
+                self._sync_view_flags()
             target = self._view if self.replacements else vae
             if fast is not None:
                 return fast(target, tensor, return_dict=return_dict)
@@ -108,6 +115,7 @@ class VAEAdapter(nn.Module):
 
     def forward(self, *args, **kwargs):
         if self.replacements and args and self._can_run("forward", args[0]):
+            self._sync_view_flags()
             return self._view(*args, **kwargs)
         return self.original(*args, **kwargs)
 
