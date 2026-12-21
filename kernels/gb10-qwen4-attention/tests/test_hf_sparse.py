@@ -70,6 +70,22 @@ def test_signed_zero_words():
             )
             for path in ("sparse", "grouped")
         ),
+        *(
+            ("Qwen4ValuePanels", kind, n, path)
+            for kind, n in {
+                "tiny": 2176,
+                "random": 4096,
+                "blocks": 8185,
+                "p8154": 8154,
+                "p16676": 16676,
+                "p24576": 24576,
+                "p30719": 30719,
+                "p30720": 30720,
+                "p32257": 32257,
+                "p32768": 32768,
+            }.items()
+            for path in (("bands", "bands8") if n < 30720 else ("pairs", "pairs8"))
+        ),
     ],
 )
 @torch.inference_mode()

@@ -524,10 +524,19 @@ class _SparsePrefill:
         base = self.prompt._get("attend", q)
         if base is None:
             raise RuntimeError("QSA CUDA Rust path unavailable")
+        tiled = symbol in (
+            "attend_pairs",
+            "attend_pairs8",
+            "attend_bands",
+            "attend_bands8",
+        )
         with self.kernel.pipelined_qsa(
             symbol != "attend",
-            skip_empty=symbol in ("attend_sparse", "attend_grouped"),
-            grouped=symbol == "attend_grouped",
+            skip_empty=tiled or symbol in ("attend_sparse", "attend_grouped"),
+            grouped=tiled or symbol == "attend_grouped",
+            prompt_tiles=("values8" if symbol.endswith("8") else "auto")
+            if tiled
+            else None,
         ) as calls:
             self.fn = self.prompt._full(base, q)
         if calls != ({} if symbol == "attend" else {symbol: 1}):
@@ -654,6 +663,47 @@ class Qwen4GroupedPrefill(_SparsePrefill, Benchmark):
     verify_p32257_sparse = _SparsePrefill.reference
     benchmark_p32257_grouped = _SparsePrefill.invoke
     verify_p32257_grouped = _SparsePrefill.reference
+
+
+class Qwen4ValuePanels(_SparsePrefill, Benchmark):
+    """Repack V and run the selected CUDA Rust kernel on matched QSA masks.
+
+    Compare the two dispatchers at the 30,720-row boundary. Include the
+    signed-zero, random and block controls from Qwen4SparsePrefill.
+    """
+
+
+def _value_panel(case, tokens):
+    kind = "stratified" if case.startswith("p") else case
+    prefix = "pairs" if tokens >= 30720 else "bands"
+
+    def install(suffix):
+        key = case + "_" + suffix
+
+        def setup(self):
+            self.inputs(kind, tokens, "attend_" + suffix)
+
+        setattr(Qwen4ValuePanels, "setup_" + key, setup)
+        setattr(Qwen4ValuePanels, "benchmark_" + key, _SparsePrefill.invoke)
+        setattr(Qwen4ValuePanels, "verify_" + key, _SparsePrefill.reference)
+
+    install(prefix)
+    install(prefix + "8")
+
+
+for _label, _size in {
+    "tiny": 2176,
+    "random": 4096,
+    "blocks": 8185,
+    "p8154": 8154,
+    "p16676": 16676,
+    "p24576": 24576,
+    "p30719": 30719,
+    "p30720": 30720,
+    "p32257": 32257,
+    "p32768": 32768,
+}.items():
+    _value_panel(_label, _size)
 
 
 class Qwen4DeltaRestore(Benchmark):
