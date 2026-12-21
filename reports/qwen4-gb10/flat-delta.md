@@ -26,3 +26,28 @@ cd ../gb10-qwen4-attention
 python -Bm pytest -q tests/test_fused_prepare.py tests/test_rust_scan.py \
     tests/test_hf_short_delta.py
 ```
+
+Nsight Compute로 DRAM 읽기·쓰기 카운터 측정을 시도했지만 이 장치에서 일반 사용자에게 [성능 카운터 접근 권한](https://developer.nvidia.com/nvidia-development-tools-solutions-ERR_NVGPUCTRPERM-permission-issue-performance-counters)이 없어 `ERR_NVGPUCTRPERM`이 발생했다. 권한 설정은 유지했다. 위 바이트 수에는 캐시 적중과 실제 메모리 트랜잭션 단위가 반영되지 않는다.
+
+## 같은 입력에서 두 변경의 효과를 따로 측정하기
+
+[커널 벤치마크](../../kernels/gb10-qwen4-attention/benchmarks/benchmark.py) · [기록](gb10-01/hf-flat-delta.json) · [독립 검사](../../docs/check_hf_flat_delta.py)
+
+세 경로 모두 같은 BF16 입력으로 64행 조각을 스캔하고 실제 출력과 FP32 최종 상태를 한 텐서로 모은다. 이 마지막 변환과 결합도 시간에 포함한다. `padded`는 패딩된 출력에서 실제 행을 읽어 이어 붙인다. `skip`은 여기에 초기 상태가 0인 첫 조각의 곱만 생략한다. `flat`은 이 생략을 유지하면서 실제 위치에 바로 기록한다.
+
+HF CLI에서 다섯 길이 구성과 세 방식을 기본 오차 → 비트 검사 → 비트 검사 → 기본 오차 순으로 비교했다. **60건 모두 통과했다.** 입력과 기준 출력 해시를 길이 구성마다 대조했다. 프로세스별로 5회 예열 후 CUDA 그래프에서 25회 측정한 시간의 평균을 구했다. 아래는 네 평균의 중앙값이다. 처리량 변화는 같은 일을 끝내는 데 걸린 시간의 역비율로 계산했다.
+
+| 입력 | 토큰 | 조각 | padded µs | skip µs | flat µs | skip 대비 flat | padded 대비 flat |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `front4` | 272 | 7 | 643.13 | 620.81 | 594.66 | +4.40% | +8.15% |
+| `mixed8` | 485 | 12 | 1175.25 | 1130.51 | 1095.68 | +3.18% | +7.26% |
+| `one8` | 375 | 8 | 876.23 | 846.37 | 820.29 | +3.18% | +6.82% |
+| `two8` | 775 | 16 | 1546.60 | 1510.36 | 1461.92 | +3.31% | +5.79% |
+| `mixed16` | 1238 | 25 | 2577.41 | 2512.30 | 2439.76 | +2.97% | +5.64% |
+
+다섯 구성 모두 4개 프로세스에서 `flat`이 `skip`보다 빨랐다. 실제 질문 여덟 개의 길이를 따른 `mixed8`에서는 초기 곱 생략 후 1,130.51µs에서 직접 기록 후 1,095.68µs로 줄었다. **직접 기록의 추가 처리량은 +3.18%**, 두 변경을 합치면 +7.26%다. 전체 모델에서 이 연산이 차지하는 비중과 질문 묶음에 따라 사용자가 체감하는 효과가 달라진다.
+
+```bash
+python3 -BES docs/check_hf_flat_delta.py --git
+python3 -BES docs/test_hf_flat_delta.py
+```

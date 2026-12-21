@@ -64,6 +64,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_row_tiles.py", None),
     (BASE.parent / "docs", "check_hf_ragged_delta.py", "--git"),
     (BASE.parent / "docs", "test_hf_ragged_delta.py", None),
+    (BASE.parent / "docs", "check_hf_flat_delta.py", "--git"),
+    (BASE.parent / "docs", "test_hf_flat_delta.py", None),
     (BASE.parent / "docs", "check_hf_wide.py", "--git", "--jobs"),
     (BASE.parent / "docs", "check_hf_json.py", None),
     (BASE.parent / "docs", "test_hf_json.py", None),
