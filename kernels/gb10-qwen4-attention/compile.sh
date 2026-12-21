@@ -28,14 +28,15 @@ grep -q '^\.target sm_121$' "$file"
 tuned="$CARGO_TARGET_DIR/grouped.ptx"
 awk '
     /^\.visible \.entry attend_(channels|bands)\(/ { found = 168 }
-    /^\.visible \.entry attend_pairs\(/ { found = 128 }
+    /^\.visible \.entry attend_bands8\(/ { found = 168 }
+    /^\.visible \.entry attend_pairs8?\(/ { found = 128 }
     found && /^\{/ {
         print ".maxnreg " found
         count++
         found = 0
     }
     { print }
-    END { if (count != 3 || found) exit 1 }
+    END { if (count != 5 || found) exit 1 }
 ' "$file" > "$tuned"
 file="$tuned"
 ptxas -v --gpu-name sm_121 "$file" -o "$CARGO_TARGET_DIR/check.cubin"

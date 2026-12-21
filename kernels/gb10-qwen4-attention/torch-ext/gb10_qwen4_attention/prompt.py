@@ -56,6 +56,13 @@ class _PairTile(NamedTuple):
     function: object
 
 
+class _ValueTile(NamedTuple):
+    """Keep a kernel that reads V in groups of eight with its grid width."""
+
+    function: object
+    width: int
+
+
 # On ten real W3 layers the two-position tile was slower through
 # 26,624 tokens and nearly tied at 28,672. Switch at the next sampled
 # size. This is an explicit GB10 policy, never a runtime timing loop.
@@ -68,6 +75,8 @@ def _tile_name(tokens):
 
 
 def _tile_grid(name, fn):
+    if name in ("attend_bands8", "attend_pairs8"):
+        return _ValueTile(fn, 16 if name == "attend_pairs8" else 32)
     return _PairTile(fn) if name == "attend_pairs" else fn
 
 
@@ -93,6 +102,8 @@ def pipelined_qsa(
     Alternatively use prompt_tiles="bands" for a four-position tile
     with a loop over ordered Q/K fragments, "pairs" for two positions
     with a loop over value fragments, or "auto" to switch by length.
+    Use "values8" to keep that switch and pack V by groups of eight
+    keys, with one zero MMA in each omitted run after a live group.
     The suffix and draft verification paths do not use this switch.
     """
     if not all(
@@ -104,8 +115,11 @@ def pipelined_qsa(
             "bands",
             "pairs",
             "auto",
+            "values8",
         ):
-            raise ValueError("Expected bands, pairs, auto or None for prompt_tiles")
+            raise ValueError(
+                "Expected bands, pairs, auto, values8 or None for prompt_tiles"
+            )
         if not grouped:
             raise ValueError("Prompt tiles require grouped=True")
         if channel_blocks:
@@ -136,8 +150,8 @@ def _full(fn, x):
     if request is None:
         return fn
     calls, name, _ = request
-    if name == "attend_auto":
-        name = _tile_name(x.size(-2))
+    if name in ("attend_auto", "attend_values8"):
+        name = _tile_name(x.size(-2)) + ("8" if name == "attend_values8" else "")
     if qualified(name, x.device):
         fns = membership._loaded(x.device)
         if fns is not None and name in fns:
@@ -195,7 +209,7 @@ def _pack(X, Y, n, m, head_stride, row_stride):
 
 
 @triton.jit(do_not_specialize=["n", "m", "head_stride", "row_stride"])
-def _value(X, Y, n, m, head_stride, row_stride):
+def _value(X, Y, n, m, head_stride, row_stride, NARROW: tl.constexpr):
     h = tl.program_id(1)
     b = tl.program_id(0) // 8
     r = tl.arange(0, 16)
@@ -207,11 +221,21 @@ def _value(X, Y, n, m, head_stride, row_stride):
         tl.uint16, bitcast=True
     )
     val = x.to(tl.uint32) | (y.to(tl.uint32) << 16)
-    dst = ((h * (m // 32) + b) * 256 + c[None, :]) * 16 + (r % 4 * 4 + r // 4)[:, None]
+    if NARROW:
+        # One warp loads four adjacent output fragments in one vector.
+        # [head, key octet, column // 32, MMA lane, fragment within vector].
+        tile = (h * (m // 32) + b) * 4 + r // 4
+        lane = (c % 8)[None, :] * 4 + (r % 4)[:, None]
+        block = tile[:, None] * 8 + (c // 32)[None, :]
+        dst = (block * 32 + lane) * 4 + (c // 8 % 4)[None, :]
+    else:
+        dst = ((h * (m // 32) + b) * 256 + c[None, :]) * 16 + (r % 4 * 4 + r // 4)[
+            :, None
+        ]
     tl.store(Y + dst, val)
 
 
-def prep(q, k, v, bits):
+def prep(q, k, v, bits, *, narrow=False):
     n = q.size(-2)
     m = triton.cdiv(n, 128) * 128
 
@@ -223,17 +247,22 @@ def prep(q, k, v, bits):
         return y
 
     values = bits.new_empty((2, m // 32, 256, 16))
-    _value[(m // 4, 2)](v, values, n, m, v.stride(1), v.stride(2), num_warps=4)
+    _value[(m // 4, 2)](v, values, n, m, v.stride(1), v.stride(2), narrow, num_warps=4)
     mask = torch.nn.functional.pad(bits.T, (0, m - n)).contiguous()
     return pack(q), pack(k), values, mask
 
 
 def _attend(function, q, k, v, bits):
-    packed = prep(q, k, v, bits)
+    if isinstance(function, _ValueTile):
+        packed = prep(q, k, v, bits, narrow=True)
+    else:
+        packed = prep(q, k, v, bits)
     m = packed[-1].size(1)
     y = q.new_empty((1, m, 16, 256))
     width = 32
-    if isinstance(function, _PairTile):
+    if isinstance(function, _ValueTile):
+        function, width = function
+    elif isinstance(function, _PairTile):
         width = 16
         function = function.function
     membership._launch(function, m // width, 128, *packed, y, rows=16)
@@ -400,6 +429,8 @@ def check(name, device, generator):
             "attend_channels",
             "attend_bands",
             "attend_pairs",
+            "attend_bands8",
+            "attend_pairs8",
             "attend_short_tail",
             "attend_sparse_tail",
         }:

@@ -87,6 +87,8 @@ def _functions(context, device):
             "attend_channels",
             "attend_bands",
             "attend_pairs",
+            "attend_bands8",
+            "attend_pairs8",
             "fused_delta_prepare",
             "fused_delta_inline",
             "fused_delta_panels",

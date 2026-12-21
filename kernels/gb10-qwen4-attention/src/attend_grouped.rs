@@ -25,7 +25,7 @@ pub unsafe extern "ptx-kernel" fn attend_grouped(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<2, false, false>(query, key, value, mask, out);
+    compute::<2, false, false, false>(query, key, value, mask, out);
 }
 
 /// Divide the 64 value channels of a warp into two 32-channel passes.
@@ -42,7 +42,7 @@ pub unsafe extern "ptx-kernel" fn attend_channels(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<2, true, false>(query, key, value, mask, out);
+    compute::<2, true, false, false>(query, key, value, mask, out);
 }
 
 /// Bound the live Q/K fragments. Keep the ordered reduction over
@@ -58,7 +58,7 @@ pub unsafe extern "ptx-kernel" fn attend_bands(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<2, true, true>(query, key, value, mask, out);
+    compute::<2, true, true, false>(query, key, value, mask, out);
 }
 
 /// Cover two positions of a KV head. Iterate the four probability
@@ -75,17 +75,54 @@ pub unsafe extern "ptx-kernel" fn attend_pairs(
     mask: *const u32,
     out: *mut u32,
 ) {
-    compute::<1, false, false>(query, key, value, mask, out);
+    compute::<1, false, false, false>(query, key, value, mask, out);
 }
 
-#[inline(always)]
-unsafe fn compute<const H: usize, const SPLIT: bool, const LOOP_K: bool>(
+/// Four positions and 64 output channels per warp. Pack values
+/// by groups of eight keys. The zero markers share the live bitset.
+///
+/// # Safety
+/// As for attend_grouped but V must use the eight-key layout produced
+/// by prep(..., narrow=True). The old layout has the same byte size.
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_bands8(
     query: *const u32,
     key: *const u32,
     value: *const u32,
     mask: *const u32,
     out: *mut u32,
 ) {
+    compute::<2, false, true, true>(query, key, value, mask, out);
+}
+
+/// Two positions. Walk the live fragments directly and insert a zero
+/// MMA only where consecutive fragments have a gap or the last one
+/// omits the end of this tile.
+///
+/// # Safety
+/// As for attend_bands8, with twice the X grid (n/16).
+#[no_mangle]
+pub unsafe extern "ptx-kernel" fn attend_pairs8(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    compute::<1, false, true, true>(query, key, value, mask, out);
+}
+
+#[inline(always)]
+unsafe fn compute<const H: usize, const SPLIT: bool, const LOOP_K: bool, const VALUES8: bool>(
+    query: *const u32,
+    key: *const u32,
+    value: *const u32,
+    mask: *const u32,
+    out: *mut u32,
+) {
+    const {
+        assert!(!VALUES8 || !SPLIT);
+    }
     // H is the number of m16 row groups. Make each index a constant
     // so all accumulators stay in registers in both specializations.
     macro_rules! rows {
@@ -273,7 +310,15 @@ unsafe fn compute<const H: usize, const SPLIT: bool, const LOOP_K: bool>(
                     sum = (sum + x) + y;
                     probs[j] = pair(x, y);
                 });
-                store4(sb + (w * m * 4 + record * 32 + t) * 16, probs);
+                if VALUES8 {
+                    // Store one word per lane per octet for the sparse walk.
+                    e4!(j, {
+                        let slot = 4 * w + j as u32;
+                        st(sb + (slot * m * 4 + record * 32 + t) * 4, probs[j]);
+                    });
+                } else {
+                    store4(sb + (w * m * 4 + record * 32 + t) * 16, probs);
+                }
                 sum += flip::<1>(sum);
                 sum += flip::<2>(sum);
                 if l == 0 {
@@ -338,7 +383,73 @@ unsafe fn compute<const H: usize, const SPLIT: bool, const LOOP_K: bool>(
                         }
                     }};
                 }
-                if H == 1 {
+                if VALUES8 {
+                    // A retained octet uses the original K=8 MMA, in order.
+                    // A run of omitted octets contributes only +0. Keep one
+                    // zero MMA to reproduce a possible -0 -> +0 transition.
+                    // Leading zeros cannot change the initial +0.
+                    macro_rules! zero {
+                        () => {{
+                            $cols!(off, {
+                                rows!(a, {
+                                    term[a][off] = mma8(0, 0, 0, term[a][off]);
+                                });
+                            });
+                        }};
+                    }
+                    // Two mask bits per octet. The low bit of each pair
+                    // represents its union over all positions in the CTA.
+                    let active = (all | (all >> 1)) & 0x55555555;
+                    // For H=2, include the successor of each live octet.
+                    // Shift out the successor of octet 15. An already
+                    // live successor consumes its own data exactly once.
+                    let mut walk = if H == 2 {
+                        active | (active << 2)
+                    } else {
+                        active
+                    };
+                    let mut next = 16;
+                    while walk != 0 {
+                        let bit = walk.trailing_zeros();
+                        let slot = bit >> 1;
+                        if H == 2 && active & (1 << bit) == 0 {
+                            zero!();
+                        } else {
+                            let mut p = [[0u32; 2]; H];
+                            rows!(a, {
+                                e2!(r, {
+                                    let row = a as u32 * 2 + r as u32;
+                                    let index = slot * m * 4 + row * 32 + t;
+                                    p[a][r] = super::ld(sb + index * 4);
+                                });
+                            });
+                            // The two 32-column panels each have 32 lanes
+                            // of four u32s. Each u32 holds two BF16 keys.
+                            let octet = g * (n / 8) + 16 * i + slot;
+                            let index = (octet * 8 + w * 2) * 128 + t * 4;
+                            let left = global(value, index);
+                            let right = global(value, index + 128);
+                            if H == 1 && next < slot {
+                                zero!();
+                            }
+                            $cols!(off, {
+                                let v = if off < 4 {
+                                    left[off % 4]
+                                } else {
+                                    right[off % 4]
+                                };
+                                rows!(a, {
+                                    term[a][off] = mma8(p[a][0], p[a][1], v, term[a][off]);
+                                });
+                            });
+                        }
+                        next = slot + 1;
+                        walk &= walk - 1;
+                    }
+                    if H == 1 && next < 16 {
+                        zero!();
+                    }
+                } else if H == 1 {
                     let mut idx = 0;
                     while idx < value_steps {
                         partial!(idx);
