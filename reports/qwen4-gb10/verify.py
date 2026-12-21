@@ -17,6 +17,8 @@ CHECKS = (
     (DATA.parent, "test_review_diff.py", None),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
+    (LOWBIT, "competition.py", None),
+    (LOWBIT, "test_competition.py", None),
     (DATA.parent, "subject_choices.py", None),
     (DATA.parent, "test_subject_choices.py", None),
     (BASE.parent / "docs", "check_hf_patches.py", None),
@@ -1063,6 +1065,8 @@ CHECKS = (
     (LOWBIT, "test_pair8_model.py", None),
     (LOWBIT, "spark_cohort_check.py", "--git"),
     (LOWBIT, "test_spark_cohort.py", None),
+    (LOWBIT, "leaf_policy_check.py", "--git"),
+    (LOWBIT, "test_leaf_policy_check.py", None),
 )
 
 
@@ -1127,6 +1131,8 @@ SUMMARY = (
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
+    (LOWBIT, "competition.py", None),
+    (LOWBIT, "test_competition.py", None),
     (LOWBIT, "response_check.py", "--git", "--complete"),
     (LOWBIT, "rust_check.py", "--git", "--attn-proj"),
     (LOWBIT, "expert_check.py", "--git", "--attn-proj"),
@@ -1154,6 +1160,7 @@ FOCUS = {
         "delta_scan_check.py",
         "qkv_check.py",
         "byte_attention_check.py",
+        "leaf_policy_check.py",
     ),
     "decode": (
         "rollback_check.py",

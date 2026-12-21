@@ -1,6 +1,6 @@
 # 공개된 코드 작성 요청 45개로 GB10 배치 디코딩 비교하기
 
-[외부 서버 측정 75건](spark-panel.md) · [데이터와 실행 조건을 고르는 화면](gb10-01/spark-panel/explore.html) · [같은 가중치로 다음 토큰 분포 검증](spark-fidelity.md) · [별도 32개 동시 요청 실험](gpuwerk.md)
+[한 대에서 측정한 8요청 결과와 외부 82건의 범위](competition.md) · [초기 외부 서버 측정 75건](spark-panel.md) · [데이터와 실행 조건을 고르는 화면](gb10-01/spark-panel/explore.html) · [같은 가중치로 다음 토큰 분포 검증](spark-fidelity.md) · [별도 32개 동시 요청 실험](gpuwerk.md)
 
 ## 45개 요청의 실행 결과
 

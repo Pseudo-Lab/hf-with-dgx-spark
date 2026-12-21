@@ -1,0 +1,261 @@
+{
+  "modes": {
+    "w3-shared": {
+      "tokens": 2065,
+      "logits": 512780800,
+      "routes": {
+        "conv": {
+          "chain": {
+            "steps": 324,
+            "branches": 0,
+            "switches": 0,
+            "evaluated": 1275
+          },
+          "snapshot": {
+            "steps": 306,
+            "branches": 136,
+            "switches": 42,
+            "evaluated": 1362
+          },
+          "bank": {
+            "steps": 306,
+            "branches": 136,
+            "switches": 42,
+            "evaluated": 1362
+          },
+          "first": {
+            "steps": 312,
+            "branches": 79,
+            "switches": 19,
+            "evaluated": 1321
+          }
+        },
+        "prose": {
+          "chain": {
+            "steps": 489,
+            "branches": 0,
+            "switches": 0,
+            "evaluated": 1555
+          },
+          "snapshot": {
+            "steps": 471,
+            "branches": 194,
+            "switches": 39,
+            "evaluated": 1697
+          },
+          "bank": {
+            "steps": 471,
+            "branches": 194,
+            "switches": 39,
+            "evaluated": 1697
+          },
+          "first": {
+            "steps": 474,
+            "branches": 112,
+            "switches": 33,
+            "evaluated": 1621
+          }
+        }
+      },
+      "rates": {
+        "conv": {
+          "chain": {
+            "tps": 133.20121275104216,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 133.95222450857196,
+            "faster": 4,
+            "delta": 0.005638175073776841
+          },
+          "bank": {
+            "tps": 135.54396448895517,
+            "faster": 4,
+            "delta": 0.01758806612588182
+          },
+          "first": {
+            "tps": 134.9858606555472,
+            "faster": 4,
+            "delta": 0.013398135554821167
+          }
+        },
+        "prose": {
+          "chain": {
+            "tps": 110.52943461850194,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 109.9201839124026,
+            "faster": 0,
+            "delta": -0.005512112752609211
+          },
+          "bank": {
+            "tps": 111.33282416085075,
+            "faster": 4,
+            "delta": 0.007268557422027477
+          },
+          "first": {
+            "tps": 112.19768577055457,
+            "faster": 4,
+            "delta": 0.015093274997838302
+          }
+        },
+        "all": {
+          "chain": {
+            "tps": 120.09138122369266,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 119.99053922826828,
+            "faster": 0,
+            "delta": -0.0008397105137507577
+          },
+          "bank": {
+            "tps": 121.48386899834827,
+            "faster": 4,
+            "delta": 0.011595234899179241
+          },
+          "first": {
+            "tps": 121.81801302571644,
+            "faster": 4,
+            "delta": 0.014377649623394717
+          }
+        }
+      },
+      "peak": 54546699776,
+      "reserved": 56811847680
+    },
+    "bf16": {
+      "tokens": 2106,
+      "logits": 522961920,
+      "routes": {
+        "conv": {
+          "chain": {
+            "steps": 342,
+            "branches": 0,
+            "switches": 0,
+            "evaluated": 1196
+          },
+          "snapshot": {
+            "steps": 317,
+            "branches": 158,
+            "switches": 41,
+            "evaluated": 1278
+          },
+          "bank": {
+            "steps": 317,
+            "branches": 158,
+            "switches": 41,
+            "evaluated": 1278
+          },
+          "first": {
+            "steps": 327,
+            "branches": 95,
+            "switches": 27,
+            "evaluated": 1253
+          }
+        },
+        "prose": {
+          "chain": {
+            "steps": 548,
+            "branches": 0,
+            "switches": 0,
+            "evaluated": 1718
+          },
+          "snapshot": {
+            "steps": 517,
+            "branches": 238,
+            "switches": 61,
+            "evaluated": 1864
+          },
+          "bank": {
+            "steps": 517,
+            "branches": 238,
+            "switches": 61,
+            "evaluated": 1864
+          },
+          "first": {
+            "steps": 527,
+            "branches": 152,
+            "switches": 48,
+            "evaluated": 1799
+          }
+        }
+      },
+      "rates": {
+        "conv": {
+          "chain": {
+            "tps": 68.02593888914171,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 69.40813202888603,
+            "faster": 4,
+            "delta": 0.02031861907847854
+          },
+          "bank": {
+            "tps": 69.83689060267426,
+            "faster": 4,
+            "delta": 0.026621487966285384
+          },
+          "first": {
+            "tps": 68.77328966440061,
+            "faster": 4,
+            "delta": 0.010986261821050558
+          }
+        },
+        "prose": {
+          "chain": {
+            "tps": 60.881067598041525,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 61.58010039574011,
+            "faster": 4,
+            "delta": 0.01148194053221685
+          },
+          "bank": {
+            "tps": 62.10159227324782,
+            "faster": 4,
+            "delta": 0.020047688441743983
+          },
+          "first": {
+            "tps": 61.67213508873795,
+            "faster": 4,
+            "delta": 0.012993653395162674
+          }
+        },
+        "all": {
+          "chain": {
+            "tps": 63.76212894025382,
+            "faster": 0,
+            "delta": 0.0
+          },
+          "snapshot": {
+            "tps": 64.72026438634762,
+            "faster": 4,
+            "delta": 0.015026716673647966
+          },
+          "bank": {
+            "tps": 65.20878440412359,
+            "faster": 4,
+            "delta": 0.022688318095923643
+          },
+          "first": {
+            "tps": 64.53895856090499,
+            "faster": 4,
+            "delta": 0.012183244718492414
+          }
+        }
+      },
+      "peak": 80085465088,
+      "reserved": 83034636288
+    }
+  },
+  "revision": "6f3860ab55170a7c95e27da189126a93f081483a"
+}
