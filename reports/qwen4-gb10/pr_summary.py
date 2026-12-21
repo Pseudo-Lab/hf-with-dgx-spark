@@ -1,0 +1,131 @@
+"""Print the principal PR comparisons from the committed GB10 evidence.
+
+Uses the Python standard library only. See verify.py --focus summary for the
+individual experiments' full validators, including source history with --git.
+"""
+
+import json
+from pathlib import Path
+from statistics import median
+
+DATA = Path(__file__).resolve().parent / "gb10-01"
+VOCAB = 248_320
+PARAMETERS = 55_964_637_040  # The same state_dict denominator as budgets.py.
+
+
+def read(name):
+    return json.loads((DATA / f"{name}.json").read_bytes())
+
+
+def check(ok, what):
+    if not ok:
+        raise ValueError(what)
+
+
+def matches(row, record):
+    return row["length"] == record["output_tokens"] and all(
+        row[k] == record[k] for k in ("ids_sha256", "output_sha256", "eos")
+    )
+
+
+def elapsed(answers, timed, proof=None):
+    """Join a timed pass to its untimed proof, including capped and wrong answers."""
+    check(len(answers) == 450, "Incomplete panel")
+    if proof is not None:
+        check(len(proof) == len(answers), "Proof count")
+    total = 0
+    for i, (row, clock) in enumerate(zip(answers, timed, strict=True)):
+        check(matches(row, clock), f"Timed sequence {i}")
+        if proof is not None:
+            check(
+                matches(row, proof[i])
+                and row["logits_sha256"] == proof[i]["logits_sha256"],
+                f"Logit proof {i}",
+            )
+        check(
+            0 < clock["first_ns"] <= clock["last_ns"] <= clock["total_ns"],
+            f"Time order {i}",
+        )
+        total += clock["total_ns"]
+    return total / 1e9
+
+
+def changes(ref, answers):
+    gains = losses = equal = 0
+    for a, b in zip(ref, answers, strict=True):
+        check(
+            all(a[k] == b[k] for k in ("task", "subject", "row", "ids_sha256")),
+            "Different questions",
+        )
+        gains += b["correct"] and not a["correct"]
+        losses += a["correct"] and not b["correct"]
+        equal += a["output_sha256"] == b["output_sha256"]
+    return sum(a["correct"] for a in answers), gains, losses, equal
+
+
+def report():
+    base = read("holdout/reference")["results"]
+    t0 = elapsed(base, read("response/reference")["requests"])
+    full = read("attn-proj-evaluation/rust")
+    t1 = elapsed(base, full["timed"], full["full"])
+    tokens = sum(a["length"] for a in base)
+    correct = sum(a["correct"] for a in base)
+    yield f"BF16 · {len(base)}개 요청 · 정답 {correct} · 첫 토큰 포함 {t0:,.2f} → {t1:,.2f}초 · {t0 / t1:.2f}배"
+    yield f"  생성 ID {tokens:,}개, FP32 로짓 {tokens * VOCAB:,}개에 대한 요청별 해시 일치"
+
+    runs = read("attn-proj/summary")["runs"]
+    check(
+        "".join(r["method"] for r in runs) == "ABCDDCBA", "Unexpected projection order"
+    )
+
+    def rate(key):
+        pair = [r for r in runs if r["method"] == key]
+        return sum(r["decode_tokens"] for r in pair) / sum(r["decode_s"] for r in pair)
+
+    before, after = rate("B"), rate("C")
+    yield f"Rust 추가 투영 · 24개 입력 2회 · 디코딩 {before:.2f} → {after:.2f}토큰/초 · {after / before - 1:+.2%}"
+
+    case = read("hf-grouped/summary")["bf16"]["cases"]["32768-table"]
+    start, end = (32_257_000 / case[k]["median_ms"] for k in ("sparse", "combined"))
+    yield f"BF16 · 32,257토큰 입력 · 첫 토큰까지 {start:,.0f} → {end:,.0f}토큰/초"
+    for name, data in read("hf-value-http/summary").items():
+        http = data["first"]["32768"]["http"]
+        start, end = (http[k]["median_ms"] / 1000 for k in ("auto", "values8"))
+        yield f"{name.upper()} · 32,768토큰 HTTP 첫 응답 중앙값 {start:.3f} → {end:.3f}초"
+
+    ring = [r["result"] for r in read("expert-answers/ring-mid-draft")["answers"]]
+    trial = read("h16-answers/ring-mid")
+    seconds = elapsed(ring, trial["timed"], trial["full"])
+    score, won, lost, same = changes(base, ring)
+    yield f"W3 ring-mid · 정답 {score} (+{won}/−{lost}) · BF16과 같은 답 {same} · 분당 정답 {60 * score / seconds:.2f}개"
+
+    h16 = read("h16-answers/parity-h16-proof")
+    yield f"별도 W3 H16 · 정답 {h16['rates']['all']['correct']}/{h16['requests']}"
+
+    wide, packed = read("mix23-model/mix2")["passes"][:2]
+    check(wide["answers"] == packed["answers"], "Changed mix2 layout")
+    score, won, lost, same = changes(base, [r["result"] for r in packed["answers"]])
+    family = read("../quant-family")
+    test = family["effects"]["mix2"]
+    check(
+        (score, won, lost, same)
+        == tuple(test[k] for k in ("correct", "gained", "lost", "same_ids")),
+        "Stale mix2 counts",
+    )
+    yield f"혼합 PLE 2 · 평균 {8 * packed['bytes'] / PARAMETERS:.5f}비트 · 정답 {score} (+{won}/−{lost}) · BF16과 같은 답 {same}"
+    yield f"  {family['tests']}개 설정 Holm 보정 p = {test['holm']:.4f} · 같은 답은 생성 ID가 전부 일치한 경우"
+
+    w4 = read("mx-expert")["bits"]["4"]
+    cases = list(w4["cases"].values())
+
+    def hot(key):
+        return median(median(c["block_us"][key]) for c in cases)
+
+    cold = w4["rotate_us"]
+    speed = median(cold["matched"]) / median(cold["native"])
+    error = median(c["relative_output"] for c in cases)
+    yield f"W4 한 전문가 · 1,024행 · 같은 W4를 미리 BF16으로 푼 경우 대비 반복 {hot('matched') / hot('native'):.2f}배, 순회 {speed:.2f}배 · BF16 대비 상대 오차 중앙값 {error:.2%}"
+
+
+if __name__ == "__main__":
+    print("\n".join(report()))

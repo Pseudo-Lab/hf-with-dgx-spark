@@ -15,6 +15,8 @@ LOWBIT = BASE / "gb10-qwen4-lowbit"
 CHECKS = (
     (DATA.parent, "test_verify.py", None),
     (DATA.parent, "test_review_diff.py", None),
+    (DATA.parent, "pr_summary.py", None),
+    (DATA.parent, "test_pr_summary.py", None),
     (BASE.parent / "docs", "check_hf_patches.py", None),
     (BASE.parent / "docs" / "verify-names", "audit.py", "--git"),
     (BASE.parent / "docs" / "verify-names", "test_checks.py", None),
@@ -1074,9 +1076,26 @@ def run(git, focus=None, *, list_only=False, jobs=1):
     return int(bool(failed))
 
 
-# Small reading lists for the three contributors and two independent audits.
-# A script may have several variants. Run all of them and keep registry order.
+# Include the exact experiment arguments, especially for programs shared across runs.
+SUMMARY = (
+    (DATA.parent, "pr_summary.py", None),
+    (DATA.parent, "test_pr_summary.py", None),
+    (LOWBIT, "response_check.py", "--git", "--complete"),
+    (LOWBIT, "rust_check.py", "--git", "--attn-proj"),
+    (LOWBIT, "expert_check.py", "--git", "--attn-proj"),
+    (LOWBIT, "answer_time.py", "--git"),
+    (BASE.parent / "docs", "check_hf_panels.py", "--git", "--grouped"),
+    (BASE.parent / "docs", "check_hf_value_http.py", "--git"),
+    (LOWBIT, "h16_answers_check.py", "--git", "ring-mid"),
+    (LOWBIT, "h16_answers_check.py", "--git", "parity-h16"),
+    (LOWBIT, "mix23_model_check.py", "--git"),
+    (DATA.parent, "quant_family.py", None),
+    (BASE.parent / "docs" / "mx-expert", "check.py", "--git"),
+)
+
+# Named review subsets. Preserve the full registry order within each subset.
 FOCUS = {
+    "summary": (),
     "attention": (
         "qsa_check.py",
         "index_order_check.py",
@@ -1313,6 +1332,13 @@ FOCUS = {
 def select(focus):
     if focus is None:
         return CHECKS
+    if focus == "summary":
+        missing = set(SUMMARY).difference(CHECKS)
+        if missing:
+            raise ValueError(
+                f"Missing summary checks {sorted(row[1] for row in missing)}"
+            )
+        return tuple(row for row in CHECKS if row in SUMMARY)
     if focus == "hf":
         chosen = tuple(
             row for row in CHECKS if row[0].is_relative_to(BASE.parent / "docs")

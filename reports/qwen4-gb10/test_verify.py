@@ -44,6 +44,19 @@ class Review(unittest.TestCase):
         ):
             verify.select("quality")
 
+    def test_summary_is_bound_to_the_specific_experiment(self):
+        chosen = verify.select("summary")
+        self.assertCountEqual(chosen, verify.SUMMARY)
+        need = (verify.LOWBIT, "rust_check.py", "--git", "--attn-proj")
+        self.assertIn(need, chosen)
+        rest = tuple(t for t in verify.CHECKS if t != need)
+        self.assertIn((verify.LOWBIT, "rust_check.py", "--git"), rest)
+        with (
+            patch.object(verify, "CHECKS", rest),
+            self.assertRaisesRegex(ValueError, "rust_check"),
+        ):
+            verify.select("summary")
+
     def test_read_only_list(self):
         log = io.StringIO()
         with patch.object(verify.subprocess, "run") as run, redirect_stdout(log):
