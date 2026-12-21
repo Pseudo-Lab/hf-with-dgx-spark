@@ -70,6 +70,32 @@ class PromptLookup:
         return None
 
 
+class CodePromptLookup(PromptLookup):
+    """Scale the proposed span with the length of the confirmed prompt match.
+
+    These are only hints for full target verification. Short, ambiguous anchors
+    in code are frequent. A large block is useful mainly after an uninterrupted
+    copy. Never take a row count outside this runner's captured widths.
+    """
+
+    anchor = 4
+    history = 512
+
+    def __init__(self, tokens, blocks):
+        if not all(width in blocks for width in (8, 16, 32, 64, 128)):
+            raise ValueError("Code lookup needs target blocks through 128 rows")
+        self.widths = tuple(
+            w - 1 for w in (512, 256, 128, 64, 32, 16, 8) if w in blocks
+        )
+        super().__init__(tokens)
+
+    def _width(self, best):
+        for required, width in ((384, 511), (160, 255), (56, 127), (28, 63), (12, 31)):
+            if best >= required:
+                return min(width, self.widths[0])
+        return 15
+
+
 class WidePromptLookup(PromptLookup):
     """Opt in for near-copy edits. A short match can waste a full block."""
 

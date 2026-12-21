@@ -1908,6 +1908,11 @@ def main(*, loader=None, after_requests=None):
         help="Suggest short substitutions observed in the confirmed answer (implies --prompt-lookup-127).",
     )
     parser.add_argument(
+        "--code-lookup",
+        action="store_true",
+        help="Propose prompt spans for edits, growing to 511 tokens only after long matches. Needs full vocabulary verification.",
+    )
+    parser.add_argument(
         "--prompt-lookup-127",
         action="store_true",
         help="For near-copy edits, try up to 127 prompt tokens after only a four-token match. Implies --prompt-lookup.",
@@ -2753,6 +2758,12 @@ def main(*, loader=None, after_requests=None):
         args.repeat_edits = True
     if args.repeat_edits:
         args.prompt_lookup_127 = True
+    if args.code_lookup:
+        if args.prompt_lookup_127:
+            parser.error(
+                "--code-lookup cannot combine with wide or substitution lookup"
+            )
+        args.prompt_lookup = True
     if args.prompt_lookup_127:
         args.prompt_lookup = True
     if args.prompt_lookup or args.periodic_fields:
@@ -2925,6 +2936,10 @@ def main(*, loader=None, after_requests=None):
         args.screen_head = True
     elif args.screen_head:
         args.screen_bits = 5
+    if args.code_lookup and (
+        args.screen_head or args.rust_screen or args.screen_bits is not None
+    ):
+        parser.error("--code-lookup requires a full target vocabulary")
     if args.linked_shared and not (args.rust_gate_kv and args.double_suffix):
         parser.error("--linked-shared requires --rust-gate-kv and --double-suffix")
     try:
@@ -3205,6 +3220,7 @@ def main(*, loader=None, after_requests=None):
                 periodic=args.periodic_fields,
                 count_hint=args.count_hint,
                 prompt_lookup=args.prompt_lookup,
+                code_lookup=args.code_lookup,
                 prompt_lookup_127=args.prompt_lookup_127,
                 repeat_edits=args.repeat_edits,
                 guard_edits=args.guard_edits,
@@ -3472,6 +3488,8 @@ def main(*, loader=None, after_requests=None):
                                     ].width
                                     row["cycles256"] = runner.checked.count(255)
                     if args.prompt_lookup:
+                        if args.code_lookup:
+                            row["code_lookup"] = True
                         if args.prompt_lookup_127:
                             row["prompt_lookup_127"] = True
                         if args.repeat_edits:

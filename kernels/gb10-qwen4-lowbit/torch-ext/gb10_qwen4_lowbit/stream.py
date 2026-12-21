@@ -11,6 +11,7 @@ from .draft import Adaptive, Predictor, Proposal
 from .model import PackedExperts
 from .parallel import WIDTHS, Parallel, width_for
 from .prompt_lookup import (
+    CodePromptLookup,
     EditPromptLookup,
     GuardedPromptLookup,
     PromptLookup,
@@ -294,6 +295,7 @@ class Stream(Decoder):
         self._double_suffix = False
         self._quad_suffix = False
         self._octet_suffix = False
+        self._code_lookup = False
         self._prompt_lookup = False
         self._prompt_lookup_127 = False
         self._repeat_edits = False
@@ -788,6 +790,7 @@ class Stream(Decoder):
         prompt_lookup_127=False,
         repeat_edits=False,
         guard_edits=False,
+        code_lookup=False,
     ):
         """Propose repeats in this answer and optionally spans of its own prompt."""
         if type(enabled) is not bool or (
@@ -813,6 +816,12 @@ class Stream(Decoder):
             prompt_lookup_127 and not prompt_lookup
         ):
             raise ValueError("Wide prompt proposals need prompt lookup")
+        if type(code_lookup) is not bool or (
+            code_lookup and (not prompt_lookup or prompt_lookup_127)
+        ):
+            raise ValueError("Code lookup needs prompt lookup without wide edits")
+        if code_lookup and getattr(self, "head", None) is not None:
+            raise ValueError("Code lookup requires a full target vocabulary")
         if type(repeat_edits) is not bool or (repeat_edits and not prompt_lookup_127):
             raise ValueError("Repeated edits require wide prompt lookup")
         if type(guard_edits) is not bool or (guard_edits and not repeat_edits):
@@ -826,6 +835,7 @@ class Stream(Decoder):
         self._guard_edits = guard_edits
         self._repeat_edits = repeat_edits
         self._prompt_lookup_127 = prompt_lookup_127
+        self._code_lookup = code_lookup
         self._prompt_lookup = prompt_lookup
         self._octet_suffix = octet
         self._quad_suffix = quad
@@ -885,7 +895,10 @@ class Stream(Decoder):
         proposer = WidePromptLookup if self._prompt_lookup_127 else PromptLookup
         if self._repeat_edits:
             proposer = GuardedPromptLookup if self._guard_edits else EditPromptLookup
-        lookup = proposer(ids[0].tolist()) if self._prompt_lookup else None
+        if self._code_lookup:
+            lookup = CodePromptLookup(ids[0].tolist(), self.blocks)
+        else:
+            lookup = proposer(ids[0].tolist()) if self._prompt_lookup else None
         out, features = self._inputs(ids)
         token = self._pick(out.logits, fixed, None if forced is None else forced[:1])
         first = token.cpu().view(1)
