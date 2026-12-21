@@ -805,3 +805,7 @@ run_set packed-lines-first lossless-plus-4 ring-mid-8 ring-mid-4 lossless-plus-8
 run_set packed-lines-second lossless-plus-8 ring-mid-4 ring-mid-8 lossless-plus-4
 python3 -BES cohort_lines_repeat.py "$NEW" --inputs "$INPUTS" --git --write
 ```
+
+## 공개 NVFP4와 같은 입력으로 비교한 단일 요청
+
+Pentatonic Labs가 공개한 첫 코드와 일반 글을 같은 길이로 보냈다. 코드와 일반 글 순으로 공개 NVFP4의 단일 요청 기록은 94 / 79토큰/초다. 같은 텍스트를 로컬 HTTP로 보낸 결과는 BF16 104.65 / 65.64, W3 179.81 / 117.09토큰/초였다. [실행을 두 번 시작해 비교한 결과와 저장 비트 수](spark-lengths.md)를 함께 확인할 수 있다.

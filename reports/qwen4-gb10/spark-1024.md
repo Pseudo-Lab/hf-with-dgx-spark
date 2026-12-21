@@ -525,3 +525,7 @@ python3 -BES docs/check_hf_start.py
 python3 -BES docs/check_hf_plans.py
 python3 -BES docs/test_hf_plans.py
 ```
+
+## 짧은 답과 긴 답에서 초안을 비교하기
+
+적응형 초안의 전체 처리량이 한 토큰씩 생성한 경우보다 높았던 조합은 BF16 6/6조건, W3 6/6조건이었다. [입력 48~2,048토큰에서 세 방식의 첫 토큰과 전체 처리량](spark-lengths.md)을 각각 비교했다.
