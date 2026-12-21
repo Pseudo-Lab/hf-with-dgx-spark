@@ -43,15 +43,15 @@ def verify_read(n, lanes, summary):
     )
 
 
-def update(repo, old):
-    data = s.extract(repo, sha=SHA, index=INDEX)
+def update(repo, old, *, sha=SHA, index=INDEX):
+    data = s.extract(repo, sha=sha, index=index)
     prev = {r["id"]: r for r in old["runs"]}
     added = []
     changed = []
     times = {}
     for r in data["runs"]:
         uid = r["id"]
-        raw = s.read(repo, "leaderboard/runs/" + uid + "/result.json", SHA)
+        raw = s.read(repo, "leaderboard/runs/" + uid + "/result.json", sha)
         check(s.digest(raw) == r["files"]["result"], "Unexpected result")
         lanes = json.loads(raw)["lanes"]["prefill"]
         times[uid] = {n: lanes[n] for n in LENGTHS if n in lanes}
@@ -72,9 +72,9 @@ def update(repo, old):
     }
 
 
-def rebuild(d, old):
+def rebuild(d, old, *, sha=SHA, index=INDEX, extra=5, pairs=(134, 122)):
     check(
-        d["base"] == s.FROZEN and len(d["new"]) == 5 and len(d["retired"]) == 1,
+        d["base"] == s.FROZEN and len(d["new"]) == extra and len(d["retired"]) == 1,
         "Wrong revision delta",
     )
     rows = [
@@ -84,7 +84,9 @@ def rebuild(d, old):
         "tasks": old["tasks"],
         "runs": sorted(rows, key=lambda r: r["id"]),
     }
-    s.validate(data, sha=SHA, index=INDEX, count=80, cohort=17, passed=(12, 14, 15))
+    s.validate(
+        data, sha=sha, index=index, count=75 + extra, cohort=17, passed=(12, 14, 15)
+    )
     check(
         [r["id"] for r in rows if s.gates(r) == 12]
         == ["qwen4-35b-a3b-sparkles-12bbc09-dgx-spark-tp1"],
@@ -99,7 +101,7 @@ def rebuild(d, old):
             verify_read(n, p, row["cold"][n])
             count += 1
             verified += int(row["cold"][n]["verified"])
-    check((count, verified) == (134, 122), "Unexpected prompt sample")
+    check((count, verified) == pairs, "Unexpected prompt sample")
     return data
 
 
@@ -142,10 +144,25 @@ def html(data, d):
     ).replace("<", "\\u003c")
     template = Path(__file__).with_suffix(".html").read_text()
     check(
-        template.count("@URL@") == template.count("@DATA@") == 1,
+        all(
+            template.count("@" + k + "@") == 1
+            for k in ("URL", "DATA", "REV", "COUNT", "EXTRA")
+        ),
         "Missing template slot",
     )
-    return template.replace("@URL@", URL).replace("@DATA@", raw).encode()
+    revision = data["commit"]
+    check(
+        len(revision) == 40 and all(c in "0123456789abcdef" for c in revision),
+        "Invalid revision",
+    )
+    return (
+        template.replace("@URL@", URL.removesuffix(SHA) + revision)
+        .replace("@REV@", revision[:8])
+        .replace("@COUNT@", str(len(view)))
+        .replace("@EXTRA@", str(len(added)))
+        .replace("@DATA@", raw)
+        .encode()
+    )
 
 
 def main():

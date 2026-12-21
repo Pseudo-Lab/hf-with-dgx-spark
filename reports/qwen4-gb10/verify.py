@@ -956,6 +956,7 @@ CHECKS = (
     (LOWBIT, "quint_digits_check.py", "--git"),
     (LOWBIT, "test_quint_digits.py", None),
     (LOWBIT, "spark_update.py", None),
+    (LOWBIT, "spark_followup.py", None),
     (LOWBIT, "test_spark_update.py", None),
     (LOWBIT, "ragged_cohort_check.py", "--git"),
     (LOWBIT, "test_ragged_cohort.py", None),

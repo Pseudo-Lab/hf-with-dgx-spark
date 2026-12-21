@@ -50,10 +50,10 @@ td.cold,td.code{min-width:0}td:last-child{grid-column:span 2;overflow-wrap:anywh
 <strong>GB10 · Qwen4-35B-A3B</strong>
 <h1>긴 입력을 읽는 속도와 코드를 생성하는 속도</h1>
 <p>두 가지 독립된 시험입니다. 초록색은 긴 입력의 첫 토큰까지, 파란색은 여러 요청에 각각 256토큰을 보낼 때까지의 속도입니다.</p>
-<small>SparkModelBench a0ecc1c1 · 공개 기록 80건 · 실행 이름을 누르면 원자료가 열립니다.</small>
+<small>SparkModelBench @REV@ · 공개 기록 @COUNT@건 · 실행 이름을 누르면 원자료가 열립니다.</small>
 </header>
 <form id="filters">
-<label>기록<select id="scope"><option value="main">1대 · 공통 조건</option><option value="added">새 기록 5건</option><option value="single">1대 · 전체</option><option value="two">2대 · 전체</option></select></label>
+<label>기록<select id="scope"><option value="main">1대 · 공통 조건</option><option value="added">새 기록 @EXTRA@건</option><option value="single">1대 · 전체</option><option value="two">2대 · 전체</option></select></label>
 <label>입력 길이<select id="size"><option value="32768">32,768토큰</option><option value="8192">8,192토큰</option></select></label>
 <label>캐시 재사용<select id="cache"><option value="zero">3회 모두 0</option><option value="any">미확인도 표시</option></select></label>
 <label>동시 요청<select id="clients"><option>8</option><option>4</option><option>2</option><option>1</option></select></label>

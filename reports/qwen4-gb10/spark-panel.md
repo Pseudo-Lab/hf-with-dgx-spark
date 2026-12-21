@@ -1,6 +1,6 @@
 # GB10 한 대에서 Qwen 4 서버를 비교할 때
 
-[갱신한 80건의 입력 처리와 코드 생성 비교](#긴-입력-처리와-코드-생성의-비교-기준) · [입력 길이별 비교 화면](gb10-01/spark-update/compare.html)
+[81건의 입력 처리와 코드 생성 비교](gb10-01/spark-81/compare.html) · [Sparkles 두 버전의 차이](#sparkles-두-버전에서-첫-입력과-코드-생성-비교) · [이전 80건의 측정 기준](#긴-입력-처리와-코드-생성의-비교-기준)
 
 ## 첫 비교에 사용한 75건
 
@@ -106,6 +106,38 @@ python3 -BES test_spark_update.py
 # 선택 사항. 외부 코드를 실행하지 않고 Git 개체와 직접 대조한다.
 git clone --bare https://github.com/Enntity/sparkmodelbench.git "$BARE"
 python3 -BES spark_update.py --repo "$BARE"
+```
+
+## Sparkles 두 버전에서 첫 입력과 코드 생성 비교
+
+[전체 81건에서 길이·동시 요청·캐시로 찾기](gb10-01/spark-81/compare.html) · [추가 원자료](gb10-01/spark-81/sparkles.json) · [공개 측정 카드](https://github.com/Enntity/sparkmodelbench/blob/033f3dcb7e21161c78c01c9caf0c7f9f17b0bc9a/leaderboard/runs/qwen4-35b-a3b-sparkles-v360-dgx-spark-tp1/CARD.md) · [집계 코드](../../kernels/gb10-qwen4-lowbit/spark_followup.py)
+
+[새 제출 3.6.0](https://github.com/Enntity/sparkmodelbench/blob/033f3dcb7e21161c78c01c9caf0c7f9f17b0bc9a/leaderboard/runs/qwen4-35b-a3b-sparkles-v360-dgx-spark-tp1/entry.json)은 DGX Spark 한 대에서 NVFP4와 3.67비트 전문가를 함께 유지하고 PLE에는 FP8, KV 캐시에는 NVFP4를 쓴다. 입력 처리에는 Gated DeltaNet과 잔차 혼합을 결합한 경로를, 생성에는 DFlash2와 접미사 제안을 사용한다. 이 기록을 앞선 **같은 패키지의 3.4.0**과 대조했다. 아래는 외부의 공개 수치를 재집계한 결과다.
+
+| 공개 설정 | 8,192토큰 첫 요청 (토큰/초) | 32,768토큰 첫 요청 (토큰/초) | 32,768토큰 첫 응답 (초) | 재요청 (초) |
+|---|---:|---:|---:|---:|
+| [3.4.0](https://github.com/Enntity/sparkmodelbench/blob/033f3dcb7e21161c78c01c9caf0c7f9f17b0bc9a/leaderboard/runs/qwen4-35b-a3b-sparkles-v340-dgx-spark-tp1/CARD.md) | 8,940.66 | 8,685.12 | 3.773 | 0.022 |
+| [3.6.0](https://github.com/Enntity/sparkmodelbench/blob/033f3dcb7e21161c78c01c9caf0c7f9f17b0bc9a/leaderboard/runs/qwen4-35b-a3b-sparkles-v360-dgx-spark-tp1/CARD.md) | 9,095.73 | 8,812.81 | 3.718 | 0.022 |
+
+32,768토큰에서 처음 읽을 때의 처리량은 1.47% 늘었다. 두 버전 모두 세 번의 첫 요청은 캐시 0토큰, 세 번의 재요청은 32,767토큰 재사용으로 보고했다. KREW의 같은 입력과 비교할 때는 첫 요청만 사용한다.
+
+| 동시 코드 요청 | 3.4.0 토큰/초 | 3.6.0 토큰/초 | 처리량 변화 | 첫 토큰 중앙값 (초) |
+|---:|---:|---:|---:|---:|
+| 1 | 141.44 | 143.09 | +1.17% | 0.132 → 0.116 |
+| 2 | 194.79 | 210.64 | +8.14% | 0.151 → 0.128 |
+| 4 | 294.45 | 303.58 | +3.10% | 0.184 → 0.163 |
+| 8 | 372.50 | 395.66 | +6.22% | 0.238 → 0.214 |
+
+8개 요청은 각 256토큰을 받도록 했다. 3회의 합산 처리량 범위는 370.86~376.19에서 391.16~403.31토큰/초가 됐다. 별도의 출력 검사에서 둘 다 15/15를 통과했고, 별도 과제에서 통과한 10/12개의 번호와 두 음의 로그 확률 값이 같았다. **생성 토큰열이 동일하다는 근거로 사용할 수 없다.** 예를 들어 길이를 고정하지 않은 코드 디코딩 평가에서는 생성량이 5,797개와 6,099개로 달랐다.
+
+앞선 80건에서 3.4.0의 대표 표시만 해제하고 3.6.0 한 건을 더하면 새 공개 인덱스를 재현할 수 있다. 첫 요청과 재요청 136쌍 중 첫 요청 캐시가 세 번 모두 0인 것은 124쌍이다. 대표 17건을 고르는 규칙은 유지했다. 화면의 ‘새 기록 6건’은 최초의 75건과 비교한 개수다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES spark_followup.py
+python3 -BES test_spark_update.py
+# 위 명령으로 받은 bare 저장소에 새 커밋이 있다면 원자료까지 확인
+python3 -BES spark_followup.py --repo "$BARE"
 ```
 
 ## 같은 공개 입력으로 재본 첫 토큰 시간
