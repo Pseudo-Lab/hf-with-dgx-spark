@@ -947,6 +947,10 @@ CHECKS = (
     (LOWBIT, "test_spark_update.py", None),
     (LOWBIT, "ragged_cohort_check.py", "--git"),
     (LOWBIT, "test_ragged_cohort.py", None),
+    (LOWBIT, "quint_hot_check.py", "--git"),
+    (LOWBIT, "test_quint_hot.py", None),
+    (LOWBIT, "route_streaks.py", None),
+    (LOWBIT, "test_route_streaks.py", None),
 )
 
 
@@ -1164,6 +1168,10 @@ FOCUS = {
         "warp_signs_check.py",
         "quint_digits_check.py",
         "test_quint_digits.py",
+        "quint_hot_check.py",
+        "test_quint_hot.py",
+        "route_streaks.py",
+        "test_route_streaks.py",
         "test_warp_signs.py",
         "test_quint_reuse.py",
         "test_quint_kernel.py",
