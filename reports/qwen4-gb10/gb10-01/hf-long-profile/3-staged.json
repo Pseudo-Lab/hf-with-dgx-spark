@@ -1,0 +1,1868 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "kernel_time.py": "938595cedcbae7421ba29bb99f310f78c23304301ad95821a3acc242d5260fe2",
+    "ranked_inputs.py": "0d4d6e5cb83357f564092172879a1ec48123f36f396cb9f8c7bf5e65c8b9e2ba",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_loopback.py": "dcfcfc49adec323efd94db982d1ddfa05a68241a280de5fba3cbd04c7d53bc74",
+    "spark_profile.py": "41c7873b71217edbed99a28656615635369afd09ff0988c6fffae4a238e6bf1b",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "spark_receipts.py": "1e6752fcbd298c77af25b1ef2c87e1ae1d02f992616af3f1da97411085c66dff",
+    "src/exponent.rs": "70d84713372aa77d63feca1832444cd4f1a8ffc1a259641bde70532bb567e0ba",
+    "src/exponent_stage.rs": "e145bfc88243f72776d7cdea57d641103098f54277725089bf6f4a6915343956",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/prefill.rs": "0fd3d815323c98a4cab9137108a5ec6e6d570de2cc1a2843f8ec1ffe5ddf3749",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/row_batch.rs": "d6493b71824c3861a393bcc757c92f61fa7cd55e6ded36b65797be6e90105c48",
+    "src/staged_prefill.rs": "cb3649d31dcf93ea4e55ee4a41aa6fbf0ab5db75d8d1afc33812dfef2f76abbe",
+    "torch-ext/gb10_qwen4_lowbit/decoder.py": "7afc50b234f58ad7d23e885792b1df581b9da7f3209f3ef3a0cfba4e30b8fe5b",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "4f74f56a038404e15ce05ff2d3e290304c52e7eb749820e91509ccf66005648b",
+    "torch-ext/gb10_qwen4_lowbit/exponent_stage.py": "f865d3f5dedd7fb7c42a93cb80d89161eb55d302472ade79acca67b779954482",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "7ce04e9c98ceacad43217404dfa2e7774d14ae794da709a52f497c49b6af87d2",
+    "torch-ext/gb10_qwen4_lowbit/kernels.py": "418dcd367d3f7023431164ed67acb66a3d843f37ce47ef7b0f32e597d43ef801",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/prompt_mix.py": "1714cf2734c6a60177a48887ebedd4311f03bdee3f3a8cb1b6036605b5e791ba",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "23b571d3a2efabf4825aace07785012eb2ccba873b0b1c66a61b83a3ce60af0d",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "404054a8f6c36e1d967f81de00faba53cb1eb28151349f792f1e49b751238823",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 3,
+  "mode": "bf16",
+  "arm": "staged",
+  "command": [
+    "--spark-1024",
+    "bf16",
+    "--bf16-prefill",
+    "staged",
+    "--grouped-query-prefill",
+    "--prompt-heads",
+    "--delta-panels",
+    "--qsa-prompt-tiles",
+    "auto",
+    "--delta-head-order"
+  ],
+  "anchor": "3813208aceb81c52651d34cf8c421163072c30ab48708f3c3df1da90bd76f76c",
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": null,
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "b996b0d6909ad2936cac09a486fb878b6a474143",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "b996b0d6909ad2936cac09a486fb878b6a474143",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "b996b0d6909ad2936cac09a486fb878b6a474143",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "b996b0d6909ad2936cac09a486fb878b6a474143",
+        "dirty": false
+      }
+    }
+  },
+  "drivers": {
+    "check_hf_prefill.py": "1dd035749bf0ae3f283e13bfbf230a4036e71538b21f138bb377e5515d45f082",
+    "check_hf_wide.py": "bd56c38960a84f81e56e6e509b966baf6c03eab2b22f92a451ba5172cf33e376",
+    "check_hf_panels.py": "2a51655d73487bcfabb16fe7c0f1cfdcd76bdff2b3950de2d7108236cf44baac",
+    "check_hf_cold.py": "5d248d212a440d56d47964e942076795eb034174c3550ff1038725b3cec6d33e",
+    "check_hf_token_rows.py": "ae0cf050cb95f21107774b9bf8f5e3066b1cd93a302c148927bf65103457e332",
+    "profile_hf_prompts.py": "b5fa083a24d5010d3f4231bf1438877a488d315ec1102c4b4861f95d6e1e4088",
+    "profile_hf_long.py": "447f9c29fe2ad423ebb4171832b5d5df3141855f7e2cf57727a713c63875c58c"
+  },
+  "prompt": {
+    "8192-1": {
+      "input": "a962e0438fe0dd607f77147a3747c166cd93dcbf21d0c214198706877ebbb2a5",
+      "id": 11,
+      "logits": "a9b9eb1140aac2f9fa75dd788ac1a8ec06599670ca2828a579cf6a26eb3da5fb",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9cb5d7f0a0546148edf440cf81654f758139fe59b48032530498903d829190d0"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "b2e98a84246e9dee4a07d1e77116c1fd708c90dbd75328842230051d04a9be7b"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "b28ec9b55eceecbdf57a1820c229793704a31a24ccb1f90675cac89c827f3ee5"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 41943040,
+          "sha256": "9b44c6c01fc7bbd7f2eaf91f03c7726002d5ac498b6c7fbd3bdde129f5f1a62a"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 41943040,
+          "sha256": "d087edc24fcff19856c9912178834be13b3ffa3ca7ee98e6c3e0d3b4608bd03e"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 2621440,
+          "sha256": "1f33afab59844eac4d0c46a6b6df39b5c1c035bd45a9f7d3e9275f474ddebd58"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "4c00f3006b00070000001801070089020100a80093041f00f500000001000100ce02d8029a0100002b05000097011a00000040020c006b00720045000200b9000a000a000100db077c010000000000005b0000000000600004000500000000008f04070007000000630103000000ca0600000000000000009d010000000029008202ca0002000800ff05040027050000020039000d005f01e50129010000971705001400080003002d0018000e0006010b00b60000006100000004000000000005000c025e000e007f011202980001006300000000000e00020001000f0000004b0001000100000000000100de00000000000000da03000000000a00000000000000bd01100002000b001b000000b00f0e000a00000000009c0000000100130007008904000071073e000600070001001000000003000000250029000000040037032a0015010b000000010001010e00000016001400030021000e05550692000000240001002800010008000000e0000f0000000000ea003202fc00d5000e000400860b22000100110000001b095700fe01a10400000000ff016205080000001000130300009e0200000b001c00c5034a083f002700ee002e001300020001003e0002000000290000001800440535000000aa06410020000000170066000b00e00100004b001a002a005602cb005b021e007805bf0400001900c10000000301",
+      "routes": "ba20041199384fb83888eb5b124d172860a03ef2865967f238165c286263b081",
+      "text": "d03502c43d74a30b936740a9517dc4ea2b2ad7168caa0a774cefe793ce0b33e7"
+    },
+    "32768-1": {
+      "input": "fc464266cddd0e827e1344eac34c032e68fccb33c4c8aab4451a94e10bcb0882",
+      "id": 5721,
+      "logits": "231c65462ceae93633b5af175ada60cdc67f22d162b9e912c3850a16b75eaa02",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "5f8e433f23ad9150455390ce8a47183839b3ccc64e5fb92e8037289ba96d89ef"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "43bfee9f7c15a6150b078cfd74123a61c5216685348dd7877825f9a8d8d5b14a"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "e79eaadd2d11d71d95093e5420f62f70cfecceef0140ca140f4c46b2b70d310e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 167772160,
+          "sha256": "591c65ace897b893af70b22426c1501af52dc3dc201baf57329e9625218b6771"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 167772160,
+          "sha256": "e3c6e9eddae3a4a4e26e99068c1c3cec895e15cfc08d54431302b0bdee270f69"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 10485760,
+          "sha256": "43229531972dbdbdfb50425152b7128dc3578ebad8afccc9ad021f7802549e16"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "2f00d702af0d05000000240108004d0403001904e90918009c020000000000006e044f036b0100008f0300005f0449000306540410001e003112ab0500005e020b00020001000e377b01000000000100400000000100ab0302000a00010039019805040001005800b409d2080000ab080000000000000000800501000000cd00ce0bf700070013002c0f8003860800000000ce0e1e10c405ab08250100003b4004001800090002000706bc0116002101560ab10300002c00000002000000c30f0900c7004e00f00602020a08840100006300000006001100050000000d0000008d1203000000000000000300e003000000000000ec0c0000000001000100080000003f0e0c000500060004000000602097070b00020000009701000001000a000500b1090000910743040b009e0d04002a000000010000006a00f90000000300740a2f15170106000000d300e602090001000c0010000700e701ef03ad0ea60000001b003700f70a0200050003008108730000000000f8004c0422095d051f000400c821140006000e000000170d39018201080b00000000d808833c0c0000000900681159028c02000016001c00a00bdc0817045100ec003700d31120060100ee0204000000b81700005500931f3c002103af043400f20300005807e719060020076a003701380063003f01990f2c161a00740fa9130000b80075010000fb00",
+      "routes": "43a09b3e5f1d148334f6145eb01261d817e205cb99442aef03fd2cdb498a9ad3",
+      "text": "3b11e8b48428cef374110dd9bbe18a217acf9453dc8dff951b490f7acf7db8a5"
+    }
+  },
+  "events": {
+    "8192-1": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "32768-1": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    }
+  },
+  "answer": {},
+  "calls": [],
+  "complete": [],
+  "cli": {
+    "engine": "stream",
+    "profile": "lossless-plus",
+    "prompt_tokens": 38,
+    "generated_ids": [
+      2
+    ],
+    "draft_graphs": 23,
+    "linked_commit_plans": 8,
+    "prefill_dispatch": {
+      "scan": {},
+      "fusion": {},
+      "qsa": {},
+      "join": {},
+      "mixer": {}
+    },
+    "bf16_prefill": "staged",
+    "bf16_expert_layers": 40,
+    "reuse_preflight": true,
+    "device_preflight": true,
+    "fused_delta_prepare_requested": true,
+    "pipelined_qsa_requested": true,
+    "sparse_values_requested": true,
+    "fused_residual_requested": true,
+    "rust_scan_requested": true
+  },
+  "tokenizer": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+  "policy": [
+    {
+      "width": 128,
+      "launches": {
+        "heads_probes": 2,
+        "prompt_heads": 480,
+        "prompt_mix32": 486,
+        "fused_delta_panels": 180,
+        "attend_bands": 30,
+        "attend_pairs": 30,
+        "delta_scan_heads": 180
+      },
+      "probes": [
+        {
+          "tokens": 8192,
+          "ns": 4151303
+        },
+        {
+          "tokens": 32768,
+          "ns": 28340764
+        }
+      ],
+      "proof": "63db6b3fca212d3602f1898a9841a94dc0bbe5dfd01e4073dd5e1a513c4d55c9",
+      "events": {
+        "8192-1": {
+          "residual": 80,
+          "job_transfer": 40,
+          "w3_inverse": 40,
+          "exp_fused_one_up": 40,
+          "exp_fused_short_up": 40,
+          "exp_fused_mid_up": 40,
+          "exp_rows128_up": 40,
+          "exp_one_down": 40,
+          "exp_fused_short_down": 40,
+          "exp_fused_mid_down": 40,
+          "exp_rows128_down": 40,
+          "exp_staged": 40,
+          "routed": 40
+        },
+        "32768-1": {
+          "residual": 80,
+          "job_transfer": 40,
+          "w3_inverse": 40,
+          "exp_fused_one_up": 40,
+          "exp_fused_short_up": 40,
+          "exp_fused_mid_up": 40,
+          "exp_rows128_up": 40,
+          "exp_one_down": 40,
+          "exp_fused_short_down": 40,
+          "exp_fused_mid_down": 40,
+          "exp_rows128_down": 40,
+          "exp_staged": 40,
+          "routed": 40
+        }
+      },
+      "profiles": {
+        "8192-1": [
+          {
+            "id": 11,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 1561201747,
+              "by_name": {
+                "_causal": [
+                  30,
+                  34465018
+                ],
+                "_copy_tail": [
+                  10,
+                  15136
+                ],
+                "_gate": [
+                  10,
+                  8145163
+                ],
+                "_inject": [
+                  1,
+                  1278402
+                ],
+                "_jobs": [
+                  40,
+                  260610
+                ],
+                "_pack": [
+                  20,
+                  6701674
+                ],
+                "_project": [
+                  1,
+                  3468901
+                ],
+                "_rms": [
+                  5,
+                  5857353
+                ],
+                "_rope": [
+                  40,
+                  8001452
+                ],
+                "_single": [
+                  30,
+                  25104010
+                ],
+                "_slots": [
+                  10,
+                  282528
+                ],
+                "_transpose": [
+                  20,
+                  1081121
+                ],
+                "_valid": [
+                  10,
+                  17440
+                ],
+                "_value": [
+                  10,
+                  874210
+                ],
+                "attend_bands": [
+                  10,
+                  109154446
+                ],
+                "delta_scan_heads": [
+                  30,
+                  126902148
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  5019713
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  22610662
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  11722741
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  15801498
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  31816624
+                ],
+                "exp_one_down": [
+                  40,
+                  6066571
+                ],
+                "exp_rows128_down": [
+                  40,
+                  100736225
+                ],
+                "exp_rows128_up": [
+                  40,
+                  153733003
+                ],
+                "fused_delta_panels": [
+                  30,
+                  109798063
+                ],
+                "merged2048": [
+                  10,
+                  2072002
+                ],
+                "mix": [
+                  40,
+                  53457683
+                ],
+                "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+                  1,
+                  948577
+                ],
+                "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+                  10,
+                  2838273
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  140,
+                  33426059
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  40,
+                  61164156
+                ],
+                "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+                  60,
+                  10371122
+                ],
+                "other_at": [
+                  1833,
+                  74327196
+                ],
+                "other_cub": [
+                  2,
+                  6016
+                ],
+                "other_cutlass": [
+                  112,
+                  183929408
+                ],
+                "other_kernel": [
+                  40,
+                  7964690
+                ],
+                "prompt_heads": [
+                  80,
+                  98606871
+                ],
+                "prompt_mix32": [
+                  81,
+                  78470917
+                ],
+                "residual_norm": [
+                  79,
+                  154714450
+                ],
+                "score": [
+                  10,
+                  8016203
+                ],
+                "void": [
+                  44,
+                  1719844
+                ],
+                "w3_inverse": [
+                  40,
+                  253568
+                ]
+              }
+            }
+          },
+          {
+            "id": 11,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 1559046135,
+              "by_name": {
+                "_causal": [
+                  30,
+                  34182835
+                ],
+                "_copy_tail": [
+                  10,
+                  13440
+                ],
+                "_gate": [
+                  10,
+                  8172524
+                ],
+                "_inject": [
+                  1,
+                  1277634
+                ],
+                "_jobs": [
+                  40,
+                  220448
+                ],
+                "_pack": [
+                  20,
+                  6660970
+                ],
+                "_project": [
+                  1,
+                  3436037
+                ],
+                "_rms": [
+                  5,
+                  5866887
+                ],
+                "_rope": [
+                  40,
+                  8133004
+                ],
+                "_single": [
+                  30,
+                  25294671
+                ],
+                "_slots": [
+                  10,
+                  286497
+                ],
+                "_transpose": [
+                  20,
+                  1081953
+                ],
+                "_valid": [
+                  10,
+                  18624
+                ],
+                "_value": [
+                  10,
+                  904834
+                ],
+                "attend_bands": [
+                  10,
+                  109817516
+                ],
+                "delta_scan_heads": [
+                  30,
+                  125602788
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  5102155
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  22650308
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  11420562
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  15900857
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  31768625
+                ],
+                "exp_one_down": [
+                  40,
+                  6064388
+                ],
+                "exp_rows128_down": [
+                  40,
+                  100266747
+                ],
+                "exp_rows128_up": [
+                  40,
+                  153802069
+                ],
+                "fused_delta_panels": [
+                  30,
+                  109535338
+                ],
+                "merged2048": [
+                  10,
+                  1979236
+                ],
+                "mix": [
+                  40,
+                  53511541
+                ],
+                "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+                  1,
+                  836481
+                ],
+                "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+                  10,
+                  2982661
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  140,
+                  33148241
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  40,
+                  61726496
+                ],
+                "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+                  60,
+                  10290610
+                ],
+                "other_at": [
+                  1833,
+                  75046563
+                ],
+                "other_cub": [
+                  2,
+                  6272
+                ],
+                "other_cutlass": [
+                  112,
+                  182198843
+                ],
+                "other_kernel": [
+                  40,
+                  8029169
+                ],
+                "prompt_heads": [
+                  80,
+                  98591897
+                ],
+                "prompt_mix32": [
+                  81,
+                  78420352
+                ],
+                "residual_norm": [
+                  79,
+                  154859980
+                ],
+                "score": [
+                  10,
+                  8008590
+                ],
+                "void": [
+                  44,
+                  1753732
+                ],
+                "w3_inverse": [
+                  40,
+                  173760
+                ]
+              }
+            }
+          }
+        ],
+        "32768-1": [
+          {
+            "id": 5721,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 6665932787,
+              "by_name": {
+                "_causal": [
+                  30,
+                  136109903
+                ],
+                "_copy_tail": [
+                  10,
+                  22496
+                ],
+                "_gate": [
+                  10,
+                  33061778
+                ],
+                "_inject": [
+                  1,
+                  5439176
+                ],
+                "_jobs": [
+                  40,
+                  349824
+                ],
+                "_pack": [
+                  20,
+                  27106440
+                ],
+                "_project": [
+                  1,
+                  3438661
+                ],
+                "_rms": [
+                  5,
+                  23165908
+                ],
+                "_rope": [
+                  40,
+                  32450417
+                ],
+                "_single": [
+                  30,
+                  101169245
+                ],
+                "_slots": [
+                  10,
+                  1659299
+                ],
+                "_transpose": [
+                  20,
+                  5096296
+                ],
+                "_valid": [
+                  10,
+                  42560
+                ],
+                "_value": [
+                  10,
+                  4199175
+                ],
+                "attend_pairs": [
+                  10,
+                  1277537785
+                ],
+                "delta_scan_heads": [
+                  30,
+                  495906994
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  4372424
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  19345436
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  9218155
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  12226967
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  24340326
+                ],
+                "exp_one_down": [
+                  40,
+                  5024901
+                ],
+                "exp_rows128_down": [
+                  40,
+                  348504303
+                ],
+                "exp_rows128_up": [
+                  40,
+                  554002798
+                ],
+                "fused_delta_panels": [
+                  30,
+                  439558755
+                ],
+                "merged8192": [
+                  10,
+                  30915120
+                ],
+                "mix": [
+                  40,
+                  212366663
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  60,
+                  41659968
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  153,
+                  563836354
+                ],
+                "other_at": [
+                  1833,
+                  317148598
+                ],
+                "other_cub": [
+                  2,
+                  8032
+                ],
+                "other_cutlass": [
+                  150,
+                  511338687
+                ],
+                "other_kernel": [
+                  40,
+                  29966089
+                ],
+                "prompt_heads": [
+                  80,
+                  326260821
+                ],
+                "prompt_mix32": [
+                  81,
+                  299925579
+                ],
+                "residual_norm": [
+                  79,
+                  613882861
+                ],
+                "score": [
+                  10,
+                  142617815
+                ],
+                "void": [
+                  44,
+                  12032848
+                ],
+                "w3_inverse": [
+                  40,
+                  623330
+                ]
+              }
+            }
+          },
+          {
+            "id": 5721,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 6671259702,
+              "by_name": {
+                "_causal": [
+                  30,
+                  136963029
+                ],
+                "_copy_tail": [
+                  10,
+                  21568
+                ],
+                "_gate": [
+                  10,
+                  33005938
+                ],
+                "_inject": [
+                  1,
+                  5484105
+                ],
+                "_jobs": [
+                  40,
+                  343552
+                ],
+                "_pack": [
+                  20,
+                  26842855
+                ],
+                "_project": [
+                  1,
+                  3532710
+                ],
+                "_rms": [
+                  5,
+                  23348485
+                ],
+                "_rope": [
+                  40,
+                  32835829
+                ],
+                "_single": [
+                  30,
+                  102200127
+                ],
+                "_slots": [
+                  10,
+                  1774435
+                ],
+                "_transpose": [
+                  20,
+                  5339655
+                ],
+                "_valid": [
+                  10,
+                  37344
+                ],
+                "_value": [
+                  10,
+                  4362183
+                ],
+                "attend_pairs": [
+                  10,
+                  1278334036
+                ],
+                "delta_scan_heads": [
+                  30,
+                  496642953
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  4393544
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  20223230
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  9365164
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  12135507
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  24728324
+                ],
+                "exp_one_down": [
+                  40,
+                  4990149
+                ],
+                "exp_rows128_down": [
+                  40,
+                  348212327
+                ],
+                "exp_rows128_up": [
+                  40,
+                  556510121
+                ],
+                "fused_delta_panels": [
+                  30,
+                  437058180
+                ],
+                "merged8192": [
+                  10,
+                  30250477
+                ],
+                "mix": [
+                  40,
+                  212985990
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  60,
+                  41962590
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  153,
+                  558627397
+                ],
+                "other_at": [
+                  1833,
+                  319300293
+                ],
+                "other_cub": [
+                  2,
+                  8256
+                ],
+                "other_cutlass": [
+                  150,
+                  510221723
+                ],
+                "other_kernel": [
+                  40,
+                  29391153
+                ],
+                "prompt_heads": [
+                  80,
+                  330105950
+                ],
+                "prompt_mix32": [
+                  81,
+                  301078682
+                ],
+                "residual_norm": [
+                  79,
+                  613827296
+                ],
+                "score": [
+                  10,
+                  142414817
+                ],
+                "void": [
+                  44,
+                  11808558
+                ],
+                "w3_inverse": [
+                  40,
+                  591170
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "width": 64,
+      "launches": {
+        "heads_probes": 2,
+        "prompt_heads": 480,
+        "prompt_mix32": 486,
+        "fused_delta_panels": 180,
+        "attend_bands": 30,
+        "attend_pairs": 30,
+        "delta_scan_heads": 180
+      },
+      "probes": [
+        {
+          "tokens": 8192,
+          "ns": 3449877
+        },
+        {
+          "tokens": 32768,
+          "ns": 13472661
+        }
+      ],
+      "proof": "63db6b3fca212d3602f1898a9841a94dc0bbe5dfd01e4073dd5e1a513c4d55c9",
+      "events": {
+        "8192-1": {
+          "residual": 80,
+          "job_transfer": 40,
+          "w3_inverse": 40,
+          "exp_fused_one_up": 40,
+          "exp_fused_short_up": 40,
+          "exp_fused_mid_up": 40,
+          "exp_fused_long_up": 40,
+          "exp_one_down": 40,
+          "exp_fused_short_down": 40,
+          "exp_fused_mid_down": 40,
+          "exp_fused_long_down": 40,
+          "exp_staged": 40,
+          "routed": 40
+        },
+        "32768-1": {
+          "residual": 80,
+          "job_transfer": 40,
+          "w3_inverse": 40,
+          "exp_fused_one_up": 40,
+          "exp_fused_short_up": 40,
+          "exp_fused_mid_up": 40,
+          "exp_fused_long_up": 40,
+          "exp_one_down": 40,
+          "exp_fused_short_down": 40,
+          "exp_fused_mid_down": 40,
+          "exp_fused_long_down": 40,
+          "exp_staged": 40,
+          "routed": 40
+        }
+      },
+      "profiles": {
+        "8192-1": [
+          {
+            "id": 11,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 1585110370,
+              "by_name": {
+                "_causal": [
+                  30,
+                  33413011
+                ],
+                "_copy_tail": [
+                  10,
+                  13664
+                ],
+                "_gate": [
+                  10,
+                  8258953
+                ],
+                "_inject": [
+                  1,
+                  1332930
+                ],
+                "_jobs": [
+                  40,
+                  254464
+                ],
+                "_pack": [
+                  20,
+                  6674827
+                ],
+                "_project": [
+                  1,
+                  3642022
+                ],
+                "_rms": [
+                  5,
+                  6052554
+                ],
+                "_rope": [
+                  40,
+                  8047786
+                ],
+                "_single": [
+                  30,
+                  25475973
+                ],
+                "_slots": [
+                  10,
+                  279968
+                ],
+                "_transpose": [
+                  20,
+                  1122979
+                ],
+                "_valid": [
+                  10,
+                  26048
+                ],
+                "_value": [
+                  10,
+                  891713
+                ],
+                "attend_bands": [
+                  10,
+                  110236212
+                ],
+                "delta_scan_heads": [
+                  30,
+                  129303542
+                ],
+                "exp_fused_long_down": [
+                  40,
+                  111928282
+                ],
+                "exp_fused_long_up": [
+                  40,
+                  164237187
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  5078594
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  21606623
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  11495086
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  15964503
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  31227596
+                ],
+                "exp_one_down": [
+                  40,
+                  5938664
+                ],
+                "fused_delta_panels": [
+                  30,
+                  107448209
+                ],
+                "merged2048": [
+                  10,
+                  1904961
+                ],
+                "mix": [
+                  40,
+                  53926321
+                ],
+                "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+                  1,
+                  836066
+                ],
+                "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+                  10,
+                  2916833
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  140,
+                  32502191
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  40,
+                  63635644
+                ],
+                "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+                  60,
+                  10286290
+                ],
+                "other_at": [
+                  1833,
+                  75264445
+                ],
+                "other_cub": [
+                  2,
+                  6016
+                ],
+                "other_cutlass": [
+                  112,
+                  180818647
+                ],
+                "other_kernel": [
+                  40,
+                  8534087
+                ],
+                "prompt_heads": [
+                  80,
+                  99703483
+                ],
+                "prompt_mix32": [
+                  81,
+                  79410358
+                ],
+                "residual_norm": [
+                  79,
+                  156393463
+                ],
+                "score": [
+                  10,
+                  7144810
+                ],
+                "void": [
+                  44,
+                  1686085
+                ],
+                "w3_inverse": [
+                  40,
+                  189280
+                ]
+              }
+            }
+          },
+          {
+            "id": 11,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 1582167569,
+              "by_name": {
+                "_causal": [
+                  30,
+                  34211284
+                ],
+                "_copy_tail": [
+                  10,
+                  14144
+                ],
+                "_gate": [
+                  10,
+                  8150797
+                ],
+                "_inject": [
+                  1,
+                  1289187
+                ],
+                "_jobs": [
+                  40,
+                  235584
+                ],
+                "_pack": [
+                  20,
+                  6634315
+                ],
+                "_project": [
+                  1,
+                  3439429
+                ],
+                "_rms": [
+                  5,
+                  5986409
+                ],
+                "_rope": [
+                  40,
+                  8060910
+                ],
+                "_single": [
+                  30,
+                  24972550
+                ],
+                "_slots": [
+                  10,
+                  298977
+                ],
+                "_transpose": [
+                  20,
+                  1056290
+                ],
+                "_valid": [
+                  10,
+                  19264
+                ],
+                "_value": [
+                  10,
+                  893729
+                ],
+                "attend_bands": [
+                  10,
+                  109890221
+                ],
+                "delta_scan_heads": [
+                  30,
+                  131677583
+                ],
+                "exp_fused_long_down": [
+                  40,
+                  110022160
+                ],
+                "exp_fused_long_up": [
+                  40,
+                  172080080
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  5367143
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  22121921
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  11361300
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  16114106
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  31601392
+                ],
+                "exp_one_down": [
+                  40,
+                  6126185
+                ],
+                "fused_delta_panels": [
+                  30,
+                  111048619
+                ],
+                "merged2048": [
+                  10,
+                  1890020
+                ],
+                "mix": [
+                  40,
+                  53499191
+                ],
+                "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": [
+                  1,
+                  886145
+                ],
+                "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+                  10,
+                  2811556
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  140,
+                  32565714
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  40,
+                  59685725
+                ],
+                "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": [
+                  60,
+                  10231955
+                ],
+                "other_at": [
+                  1833,
+                  74678486
+                ],
+                "other_cub": [
+                  2,
+                  6592
+                ],
+                "other_cutlass": [
+                  112,
+                  179066743
+                ],
+                "other_kernel": [
+                  40,
+                  8041545
+                ],
+                "prompt_heads": [
+                  80,
+                  95616434
+                ],
+                "prompt_mix32": [
+                  81,
+                  77503932
+                ],
+                "residual_norm": [
+                  79,
+                  153881075
+                ],
+                "score": [
+                  10,
+                  7156938
+                ],
+                "void": [
+                  44,
+                  1799010
+                ],
+                "w3_inverse": [
+                  40,
+                  172929
+                ]
+              }
+            }
+          }
+        ],
+        "32768-1": [
+          {
+            "id": 5721,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 6764512982,
+              "by_name": {
+                "_causal": [
+                  30,
+                  136134938
+                ],
+                "_copy_tail": [
+                  10,
+                  21888
+                ],
+                "_gate": [
+                  10,
+                  32910549
+                ],
+                "_inject": [
+                  1,
+                  5349449
+                ],
+                "_jobs": [
+                  40,
+                  553312
+                ],
+                "_pack": [
+                  20,
+                  27272652
+                ],
+                "_project": [
+                  1,
+                  3757670
+                ],
+                "_rms": [
+                  5,
+                  23445383
+                ],
+                "_rope": [
+                  40,
+                  32581300
+                ],
+                "_single": [
+                  30,
+                  102035744
+                ],
+                "_slots": [
+                  10,
+                  1639748
+                ],
+                "_transpose": [
+                  20,
+                  5198537
+                ],
+                "_valid": [
+                  10,
+                  38272
+                ],
+                "_value": [
+                  10,
+                  3865510
+                ],
+                "attend_pairs": [
+                  10,
+                  1282561549
+                ],
+                "delta_scan_heads": [
+                  30,
+                  495760977
+                ],
+                "exp_fused_long_down": [
+                  40,
+                  385592388
+                ],
+                "exp_fused_long_up": [
+                  40,
+                  624061879
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  4455622
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  19637727
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  9452334
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  12285620
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  24918088
+                ],
+                "exp_one_down": [
+                  40,
+                  5134733
+                ],
+                "fused_delta_panels": [
+                  30,
+                  437339862
+                ],
+                "merged8192": [
+                  10,
+                  30302030
+                ],
+                "mix": [
+                  40,
+                  212127434
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  60,
+                  41893507
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  153,
+                  561507350
+                ],
+                "other_at": [
+                  1833,
+                  316717659
+                ],
+                "other_cub": [
+                  2,
+                  8192
+                ],
+                "other_cutlass": [
+                  150,
+                  502070780
+                ],
+                "other_kernel": [
+                  40,
+                  29670510
+                ],
+                "prompt_heads": [
+                  80,
+                  323495297
+                ],
+                "prompt_mix32": [
+                  81,
+                  299269058
+                ],
+                "residual_norm": [
+                  79,
+                  616518630
+                ],
+                "score": [
+                  10,
+                  142444259
+                ],
+                "void": [
+                  44,
+                  11847664
+                ],
+                "w3_inverse": [
+                  40,
+                  634881
+                ]
+              }
+            }
+          },
+          {
+            "id": 5721,
+            "cost": {
+              "calls": 3249,
+              "kernel_ns": 6783335261,
+              "by_name": {
+                "_causal": [
+                  30,
+                  135219641
+                ],
+                "_copy_tail": [
+                  10,
+                  21568
+                ],
+                "_gate": [
+                  10,
+                  33024597
+                ],
+                "_inject": [
+                  1,
+                  5648264
+                ],
+                "_jobs": [
+                  40,
+                  551266
+                ],
+                "_pack": [
+                  20,
+                  27173353
+                ],
+                "_project": [
+                  1,
+                  3561830
+                ],
+                "_rms": [
+                  5,
+                  23374720
+                ],
+                "_rope": [
+                  40,
+                  32836213
+                ],
+                "_single": [
+                  30,
+                  103016133
+                ],
+                "_slots": [
+                  10,
+                  1608577
+                ],
+                "_transpose": [
+                  20,
+                  5075528
+                ],
+                "_valid": [
+                  10,
+                  37056
+                ],
+                "_value": [
+                  10,
+                  3940391
+                ],
+                "attend_pairs": [
+                  10,
+                  1283732061
+                ],
+                "delta_scan_heads": [
+                  30,
+                  496160341
+                ],
+                "exp_fused_long_down": [
+                  40,
+                  380626304
+                ],
+                "exp_fused_long_up": [
+                  40,
+                  632631565
+                ],
+                "exp_fused_mid_down": [
+                  40,
+                  4511654
+                ],
+                "exp_fused_mid_up": [
+                  40,
+                  19573186
+                ],
+                "exp_fused_one_up": [
+                  40,
+                  9293258
+                ],
+                "exp_fused_short_down": [
+                  40,
+                  12264212
+                ],
+                "exp_fused_short_up": [
+                  40,
+                  24286025
+                ],
+                "exp_one_down": [
+                  40,
+                  5014888
+                ],
+                "fused_delta_panels": [
+                  30,
+                  437156215
+                ],
+                "merged8192": [
+                  10,
+                  30409105
+                ],
+                "mix": [
+                  40,
+                  212927285
+                ],
+                "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": [
+                  60,
+                  41851777
+                ],
+                "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": [
+                  153,
+                  560026704
+                ],
+                "other_at": [
+                  1833,
+                  316386420
+                ],
+                "other_cub": [
+                  2,
+                  7392
+                ],
+                "other_cutlass": [
+                  150,
+                  512035382
+                ],
+                "other_kernel": [
+                  40,
+                  29637868
+                ],
+                "prompt_heads": [
+                  80,
+                  328667181
+                ],
+                "prompt_mix32": [
+                  81,
+                  301095524
+                ],
+                "residual_norm": [
+                  79,
+                  615435860
+                ],
+                "score": [
+                  10,
+                  142129505
+                ],
+                "void": [
+                  44,
+                  11790316
+                ],
+                "w3_inverse": [
+                  40,
+                  596096
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "hub": {
+    "pin": "version",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "b996b0d6909ad2936cac09a486fb878b6a474143",
+    "counts": {
+      "gb10-qwen4-lowbit": 125,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "f6f2b37ec79bc0fa048ed90fed5a0d113e4e008154caf09667df68a04e3e1bec",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "884aea36eec56d848c87a6201215998a420c04b29d459c3097cd0781a885690f",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 80085465088,
+  "reserved": 83034636288,
+  "verified": "e062c03f22a99cbd560945e8a4dca7bfdec61562d6f95da55a7a65f9280177cd"
+}
