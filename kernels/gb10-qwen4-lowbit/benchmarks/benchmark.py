@@ -4686,3 +4686,161 @@ for _n in (2, 4, 8, 16):
         for _gate in ("serial", "shared", "twin"):
             for _w in (2, 4, 8):
                 _w3_gate(_n, _pattern, _gate, _w)
+
+
+class Qwen4DeltaGate(Benchmark):
+    """Native, narrow pair or direct rates, with the same byte packing.
+
+    The two outputs have distinct dtypes. Preserve every bit and verify
+    both using a single tensor on standard benchmark runners. Every input
+    and lookup value is synthetic. No checkpoint or prompt is required.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+    sizes: ClassVar[dict[str, list[int]]] = {
+        "start": [33, 34, 47, 48],
+        "switch": [49, 50, 51, 52, 61, 62, 63, 64],
+        "middle": [65, 66, 80, 81, 96, 97, 113, 114],
+        "tail": [115, 116, 117, 118, 119, 120, 115, 120],
+        "end": [121, 122, 123, 124, 125, 126, 127, 128],
+        "mixed4": [33, 61, 115, 128],
+        "mixed8": [33, 48, 49, 64, 65, 114, 115, 121],
+        "mixed16": [
+            33,
+            40,
+            48,
+            49,
+            61,
+            64,
+            65,
+            80,
+            96,
+            113,
+            114,
+            115,
+            116,
+            120,
+            121,
+            128,
+        ],
+        "full": [
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+        ],
+    }
+    modes = ("native", "gate", "rates", "decay")
+
+    @torch.inference_mode()
+    def prepare(self, shape, mode):
+        import hashlib
+
+        if shape not in self.sizes or mode not in self.modes:
+            raise ValueError("Use a registered DeltaNet gate profile")
+        self.lengths = tuple(self.sizes[shape])
+        self.mode = mode
+        dev = torch.empty(0, device=self.device).device
+        self.pg = importlib.import_module(self.kernel.__name__ + ".prompt_gate")
+        self.binding = self.pg.qualify(dev)
+        self.plan = self.pg.Plan(self.lengths, dev)
+        n = self.plan.tokens
+        rng = torch.Generator(device=dev).manual_seed(self.seed + n)
+
+        def sample(*size):
+            return torch.randn(size, generator=rng, device=dev, dtype=torch.bfloat16)
+
+        self.x = sample(1, n, 2048)
+        self.a = sample(32, 2048) / 64
+        self.b = sample(32, 2048) / 64
+        self.log = sample(32)
+        self.bias = sample(32).abs().clamp_(min=2.0**-6, max=16)
+        self.bias[::2] *= -1
+        self.x[:, ::31] *= 1024
+        self.x[:, 1::31].zero_()
+        self.x[:, 2::31] *= 2.0**-120
+        self.table = (
+            self.pg.Rates(self.log, self.bias, compact=mode == "decay")
+            if mode in ("rates", "decay")
+            else None
+        )
+        digest = hashlib.sha256()
+        for t in (self.x, self.a, self.b, self.log, self.bias):
+            digest.update(t.view(torch.uint8).cpu().numpy())
+        gold = self.reference()
+        with self.kernel.front.observe() as hits:
+            self.invoke()
+        if mode != "native" and hits.count("prompt_" + mode) != 1:
+            raise RuntimeError("Missing DeltaNet gate call")
+        if not torch.equal(self.out, gold):
+            raise RuntimeError("DeltaNet coefficients differ")
+        self.params = {
+            "lengths": list(self.lengths),
+            "tokens": n,
+            "mode": mode,
+            "output_bytes": gold.numel(),
+            "lookup_bytes": self.table.decay.nbytes + self.table.scale.nbytes
+            if self.table
+            else 0,
+            "work_items": self.plan.rows,
+            "input_sha256": digest.hexdigest(),
+            "reference_sha256": hashlib.sha256(gold.cpu().numpy()).hexdigest(),
+        }
+
+    @staticmethod
+    def _pack(g, beta):
+        return torch.cat((g.view(torch.uint8), beta.view(torch.uint8)), dim=-1)
+
+    def _finish(self, a, b):
+        return self._pack(
+            -self.log.float().exp() * F.softplus(a.float() + self.bias), b.sigmoid()
+        )
+
+    @torch.inference_mode()
+    def invoke(self):
+        if self.mode == "native":
+            self.out = self.reference()
+            return
+        mark = self.pg.checks._CAPTURING.set(True)
+        try:
+            y, z = self.plan.apply(self.binding, self.x, self.a, self.b, self.table)
+        finally:
+            self.pg.checks._CAPTURING.reset(mark)
+        self.out = self._finish(y, z) if self.mode == "gate" else self._pack(y, z)
+
+    @torch.inference_mode()
+    def reference(self):
+        parts = self.x.split(self.lengths, dim=1)
+        a = torch.cat([F.linear(t, self.a) for t in parts], dim=1)
+        b = torch.cat([F.linear(t, self.b) for t in parts], dim=1)
+        return self._finish(a, b)
+
+
+def _delta_pair(shape, mode):
+    def setup(self):
+        self.prepare(shape, mode)
+
+    key = f"{shape}_{mode}"
+    cls = Qwen4DeltaGate
+    setattr(cls, "setup_" + key, setup)
+    setattr(cls, "benchmark_" + key, cls.invoke)
+    setattr(cls, "verify_" + key, cls.reference)
+
+
+for _profile in Qwen4DeltaGate.sizes:
+    for _gate_mode in Qwen4DeltaGate.modes:
+        _delta_pair(_profile, _gate_mode)
