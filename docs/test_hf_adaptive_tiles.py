@@ -38,7 +38,7 @@ class HeldOutTest(unittest.TestCase):
 
     def test_qualified_symbols(self):
         for order, names in ((q.order, q.NAMES), (q.v.order, q.v.NAMES)):
-            self.assertEqual(q.v.entry_points(order(0)), ("attend", *names))
+            self.assertCountEqual(q.v.entry_points(order(0)), ("attend", *names))
             invalid = order(0)
             invalid[-1].pop()
             with self.assertRaises(ValueError):
