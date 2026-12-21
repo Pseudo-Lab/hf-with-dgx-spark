@@ -26,6 +26,7 @@ NAMES = (
     "vzip_up",
     "vzip_down",
     "exp_fused_one_up",
+    *(f"exp_rows{n}_{side}" for n in (96, 128) for side in ("up", "down")),
     *(
         f"exp_fused_{size}_{side}"
         for size in ("short", "mid", "long")

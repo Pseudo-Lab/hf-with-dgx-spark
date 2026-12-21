@@ -1,5 +1,7 @@
 """Tightly packed BF16 expert projections. K is always consumed in order."""
 
+from dataclasses import dataclass
+
 import torch
 import triton
 import triton.language as tl
@@ -702,6 +704,7 @@ def _jobs(
     MAX_ROWS: tl.constexpr = 8192,
     STRIDE: tl.constexpr = 4096,
     Original=None,
+    LD: tl.constexpr = 0,
 ):
     # ceil(total/64) + 255 <= 4351 long tiles at 32768 tokens.
     # Medium tiles are bounded by 3 * 256, other planes by 256.
@@ -746,7 +749,10 @@ def _jobs(
         elif part < 4:
             length = tl.where(active, tl.cdiv(count, U), 0)
         else:
-            length = tl.where(active, tl.cdiv(count, LU), 0)
+            if part == 5 and LD != 0:
+                length = tl.where(active, tl.cdiv(count, LD), 0)
+            else:
+                length = tl.where(active, tl.cdiv(count, LU), 0)
         index = tl.cumsum(length, 0) - length
         tl.store(Sizes + part, tl.sum(length, 0))
         if part < 2:
@@ -799,18 +805,48 @@ def _device_schedule(ids, pending):
     return indices, (offsets, jobs.unbind(), limits, 32, 64)
 
 
-def _extended_schedule(ids):
+@dataclass(frozen=True, slots=True)
+class _RowTiles:
+    """Long tile widths used only by the fused serial BF16 and W3 paths."""
+
+    up: int
+    down: int
+
+    def __post_init__(self):
+        if any(
+            type(x) is not int or x not in (64, 96, 128) for x in (self.up, self.down)
+        ):
+            raise ValueError("Unsupported long expert tile")
+
+
+def _long_name(plan, down=False):
+    if type(plan) is int and plan == 64:
+        return "long"
+    if type(plan) is not _RowTiles:
+        raise ValueError("Wrong private tile descriptor")
+    width = plan.down if down else plan.up
+    if type(width) is not int or width not in (64, 96, 128):
+        raise ValueError("Invalid long tile")
+    return "long" if width == 64 else f"rows{width}"
+
+
+def _extended_schedule(ids, *, tiles=None):
     """Checked single-prompt plan for long W3/BF16 staging and the row cache."""
+    if tiles is not None and type(tiles) is not _RowTiles:
+        raise ValueError("Expected an internal long tile pair")
+    lower = 8193 if tiles is None else 13
+    up = tiles.up if tiles is not None else 64
+    down = tiles.down if tiles is not None else 0
     if not (
         ids.ndim == 2
         and ids.size(1) == 8
-        and 8192 < len(ids) <= 32768
+        and lower <= len(ids) <= 32768
         and ids.is_cuda
         and ids.dtype == torch.int64
         and ids.is_contiguous()
         and not ids.is_neg()
     ):
-        raise ValueError("Expected 8193..32768 sets of eight CUDA routes")
+        raise ValueError(f"Expected {lower}..32768 sets of eight CUDA routes")
     labels, indices = ids.flatten().sort()
     counts = torch.histc(labels.int(), bins=256, min=0, max=255)
     offsets = torch.empty_like(counts, dtype=torch.int32)
@@ -822,18 +858,19 @@ def _extended_schedule(ids):
         jobs,
         sizes,
         32,
-        64,
+        up,
         labels,
         ids.numel(),
         MAX_ROWS=32768,
         STRIDE=4352,
+        LD=down,
         num_warps=4,
     )
     summary = sizes.tolist()
     front._hit("job_transfer")
     if summary[6] != ids.numel() or summary[7] > len(ids) or max(summary[:6]) > 4351:
         raise ValueError("Out-of-range expert index or multiplicity")
-    return indices, (offsets, jobs.unbind(), summary, 32, 64)
+    return indices, (offsets, jobs.unbind(), summary, 32, tiles or 64)
 
 
 def schedule(ids, *, checked=False):
@@ -899,10 +936,14 @@ def grouped(x, w, plan, *, clear=False):
         # Skipped tiles may still be read by the elementwise activation or mix.
         y.zero_()
     dispatch = front.packed_dispatch(x, w, plan, y)
+    if type(lu) is _RowTiles and dispatch is None:
+        raise ValueError("Wide jobs require a matching fused W3 down projection")
 
     def task(fn, num, rows, nw, ns, *extra):
         if dispatch is not None and sizes[num] and dispatch(num):
             return
+        if type(lu) is _RowTiles and num >= 4 and sizes[num]:
+            raise RuntimeError("Missing fused W3 job")
         if bits == 44 and sizes[num] and front.group(num, x, w, plan, y):
             return
         if (
