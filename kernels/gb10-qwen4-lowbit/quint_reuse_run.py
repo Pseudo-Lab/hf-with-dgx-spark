@@ -93,7 +93,53 @@ def measure(captures, x, ids, inputs, routes, window, order, goal):
     }
 
 
-def layer(private, api, refs, rng, raw, i, study):
+def hot(captures, x, ids, inputs, routes, layer, length, order, goal, study):
+    """Same weights and graph addresses. Only the route dwell time changes."""
+    plan = study.indices(layer, length)
+    first = {}
+    for i, group in enumerate([g for seq in plan for g in seq]):
+        first.setdefault(group, i)
+    first = torch.tensor([first[g] for g in range(32)], device=x.device)
+    flat = torch.tensor(plan, device=x.device, dtype=torch.long)
+    outputs = {k: [] for k in captures}
+    times = []
+    for p, idx in enumerate(flat.unbind(0)):
+        x.copy_(inputs.index_select(0, idx))
+        ids.copy_(routes.index_select(0, idx))
+        for name in order:
+            captures[name][0].replay()
+        # Keep correctness work out of the measured interval. Two
+        # consecutive timings in each direction balance launch order.
+        elapsed = []
+        for t in range(study.trials(length)):
+            row = []
+            for name in study.mirror(order, t + p):
+                start, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
+                start.record()
+                captures[name][0].replay()
+                end.record()
+                row.append((start, end))
+            elapsed.append(row)
+        torch.cuda.current_stream().synchronize()
+        times.append([[a.elapsed_time(b) for a, b in row] for row in elapsed])
+        for name, (_, out, _) in captures.items():
+            outputs[name].append(torch.stack(out))
+    digests = {}
+    for name, rows in outputs.items():
+        observed = torch.cat(rows)
+        canonical = observed.index_select(0, first)
+        core.same(observed, canonical.index_select(0, flat.flatten()))
+        digests[name] = core.sha(canonical)
+        ev.check(digests[name] == goal, "Different repeated BF16 projection")
+    return {
+        "schedule": ev.fingerprint(plan),
+        "calls": {k: v[2] for k, v in captures.items()},
+        "output": digests,
+        "elapsed_ms": times,
+    }
+
+
+def layer(private, api, refs, rng, raw, i, study, *, repeat=False):
     prior = raw["layers"][i]
     inputs = torch.randn(32, 2048, device="cuda", dtype=torch.bfloat16, generator=rng)
     routes = torch.arange(256, device=inputs.device).reshape(32, 8)
@@ -150,9 +196,23 @@ def layer(private, api, refs, rng, raw, i, study):
             for name in study.NAMES
         }
         for window, order in result["order"]:
-            result["windows"][str(window)] = measure(
-                captures, x, ids, inputs, routes, window, order, records[1]["bf16"]
-            )
+            if repeat:
+                result["windows"][str(window)] = hot(
+                    captures,
+                    x,
+                    ids,
+                    inputs,
+                    routes,
+                    i,
+                    window,
+                    order,
+                    records[1]["bf16"],
+                    study,
+                )
+            else:
+                result["windows"][str(window)] = measure(
+                    captures, x, ids, inputs, routes, window, order, records[1]["bf16"]
+                )
     torch.cuda.current_stream().wait_stream(stream)
     study.measured(result, i, prior)
     return result
@@ -161,8 +221,10 @@ def layer(private, api, refs, rng, raw, i, study):
 @torch.inference_mode()
 def run(a):
     torch.set_num_threads(1)
-    if a.warp_signs or a.quint_digits:
-        if a.quint_digits:
+    if a.warp_signs or a.quint_digits or a.quint_hot:
+        if a.quint_hot:
+            import quint_hot_check as study
+        elif a.quint_digits:
             import quint_digits_check as study
         else:
             import warp_signs_check as study
@@ -209,7 +271,9 @@ def run(a):
         "layers": [],
     }
     for i in range(40):
-        d["layers"].append(layer(a.private, api, refs, rng, raw, i, study))
+        d["layers"].append(
+            layer(a.private, api, refs, rng, raw, i, study, repeat=a.quint_hot)
+        )
         print("verified", i, torch.cuda.max_memory_allocated(), flush=True)
         gc.collect()
     d["peak"] = torch.cuda.max_memory_allocated()
@@ -228,6 +292,11 @@ if __name__ == "__main__":
     p.add_argument("folder", type=Path)
     p.add_argument("--inputs", type=Path, default=ev.OUT.parent)
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--quint-hot",
+        action="store_true",
+        help="Change consecutive reuse from 1 to 128 without omitting any experts",
+    )
     mode.add_argument(
         "--quint-digits",
         action="store_true",
