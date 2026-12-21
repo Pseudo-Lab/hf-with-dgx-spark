@@ -764,3 +764,42 @@ for k in lossless-plus ring-mid; do
 done
 python3 -BES ragged_cohort_check.py "$NEW" --inputs "$INPUTS" --git --write
 ```
+
+## 길이가 다른 입력을 여러 번 보낼 때 묶음 크기
+
+**생성 속도 차이는 W3에서 0.53%, BF16에서 0.32%였다.** 앞 실험은 여러 입력 처리 방식을 비교했다. 여기서는 `--pack-chunks`를 양쪽 모두 켜고 한 번에 입력을 처리하는 요청 수만 4개에서 8개로 바꿨다. 출력은 항상 여덟 슬롯을 함께 사용했다. BF16의 승패는 실행 순서에 따라 뒤집혔다. 준비 시간까지 포함하면 W3도 두 번 중 한 번만 8개 묶음이 앞섰다.
+
+[빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/096c2e0c456f472511b3aa9843481bcebd98c494/kernels) · [정방향](gb10-01/packed-lines-first/summary.json) · [역방향](gb10-01/packed-lines-second/summary.json) · [두 회차 합산](gb10-01/packed-lines-repeat.json) · [검산](../../kernels/gb10-qwen4-lowbit/cohort_lines_repeat.py)
+
+| 가중치 | 입력 묶음 | 1회 생성 | 2회 생성 | 생성 합산 | 프로세스 전체 합산 |
+|---|---:|---:|---:|---:|---:|
+| W3 | 4 | 195.06 | 194.56 | 194.81 | 142.57 |
+| W3 | 8 | 196.09 | 195.60 | 195.84 | 143.33 |
+| BF16 | 4 | 69.49 | 74.60 | 71.95 | 52.76 |
+| BF16 | 8 | 72.39 | 71.98 | 72.18 | 52.87 |
+
+단위는 출력 토큰/초다. 매번 새 프로세스에서 여섯 줄을 차례로 처리했다. 생성 열은 작업자가 보고한 여섯 번의 생성 시간, 전체 열은 자식 프로세스를 만들기 직전부터 종료할 때까지의 벽시계를 썼다. 각 합산 열은 두 회차에서 생성한 전체 토큰 수를 두 시간의 합으로 나눴다. 첫 회차는 BF16 4 → W3 8 → W3 4 → BF16 8, 다음은 역순이다. 별도 빌드와 검사 작업을 함께 돌린 [예비 측정](gb10-01/packed-lines/summary.json)에서는 W3가 190.36 → 194.48, BF16이 75.06 → 79.22였다. 예비 측정은 응답 검증에만 포함했다.
+
+- 한 프로세스당 앞 절의 한국어 질문 16건과 DGPP 28건을 각각 256토큰씩 생성했다. 11,264개 ID와 텍스트가 각 가중치의 독립 실행과 일치했다. 추가 질문 네 건은 기존 CLI와 비교했다. 27토큰 질문이 포함된 두 줄은 기존 네 건 처리 경로를 썼다. 이른 종료를 포함한 프로세스당 총생성량은 W3 11,342개, BF16 11,344개였다.
+- 12개 프로세스의 응답 576건에서 같은 정밀도와 요청별로 출력 ID, 인쇄된 ID, 본문 해시, 토큰 수, 종료 사유가 일치했다. 4개와 8개 묶음의 속도를 비교하는 실험이다. 가중치가 다른 모델끼리 답변이 같다는 의미는 없다. 이 CLI에서는 [별도 전체 점수·상태 검사](gb10-01/ragged-cohort/summary.json)를 다시 실행하지 않는다.
+- W3의 8개 묶음은 두 회차 모두 생성 속도가 0.53% 빨랐다. BF16은 첫 회차 +4.18%, 두 번째 −3.52%다. 두 회차만으로 안정적인 우위를 판단하기 어렵다.
+
+```bash
+# 앞 절에서 사용한 입력과 네 패키지를 준비하고 새 경로 NEW를 쓴다.
+cd kernels/gb10-qwen4-lowbit
+python3 -BES cohort_lines_repeat.py --git
+python3 -BES test_cohort_lines_repeat.py
+run_set() {
+    folder="$NEW/$1"
+    shift
+    for key in "$@"; do
+        python3 -Bu cohort_lines_run.py "$CKPT" "$PRIV" "$INPUTS" "$folder" "$PEER" \
+            --profile "${key%-*}" --packed "${key##*-}"
+    done
+    python3 -BES cohort_lines_check.py "$folder" --inputs "$INPUTS" --packed --git --write
+}
+run_set packed-lines lossless-plus-8 ring-mid-4 ring-mid-8 lossless-plus-4
+run_set packed-lines-first lossless-plus-4 ring-mid-8 ring-mid-4 lossless-plus-8
+run_set packed-lines-second lossless-plus-8 ring-mid-4 ring-mid-8 lossless-plus-4
+python3 -BES cohort_lines_repeat.py "$NEW" --inputs "$INPUTS" --git --write
+```

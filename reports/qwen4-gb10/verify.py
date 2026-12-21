@@ -79,6 +79,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_expert_prefill.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git"),
     (BASE.parent / "docs", "test_hf_panels.py", None),
+    (BASE.parent / "docs", "check_hf_cold.py", "--git"),
+    (BASE.parent / "docs", "test_hf_cold.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git", "--heads"),
     (BASE.parent / "docs", "check_hf_delta_graphs.py", "--git"),
     (BASE.parent / "docs", "test_hf_delta_graphs.py", None),
@@ -951,6 +953,11 @@ CHECKS = (
     (LOWBIT, "test_quint_hot.py", None),
     (LOWBIT, "route_streaks.py", None),
     (LOWBIT, "test_route_streaks.py", None),
+    (LOWBIT, "quint_pairs_check.py", "--git"),
+    (LOWBIT, "test_quint_pairs.py", None),
+    (LOWBIT, "cohort_lines_check.py", "--git", "--packed"),
+    (LOWBIT, "cohort_lines_repeat.py", "--git"),
+    (LOWBIT, "test_cohort_lines_repeat.py", None),
 )
 
 
@@ -1168,6 +1175,8 @@ FOCUS = {
         "warp_signs_check.py",
         "quint_digits_check.py",
         "test_quint_digits.py",
+        "quint_pairs_check.py",
+        "test_quint_pairs.py",
         "quint_hot_check.py",
         "test_quint_hot.py",
         "route_streaks.py",

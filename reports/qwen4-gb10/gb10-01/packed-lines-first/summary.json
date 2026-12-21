@@ -1,0 +1,90 @@
+{
+  "ring-mid-4": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 30
+    },
+    "total": 11342,
+    "setup": 19.134742093039677,
+    "first_s": 29.401923256,
+    "later_s": [
+      10.524924697,
+      8.30496458,
+      10.519831883,
+      8.307369805,
+      10.269502029
+    ],
+    "process_s": 78.450195555,
+    "generation_s": 58.14585815300234,
+    "generation_tps": 195.06118510032448,
+    "process_tps": 144.57580277219745
+  },
+  "ring-mid-8": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 30
+    },
+    "total": 11342,
+    "setup": 20.30820919200778,
+    "first_s": 30.498446745,
+    "later_s": [
+      10.513036999,
+      8.235622819,
+      10.523356224,
+      8.238760912,
+      10.189348609
+    ],
+    "process_s": 79.325530971,
+    "generation_s": 57.841892622062005,
+    "generation_tps": 196.0862531609822,
+    "process_tps": 142.98044855377563
+  },
+  "lossless-plus-4": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 31
+    },
+    "total": 11344,
+    "setup": 56.35349280596711,
+    "first_s": 104.138497803,
+    "later_s": [
+      23.087898768,
+      31.55797778,
+      22.95946899,
+      15.913852596,
+      21.995571722
+    ],
+    "process_s": 221.324873614,
+    "generation_s": 163.25253959803376,
+    "generation_tps": 69.48743356723027,
+    "process_tps": 51.25497109640021
+  },
+  "lossless-plus-8": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 31
+    },
+    "total": 11344,
+    "setup": 56.395878043957055,
+    "first_s": 102.049908043,
+    "later_s": [
+      22.937051561,
+      27.675820982,
+      22.913895256,
+      15.760342992,
+      21.810176248
+    ],
+    "process_s": 214.574603119,
+    "generation_s": 156.70231064897962,
+    "generation_tps": 72.39204037910508,
+    "process_tps": 52.867393601603354
+  }
+}

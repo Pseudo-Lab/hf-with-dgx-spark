@@ -611,3 +611,29 @@ python3 -BES route_pressure_check.py --git
 python3 -BES route_streaks.py
 python3 -BES test_route_streaks.py
 ```
+
+## 복원한 BF16 두 개를 한 번에 고르면
+
+**`pair8`은 순회 범위가 8개일 때 처리량이 7.87%, 256개일 때 6.43% 늘었다.** 두 경우 모두 기존 `quint84`보다 40개 층 전부에서 빨랐다. 비교한 여섯 구현은 입력 순서와 무관하게 같은 BF16 출력을 냈다. 측정한 범위는 실제 Qwen4 전문가 가중치를 사용한 상향 투영, SiLU와 하향 투영이다. 라우터, 어텐션과 다음 토큰 선택은 시간에 들어가지 않는다.
+
+[CUDA Rust 구현과 시험](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/71b3139b81ea6d0f1d7222f2419d85124eb6f01e/kernels/gb10-qwen4-lowbit) · [측정한 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/9db5a82f160ca251b958d137629b9baf1ff41af1) · [원자료](gb10-01/quint-pairs/measure.json) · [요약](gb10-01/quint-pairs/summary.json) · [검산](../../kernels/gb10-qwen4-lowbit/quint_pairs_check.py)
+
+| 순회하는 전문가 수 | 기존 | 직접 인덱스 | pair16 | pair8 | pair16d | pair8d |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 2,020.50 | 2,173.42 | 2,243.12 | **1,873.06** | 2,283.72 | 2,190.94 |
+| 256 | 2,373.22 | 2,543.11 | 2,595.43 | **2,229.79** | 2,628.91 | 2,525.72 |
+
+표는 한 번에 전문가 8개를 호출했을 때 걸린 시간의 40개 층 합계(µs)다. 압축한 가중치와 배율, 672바이트 복원표, FP32 누산 순서, 상향 4워프와 하향 8워프를 모두 고정했다.
+
+- BF16 값 네 개를 인덱스 순으로 놓고 `prmt`로 2비트 선택자 0~3을 바이트 쌍 `10·32·54·76`(16진수)으로 확장한다. 이어서 `prmt` 한 번으로 두 값을 고른다. 부호는 선택한 값이 들어갈 위치마다 적용한다. 이 방식은 가중치 8개를 복원하는 데 필요한 바이트 순열 명령을 8개에서 6개로 줄인다.
+- `pair8`은 부호 패턴당 8바이트를 읽어 마스크를 만든다. `pair16`은 확장한 마스크를 16바이트에 저장한다. 블록당 공유 메모리는 각각 800바이트와 928바이트였다. `pair8`은 상향·하향에 스레드당 레지스터 66·53개, 기존은 66·44개를 썼다. 명령 개수만으로 승패를 설명할 수 없다. `d`를 붙인 두 방식은 인덱스를 각각 계산한다. `pair8d`는 직접 인덱스 기준과 비교해도 두 조건에서 모두 느렸다.
+- 층마다 합성 BF16 입력 32개와 겹치지 않는 8개 전문가 묶음 32개를 대응시켰다. 첫 조건에서는 각 묶음을 네 번 연속 호출했고 두 번째에서는 전체를 네 바퀴 돌았다. 128회씩 담은 CUDA 그래프를 정·역순으로 재생했다. 층마다 조건과 시작 구현을 바꾸고 각 쌍의 평균을 구한 뒤 9회 중앙값을 사용했다.
+- 각 구현과 순회 범위에서 BF16 결과 83,886,080개를 원래 순서로 되돌려 별도 기준과 대조했다. 별도 GPU 시험에서 `84 × 4⁸ = 5,505,024`개 선택 조합을 양방향 행렬곱의 가중치에 모두 배치했고 배율 256개도 검사했다. 조합 시험은 모든 가능한 입력을 포괄하지 않는다. `quint84` 라우팅 시험에서 Compute Sanitizer 네 도구가 오류를 보고하지 않았다. 이전 PTX 진입점 607개의 정규화된 명령은 같았다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES quint_pairs_check.py --git
+python3 -BES test_quint_pairs.py
+python3 -Bu quint_reuse_run.py --quint-pairs "$DUAL" "$NEW/quint-pairs" --inputs "$INPUTS"
+python3 -BES quint_pairs_check.py "$NEW/quint-pairs" --inputs "$INPUTS" --git
+```

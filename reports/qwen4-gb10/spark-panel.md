@@ -107,3 +107,41 @@ python3 -BES test_spark_update.py
 git clone --bare https://github.com/Enntity/sparkmodelbench.git "$BARE"
 python3 -BES spark_update.py --repo "$BARE"
 ```
+
+## 같은 공개 입력으로 재본 첫 토큰 시간
+
+[실행한 코드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/f517ec2ae33363e690e1016283e460446fcb142a) · [계산표](gb10-01/hf-cold/summary.json) · BF16 [정순](gb10-01/hf-cold/3-staged.json) / [역순](gb10-01/hf-cold/4-staged.json) · W3 [정순](gb10-01/hf-cold/0-w3.json) / [역순](gb10-01/hf-cold/7-w3.json) · [검산](../../docs/check_hf_cold.py)
+
+**첫 토큰을 받을 때까지 걸린 HTTP 시간은 32,768토큰에서 BF16 7.013 → 6.952초, W3 6.859 → 6.786초였다.** 두 길이에서 BF16은 12쌍 모두, W3는 12쌍 중 10쌍에서 개선됐다. 장치 입력으로 직접 호출했을 때는 두 모델 모두 12쌍 전부 빨랐다.
+
+| 가중치 | 입력 토큰 | 경계 | 기준 ms | 변경 ms | 변경 후 입력 토큰/초 | 합산 처리량 변화 | 더 빨랐던 쌍 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| BF16 | 8,192 | GPU 입력 | 1,674.65 | 1,661.17 | 4,931.48 | +0.76% | 6/6 |
+| BF16 | 8,192 | HTTP | 1,680.33 | 1,664.23 | 4,922.39 | +0.94% | 6/6 |
+| BF16 | 32,768 | GPU 입력 | 7,007.89 | 6,941.71 | 4,720.46 | +1.15% | 6/6 |
+| BF16 | 32,768 | HTTP | 7,012.78 | 6,951.67 | 4,713.69 | +0.79% | 6/6 |
+| W3 | 8,192 | GPU 입력 | 1,553.77 | 1,531.18 | 5,350.12 | +2.03% | 6/6 |
+| W3 | 8,192 | HTTP | 1,551.83 | 1,542.92 | 5,309.43 | +0.68% | 5/6 |
+| W3 | 32,768 | GPU 입력 | 6,849.67 | 6,764.47 | 4,844.14 | +1.56% | 6/6 |
+| W3 | 32,768 | HTTP | 6,858.51 | 6,785.85 | 4,828.87 | +0.91% | 5/6 |
+
+- [RigMark의 생성 규칙](https://github.com/alexellis/rigmark/blob/946394fa53db83a6865f6e3ae56594e1c299fb2a/bench.py#L488-L585)과 [SparkModelBench의 설정](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/run.py#L96-L111)을 사용했다. `sparkmodelbench-v1`로 입력 길이마다 다른 접두사 세 개를 만들고 29토큰 단위를 반복해 정확한 길이에서 잘랐다. 입력 122,880개 ID의 해시를 고정했다. 각 요청을 시작할 때 KV와 순환 상태를 새로 만든다.
+- [어텐션과 DeltaNet 네 조합](grouped-query.md#어텐션-타일과-deltanet-스캔을-함께-적용한-전체-모델) 중 A와 D를 같은 프로세스에서 실행했다. A는 그룹 어텐션과 기존 스캔, D는 `--qsa-prompt-tiles auto --delta-head-order`다. 각 모델의 두 번째 프로세스에서 순서와 입력 순열을 뒤집었다. 한 정책당 어텐션 10개 층과 DeltaNet 30개 층의 실제 호출 횟수도 검사했다.
+- GPU 입력은 미리 올린 ID로 생성 호출 전후를 동기화한 벽시계다. HTTP는 한 번에 한 요청씩 같은 기기의 스트리밍 서버에 토큰 ID를 보내 첫 텍스트가 도착할 때까지 측정했다. 각 행의 시간과 초당 입력량은 각각 6회 중앙값, 처리량 변화는 같은 입력들의 기준 시간 합을 변경 시간 합으로 나눈 값에서 1을 뺐다. 둘 다 모델 로드, 최초 경로 검사와 별도 대조 실행을 제외했다.
+- 각 정밀도에서 정책과 프로세스를 바꿔도 여섯 프롬프트의 첫 토큰, 전체 어휘 FP32 로짓 1,489,920개, 캐시 1,398,386,880개 원소와 전문가 라우팅의 해시가 일치했다. 시간 측정에서도 첫 토큰 ID와 HTTP 본문을 점검했다. BF16과 W3는 서로 다른 모델이다. 첫 단계만으로 긴 답변의 품질을 평가할 수 없다.
+
+**공개 기록과의 차이**를 보려면 위의 32,768토큰 HTTP 행을 사용한다. [ALDRISE 8.1](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-aldrise-v81/entry.json)의 입력 처리량 15,662.90토큰/초는 여기서 측정한 W3 4,828.87토큰/초의 3.24배다. [공식 FP8을 사용한 SparkQwen strict](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-sparkqwen-strict-093/entry.json)는 5,257.11토큰/초였다. 측정한 가중치, KV 형식과 서버가 다르다. 공개 요청은 최대 8토큰을 허용한다. KREW 측정은 용량 32,768에 맞춰 첫 토큰 한 개로 종료했다. 공식 제출이나 공개 모델과의 비트 동등성 검증은 하지 않았다.
+
+```bash
+# 위 빌드의 로컬 HF 패키지 네 개와 grouped-query 실험의 입력 자료를 준비한다.
+python3 -BES docs/check_hf_cold.py --git
+python3 -BES docs/test_hf_cold.py
+git clone --bare https://github.com/alexellis/rigmark.git "$RIG"
+for i in 0 3 4 7; do
+    extra=()
+    if [[ $i == 0 || $i == 7 ]]; then extra=(--cached "$PRIV/ring-mid.safetensors"); fi
+    python3 -PBu docs/check_hf_cold.py --repo "$RIG" --measure "$i" --git \
+        --root "$CKPT" --fixtures "$FIXTURES" --inputs "$INPUTS" --folder "$NEW" "${extra[@]}"
+done
+python3 -BES docs/check_hf_cold.py --repo "$RIG" --folder "$NEW" --inputs "$INPUTS" --git --write
+```
