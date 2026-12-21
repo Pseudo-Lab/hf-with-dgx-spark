@@ -2017,3 +2017,210 @@ class Qwen4WindowCommit(Benchmark):
 
     benchmark_bf16_c8_buffered = invoke
     verify_bf16_c8_buffered = reference
+
+
+class Qwen4RaggedDelta(Benchmark):
+    """After convolution. Check every live BF16 output and final FP32 state.
+
+    One independent call per prompt, one compact scan, or the same scan
+    with a guarded first-chunk shortcut. The first two shapes follow the
+    4- and 8-slot Korean/public cohort. All tensor values are synthetic.
+    """
+
+    seed = 1245
+    bitwise_verification = True
+    cuda_graph = True
+    lengths: ClassVar = {
+        "front4": [75, 72, 50, 75],
+        "mixed8": [75, 72, 50, 75, 46, 46, 69, 52],
+        "one8": [33, 34, 39, 40, 45, 57, 63, 64],
+        "two8": [65, 66, 95, 96, 97, 108, 120, 128],
+        "mixed16": [33, 65, 64, 66, 95, 96, 97, 40, 34, 57, 108, 63, 120, 127, 45, 128],
+    }
+    compare = staticmethod(Qwen4ShortDelta.compare)
+
+    @torch.inference_mode()
+    def prepare(self, case):
+        self.mode, group = case.split("_")
+        self.sizes = tuple(self.lengths[group])
+        self.short = importlib.import_module(self.kernel.__name__ + ".short_prefill")
+        self.prefill = importlib.import_module(self.kernel.__name__ + ".prefill")
+        gen = torch.Generator(device=self.device).manual_seed(self.seed)
+        count = sum((n + 63) // 64 for n in self.sizes)
+        total = sum(self.sizes)
+        self.t = torch.randn(
+            (count * 64, 8192), device=self.device, dtype=torch.bfloat16, generator=gen
+        )
+        self.g = (
+            -torch.rand(
+                (1, total, 32), device=self.device, dtype=torch.float32, generator=gen
+            )
+            * 0.125
+        )
+        self.beta = torch.randn(
+            (1, total, 32), device=self.device, dtype=torch.bfloat16, generator=gen
+        ).sigmoid()
+        triples = []
+        self.offsets = []
+        base = first = 0
+        for n in self.sizes:
+            chunks = (n + 63) // 64
+            triples.append((base, n, first))
+            start = first * 64
+            self.offsets.append(start)
+            row = self.t[start : start + 64 * chunks]
+            row[n:].zero_()
+            row[:n:7, :2048] = -0.0
+            row[1:n:11, 2048:4096] *= 2.0**-66
+            self.g[0, base : base + n, 0] = 0
+            self.g[0, base, 0] = -1
+            self.g[0, base + 32 : base + min(n, 34), 0] = -(2.0**-24)
+            base += n
+            first += chunks
+        self.span = torch.tensor(
+            triples, device=self.device, dtype=torch.int32
+        ).flatten()
+        self.count = count
+        self.live = list(zip(self.offsets, self.sizes, strict=True))
+        digest = hashlib.sha256()
+        for item in (self.t, self.g, self.beta, self.span):
+            digest.update(item.view(torch.uint8).cpu().numpy())
+        gold = self.reference()
+        self.params = {
+            "rows": len(self.sizes),
+            "tokens": total,
+            "chunks": count,
+            "output_words": 4096 * total + len(self.sizes) * 32 * 128 * 128,
+            "input_sha256": digest.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                gold.view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+        }
+        if not gold.isfinite().all() or gold.numel() != self.params["output_words"]:
+            raise RuntimeError("Invalid ragged DeltaNet reference")
+        self.invoke()
+        self.compare(self.out, gold)
+
+    @torch.inference_mode()
+    def reference(self):
+        outputs, states = [], []
+        base = 0
+        for start, n in self.live:
+            t = self.t[None, start : start + n]
+            q, k, v = [
+                raw.unflatten(-1, (-1, 128)) for raw in t.split((2048, 2048, 4096), -1)
+            ]
+            y, state = self.prefill._chunk(
+                q, k, v, self.g[:, base : base + n], self.beta[:, base : base + n], None
+            )
+            outputs.append(y.reshape(-1).float())
+            states.append(state.reshape(-1))
+            base += n
+        return torch.cat([*outputs, *states])
+
+    @torch.inference_mode()
+    def invoke(self):
+        if self.mode == "serial":
+            self.out = self.reference()
+            return
+        cum, scale = self.short.rates_rows(self.g, self.beta, self.span, self.count)
+        out, final = self.short.dispatch_rows(
+            self.t.view(self.count, 64, 8192),
+            cum,
+            scale,
+            self.span,
+            skip_zero=self.mode == "start",
+        )
+        flat = out.flatten(0, 1)
+        parts = [flat[start : start + n].reshape(-1).float() for start, n in self.live]
+        self.out = torch.cat([*parts, final.reshape(-1)])
+
+    def setup_serial_front4(self):
+        self.prepare("serial_front4")
+
+    benchmark_serial_front4 = invoke
+    verify_serial_front4 = reference
+
+    def setup_rows_front4(self):
+        self.prepare("rows_front4")
+
+    benchmark_rows_front4 = invoke
+    verify_rows_front4 = reference
+
+    def setup_start_front4(self):
+        self.prepare("start_front4")
+
+    benchmark_start_front4 = invoke
+    verify_start_front4 = reference
+
+    def setup_serial_mixed8(self):
+        self.prepare("serial_mixed8")
+
+    benchmark_serial_mixed8 = invoke
+    verify_serial_mixed8 = reference
+
+    def setup_rows_mixed8(self):
+        self.prepare("rows_mixed8")
+
+    benchmark_rows_mixed8 = invoke
+    verify_rows_mixed8 = reference
+
+    def setup_start_mixed8(self):
+        self.prepare("start_mixed8")
+
+    benchmark_start_mixed8 = invoke
+    verify_start_mixed8 = reference
+
+    def setup_serial_one8(self):
+        self.prepare("serial_one8")
+
+    benchmark_serial_one8 = invoke
+    verify_serial_one8 = reference
+
+    def setup_rows_one8(self):
+        self.prepare("rows_one8")
+
+    benchmark_rows_one8 = invoke
+    verify_rows_one8 = reference
+
+    def setup_start_one8(self):
+        self.prepare("start_one8")
+
+    benchmark_start_one8 = invoke
+    verify_start_one8 = reference
+
+    def setup_serial_two8(self):
+        self.prepare("serial_two8")
+
+    benchmark_serial_two8 = invoke
+    verify_serial_two8 = reference
+
+    def setup_rows_two8(self):
+        self.prepare("rows_two8")
+
+    benchmark_rows_two8 = invoke
+    verify_rows_two8 = reference
+
+    def setup_start_two8(self):
+        self.prepare("start_two8")
+
+    benchmark_start_two8 = invoke
+    verify_start_two8 = reference
+
+    def setup_serial_mixed16(self):
+        self.prepare("serial_mixed16")
+
+    benchmark_serial_mixed16 = invoke
+    verify_serial_mixed16 = reference
+
+    def setup_rows_mixed16(self):
+        self.prepare("rows_mixed16")
+
+    benchmark_rows_mixed16 = invoke
+    verify_rows_mixed16 = reference
+
+    def setup_start_mixed16(self):
+        self.prepare("start_mixed16")
+
+    benchmark_start_mixed16 = invoke
+    verify_start_mixed16 = reference
