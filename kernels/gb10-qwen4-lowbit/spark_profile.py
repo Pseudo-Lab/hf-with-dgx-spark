@@ -121,6 +121,8 @@ def expand(parser, args):
         "qsa_fixed",
         "cycle_width",
         "count_hint",
+        "prompt_lookup",
+        "code_lookup",
         "compact_draft_graphs",
         "linked_ple",
         "linked_commit",
