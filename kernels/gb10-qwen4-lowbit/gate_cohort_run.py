@@ -18,6 +18,7 @@ previous = check.previous
 
 
 def serial(api, att, rms, model, tok, x, strings, d, old):
+    check.check_sources(d["sources"], old["prior"]["sources"])
     prior.serial(api, att, rms, model, tok, x, strings, d, old)
     ev.check(
         ev.fingerprint(d["serial"]) == ev.fingerprint(old["serial"]),

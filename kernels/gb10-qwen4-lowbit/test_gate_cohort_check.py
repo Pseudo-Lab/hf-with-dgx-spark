@@ -8,6 +8,21 @@ import gate_cohort_check as c
 
 
 class Timing(unittest.TestCase):
+    def test_cli_revisions(self):
+        old = dict.fromkeys(c.previous.SOURCE, "b" * 64)
+        new = dict.fromkeys(c.SOURCE, "b" * 64)
+        old["generate.py"], new["generate.py"] = c.GENERATE
+        c.check_sources(new, old)
+        for which in (old, new):
+            for key in ("generate.py", "dgpp_http_run.py"):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    c.check_sources(
+                        new | {key: "a" * 64} if which is new else new,
+                        old | {key: "a" * 64} if which is old else old,
+                    )
+        with self.assertRaises(ValueError):
+            c.check_sources(new, {})
+
     def test_geometry(self):
         for width in (4, 8):
             for k in c.PATHS:

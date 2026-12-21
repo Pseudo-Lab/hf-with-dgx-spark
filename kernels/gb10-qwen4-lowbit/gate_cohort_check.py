@@ -19,6 +19,25 @@ PHASES = ("prefill", "gates")
 PROFILES = previous.http.PROFILES
 
 
+# Only the opt-in --w3-gate CLI changed between the peer control and
+# these runs. Neither experiment calls the CLI or selects that flag.
+GENERATE = (
+    "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "7abaedf469e8174eb2cd1a455e881664b9d5b754241f9e9ba66cb9e7a090e53d",
+)
+
+
+def check_sources(new, prior):
+    check(set(prior) == previous.SOURCE and set(new) == SOURCE, "Missing cohort source")
+    check(
+        (prior["generate.py"], new["generate.py"]) == GENERATE,
+        "Unexpected CLI revisions",
+    )
+    for key, value in prior.items():
+        if key != "generate.py":
+            check(new[key] == value, "Different prompt source " + key)
+
+
 def reference(root, profile, git):
     old = previous.reference(root, profile, git)
     record = ev.read(root / "ragged-cohort" / (profile + ".json"))
@@ -146,6 +165,7 @@ def times(trials, phase):
 def audit(d, parent, git):
     old = parent["prior"]
     retrieval_check.provenance(d, old, SOURCE, git, builds=search_check.BUILDS)
+    check_sources(d["sources"], old["sources"])
     check(
         d["profile"] == old["profile"]
         and d["parent"] == old["verified"]
@@ -155,8 +175,7 @@ def audit(d, parent, git):
         and not d["requests"]
         and type(d["peak"]) is int
         and 0 < d["peak"] < 95 << 30
-        and len({v["kernel"]["commit"] for v in d["build"].values()}) == 1
-        and all(d["sources"][k] == v for k, v in old["sources"].items()),
+        and len({v["kernel"]["commit"] for v in d["build"].values()}) == 1,
         "Unexpected prompt control",
     )
     anchors = {}
