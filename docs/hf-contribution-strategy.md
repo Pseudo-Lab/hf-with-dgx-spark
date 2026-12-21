@@ -1,8 +1,8 @@
 # 세 사람이 함께 진행할 Hugging Face 기여 계획
 
-**첫 제안은 `kernels benchmark`가 오답을 통과시키는 문제다.** CPU에서 숫자 두 개로 재현되고 수정 범위가 작다. 동시에 기존 Transformers 성능 논의에 보탤 재측정을 준비한다. FlashAttention 4와 Qwen-Image VAE는 각각 배포본 동기화와 독립 패키지 검증을 거친다.
+**첫 제안은 `kernels benchmark`가 오답을 통과시키는 문제다.** CPU에서 숫자 두 개로 재현되고 수정 범위가 작다. 동시에 기존 Transformers 성능 논의에 보탤 재측정을 준비한다. FlashAttention 4는 동기화할 소스 차이를 확인했고, Qwen-Image VAE는 수정본의 회귀 검사를 GB10에서 통과했다.
 
-이 문서는 팀의 제안이다. 아래 리뷰 세 건은 프로젝트 GitHub에 남겼다. 이번 정리로 Hugging Face에 이슈나 PR을 새로 열거나 Hub에 패키지를 올리지는 않았다. 아래 SHA는 검토한 소스이며 제출 직전에 최신 버전과 열린 이슈를 다시 확인한다.
+이 문서는 팀의 제안이다. 프로젝트 GitHub에 세 PR의 리뷰와 두 수정본의 후속 리뷰를 남겼다. 이번 정리로 Hugging Face에 이슈나 PR을 새로 열거나 Hub에 패키지를 올리지는 않았다. 아래 SHA는 검토한 소스이며 제출 직전에 최신 버전과 열린 이슈를 다시 확인한다.
 
 ## 1. 첫 이슈에 필요한 증거
 
@@ -29,32 +29,32 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까
 
-[세 리뷰의 CPU 재현 명령과 판정 기준](team-review/README.md)에서 각 커밋의 파일만 꺼내 확인할 수 있다. #2와 #4는 각각 인위적인 그래프 재생 오류와 무작위 모델의 타일링 전환을 검사한다. #5는 저장된 시간을 다시 집계한다. 세 검사 모두 동료의 GPU 성능을 재측정하는 절차와 구분했다.
+[세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4의 최초 지적 네 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계했다. 동료의 전체 성능표를 GPU에서 재측정하지는 않았다.
 
 ### Qwen3.5 GDN · 기존 성능 이슈에 수정 후 결과 추가
 
 [PR #5](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5)에서 측정한 60개 시간을 다시 집계하면 512·2,048·8,192토큰에서 프리필 단축률은 각각 12.0%, 14.5%, 16.5%다. 이 수치는 11월 30일 빌드의 AutoTrust Decider Mini 9B에 한정된다. harheem이 제보한 [캐시 오류 #51543](https://github.com/huggingface/transformers/issues/51543)은 AzeezIsh의 [수정 PR #51665](https://github.com/huggingface/transformers/pull/51665)로 종료됐다. [성능 이슈 #51544](https://github.com/huggingface/transformers/issues/51544)는 별도로 열려 있다.
 
-1. [리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5#pullrequestreview-6435946157)에서 제안한 대로 실제 모델 장치를 동기화하고 각 측정값을 반올림 전에 저장한다. [확인한 Transformers 매핑](https://github.com/huggingface/transformers/blob/810061e9e7a4f93ba6278e33b05e996a84d1a4e8/src/transformers/integrations/hub_kernels.py#L165-L174)은 SM121에서 Atlas `7f064fc`를 가리킨다. 모델·커널·프레임워크의 전체 SHA와 실제 호출 횟수를 기록한다.
+1. [리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5#pullrequestreview-6435946157)에서 제안한 대로 실제 모델 장치를 동기화하고 각 측정값을 반올림 전에 저장한다. [확인한 Transformers 매핑](https://github.com/huggingface/transformers/blob/810061e9e7a4f93ba6278e33b05e996a84d1a4e8/src/transformers/integrations/hub_kernels.py#L165-L174)은 SM121에서 Atlas `7f064fc`를 가리킨다. [그 리비전의 Linux AArch64 빌드](https://huggingface.co/kernels/Atlas-Inference/gdn/tree/7f064fcd95d78738918f1f52894699e6566249c3/build)는 PyTorch 2.10~2.12용이다. Qwen 4 실험의 2.14.1에서는 Atlas가 실제로 선택됐다고 가정할 수 없다. 두 조건이 같은 함수로 대체되면 비교에서 제외한다. 모델·커널·프레임워크의 전체 SHA와 실제 호출 횟수를 기록한다.
 2. 두 번째 Spark에서 같은 세 입력 길이와 교차 순서를 사용한다. 캐시를 켜고 여러 토큰을 생성해 캐시 길이, 기준 경로의 토큰·로짓, 실제 판정 확률도 대조한다. 성능은 프리필과 디코딩으로 분리한다.
 3. 재현 여부와 무관하게 변경 전후 표를 기존 이슈에 보탤 수 있다. 캐시 일관성이 먼저 확인되고 여러 조건에서 차이가 반복될 때 기본 경로 변경을 논의한다. [Transformers 기여 안내](https://huggingface.co/docs/transformers/en/contributing)를 따른다.
 
 ### FlashAttention 4 · 기존 수정이 배포되는 경로 확인
 
-[PR #2](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2)의 결과표를 CSV에서 재생성했다. 고정 타일 15,120건 중 11,868건이 성공했다. [리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6435988341)에서 그래프 재생 직후 FP64 오차 검사와 알려진 오류 입력 12개의 격리 실행을 제안했다. CPU 모의 시험에서 발견한 검증 공백은 기존 실측치의 오류를 입증하지 않는다.
+[PR #2](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2)의 결과표를 CSV에서 재생성했다. 고정 타일 15,120건 중 11,868건이 성공했다. [리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6435988341)에서 그래프 재생 직후 FP64 오차 검사와 알려진 오류 입력 12개의 격리 실행을 제안했다. [수정 후](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6437203361) CPU에서 유한한 오답을 거부했고, GB10의 대표 입력에서 고정 타일 6개와 HF·Dao 두 구현 모두 FP64 표본 검사를 통과했다. 이는 [작성자가 네 모드에서 확인한 실행 가능 16,872건](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/1a1801b269798b5cee7ca25a6a3f34ef3f8941fc/reports/flash-attn4-gb10/methods.md#수정한-스크립트의-정확도-검사)과 구분한다.
 
 | 확인할 부분 | HF 저장소 소스 `b18ddc3` | 비교 대상인 Dao `a135446` |
 |---|---|---|
 | 큰 헤드와 타일 선택 | [기존 기본값](https://github.com/huggingface/kernels-community/blob/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b/flash-attn4/torch-ext/flash_attn4/interface.py#L317-L341) | [공유 메모리 한도 검사](https://github.com/Dao-AILab/flash-attention/blob/a135446e42dc6af8c8e9047d55ec7632dc09dfe9/flash_attn/cute/config.py#L672-L752)와 병합된 [타일 조정 #2998](https://github.com/Dao-AILab/flash-attention/pull/2998) |
 | 출력 공간과 시작점 | [예약 크기](https://github.com/huggingface/kernels-community/blob/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b/flash-attn4/torch-ext/flash_attn4/flash_fwd.py#L748-L752), [Q 위치 재사용](https://github.com/huggingface/kernels-community/blob/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b/flash-attn4/torch-ext/flash_attn4/flash_fwd.py#L1079-L1081) | [출력 크기도 반영](https://github.com/Dao-AILab/flash-attention/blob/a135446e42dc6af8c8e9047d55ec7632dc09dfe9/flash_attn/cute/flash_fwd.py#L758)하고 [V 위치부터 재사용](https://github.com/Dao-AILab/flash-attention/blob/a135446e42dc6af8c8e9047d55ec7632dc09dfe9/flash_attn/cute/flash_fwd.py#L1148-L1149) |
 
-검토한 HF 두 파일은 PR #2가 고정한 `4003e9f`와 Git 파일 해시가 같았다. Dao의 위 동작은 [확인한 후속 소스](https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/flash_attn/cute/flash_fwd.py#L1148-L1149)에도 있다. HF 소스와 실제 Hub 빌드의 리비전을 구별한다. 다음 단계는 해당 [Hub 패키지](https://huggingface.co/kernels-community/flash-attn4)의 동기화 계획을 확인하고, 수정이 포함된 빌드에 GB10 회귀 테스트를 제공하는 것이다. [진행 중인 Dao #3109](https://github.com/Dao-AILab/flash-attention/pull/3109)와도 중복 여부를 확인한다.
+검토한 HF 두 파일은 PR #2가 고정한 `4003e9f`와 Git 파일 해시가 같았다. Dao의 위 동작은 [확인한 후속 소스](https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/flash_attn/cute/flash_fwd.py#L1148-L1149)에도 있다. [Hub 배포본 검증](team-review/README.md#flashattention-4-배포본을-직접-대조하기)에서도 측정한 v2와 확인한 후속 v2·main 세 빌드에서 위 두 파일이 바이트 단위로 일치했다. 다음 단계는 [커널 저장소](https://huggingface.co/kernels/kernels-community/flash-attn4)의 Dao 동기화 계획을 확인하고 업데이트된 빌드에 기존 GB10 입력과 그래프 재생 검사를 제공하는 것이다. [진행 중인 Dao #3109](https://github.com/Dao-AILab/flash-attention/pull/3109)와도 중복 여부를 확인한다.
 
-### Qwen-Image VAE · 부분 교체를 먼저 검증
+### Qwen-Image VAE · 고정 입력으로 체크포인트 검증
 
 [PR #4](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4)의 기본 단일 프레임 경로와 일부 모듈만 교체하는 경로를 따로 시험한다. [리뷰의 CPU 재현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6436011494)에서 래핑 후 타일링을 꺼도 복사한 뷰가 이전 설정을 사용했다. 무작위 소형 VAE의 픽셀 최대 절대 차이는 약 0.537이었다. 뷰의 설정까지 맞추자 차이가 사라졌다. 이는 실제 체크포인트의 화질 측정과 구분한다.
 
-부분 교체의 타일링·슬라이싱 전환을 테스트한다. 같은 입력에서 인코더의 사후분포와 고정 잠재값의 디코더 출력을 각각 비교한다. 영상·학습·지원하지 않는 입력은 원본 위임을 검증한다. 패키지 자체의 단일 프레임 속도와 정규화 RMSE를 확인한 뒤 [Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 픽셀 오차나 반복 실행 일치를 화질 또는 원본과의 비트 동등성으로 해석하지 않는다.
+[수정 후](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6437203970) 같은 CPU 재현 사례에서 타일 호출은 0회였고 원본과 다른 값은 0/3,840개였다. 빌드한 패키지를 GB10에서 확인해 부분 교체의 두 설정 전환과 BF16·FP16 단일 프레임 검사가 모두 통과했다. 다음은 실제 가중치에서 같은 이미지의 인코더 사후분포와 고정 잠재값의 디코더 출력을 각각 비교하는 것이다. 영상·학습·지원하지 않는 입력은 원본 위임을 검증한다. 패키지 자체의 단일 프레임 속도와 정규화 RMSE를 확인한 뒤 [Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 픽셀 오차나 반복 실행 일치를 화질 또는 원본과의 비트 동등성으로 해석하지 않는다.
 
 ## 3. KREW 커널 배포와 세 사람의 검토
 
