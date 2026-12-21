@@ -95,6 +95,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_qsa_activity.py", None),
     (BASE.parent / "docs", "check_hf_token_rows.py", "--git"),
     (BASE.parent / "docs", "test_hf_token_rows.py", None),
+    (BASE.parent / "docs", "check_hf_row_answers.py", "--git"),
+    (BASE.parent / "docs", "test_hf_row_answers.py", None),
     (BASE.parent / "docs", "check_hf_panels.py", "--git", "--heads"),
     (BASE.parent / "docs", "check_hf_delta_graphs.py", "--git"),
     (BASE.parent / "docs", "test_hf_delta_graphs.py", None),
@@ -990,6 +992,8 @@ CHECKS = (
     (LOWBIT, "mix23_model_check.py", "--git"),
     (LOWBIT, "mix23_subjects.py", None),
     (LOWBIT, "test_mix23_subjects.py", None),
+    (LOWBIT, "gate_cohort_check.py", "--git"),
+    (LOWBIT, "test_gate_cohort_check.py", None),
 )
 
 

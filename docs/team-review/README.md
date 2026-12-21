@@ -115,7 +115,7 @@ GB10(SM121)에서 `test_adapter.py`와 `test_images.py` 두 검사 모두 건너
 
 ## FlashAttention 4 배포본을 직접 대조하기
 
-HF Hub에는 같은 이름으로 [커널](https://huggingface.co/kernels/kernels-community/flash-attn4)과 [이전 모델 저장소](https://huggingface.co/kernels-community/flash-attn4)가 공존한다. #2의 `58c4304`는 커널 저장소에 있다. 비교할 때 `main`이나 태그가 가리키는 대상을 추측하지 말고 실제 `build/torch-cuda/metadata.json`에서 `version`을 읽는다.
+HF Hub에는 같은 이름으로 [커널](https://huggingface.co/kernels/kernels-community/flash-attn4)과 [이전 모델 저장소](https://huggingface.co/kernels-community/flash-attn4)가 공존한다. #2의 `58c4304`는 커널 저장소에 있다. [작성자가 이 경로를 반영한 한 줄 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)도 확인해 해당 리뷰를 해결 처리했다. 비교할 때 `main`이나 태그가 가리키는 대상을 추측하지 말고 실제 `build/torch-cuda/metadata.json`에서 `version`을 읽는다.
 
 | 기준 | 배포 리비전 | metadata의 version | 원본 두 파일과 SHA-256 대조 |
 |---|---|---:|---|
