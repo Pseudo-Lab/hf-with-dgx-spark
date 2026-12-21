@@ -1041,7 +1041,9 @@ class Block:
             self.attn_tile,
             self.rust_mixer,
         )
-        stream = torch.cuda.Stream(device=runner.device)
+        from . import early_grams
+
+        stream, self._retried_ple_stream = early_grams.capture_stream(runner.device)
         stream.wait_stream(runner.stream)
         with torch.cuda.stream(stream):
             for _ in range(_capture_passes(self) - 1):

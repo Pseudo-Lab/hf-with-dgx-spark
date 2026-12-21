@@ -6,9 +6,10 @@ import json
 import struct
 from types import SimpleNamespace
 
-import generate
 import pytest
 import torch
+
+import generate
 
 
 def sparse(root, m, *, finite=False):
@@ -572,6 +573,40 @@ def test_ahead_graph_reads(gb10, tmp_path, monkeypatch, same):
             same(rows.view(n, 16, 128).view(torch.int16), expected)
             assert hist.tolist() == [[97, 97]]
         graph.reset()
+
+
+def test_capture_stream_pool_wrap(kernel, monkeypatch):
+    # Simulate a recycled stream handle without depending on the pool size.
+    e = importlib.import_module(kernel.__name__ + ".early_grams")
+    calls = []
+    handles = iter(["side", "other", "side", "new", "side", "side"])
+
+    def stream(*, device):
+        calls.append(device)
+        return next(handles)
+
+    monkeypatch.setattr(torch.cuda, "Stream", stream)
+    assert e.capture_stream(3) == ("side", False)
+    token = e._PLAN.set((e.get_ident(), "side"))
+    try:
+        assert e.capture_stream(3) == ("other", False)
+        assert e.capture_stream(3) == ("new", True)
+        with pytest.raises(RuntimeError, match="distinct"):
+            e.capture_stream(3)
+        assert calls == [3] * 6
+        assert e._PLAN.get()[1] == "side"
+    finally:
+        e._PLAN.reset(token)
+
+
+def test_capture_stream_avoids_live_lookup(gb10):
+    e = importlib.import_module(gb10.__name__ + ".early_grams")
+    device = torch.device("cuda", torch.cuda.current_device())
+    with gb10.ahead_grams():
+        _, reserved = e._PLAN.get()
+        for _ in range(96):
+            stream, _ = e.capture_stream(device)
+            assert stream.device == device and stream != reserved
 
 
 def test_joint_sibling_grams(gb10, tmp_path, monkeypatch, same):

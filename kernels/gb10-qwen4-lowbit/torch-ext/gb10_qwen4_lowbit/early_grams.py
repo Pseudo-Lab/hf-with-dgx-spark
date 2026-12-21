@@ -35,6 +35,23 @@ def ahead_grams():
         _PLAN.reset(mark)
 
 
+def capture_stream(device):
+    """Choose a verifier stream distinct from a live PLE lookup stream.
+
+    torch.cuda.Stream() recycles pool entries. Capturing many blocks in a
+    single decoder can return the very stream reserved by ahead_grams().
+    Select again before warmup, leaving the fork and join checks intact.
+    """
+    stream = torch.cuda.Stream(device=device)
+    plan = _PLAN.get()
+    if plan is None or stream != plan[1]:
+        return stream, False
+    stream = torch.cuda.Stream(device=device)
+    if stream == plan[1]:
+        raise RuntimeError("Expected a verifier stream distinct from the PLE stream")
+    return stream, True
+
+
 class _Pending:
     def __init__(self, runner, ids, plan, stem):
         thread, self.side = plan if plan is not None else (get_ident(), None)
