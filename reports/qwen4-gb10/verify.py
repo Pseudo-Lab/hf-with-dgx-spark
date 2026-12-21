@@ -119,6 +119,8 @@ CHECKS = (
     (DATA.parent, "walsh_plot.py", None),
     (DATA.parent, "quant_choices.py", None),
     (DATA.parent, "test_quant_choices.py", None),
+    (DATA.parent, "quant_family.py", None),
+    (DATA.parent, "test_quant_family.py", None),
     (DATA.parent, "math_lengths.py", None),
     (DATA.parent, "test_math_lengths.py", None),
     (DATA.parent, "young_storage.py", None),
@@ -985,6 +987,9 @@ CHECKS = (
     (LOWBIT, "test_flat_cohort.py", None),
     (LOWBIT, "prompt_gate_check.py", "--git"),
     (LOWBIT, "test_prompt_gate_check.py", None),
+    (LOWBIT, "mix23_model_check.py", "--git"),
+    (LOWBIT, "mix23_subjects.py", None),
+    (LOWBIT, "test_mix23_subjects.py", None),
 )
 
 
@@ -1114,6 +1119,9 @@ FOCUS = {
         "spark_clients.py",
     ),
     "quality": (
+        "mix23_model_check.py",
+        "mix23_subjects.py",
+        "test_mix23_subjects.py",
         "answer_changes.py",
         "answer_effects.py",
         "blend_check.py",
@@ -1286,9 +1294,19 @@ def select(focus):
         if not chosen:
             raise ValueError("No Hugging Face checks registered")
         return chosen
-    required = set(FOCUS[focus])
-    chosen = tuple(row for row in CHECKS if row[0] == LOWBIT and row[1] in required)
-    missing = required.difference(row[1] for row in chosen)
+    required = {(LOWBIT, name) for name in FOCUS[focus]}
+    if focus == "quality":
+        required.update(
+            (DATA.parent, name)
+            for name in (
+                "quant_choices.py",
+                "test_quant_choices.py",
+                "quant_family.py",
+                "test_quant_family.py",
+            )
+        )
+    chosen = tuple(row for row in CHECKS if row[:2] in required)
+    missing = {name for _, name in required.difference(row[:2] for row in chosen)}
     if not chosen or missing:
         raise ValueError(f"Missing checks for {focus} {sorted(missing)}")
     return chosen

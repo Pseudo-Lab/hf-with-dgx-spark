@@ -87,6 +87,33 @@ class PairedRows(unittest.TestCase):
         row = table.encode(self.ref, changed, registry)[0]
         self.assertEqual(row[:2], [0, 1])
 
+    def test_ple(self):
+        runs = {r["key"]: r for r in table.collect(extended=True)["runs"]}
+        mix2, mix3 = (runs[k] for k in ("mix2", "mix3"))
+        self.assertLess(mix2["bytes"], mix3["bytes"])
+        self.assertEqual(runs["cross2"]["width"], runs["cross1282"]["width"])
+        self.assertLess(runs["cross2"]["bytes"], runs["cross1282"]["bytes"])
+        self.assertEqual(mix2["pack_label"], "20·23비트")
+        self.assertEqual(mix2["width"], (8 * 20 + 32 * 23) / (40 * 8))
+        self.assertEqual(
+            [sum(r[2] for r in v["rows"]) for v in (mix2, mix3)], [329, 325]
+        )
+        pairs = list(zip(mix2["rows"], mix3["rows"], strict=True))
+        self.assertEqual(sum(x[0] == y[0] for x, y in pairs), 208)
+        self.assertEqual(sum(x[2] != y[2] for x, y in pairs), 48)
+        d = table.read("mix23-model/summary")
+        model = table.read("mix23-model/mix2")
+        for key, value in (
+            ("bits", 3),
+            ("arm", "cross2"),
+            ("shards", table.read("mix23-model/mix3")["shards"]),
+            ("assignment", ["cross128"] * 40),
+        ):
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                table.mixed_data(
+                    "mix2", model | {key: value}, d["models"]["mix2"], d["runs"]["mix2"]
+                )
+
     def test_corrected_costs(self):
         runs = table.collect(extended=True)["runs"]
         self.assertEqual(runs[:13], self.dataset["runs"])

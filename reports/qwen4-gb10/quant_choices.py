@@ -271,7 +271,68 @@ def repair_data(limit, table, direct, summary):
     }, rows
 
 
+def mixed_data(key, doc, summary, expected):
+    compact = key.startswith("mix")
+    ple = int(key[-1])
+    width = 2.8 if compact else 2.875
+    arms = doc["passes"]
+    require(
+        key in ("mix2", "mix3", "cross2")
+        and doc["arm"] == summary["arm"] == key
+        and doc["revision"] == REV
+        and doc["verified"] == expected
+        # "bits" denotes the 2-bit expert base. The PLE setting is arm-specific.
+        and doc["bits"] == 2
+        and len(doc["shards"]) == 128
+        and all(
+            r["shard"] == i and ("calls" in r) == (ple == 2)
+            for i, r in enumerate(doc["shards"])
+        )
+        and len(doc["assignment"]) == 40
+        and Counter(doc["assignment"])
+        == ({"walsh": 8, "cross128": 32} if compact else {"cross128": 40})
+        and [e["mode"] for e in arms] == ["wide2", "packed2", "packed2", "wide2"]
+        and arms[0]["answers"] == arms[1]["answers"],
+        "Unexpected layer or embedding assignment",
+    )
+    packed = arms[1]
+    rows = [x["result"] for x in packed["answers"]]
+    require(
+        all(p["index"] == i for i, p in enumerate(packed["answers"]))
+        and summary["tokens"] == sum(x["length"] for x in rows),
+        "Changed input order or length",
+    )
+    require(
+        len(rows) == 450
+        and all(
+            e["bytes"] == summary["storage"][e["mode"]]["bytes"]
+            and summary["storage"][e["mode"]]["bpw"] == 8 * e["bytes"] / PARAMETERS
+            for e in arms
+        ),
+        "Wrong packed size",
+    )
+    times = summary["rates"]["packed2"]["both"]
+    return {
+        "key": key,
+        "name": ("혼합" if compact else "교차") + f" · PLE {ple}비트",
+        "width": width,
+        "pack_label": "20·23비트" if compact else "23비트",
+        "bytes": packed["bytes"],
+        "all": times["all"],
+        "decode": times["decode"],
+        "path": "mix23-model/" + key,
+        "compare": comparison(summary, 2),
+    }, rows
+
+
+def mixed():
+    d = read("mix23-model/summary")
+    for k in ("mix2", "mix3", "cross2"):
+        yield mixed_data(k, read("mix23-model/" + k), d["models"][k], d["runs"][k])
+
+
 def additions():
+    yield from mixed()
     data = read("repair-model/summary")
     for limit in (320, 2048):
         yield repair_data(
@@ -314,7 +375,10 @@ def collect(*, extended=False):
 
 
 def build(path, *, write=False):
+    import quant_family
+
     dataset = collect(extended=True)
+    dataset["family"] = quant_family.audit(dataset)
     serialized = json.dumps(
         dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

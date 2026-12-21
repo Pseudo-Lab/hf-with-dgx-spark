@@ -27,6 +27,23 @@ class Review(unittest.TestCase):
             ):
                 verify.select(name)
 
+    def test_quality_includes_the_displayed_comparisons(self):
+        checks = verify.select("quality")
+        names = {row[:2] for row in checks}
+        self.assertIn((verify.LOWBIT, "mix23_model_check.py"), names)
+        self.assertIn((verify.DATA.parent, "quant_choices.py"), names)
+        self.assertIn((verify.DATA.parent, "quant_family.py"), names)
+        # A same-named program in the wrong directory cannot satisfy a report check.
+        changed = tuple(
+            (verify.LOWBIT, *row[1:]) if row[1] == "quant_family.py" else row
+            for row in verify.CHECKS
+        )
+        with (
+            patch.object(verify, "CHECKS", changed),
+            self.assertRaisesRegex(ValueError, "quant_family"),
+        ):
+            verify.select("quality")
+
     def test_read_only_list(self):
         log = io.StringIO()
         with patch.object(verify.subprocess, "run") as run, redirect_stdout(log):
