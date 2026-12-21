@@ -73,7 +73,7 @@ python3 -BES docs/team-review/flash/flash_check.py --folder "$out" --write
 
 ## 별도 44조건의 검증 계획
 
-첫 실행에서는 첫 조건을 마친 뒤 두 번째 조건(`dc891ea6c9b512fd`, BF16, GQA 12:3, D=136)에서 `cute.copy`의 조건 텐서 모양 검사가 실패했다. [PR #2 원자료](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/reports/flash-attn4-gb10/followup.csv)에도 HF 기본 설정에서 이 입력을 포함한 8개 조건이 `compile`로 기록돼 있다. 첫 실행의 일부 수치로 44조건의 성능을 추정하지 않는다. 재시도에서는 원본에서 실패한 조건을 분모에 남기고 설정을 바꾼 실험은 따로 집계한다.
+첫 실행에서는 첫 조건을 마친 뒤 두 번째 조건(`09f15dc2dfe34363`, BF16, Q=769, KV=1,536, GQA 8:2, D=136)에서 `cute.copy`의 조건 텐서 모양 검사가 실패했다. [PR #2 원자료](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/reports/flash-attn4-gb10/followup.csv)에도 HF 기본 설정에서 이 입력을 포함한 8개 조건이 `compile`로 기록돼 있다. 첫 실행의 일부 수치로 44조건의 성능을 추정하지 않는다. 재시도에서는 원본에서 실패한 조건을 분모에 남기고 설정을 바꾼 실험은 따로 집계한다.
 
 [추가 목록 26건](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/kernels/flash-attn4-gb10/inputs/followup.json)과 [밀집 어텐션 목록 18건](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/kernels/flash-attn4-gb10/inputs/dense.json) 전부를 [검증 코드](heldout.py)에 고정했다. 원 작성자가 이미 결과를 공개한 목록이다. 따라서 이번 16조건과 분리한 재검증이며 처음 공개하는 비공개 표본으로 볼 수 없다.
 
@@ -88,3 +88,11 @@ out=$(mktemp -d)
 python3 -Bu docs/team-review/flash/heldout.py --pr-directory "$PR2" --folder "$out" --write
 python3 -BES docs/team-review/flash/heldout.py --folder "$out"
 ```
+
+### 컴파일 실패를 구분하는 후속 절차
+
+입력 순서는 원자료 CSV가 아니라 위의 두 JSON에서 읽는다. 처음 실패한 조건은 `followup.json`의 두 번째이며, CSV에서 먼저 보이는 실패 조건 `dc891ea6c9b512fd`는 이 순서의 다섯 번째다.
+
+- 원본은 44개 모두를 대상으로 한다. CSV에서 실패가 보고된 8개(D가 136, 152, 168, 184이고 질의 헤드가 KV 헤드보다 많은 경우)는 별도 프로세스에서 원본의 컴파일 성공 여부부터 확인한다. 컴파일하지 못한 경로에는 속도나 정확성을 부여하지 않는다.
+- 같은 8개에서 HF의 `pack_gqa=False`와 [Dao-AILab #2775](https://github.com/Dao-AILab/flash-attention/pull/2775)의 두 조건 텐서 수정을 개별로 시험한다. 두 번째 실험은 현재 [HF 소스](https://github.com/huggingface/kernels-community/blob/0d37d3404139f08337764dd6a77ee28be0775de9/flash-attn4/torch-ext/flash_attn4/pack_gqa.py)와 고정한 Hub 배포본에서 SHA-256이 같은 `pack_gqa.py`를 임시 복사해 Q 읽기와 출력 쓰기의 조건만 바꾼다. 원본은 보존한다.
+- 모든 대체 경로는 원본과 같은 입력과 검증 기준을 유지한다. Dao 전체 구현은 변경하지 않는다. 서로 다른 경로의 결과가 실제로 같은지는 각각의 FP64 검사와 별개로 비트를 대조한다. 컴파일되지 않은 원본과의 동등성은 주장하지 않는다.
