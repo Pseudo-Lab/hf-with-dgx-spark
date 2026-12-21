@@ -119,6 +119,11 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_mx_operands.py", None),
     (BASE.parent / "docs" / "mx-expert", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-expert", "test_results.py", None),
+    (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
+    (BASE.parent / "docs" / "mx-routed", "test_check.py", None),
+    (BASE.parent / "docs" / "mx-routed", "test_host_cache.py", None),
+    (BASE.parent / "docs" / "team-review/vae", "verify_vae.py", None),
+    (BASE.parent / "docs" / "team-review/vae", "test_vae.py", None),
     (BASE.parent / "docs", "check_hf_head_repeat.py", "--git"),
     (BASE.parent / "docs", "check_hf_panels.py", "--git", "--heads"),
     (BASE.parent / "docs", "check_hf_delta_graphs.py", "--git"),
@@ -1020,6 +1025,8 @@ CHECKS = (
     (LOWBIT, "test_gate_cohort_check.py", None),
     (LOWBIT, "radix_model_check.py", "--git"),
     (LOWBIT, "test_radix_model.py", None),
+    (LOWBIT, "matrix_model_check.py", "--git"),
+    (LOWBIT, "test_matrix_model.py", None),
 )
 
 
@@ -1080,6 +1087,7 @@ def run(git, focus=None, *, list_only=False, jobs=1):
 
 # Include the exact experiment arguments, especially for programs shared across runs.
 SUMMARY = (
+    (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
     (LOWBIT, "response_check.py", "--git", "--complete"),
@@ -1277,6 +1285,8 @@ FOCUS = {
         "dual_long_check.py",
         "test_dual_long.py",
         "test_matrix_grid.py",
+        "matrix_model_check.py",
+        "test_matrix_model.py",
         "lane_prompt_check.py",
         "pair_fit_check.py",
         "lane_quality_check.py",

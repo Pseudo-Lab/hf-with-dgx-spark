@@ -4,7 +4,9 @@ Uses the Python standard library only. See verify.py --focus summary for the
 individual experiments' full validators, including source history with --git.
 """
 
+import hashlib
 import json
+import math
 from pathlib import Path
 from statistics import median
 
@@ -61,6 +63,54 @@ def changes(ref, answers):
         losses += a["correct"] and not b["correct"]
         equal += a["output_sha256"] == b["output_sha256"]
     return sum(a["correct"] for a in answers), gains, losses, equal
+
+
+def routed_times(scalar, expanded, mtp):
+    """Compare all answers and final caches before adding any generation times."""
+
+    def stamp(value):
+        return hashlib.sha256(
+            json.dumps(value, sort_keys=True, allow_nan=False).encode()
+        ).hexdigest()
+
+    check(
+        len(scalar["results"]) == 450
+        and expanded["mode"] == "expanded"
+        and mtp["mode"] == "mtp",
+        "Missing W4 panel",
+    )
+    for item in (expanded, mtp):
+        check(
+            item["scalar"] == scalar["verified"]
+            and item["weights"] == scalar["weights"]
+            and item["host"] == scalar["host"],
+            "Wrong W4 control",
+        )
+    clocks = ([], [], [])
+    for i, (answer, cache, length, t, d, m) in enumerate(
+        zip(
+            scalar["results"],
+            scalar["cache"],
+            scalar["prompts"],
+            scalar["seconds"],
+            expanded["rows"],
+            mtp["rows"],
+            strict=True,
+        )
+    ):
+        check(
+            i == d["index"] == m["index"]
+            and length == d["prompt"] == m["prompt"]
+            and stamp([answer, cache]) == d["digest"] == m["digest"],
+            f"W4 answer or state {i}",
+        )
+        for total, seconds in zip(clocks, [d["seconds"], t, m["seconds"]], strict=True):
+            check(
+                type(seconds) in (int, float) and 0 < seconds < math.inf,
+                "Wrong W4 clock",
+            )
+            total.append(seconds)
+    return tuple(math.fsum(clock) for clock in clocks)
 
 
 def report():
@@ -125,6 +175,15 @@ def report():
     speed = median(cold["matched"]) / median(cold["native"])
     error = median(c["relative_output"] for c in cases)
     yield f"W4 한 전문가 · 1,024행 · 같은 W4를 미리 BF16으로 푼 경우 대비 반복 {hot('matched') / hot('native'):.2f}배, 순회 {speed:.2f}배 · BF16 대비 상대 오차 중앙값 {error:.2%}"
+
+    w4_full = read("mx-routed/score")
+    expanded, single, mtp = routed_times(
+        w4_full, read("mx-routed/expanded"), read("mx-routed/mtp")
+    )
+    score, won, lost, same = changes(base, w4_full["results"])
+    n = sum(x["length"] for x in w4_full["results"])
+    yield f"W4 전문가 40층 · 정답 {score} (+{won}/−{lost}) · BF16과 같은 답 {same} · 같은 W4의 토큰 {n:,}개, 로짓 {n * VOCAB:,}개와 마지막 캐시 확인"
+    yield f"  450문항 생성과 로짓 수집 · 복원 후 PyTorch 행렬곱 {expanded:,.2f}초 · CUDA Rust {single:,.2f}초 · MTP 추가 {mtp:,.2f}초"
 
 
 if __name__ == "__main__":

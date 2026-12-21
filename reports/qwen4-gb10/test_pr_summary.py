@@ -55,6 +55,26 @@ class Summary(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Timed sequence"):
             self.timed()
 
+    def test_routed(self):
+        data = brief.read("mx-routed/score")
+        expanded = brief.read("mx-routed/expanded")
+        mtp = brief.read("mx-routed/mtp")
+        evidence = brief.read("mx-routed/summary")
+        a, b, c = brief.routed_times(data, expanded, mtp)
+        self.assertEqual(a, evidence["reference"]["seconds"])
+        self.assertEqual(b, evidence["mtp"]["scalar_seconds"])
+        self.assertEqual(c, evidence["mtp"]["mtp_seconds"])
+        for sample in (data["results"][0], next(c for c in data["cache"] if c)):
+            prior = dict(sample)
+            sample["tampered"] = True
+            with self.assertRaisesRegex(ValueError, "W4 answer"):
+                brief.routed_times(data, expanded, mtp)
+            sample.clear()
+            sample.update(prior)
+        mtp["rows"].pop()
+        with self.assertRaises(ValueError):
+            brief.routed_times(data, expanded, mtp)
+
 
 if __name__ == "__main__":
     unittest.main()
