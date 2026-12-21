@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="502" viewBox="0 0 960 502" role="img" aria-labelledby="title desc">
+<title id="title">GB10의 입력별 어텐션 순전파 시간</title>
+<desc id="desc">HF와 Dao의 공개 API, HF에 후보 타일을 적용한 결과를 비교합니다. D가 256이면 HF 기본 타일이 블록당 한도를 넘습니다.</desc>
+<rect width="960" height="502" fill="#f6f8fc" rx="16"/>
+<g font-family="Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif" fill="#172a41">
+<text x="28" y="36" font-size="24" font-weight="700" fill="#172a41">GB10의 입력별 순전파 실행 시간</text>
+<text x="28" y="61" font-size="16" font-weight="400" fill="#172a41">BF16   ·   배치 1   ·   헤드 8개   ·   CUDA Graph 재실행   ·   seed 5개 기준 평균 ± 표준편차</text>
+<rect x="28" y="84" width="22" height="11" rx="2" fill="#2365bd"/>
+<text x="60" y="95" font-size="16" font-weight="600" fill="#2365bd">HF 공개 API</text>
+<rect x="230" y="84" width="22" height="11" rx="2" fill="#7545af"/>
+<text x="262" y="95" font-size="16" font-weight="600" fill="#7545af">Dao 공개 API</text>
+<rect x="438" y="84" width="22" height="11" rx="2" fill="#05765f"/>
+<text x="470" y="95" font-size="16" font-weight="600" fill="#05765f">HF에 후보 타일 적용</text>
+<text x="761" y="95" font-size="15" font-weight="400" fill="#172a41">단위 µs, 짧을수록 빠름</text>
+<path d="M245 128V481" stroke="#d6dfe8"/>
+<text x="239" y="121" font-size="13" font-weight="400" fill="#486075">0</text>
+<path d="M335 128V481" stroke="#d6dfe8"/>
+<text x="329" y="121" font-size="13" font-weight="400" fill="#486075">20</text>
+<path d="M425 128V481" stroke="#d6dfe8"/>
+<text x="419" y="121" font-size="13" font-weight="400" fill="#486075">40</text>
+<path d="M515 128V481" stroke="#d6dfe8"/>
+<text x="509" y="121" font-size="13" font-weight="400" fill="#486075">60</text>
+<path d="M605 128V481" stroke="#d6dfe8"/>
+<text x="599" y="121" font-size="13" font-weight="400" fill="#486075">80</text>
+<path d="M695 128V481" stroke="#d6dfe8"/>
+<text x="689" y="121" font-size="13" font-weight="400" fill="#486075">100</text>
+<path d="M785 128V481" stroke="#d6dfe8"/>
+<text x="779" y="121" font-size="13" font-weight="400" fill="#486075">120</text>
+<text x="28" y="149" font-size="17" font-weight="700" fill="#172a41">D 64   /   dense</text>
+<text x="28" y="171" font-size="15" font-weight="400" fill="#172a41">Q 64   ·   KV 4096</text>
+<text x="28" y="193" font-size="15" font-weight="600" fill="#05765f">후보 타일 64×128</text>
+<rect x="245" y="140" width="313.21" height="12" rx="2" fill="#2365bd"/>
+<text x="568" y="151" font-size="15" font-weight="600" fill="#2365bd">69.6 ± 0.5</text>
+<rect x="245" y="162" width="313.16" height="12" rx="2" fill="#7545af"/>
+<text x="568" y="173" font-size="15" font-weight="600" fill="#7545af">69.6 ± 0.6</text>
+<rect x="245" y="184" width="171.95" height="12" rx="2" fill="#05765f"/>
+<text x="427" y="195" font-size="15" font-weight="600" fill="#05765f">38.2 ± 0.2</text>
+<path d="M28 213H932" stroke="#d6dfe8"/>
+<text x="28" y="239" font-size="17" font-weight="700" fill="#172a41">D 128   /   causal</text>
+<text x="28" y="261" font-size="15" font-weight="400" fill="#172a41">Q 1024   ·   KV 1024</text>
+<text x="28" y="283" font-size="15" font-weight="600" fill="#05765f">후보 타일 64×64</text>
+<rect x="245" y="230" width="264.81" height="12" rx="2" fill="#2365bd"/>
+<text x="520" y="241" font-size="15" font-weight="600" fill="#2365bd">58.8 ± 0.4</text>
+<rect x="245" y="252" width="184.64" height="12" rx="2" fill="#7545af"/>
+<text x="440" y="263" font-size="15" font-weight="600" fill="#7545af">41.0 ± 0.4</text>
+<rect x="245" y="274" width="185.22" height="12" rx="2" fill="#05765f"/>
+<text x="440" y="285" font-size="15" font-weight="600" fill="#05765f">41.2 ± 0.4</text>
+<path d="M28 303H932" stroke="#d6dfe8"/>
+<text x="28" y="329" font-size="17" font-weight="700" fill="#172a41">D 160   /   dense</text>
+<text x="28" y="351" font-size="15" font-weight="400" fill="#172a41">Q 1024   ·   KV 1024</text>
+<text x="28" y="373" font-size="15" font-weight="600" fill="#05765f">후보 타일 64×64</text>
+<rect x="245" y="320" width="496.39" height="12" rx="2" fill="#2365bd"/>
+<text x="751" y="331" font-size="15" font-weight="600" fill="#2365bd">110.3 ± 1.7</text>
+<rect x="245" y="342" width="356.17" height="12" rx="2" fill="#7545af"/>
+<text x="611" y="353" font-size="15" font-weight="600" fill="#7545af">79.1 ± 1.4</text>
+<rect x="245" y="364" width="356.33" height="12" rx="2" fill="#05765f"/>
+<text x="611" y="375" font-size="15" font-weight="600" fill="#05765f">79.2 ± 1.0</text>
+<path d="M28 393H932" stroke="#d6dfe8"/>
+<text x="28" y="419" font-size="17" font-weight="700" fill="#172a41">D 256   /   dense</text>
+<text x="28" y="441" font-size="15" font-weight="400" fill="#172a41">Q 1024   ·   KV 1024</text>
+<text x="28" y="463" font-size="15" font-weight="600" fill="#05765f">후보 타일 64×64</text>
+<text x="253" y="420" font-size="15" font-weight="600" fill="#2365bd">HF 기본 타일은 99 KiB 한도 초과</text>
+<rect x="245" y="432" width="546.77" height="12" rx="2" fill="#7545af"/>
+<text x="802" y="443" font-size="15" font-weight="600" fill="#7545af">121.5 ± 5.7</text>
+<rect x="245" y="454" width="543.07" height="12" rx="2" fill="#05765f"/>
+<text x="798" y="465" font-size="15" font-weight="600" fill="#05765f">120.7 ± 4.4</text>
+</g></svg>
