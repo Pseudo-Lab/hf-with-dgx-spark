@@ -669,6 +669,10 @@ def _functions(context, index):
             "w3_vectors_down",
             "w3_narrow_up",
             "w3_narrow_down",
+            "prompt_gate",
+            "prompt_rates",
+            "prompt_decay",
+            "prompt_decay_all",
             *(
                 f"w3_{layout}_gate_{mode}"
                 for layout in ("vectors", "narrow")

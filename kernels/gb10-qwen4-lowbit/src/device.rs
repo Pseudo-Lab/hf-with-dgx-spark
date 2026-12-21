@@ -45,6 +45,7 @@ mod ple;
 mod ple_panel;
 mod prefill;
 mod preflight;
+mod prompt_gate;
 mod prompt_heads;
 mod prompt_mix;
 mod row_batch;
