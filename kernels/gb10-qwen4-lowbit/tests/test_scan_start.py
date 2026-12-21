@@ -49,15 +49,17 @@ def test_nonfinite(gb10, which):
             state,
             out,
             rows=4,
-            control=4,
+            control=(256 << 32) | 4 if name == "delta_scan_flat" else 4,
         )
         return out, state
 
     def compare():
         ref = run("delta_scan_rows")
         fast = run("delta_scan_start")
-        for a, b in zip(ref, fast, strict=True):
+        flat = run("delta_scan_flat")
+        for a, b, c in zip(ref, fast, flat, strict=True):
             assert torch.equal(a.view(torch.uint8), b.view(torch.uint8))
+            assert torch.equal(a.view(torch.uint8), c.view(torch.uint8))
         return fast
 
     finite = torch.tensor(

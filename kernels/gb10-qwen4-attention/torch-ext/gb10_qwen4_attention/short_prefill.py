@@ -113,12 +113,20 @@ def rates_rows(g, beta, span, count):
     return cum, scale
 
 
-def dispatch_rows(t, cum, beta, span, *, skip_zero=False):
+def dispatch_rows(t, cum, beta, span, *, skip_zero=False, tokens=None):
     """Prepare all real chunks in parallel and scan just this row's chunks."""
     if type(skip_zero) is not bool:
         raise ValueError("Expected a boolean zero-state flag")
     count = t.size(0)
     rows = _rows(span, t.device, count)
+    if tokens is not None and (
+        not skip_zero
+        or type(tokens) is not int
+        or not 33 * rows + 32 * (count - rows) <= tokens <= 64 * count
+    ):
+        raise ValueError(
+            "Use the exact token count of fresh packed rows with skip_zero=True"
+        )
     if (
         not supported(t)
         or not tensor(t, t.device, torch.bfloat16, (count, 64, 8192))
@@ -135,9 +143,16 @@ def dispatch_rows(t, cum, beta, span, *, skip_zero=False):
     )
     planes = fused._compute(fns["fused_delta_prepare"], q, k, v, beta, cum)
     final = cum.new_empty((rows, 32, 128, 128))
-    out = t.new_empty((count, 64, 32, 128))
+    if tokens is None:
+        kernel = "delta_scan_start" if skip_zero else "delta_scan_rows"
+        out = t.new_empty((count, 64, 32, 128))
+        control = count
+    else:
+        kernel = "delta_scan_flat"
+        out = t.new_empty((1, tokens, 32, 128))
+        control = (tokens << 32) | count
     membership._launch(
-        fns["delta_scan_start" if skip_zero else "delta_scan_rows"],
+        fns[kernel],
         128,
         128,
         *planes,
@@ -146,6 +161,6 @@ def dispatch_rows(t, cum, beta, span, *, skip_zero=False):
         final,
         out,
         rows=rows,
-        control=count,
+        control=control,
     )
     return out, final

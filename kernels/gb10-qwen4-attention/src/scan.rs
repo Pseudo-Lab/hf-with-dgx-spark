@@ -114,7 +114,7 @@ unsafe fn all_finite(q: *const u32, keys: *const u32, a0: u32) -> bool {
 }
 
 macro_rules! entry {
-    ($name:ident,$heads:literal,$fresh:literal,$zero:literal) => {
+    ($name:ident,$heads:literal,$fresh:literal,$zero:literal,$flat:literal) => {
         /// SAFETY: the host supplies [128 blocks, 128 threads] on the current GB10,
         /// and 256..32768 tokens of a single sequence. The four input planes have
         /// 32 * ceil(tokens/64) dense 64 x 128 FP32 tiles. Only keys and values
@@ -122,9 +122,12 @@ macro_rules! entry {
         /// head and chunk. State is [32,128,128] and output [tokens,32,128].
         /// The batched short path has grid.y independent rows of exactly 64
         /// or 128 padded tokens. The same shapes apply to each row separately.
-        /// For delta_scan_rows and delta_scan_start, init points to u32 triples
+        /// For the three fresh row scans, init points to private u32 triples
         /// (token, length, first chunk), one per grid.y. All planes are
         /// [chunk,head,...] and control is the total number of chunks.
+        /// In delta_scan_flat, control also holds the physical output length
+        /// in its upper word. The row's token offset and real length describe
+        /// a disjoint output slice. Input planes still use padded chunks.
         /// Chunks for different rows are disjoint. Each row starts at +0.
         /// All vectors are 16-byte aligned. Outputs use separate fresh storage.
         #[no_mangle]
@@ -140,7 +143,7 @@ macro_rules! entry {
             out: *mut u32,
             control: u64,
         ) {
-            run::<$heads, $fresh, $zero>(
+            run::<$heads, $fresh, $zero, $flat>(
                 q,
                 k,
                 keys,
@@ -155,13 +158,14 @@ macro_rules! entry {
         }
     };
 }
-entry!(delta_scan, false, false, false);
-entry!(delta_scan_heads, true, false, false);
-entry!(delta_scan_rows, false, true, false);
-entry!(delta_scan_start, false, true, true);
+entry!(delta_scan, false, false, false, false);
+entry!(delta_scan_heads, true, false, false, false);
+entry!(delta_scan_rows, false, true, false, false);
+entry!(delta_scan_start, false, true, true, false);
+entry!(delta_scan_flat, false, true, true, true);
 
 #[inline(always)]
-unsafe fn run<const HEADS: bool, const FRESH: bool, const ZERO: bool>(
+unsafe fn run<const HEADS: bool, const FRESH: bool, const ZERO: bool, const FLAT: bool>(
     q: *const u32,
     k: *const u32,
     keys: *const u32,
@@ -177,21 +181,32 @@ unsafe fn run<const HEADS: bool, const FRESH: bool, const ZERO: bool>(
     // Existing single-sequence calls use grid.y=1, with no offset.
     // The short path uses a fully padded 64 or 128 tokens per row.
     let s = _block_idx_y() as usize;
-    let (offset, n) = if FRESH {
+    let (offset, dest, n) = if FRESH {
         let length = *init.add(s * 3 + 1);
         let first = *init.add(s * 3 + 2);
-        if !(33..=128).contains(&length) || control > 32 {
+        let available = if FLAT { control as u32 as u64 } else { control };
+        if !(33..=128).contains(&length) || available > 32 {
             return;
         }
         let count = (length + 63) / 64;
-        if first as u64 + count as u64 > control {
+        if first as u64 + count as u64 > available {
             return;
         }
-        // Offsets remain in padded token units. Each plane for
-        // the first chunk starts at the same 64-token boundary.
-        (first as usize * 64, count * 64)
+        let source = first as usize * 64;
+        if FLAT {
+            let token = *init.add(s * 3);
+            let total = control >> 32;
+            if total > available * 64 || token as u64 + length as u64 > total {
+                return;
+            }
+            // The state includes all 64 rows of the last chunk. Its
+            // padded tail has no destination in the output tensor.
+            (source, token as usize, length)
+        } else {
+            (source, source, count * 64)
+        }
     } else {
-        (s * control as usize, control as u32)
+        (s * control as usize, s * control as usize, control as u32)
     };
     let q = q.add(offset * 4096);
     let k = k.add(offset * 4096);
@@ -201,7 +216,7 @@ unsafe fn run<const HEADS: bool, const FRESH: bool, const ZERO: bool>(
     let decay = decay.add(offset / 2);
     let init = if FRESH { init } else { init.add(s * 524288) };
     let final_state = final_state.add(s * 524288);
-    let out = out.add(offset * 2048);
+    let out = out.add(dest * 2048);
     let sm: u32;
     asm!("{{.shared .align 16 .b8 scan_s[24576]; mov.u32 {p},scan_s;}}",p=out(reg32)sm,options(nostack));
     let chunks = (n + 63) / 64;

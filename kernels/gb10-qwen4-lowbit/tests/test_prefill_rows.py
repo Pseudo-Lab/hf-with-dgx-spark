@@ -102,6 +102,11 @@ def test_packed(gb10, sizes, edge):
     fast, last = short.dispatch_rows(t, cum, scale, span, skip_zero=True)
     same(out, fast)
     same(state, last)
+    flat, end = short.dispatch_rows(
+        t, cum, scale, span, skip_zero=True, tokens=sum(sizes)
+    )
+    same(state, end)
+    assert flat.shape == (1, sum(sizes), 32, 128) and flat.is_contiguous()
     assert state.isfinite().all() and out.isfinite().all()
     assert out.shape == (count, 64, 32, 128)
     assert state.shape == (len(sizes), 32, 128, 128)
@@ -123,6 +128,7 @@ def test_packed(gb10, sizes, edge):
         isolated, cache = prefill._chunk(q, key, v, gs, bs, None)
         same(out[j : j + k].flatten(0, 1)[:n], isolated[0])
         same(state[i], cache[0])
+        same(flat[0, start : start + n], isolated[0])
         start += n
 
 
@@ -142,6 +148,11 @@ def test_invalid(gb10):
         short.rates_rows(g, b.float(), span, count)
     t = b.new_empty((count, 64, 8192))
     cum, scale = short.rates_rows(g, b, span, count)
+    for val in (-1, True, sum(sizes) + 0.0, 4 * 33, 64 * count + 1):
+        with pytest.raises(ValueError, match="token count"):
+            short.dispatch_rows(t, cum, scale, span, skip_zero=True, tokens=val)
+    with pytest.raises(ValueError, match="token count"):
+        short.dispatch_rows(t, cum, scale, span, tokens=sum(sizes))
     with pytest.raises(ValueError, match="aligned"):
         short.dispatch_rows(t, cum, scale[:, :63], span)
     with pytest.raises(ValueError, match="contiguous"):
