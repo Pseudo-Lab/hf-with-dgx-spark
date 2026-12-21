@@ -1018,6 +1018,8 @@ CHECKS = (
     (LOWBIT, "test_mix23_subjects.py", None),
     (LOWBIT, "gate_cohort_check.py", "--git"),
     (LOWBIT, "test_gate_cohort_check.py", None),
+    (LOWBIT, "radix_model_check.py", "--git"),
+    (LOWBIT, "test_radix_model.py", None),
 )
 
 
@@ -1243,6 +1245,8 @@ FOCUS = {
         "test_radix.py",
         "radix_score_check.py",
         "test_radix_score.py",
+        "radix_model_check.py",
+        "test_radix_model.py",
         "matrix_grid_check.py",
         "stripe_grid_check.py",
         "stripe_kernel_check.py",
