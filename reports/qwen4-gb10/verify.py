@@ -121,6 +121,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_mx_operands.py", None),
     (BASE.parent / "docs" / "mx-expert", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-expert", "test_results.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "qwen_check.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "test_qwen_tiles.py", None),
     (BASE.parent / "docs" / "team-review/gdn", "analyze.py", None, "results"),
     (BASE.parent / "docs" / "team-review/gdn", "test_analyze.py", None),
     (BASE.parent / "docs" / "team-review/flash", "pack_check.py", None),
@@ -1057,6 +1059,10 @@ CHECKS = (
     (LOWBIT, "test_stripe_model.py", None),
     (LOWBIT, "dual_model_check.py", "--git"),
     (LOWBIT, "test_dual_model.py", None),
+    (LOWBIT, "pair8_model_check.py", "--git"),
+    (LOWBIT, "test_pair8_model.py", None),
+    (LOWBIT, "spark_cohort_check.py", "--git"),
+    (LOWBIT, "test_spark_cohort.py", None),
 )
 
 
@@ -1203,6 +1209,8 @@ FOCUS = {
         "quad128_check.py",
         "spark_fused_check.py",
         "spark_join_check.py",
+        "spark_cohort_check.py",
+        "test_spark_cohort.py",
         "spark_clients.py",
     ),
     "quality": (
@@ -1316,6 +1324,8 @@ FOCUS = {
         "test_quint_kernel.py",
         "dual_model_check.py",
         "test_dual_model.py",
+        "pair8_model_check.py",
+        "test_pair8_model.py",
         "test_dual_kernel.py",
         "test_dual_grid.py",
         "dual_sweep_check.py",

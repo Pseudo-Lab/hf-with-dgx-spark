@@ -31,6 +31,12 @@ python3 -BES docs/verify-buffer/check.py --fixed
 - **다음 단계**는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 출력 보존 비용과 수정 범위에 대한 메인테이너의 의견을 확인하는 것이다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따르면 동의와 추천이 필요하다. 제출 당시 [추천 명단](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/VOUCHED.td)에 `junejae`가 없었다. 이슈에는 AI 사용 내역과 재현 프롬프트를 공개했다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다. 동의가 오면 사람이 출력 공유, 부분 겹침, 속성 재할당과 검증 중 출력 조립까지 포함한 회귀 테스트와 수정안을 검토해 제출한다.
 - **후속 후보**는 [크기 검사](verify-shape/README.md), [정수 인덱스](verify-indices/README.md), [그래프 재생](hf-benchmark-replay.md), [선택적 비트 비교](hf-benchmark-bits.md)다. 첫 이슈에 묶지 않는다. 이미 수정됐거나 유지보수자가 다른 방향을 택하면 해당 검사를 재현 자료로 남긴다.
 
+### 버그 분류와 후속 답변 확인
+
+이번 보고는 API로 등록해 `bug` 라벨이 자동으로 붙지 않았고 [기존 이슈에서 분류를 요청했다](https://github.com/huggingface/kernels/issues/1124#issuecomment-7917419951). 다음 버그를 보고할 때는 [웹의 Bug Report 양식](https://github.com/huggingface/kernels/issues/new?template=bug_report.yml)을 사용한다. [이 저장소의 양식](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/ISSUE_TEMPLATE/bug_report.yml#L1-L3)은 이슈를 만들 때 `bug`를 붙인다. [GitHub의 양식 설정](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)에 따른 동작이어서 본문에 같은 제목을 써도 적용되지 않는다. [이슈 생성 API](https://docs.github.com/en/rest/issues/issues#create-an-issue)는 저장소에 푸시 권한이 없으면 지정한 라벨을 무시한다.
+
+검토에 참여하는 사람은 [이슈 한 건을 구독](https://docs.github.com/en/subscriptions-and-notifications/concepts/about-notifications)하면 저장소 전체를 구독하지 않아도 새 댓글을 받을 수 있다. 분류 결과는 이슈의 라벨과 변경 이력에서 확인한다. [저장소 웹훅](https://docs.github.com/en/webhooks/types-of-webhooks)은 해당 저장소의 소유자나 관리자가 설정할 수 있다. 라벨 부여와 수정안에 대한 메인테이너의 동의는 별개다.
+
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까
 
 [세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4에서 남긴 지적 다섯 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계하고 같은 세 길이를 별도로 측정했다. 장비가 PR 작성자의 것과 다른지는 확인하지 않았다.
