@@ -1,4 +1,4 @@
-"""Matched BF16 contrasts for the 17 displayed expert/embedding alternatives.
+"""Matched BF16 contrasts for the original 17 and the expanded set of 22 alternatives.
 
 All 450 rows have equal weight. Permuting the model labels for an arithmetic
 question swaps both language versions. Condition on the observed unsigned
@@ -126,7 +126,14 @@ def compare(keys, ref, arm):
     }, exact(diffs)
 
 
-def audit(data):
+def expanded(data):
+    names = FAMILY + tuple(panel.PACKETS)
+    check(len(set(names)) == len(names) == 22, "Expected all 22 alternatives")
+    check({v["key"] for v in data["runs"]} == {"ref", *names}, "Changed comparison set")
+    return audit(data, family=names)
+
+
+def audit(data, *, family=FAMILY):
     check(
         data["revision"] == panel.REV and data["parameters"] == panel.PARAMETERS,
         "Wrong model",
@@ -137,10 +144,10 @@ def audit(data):
         key = record["key"]
         check(key not in records, "Repeated model")
         records[key] = record["rows"]
-    check(set(records) >= {"ref", *FAMILY}, "Missing comparison in this family")
+    check(set(records) >= {"ref", *family}, "Missing comparison in this family")
     summaries = {}
     raw = []
-    for name in FAMILY:
+    for name in family:
         summary, p = compare(keys, records["ref"], records[name])
         summaries[name] = summary
         raw.append(p)
@@ -159,7 +166,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     a = parser.parse_args()
-    result = audit(panel.collect(extended=True))
+    data = panel.collect(extended=True, include_packets=True)
+    result = audit(data)
+    sensitivity = expanded(data)
+    extra = DEST.with_name("quant-expanded.json")
+    if a.write:
+        extra.write_text(json.dumps(sensitivity, indent=2, allow_nan=False) + "\n")
+    check(json.loads(extra.read_bytes()) == sensitivity, "Stale expanded summary")
+    print(sensitivity["tests"], "exploratory contrasts", sensitivity["effects"]["mix2"])
     if a.write:
         DEST.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
     check(json.loads(DEST.read_bytes()) == result, "Stale family summary")

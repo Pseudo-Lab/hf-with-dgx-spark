@@ -343,7 +343,91 @@ def additions():
         )
 
 
-def collect(*, extended=False):
+# Five additional weight sets. Timings within a row always use the same weights.
+# The third 7-bit-tag implementation has measurements for the two timing inputs only.
+PACKETS = {
+    "packet2": ("공통 표 · PLE 2비트", "radix-model/packet2", "wide2"),
+    "packet3": ("공통 표 · PLE 3비트", "radix-model/packet3", "wide2"),
+    "matrix84": ("행렬별 표 · PLE 2비트", "matrix-model/packet2", "wide2"),
+    "stripe84": ("128행 배율 · PLE 2비트", "stripe-model/packet2", "direct2"),
+    "dual84": ("두 표 · PLE 2비트", "dual-model/packet2", "packed2"),
+}
+
+
+def packet_data(key, doc, report):
+    name, path, left = PACKETS[key]
+    arm = path.split("/")[1]
+    if path.startswith("radix-model/"):
+        summary, expected = report["models"][key], report["runs"][key]
+    else:
+        summary, expected = report["model"], report["record"]
+    right = "packet2"
+    order = [left, right]
+    if left == "wide2":
+        order.append("packed2")
+    runs = doc["passes"]
+    require(
+        doc["verified"] == digest(expected)
+        and doc["revision"] == REV
+        and doc["arm"] == summary["arm"] == arm
+        and [r["mode"] for r in runs] == order + order[::-1]
+        and runs[0]["answers"] == runs[1]["answers"]
+        and all("answers" not in r for r in runs[2:])
+        and all(r["traces"] == runs[0]["traces"] for r in runs),
+        "Mismatched packet controls",
+    )
+    sequence = runs[1]["answers"]
+    rows = [x["result"] for x in sequence]
+    require(
+        len(sequence) == 450
+        and all(p["index"] == i for i, p in enumerate(sequence))
+        and summary["tokens"] == sum(r["length"] for r in rows)
+        and summary["fp32_logits"] == summary["tokens"] * 248_320,
+        "Bad packet panel",
+    )
+    require(
+        set(summary["storage"]) == set(order)
+        and all(
+            type(p["bytes"]) is int
+            and p["bytes"] > 0
+            and p["bytes"] == summary["storage"][p["mode"]]["bytes"]
+            and summary["storage"][p["mode"]]["bpw"] == 8 * p["bytes"] / PARAMETERS
+            for p in runs
+        ),
+        "Changed packet sizes",
+    )
+    n = runs[1]["bytes"]
+    saved = runs[0]["bytes"] - n
+    require(
+        saved == (4_831_837_440 if left == "wide2" else 0)
+        and (8 * n <= 3 * PARAMETERS) == (arm == "packet2"),
+        "Wrong packet budget",
+    )
+    payload = {k: v for k, v in doc.items() if k != "verified"}
+    checksum = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()
+    require(checksum == expected, "Packet fingerprint mismatch")
+    a = summary["rates"][right]["both"]
+    return {
+        "key": key,
+        "name": name,
+        "width": 2.8,
+        "layout": left,
+        "bytes": n,
+        "all": a["all"],
+        "decode": a["decode"],
+        "path": path,
+        "compare": {"saved": saved, "profiles": profiles(summary, left, right)},
+    }, rows
+
+
+def packets():
+    for key, (_, path, _) in PACKETS.items():
+        yield packet_data(key, read(path), read(path.split("/")[0] + "/summary"))
+
+
+def collect(*, extended=False, include_packets=False):
     native = read("holdout/reference")
     ref = native["results"]
     require(
@@ -370,6 +454,12 @@ def collect(*, extended=False):
         for meta, rows in additions():
             meta["rows"] = encode(ref, rows, registry)
             runs.append(meta)
+    if include_packets:
+        require(extended, "Missing earlier alternatives")
+        for meta, rows in packets():
+            meta["rows"] = encode(ref, rows, registry)
+            runs.append(meta)
+    if extended:
         require(len({r["key"] for r in runs}) == len(runs), "Repeated experiment")
     return {"cases": cases, "runs": runs, "parameters": PARAMETERS, "revision": REV}
 
@@ -377,8 +467,9 @@ def collect(*, extended=False):
 def build(path, *, write=False):
     import quant_family
 
-    dataset = collect(extended=True)
+    dataset = collect(extended=True, include_packets=True)
     dataset["family"] = quant_family.audit(dataset)
+    dataset["expanded"] = quant_family.expanded(dataset)
     serialized = json.dumps(
         dataset, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

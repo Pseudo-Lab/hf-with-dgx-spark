@@ -159,6 +159,29 @@ def new_subjects():
         yield f"  {label} · 정답 {score} (+{gains}/−{lost}) · BF16과 같은 출력 {same} · {sec:,.2f}초"
 
 
+def family_check(original, expanded):
+    """A change in comparison count only affects the multiplicity correction."""
+    prior = original["effects"]
+    more = expanded["effects"]
+    additions = {"packet2", "packet3", "matrix84", "stripe84", "dual84"}
+    check(
+        original["tests"] == len(prior) == 17
+        and expanded["tests"] == len(more) == 22
+        and set(more) == set(prior) | additions
+        and original["control"] == expanded["control"] == "ref"
+        and original["rows"] == expanded["rows"] == 450
+        and original["clusters"] == expanded["clusters"] == 350,
+        "Wrong comparison family",
+    )
+    for name, old in prior.items():
+        row = more[name]
+        check(
+            row == old | {"holm": row["holm"]} and old["holm"] <= row["holm"] <= 1,
+            "Changed effect or invalid correction",
+        )
+    return more["mix2"]["holm"]
+
+
 def report():
     base = read("holdout/reference")["results"]
     t0 = elapsed(base, read("response/reference")["requests"])
@@ -211,7 +234,9 @@ def report():
         "Stale mix2 counts",
     )
     yield f"혼합 PLE 2 · 평균 {8 * packed['bytes'] / PARAMETERS:.5f}비트 · 정답 {score} (+{won}/−{lost}) · BF16과 같은 답 {same}"
-    yield f"  {family['tests']}개 설정 Holm 보정 p = {test['holm']:.4f} · 같은 답은 생성 ID가 전부 일치한 경우"
+    expanded = read("../quant-expanded")
+    adjusted = family_check(family, expanded)
+    yield f"  Holm 보정 p · 기존 {family['tests']}개 {test['holm']:.4f} · 탐색 {expanded['tests']}개 {adjusted:.4f} · 같은 답은 생성 ID가 모두 일치한 경우"
 
     w4 = read("mx-expert")["bits"]["4"]
     cases = list(w4["cases"].values())

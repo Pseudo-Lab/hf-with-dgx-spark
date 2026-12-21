@@ -44,6 +44,7 @@ class Review(unittest.TestCase):
         self.assertIn((verify.LOWBIT, "mix23_model_check.py"), names)
         self.assertIn((verify.DATA.parent, "quant_choices.py"), names)
         self.assertIn((verify.DATA.parent, "quant_family.py"), names)
+        self.assertIn((verify.DATA.parent, "test_quant_packets.py"), names)
         # A same-named program in the wrong directory cannot satisfy a report check.
         changed = tuple(
             (verify.LOWBIT, *row[1:]) if row[1] == "quant_family.py" else row

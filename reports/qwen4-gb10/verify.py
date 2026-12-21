@@ -173,6 +173,7 @@ CHECKS = (
     (DATA.parent, "test_quant_choices.py", None),
     (DATA.parent, "quant_family.py", None),
     (DATA.parent, "test_quant_family.py", None),
+    (DATA.parent, "test_quant_packets.py", None),
     (DATA.parent, "math_lengths.py", None),
     (DATA.parent, "test_math_lengths.py", None),
     (DATA.parent, "young_storage.py", None),
@@ -1054,6 +1055,8 @@ CHECKS = (
     (LOWBIT, "test_subjects.py", None),
     (LOWBIT, "stripe_model_check.py", "--git"),
     (LOWBIT, "test_stripe_model.py", None),
+    (LOWBIT, "dual_model_check.py", "--git"),
+    (LOWBIT, "test_dual_model.py", None),
 )
 
 
@@ -1311,6 +1314,8 @@ FOCUS = {
         "test_warp_signs.py",
         "test_quint_reuse.py",
         "test_quint_kernel.py",
+        "dual_model_check.py",
+        "test_dual_model.py",
         "test_dual_kernel.py",
         "test_dual_grid.py",
         "dual_sweep_check.py",
@@ -1414,6 +1419,7 @@ def select(focus):
                 "test_quant_choices.py",
                 "quant_family.py",
                 "test_quant_family.py",
+                "test_quant_packets.py",
             )
         )
     chosen = tuple(row for row in CHECKS if row[:2] in required)

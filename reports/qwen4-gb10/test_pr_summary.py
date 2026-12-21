@@ -14,6 +14,21 @@ class Summary(unittest.TestCase):
     def timed(self):
         return brief.elapsed(self.ref, self.clock, self.proof)
 
+    def test_family_extension(self):
+        a, b = brief.read("../quant-family"), brief.read("../quant-expanded")
+        expected = b["effects"]["mix2"]["holm"]
+        self.assertEqual(brief.family_check(a, b), expected)
+        with self.assertRaisesRegex(ValueError, "comparison family"):
+            brief.family_check(a, a)
+        row = b["effects"]["mix2"]
+        row["holm"] = 0
+        with self.assertRaisesRegex(ValueError, "correction"):
+            brief.family_check(a, b)
+        row["holm"] = expected
+        row["gained"] += 1
+        with self.assertRaisesRegex(ValueError, "Changed effect"):
+            brief.family_check(a, b)
+
     def test_subjects(self):
         plan = brief.read("new-subjects/selection")
         data = {k: brief.read(f"new-subjects/{k}") for k in plan["arms"]}
