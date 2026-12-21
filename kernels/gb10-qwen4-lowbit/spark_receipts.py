@@ -153,14 +153,14 @@ def segment(data, summary, tag, count):
     return t["mean_nll"]
 
 
-def collect(repo, plan, x):
+def collect(repo, plan, x, *, sha=SHA):
     uid = x["id"]
     check(re.fullmatch(r"qwen4-35b-[a-z0-9._-]+", uid), "Unexpected run ID")
     root = "leaderboard/runs/" + uid
     hashes = {}
 
     def get(name):
-        raw = read(repo, root + "/" + name + ".json")
+        raw = read(repo, root + "/" + name + ".json", sha)
         hashes[name] = digest(raw)
         return json.loads(raw)
 
@@ -223,7 +223,7 @@ def collect(repo, plan, x):
                 str(repo.resolve()),
                 "ls-tree",
                 "--name-only",
-                SHA + ":" + root,
+                sha + ":" + root,
             ]
         )
         .decode()
@@ -294,19 +294,19 @@ def collect(repo, plan, x):
     }
 
 
-def extract(repo):
-    site = asset(repo, "site/data/leaderboard.json", INDEX)
-    plan = asset(repo, "protocol.json", PLAN)
+def extract(repo, *, sha=SHA, index=INDEX):
+    site = asset(repo, "site/data/leaderboard.json", index, sha)
+    plan = asset(repo, "protocol.json", PLAN, sha)
     rows = []
     for x in site["runs"]:
         if x["model_family"] == MODEL:
             try:
-                rows.append(collect(repo, plan, x))
+                rows.append(collect(repo, plan, x, sha=sha))
             except Exception as e:
                 raise ValueError(x["id"]) from e
     return {
-        "commit": SHA,
-        "index": INDEX,
+        "commit": sha,
+        "index": index,
         "plan": PLAN,
         "tasks": plan["quality_tasks"],
         "runs": sorted(rows, key=lambda v: v["id"]),
@@ -327,14 +327,15 @@ def primary(r):
     )
 
 
-def validate(d):
+def validate(d, *, sha=SHA, index=INDEX, count=75, cohort=16, passed=(14, 15)):
     check(
-        (d["commit"], d["index"], d["plan"]) == (SHA, INDEX, PLAN),
+        (d["commit"], d["index"], d["plan"]) == (sha, index, PLAN),
         "Different revisions",
     )
     rows = d["runs"]
     check(
-        len(rows) == len({r["id"] for r in rows}) == 75 and len(set(d["tasks"])) == 12,
+        len(rows) == len({r["id"] for r in rows}) == count
+        and len(set(d["tasks"])) == 12,
         "Unexpected cohort",
     )
     selected = set()
@@ -349,7 +350,7 @@ def validate(d):
             "Unexpected task index",
         )
         check(
-            set(r["decode"]) == set(LABELS) and gates(r) in (14, 15),
+            set(r["decode"]) == set(LABELS) and gates(r) in passed,
             "Missing decode lane",
         )
         check(set(r["concurrency"]) == set(N), "Missing concurrency")
@@ -382,7 +383,7 @@ def validate(d):
     check(
         selected == {(r["tp"], r["package"]) for r in rows}, "Missing active submission"
     )
-    check(sum(primary(r) for r in rows) == 16, "Changed main cohort")
+    check(sum(primary(r) for r in rows) == cohort, "Changed main cohort")
 
 
 def frozen(folder=DEST):
