@@ -42,7 +42,7 @@ def reference(root, profile, git):
     return old
 
 
-def response(d, idx, old):
+def response(d, idx, old, *, requests=None):
     tasks = keys(idx)
     wall = d["wall"]
     clients = d["clients"]
@@ -62,7 +62,7 @@ def response(d, idx, old):
         )
     for k, c in zip(tasks, clients, strict=True):
         src = old["serial"][k]
-        length, h = slots.REQUESTS[k]
+        length, h = (slots.REQUESTS if requests is None else requests)[k]
         http.client(c, {"length": length, "ids": h}, src, wall, limit=N)
         ev.check(c["full"] == src["text"], "Wrong decoded text")
     ev.check(

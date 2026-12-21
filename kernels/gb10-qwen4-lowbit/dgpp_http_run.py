@@ -136,7 +136,7 @@ def capture(worker, runner, tok, x, strings, d, old):
 
 
 @torch.inference_mode()
-def run(a, *, suite=check, collect=capture):
+def run(a, *, suite=check, collect=capture, before_draft=None):
     r.setup()
     a.folder.mkdir(exist_ok=True, parents=True)
     dest = a.folder / (a.profile + ".json")
@@ -167,6 +167,8 @@ def run(a, *, suite=check, collect=capture):
         ev.check(study.file_hash(path) == old["weights"], "Different W3 cache")
         model = api.load_cache(a.root, path)
         api.prepare_(model, rust_w3=True)
+    if before_draft is not None:
+        before_draft(api, att, rms, model, tok, x, strings, d, old)
     draft = api.load_mtp(
         a.root,
         depth=cfg["depth"],
