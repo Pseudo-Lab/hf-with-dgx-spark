@@ -7,6 +7,8 @@ from contextlib import contextmanager, redirect_stdout
 from importlib import import_module
 from pathlib import Path
 
+import torch
+
 import basalt_speed_run as base
 import cycle_width_run as cycle
 import evidence as ev
@@ -16,7 +18,6 @@ import record as r
 import retrieval_check
 import search_check
 import study
-import torch
 
 
 @contextmanager
@@ -52,6 +53,8 @@ def experiment(runner, tok, raw, gold, d):
     def capture(name, blocks, hits):
         d["capture"][name] = {
             "joint_ple": hits.count("sibling_ple"),
+            "early_grams": hits.count("early_grams"),
+            "stream_retries": [v._retried_ple_stream for v in blocks.values()],
             "widths": [v.width for v in blocks.values()],
             "buffered": [bool(v.buffered) for v in blocks.values()],
             "draft_graphs": len(p.graphs),
@@ -77,7 +80,7 @@ def experiment(runner, tok, raw, gold, d):
         ) as buffered,
     ):
         capture("bank", buffered, hits)
-        check.verify_capture(d["capture"])
+        check.verify_capture(d["capture"], d["mode"])
 
         def policy(k):
             if k == "chain":

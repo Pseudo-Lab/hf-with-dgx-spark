@@ -30,6 +30,8 @@ SOURCES = (
         "leaf_policy_run.py",
         "leaf_policy_check.py",
         "torch-ext/gb10_qwen4_lowbit/leaves.py",
+        "torch-ext/gb10_qwen4_lowbit/early_grams.py",
+        "torch-ext/gb10_qwen4_lowbit/target.py",
         "torch-ext/gb10_qwen4_lowbit/lexical.py",
     }
 )
@@ -80,12 +82,17 @@ def plan(record, n, arm, k):
     }
 
 
-def verify_capture(c):
+def verify_capture(c, mode):
+    ev.check(mode in MODES, "Unknown leaf profile")
     ev.check(set(c) == {"snapshot", "bank"}, "Missing target graphs")
     for k, r in c.items():
         ev.check(
             r["widths"] == [3, 4, 5]
             and r["joint_ple"] == 3
+            and r["early_grams"] == (3 if mode == "bf16" else 0)
+            and len(r["stream_retries"]) == 3
+            and all(type(v) is bool for v in r["stream_retries"])
+            and (mode == "bf16" or not any(r["stream_retries"]))
             and r["buffered"] == [k == "bank"] * 3
             and r["draft_graphs"] == 23,
             "Different graph capture policy",
@@ -118,7 +125,7 @@ def audit(d, inputs, mode, git):
             ev.check(
                 summarize.historical(sha, ev.ROOT / name) == digest, "Changed source"
             )
-    verify_capture(d["capture"])
+    verify_capture(d["capture"], mode)
     ev.check(
         d["proof"] == {key: {k: anchor["proof"][k] for k in CASES} for key in ARMS}
         and set(d["paths"]) == set(CASES),

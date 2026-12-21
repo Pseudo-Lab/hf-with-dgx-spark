@@ -51,11 +51,36 @@ class Protocol(unittest.TestCase):
         x = {
             "widths": [3, 4, 5],
             "joint_ple": 3,
+            "early_grams": 0,
+            "stream_retries": [False] * 3,
             "buffered": [False] * 3,
             "draft_graphs": 23,
         }
-        c.verify_capture({"snapshot": x, "bank": x | {"buffered": [True] * 3}})
-        self.assertRaises(ValueError, c.verify_capture, {"snapshot": x, "bank": x})
+
+        def pair(v):
+            return {"snapshot": v, "bank": v | {"buffered": [True] * 3}}
+
+        c.verify_capture(pair(x), "w3-shared")
+        y = x | {"early_grams": 3, "stream_retries": [False, True, False]}
+        c.verify_capture(pair(y), "bf16")
+        self.assertRaises(
+            ValueError, c.verify_capture, {"snapshot": x, "bank": x}, "w3-shared"
+        )
+        self.assertRaises(ValueError, c.verify_capture, pair(x), "bf16")
+        self.assertRaises(ValueError, c.verify_capture, pair(y), "w3-shared")
+        for flags in ([False], [0] * 3, [None] * 3):
+            self.assertRaises(
+                ValueError,
+                c.verify_capture,
+                pair(y | {"stream_retries": flags}),
+                "bf16",
+            )
+        self.assertRaises(
+            ValueError,
+            c.verify_capture,
+            pair(x | {"stream_retries": [True] * 3}),
+            "w3-shared",
+        )
 
     def test_change(self):
         if not (c.ROOT / "summary.json").is_file():
