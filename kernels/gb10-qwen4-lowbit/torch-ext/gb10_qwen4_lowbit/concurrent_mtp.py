@@ -640,8 +640,11 @@ class Cohort:
         both waves. 'cut' (W3) and 'bf16-cut' (lossless) also share retained
         projections. 'chunk' (W3) and 'bf16-chunk' add grouped DeltaNet
         updates when all four or eight requests in a wave have one or two
-        chunks in common. Mixed chunk counts keep the shared projections
-        but separate state updates. If any length falls outside 33..128,
+        chunks in common. 'ragged' and 'bf16-ragged' additionally pack
+        mixed one- and two-chunk prompts in a shared scan. 'flat' and
+        'bf16-flat' write only live scan outputs and check the first
+        chunk for finite data before skipping zero products. Each request
+        keeps its own state. If any length falls outside 33..128,
         use ordinary groups of four. Disable prefix interleaving.
 
         Qualify the new schedule with synthetic prompts before installing it.
@@ -672,10 +675,14 @@ class Cohort:
         if projections is not None and (
             type(projections) is not str
             or projections
-            not in (("cut", "chunk") if w3 else ("bf16-cut", "bf16-chunk"))
+            not in (
+                ("cut", "chunk", "ragged", "flat")
+                if w3
+                else ("bf16-cut", "bf16-chunk", "bf16-ragged", "bf16-flat")
+            )
         ):
             raise ValueError(
-                "Use cut or chunk for W3, bf16-cut or bf16-chunk for lossless"
+                "Use cut, chunk, ragged or flat for W3, with the bf16- prefix for lossless"
             )
         from .prefill_join import Projections
 
@@ -685,7 +692,9 @@ class Cohort:
                 r,
                 cuts=True,
                 exact=not w3,
-                chunks=projections in ("chunk", "bf16-chunk"),
+                chunks=projections.endswith(("chunk", "ragged", "flat")),
+                ragged=projections.endswith(("ragged", "flat")),
+                flat=projections.endswith("flat"),
                 _cohort_draft=self._draft,
             )
         plan = (width, op)

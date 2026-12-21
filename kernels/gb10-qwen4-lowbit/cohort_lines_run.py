@@ -34,6 +34,8 @@ def prepare(a, old):
     prompts = (
         dict(zip(slots.REQUESTS, slots.peer.prompts(a.peer), strict=True)) | c.EXTRA
     )
+    if a.packed:
+        prompts.update({k: v[0] for k, v in c.KOREAN.items()})
     for k, x in prompts.items():
         ids = tok.apply_chat_template(
             [{"role": "user", "content": x}],
@@ -43,7 +45,9 @@ def prepare(a, old):
             return_dict=True,
         )["input_ids"]
         check(
-            (len(ids), ev.fingerprint(ids)) == tuple(c.INPUTS[k]), "Chat tokens changed"
+            (len(ids), ev.fingerprint(ids))
+            == tuple((c.MIXED if k in c.MIXED else c.INPUTS)[k]),
+            "Chat tokens changed",
         )
     return tok, prompts
 
@@ -85,7 +89,7 @@ def decode(tok, raw, i, keys):
         answers.append(
             {
                 "prompt_tokens": r["prompt_tokens"],
-                "input": c.INPUTS[k][1],
+                "input": (c.MIXED if k in c.MIXED else c.INPUTS)[k][1],
                 "tokens": n,
                 "finish": r["finish"],
                 "output": ev.fingerprint(values),
@@ -102,7 +106,7 @@ def decode(tok, raw, i, keys):
     return answers
 
 
-def collect(cmd, prompts, log):
+def collect(cmd, prompts, log, packed):
     replies = []
     start = perf_counter_ns()
     with subprocess.Popen(
@@ -110,7 +114,7 @@ def collect(cmd, prompts, log):
     ) as p:
         try:
             for i in range(len(c.PLAN)):
-                keys = c.keys(i)
+                keys = c.keys(i, packed)
                 buf = (json.dumps([prompts[k] for k in keys]) + "\n").encode()
                 t = perf_counter_ns() if i else start
                 p.stdin.write(buf)
@@ -142,13 +146,21 @@ def run(a):
     rec.setup()
     k = a.profile
     a.folder.mkdir(exist_ok=True, parents=True)
-    dest = a.folder / (k + ".json")
+    stem = k + ("-" + str(a.packed) if a.packed else "")
+    dest = a.folder / (stem + ".json")
     check(not dest.exists(), "Use a new output file")
-    old = c.http.reference(a.inputs, k, True)
-    d = rec.environment([retrieval_check.source(z) for z in sorted(c.SOURCE)])
+    extra = None
+    if a.packed:
+        old, *extra = c.controls(a.inputs, k, True)
+    else:
+        old = c.http.reference(a.inputs, k, True)
+    sources = c.PACKED_SOURCE if a.packed else c.SOURCE
+    d = rec.environment([retrieval_check.source(z) for z in sorted(sources)])
+    if a.packed:
+        d["mixed_parents"] = extra[-1]
     d.update(
         profile=k,
-        options=c.options(k),
+        options=c.options(k, a.packed),
         parent=old["verified"],
         build={p.name: study.experiment.check_build(p) for p in search_check.BUILDS},
         weights=ev.REVISION,
@@ -168,7 +180,7 @@ def run(a):
         check(d["weights"] == old["weights"], "Wrong W3 cache")
         cmd.append(str(cache.resolve()))
     with tempfile.TemporaryFile() as log:
-        replies, summaries, d["process_ns"] = collect(cmd, prompts, log)
+        replies, summaries, d["process_ns"] = collect(cmd, prompts, log, a.packed)
     for i, ((keys, raw, ns), s) in enumerate(zip(replies, summaries, strict=True)):
         d["batches"].append(
             {
@@ -179,7 +191,7 @@ def run(a):
             }
         )
     d["verified"] = ev.fingerprint(d)
-    print(c.audit(d, old, True))
+    print(c.audit(d, old, True, packed=a.packed, extra=extra))
     with dest.open("x") as f:
         json.dump(d, f, allow_nan=False, indent=2)
         f.write("\n")
@@ -190,4 +202,5 @@ if __name__ == "__main__":
     for key in ("root", "private", "inputs", "folder", "peer"):
         p.add_argument(key, type=Path)
     p.add_argument("--profile", required=True, choices=c.http.PROFILES)
+    p.add_argument("--packed", type=int, choices=(4, 8), default=0)
     run(p.parse_args())

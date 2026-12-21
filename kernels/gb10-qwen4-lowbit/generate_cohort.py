@@ -47,6 +47,9 @@ def validate(args, prompts):
     if not isinstance(prompts, list) or not prompts:
         raise ValueError("Standard input must be a JSON array of strings")
     join = getattr(args, "join_prefill", None)
+    ragged = getattr(args, "pack_chunks", False)
+    if type(ragged) is not bool or (ragged and join is None):
+        raise ValueError("--pack-chunks requires --join-prefill")
     if join is not None and (
         type(join) is not int
         or join not in (4, 8)
@@ -106,9 +109,10 @@ def tokenize(prompts, tok, encode, args, room):
     return ids
 
 
-def install(worker, width, *, w3):
+def install(worker, width, *, w3, ragged=False):
     if width is not None:
-        worker.set_prefill_group(width, projections="chunk" if w3 else "bf16-chunk")
+        mode = "ragged" if ragged else "chunk"
+        worker.set_prefill_group(width, projections=mode if w3 else "bf16-" + mode)
 
 
 def respond(args, worker, depth, ids, tok, *, synchronize, batch, setup):
@@ -131,6 +135,8 @@ def respond(args, worker, depth, ids, tok, *, synchronize, batch, setup):
         "generation_seconds": seconds,
         "aggregate_tps": sum(map(len, outputs)) / seconds,
     }
+    if getattr(args, "pack_chunks", False):
+        summary["pack_chunks"] = True
     if args.join_prefill:
         summary.update(
             join_prefill=args.join_prefill,
@@ -221,7 +227,7 @@ def generate(args, prompts, depth, room, *, more=()):
             bf16_tiles=args.bf16_tiles,
             window_limit=args.window_limit,
         )
-        install(worker, args.join_prefill, w3=w3)
+        install(worker, args.join_prefill, w3=w3, ragged=args.pack_chunks)
         torch.cuda.synchronize()
         setup = perf_counter() - started
         respond(
@@ -262,6 +268,11 @@ def main():
         "--jsonl",
         action="store_true",
         help="Read one same-size JSON array per line on stdin, reusing one worker",
+    )
+    p.add_argument(
+        "--pack-chunks",
+        action="store_true",
+        help="With --join-prefill, also share DeltaNet work between 33..64 and 65..128 token inputs in the same group.",
     )
     p.add_argument(
         "--join-prefill",

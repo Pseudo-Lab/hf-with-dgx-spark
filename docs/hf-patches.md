@@ -561,3 +561,36 @@ done
 kernels benchmark ./kernels/gb10-qwen4-lowbit/build \
   --warmup 5 --iterations 25 --json "${filters[@]}"
 ```
+
+## 길이가 다른 요청에서 첫 상태의 곱셈 줄이기
+
+**한국어·공개 질문을 섞은 8건과 같은 길이에서, 요청별 계산이 2,468.57µs, 묶음 계산이 1,178.60µs, 첫 상태의 두 투영까지 생략한 경우가 1,137.93µs였다.** 첫 상태를 이용한 추가 개선은 3.57%다. 아래는 한 층에서 합성곱을 마친 이후의 합성 입력을 사용한 CUDA 그래프 측정이다. [전체 모델 측정](../reports/qwen4-gb10/community.md#길이가-다른-8개-요청의-입력-처리)에는 이 마지막 생략을 적용하지 않았다.
+
+[벤치마크](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/abdf64f1bb30d0483162b1b70f89a85d7a5788dd/kernels/gb10-qwen4-attention/benchmarks/benchmark.py) · [유한성 검사와 예외 값](../kernels/gb10-qwen4-attention/PREFILL.md#처음에-상태가-0인-경우) · [원자료 60건](../reports/qwen4-gb10/gb10-01/hf-ragged-delta.json) · [재계산](check_hf_ragged_delta.py)
+
+| 입력 구성 | 요청별 µs | 묶음 µs | 묶음과 첫 상태 최적화 µs | 묶음 대비 처리량 | 요청별 대비 처리량 |
+|---|---:|---:|---:|---:|---:|
+| 앞 4건 | 1,434.04 | 635.80 | 613.23 | +3.68% | 2.34배 |
+| 혼합 8건 | 2,468.57 | 1,178.60 | 1,137.93 | +3.57% | 2.17배 |
+| 한 조각씩 8건 | 1,761.73 | 872.42 | 841.51 | +3.67% | 2.09배 |
+| 두 조각씩 8건 | 3,294.64 | 1,544.90 | 1,500.24 | +2.98% | 2.20배 |
+| 혼합 16건 | 5,063.01 | 2,576.89 | 2,515.46 | +2.44% | 2.01배 |
+
+각 입력에서 원본과 기준 출력의 SHA-256을 고정했다. 기준은 요청마다 `_chunk`를 독립적으로 실행한 결과다. 패딩을 제외한 BF16 출력을 FP32로 펼쳐 요청마다 32×128×128개의 최종 FP32 상태와 이어 붙이는 시간까지 포함했다. 혼합 8건은 한 번에 6,180,864개 값을 비교한다. 커널 시험에서도 출력과 상태를 각각 원래 형식으로 대조했다. 메모리·초기화·동기화·경쟁 상태 검사는 혼합 사례 1개에서 오류가 없었다.
+
+패치한 두 CLI로 `focus-a → bits-a → bits-b → focus-b` 순서의 새 프로세스 네 개를 사용했다. 5회 예열한 다음 10회 호출을 담은 그래프를 25회 측정했다. 표는 호출당 시간의 프로세스별 평균 네 개의 중앙값이다. 묶음 처리와 첫 상태 최적화는 각각 5가지 입력 구성과 4회 실행의 20쌍 모두에서 그 직전 방식보다 빨랐다. 그래프 안의 작업 순서는 고정돼 있다. 16건은 커널 시험용이며 공개 생성 도구의 8슬롯을 확장하지 않는다.
+
+```bash
+python3 -BES docs/check_hf_ragged_delta.py --git
+python3 -BES docs/test_hf_ragged_delta.py
+
+# 같은 커밋의 빌드와 이 문서의 로컬 CLI 패치를 사용한다.
+filters=()
+for shape in front4 mixed8 one8 two8 mixed16; do
+  for mode in serial rows start; do
+    filters+=(--workload "Qwen4RaggedDelta.${mode}_${shape}")
+  done
+done
+kernels benchmark ./kernels/gb10-qwen4-attention/build \
+  --warmup 5 --iterations 25 --json "${filters[@]}"
+```

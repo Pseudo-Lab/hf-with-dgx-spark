@@ -1,5 +1,9 @@
 # GB10 한 대에서 Qwen 4 서버를 비교할 때
 
+[갱신한 80건의 입력 처리와 코드 생성 비교](#긴-입력-처리와-코드-생성의-비교-기준) · [입력 길이별 비교 화면](gb10-01/spark-update/compare.html)
+
+## 첫 비교에 사용한 75건
+
 [공개 원자료](https://github.com/Enntity/sparkmodelbench/tree/839c139320598b365c2b540d5b9be23ae1c181df) · [75개 기록 요약](gb10-01/spark-panel/receipts.json) · [필터로 비교하기](gb10-01/spark-panel/explore.html) · [같은 장비에서 측정한 기록](matchup.md) · [GPUwerk의 32개 요청](gpuwerk.md)
 
 **동시 요청 8개에서 한 대로 472.37토큰/초를 처리한 [Flux Engine 1.3.3 기록](https://github.com/Enntity/sparkmodelbench/tree/839c139320598b365c2b540d5b9be23ae1c181df/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133)을 비교 목표로 삼는다.** 제출된 세 실행은 469.30~479.31토큰/초였다. 세 라운드 24개 스트림의 첫 토큰 시간 중앙값은 0.347초였다. 별도의 과제 12개 중 11개를 통과했다. 가중치 경로는 정밀도를 낮췄고 KV는 BF16으로 신고했다. 제출자는 Rust와 CUDA를 사용한다고 밝혔다. 이 수치는 외부 서버에서 측정했다.
@@ -72,3 +76,34 @@ python -BES spark_receipts.py --repo "$HOME/sparkmodelbench.git"
 ```
 
 [코드 작성 45건의 로컬 결과와 공개 서버 비교](spark-local.md#45개-요청의-실행-결과)과 [세 가지 양자화 방식의 문서별 확률 비교](spark-fidelity.md)에서는 원래 가중치와 동일해야 하는 항목과 같은 양자화 내에서 비교할 항목을 구분한다.
+
+## 긴 입력 처리와 코드 생성의 비교 기준
+
+[입력 길이와 동시 요청 수로 비교하기](gb10-01/spark-update/compare.html) · [추가된 측정과 캐시 기록](gb10-01/spark-update/increment.json) · [원자료](https://github.com/Enntity/sparkmodelbench/tree/a0ecc1c19817b3f444268a8fc01eaf3f0803851c) · [검산 코드](../../kernels/gb10-qwen4-lowbit/spark_update.py)
+
+**긴 입력을 처음 읽을 때는 ALDRISE가 가장 빨랐고, 8개 요청에 코드를 생성할 때는 Flux가 가장 빨랐다.** 32,768토큰의 긴 입력과 8개 코드 요청은 각각 독립된 실험이다. 열별로 가장 높은 값이 다른 시스템에서 나왔다.
+
+| 한 대에서 실행한 대표 사례 | 가중치와 KV | 32,768 입력 토큰/초 | 첫 토큰 초 | 캐시를 쓴 재요청 초 | 코드 1개 / 8개 토큰/초 | 과제 |
+|---|---|---:|---:|---:|---:|---:|
+| [ALDRISE 8.1](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-aldrise-v81/entry.json) | NVFP4·QTIP / FP8 | 15,662.90 | 2.092 | 0.005 | 181.26 / 423.57 | 10/12 |
+| [Flux 1.3.3](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133/entry.json) | NVFP4·QTIP / BF16 | 11,863.90 | 2.762 | 0.023 | 168.79 / 472.37 | 11/12 |
+| [Sparkles 3.4.0](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-sparkles-v340-dgx-spark-tp1/entry.json) | Q4GB10 H2 등 / NVFP4 | 8,685.12 | 3.773 | 0.022 | 141.44 / 372.50 | 10/12 |
+| [SparkQwen strict 0.9.3](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-sparkqwen-strict-093/entry.json) | 공식 FP8 / BF16 | 5,257.11 | 6.233 | 0.026 | 85.80 / 242.41 | 9/12 |
+| [Runtime Notes vLLM MTP](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-runtimenotes-vllm-mtp-20261221/entry.json) | 공식 FP8 / FP8 | 4,040.32 | 8.110 | 0.274 | 57.16 / 178.67 | 9/12 |
+
+기존 75건에서 5건을 추가했다. 기존 실행은 한 건의 대표 여부만 바뀌었다. 공개된 80건 중 72건은 장비 한 대, 8건은 두 대다. 한 대에서 공통 비교 ID를 사용하고 요청별 기록과 출력 검사 15건을 모두 갖춘 패키지 대표는 17건이다. 이 중 14건에서 각 길이의 첫 요청 세 번 모두 캐시 재사용이 0으로 기록됐다. 위 표는 두 속도 지표의 선두와 신규 대표 두 건, 공식 FP8 가중치와 BF16 KV를 함께 사용한 예를 보여 준다.
+
+- 8,192·32,768토큰 입력의 첫 요청과 재요청이 모두 있는 기록은 총 134쌍이고 그중 122쌍은 첫 요청에 캐시를 쓰지 않았다고 확인할 수 있다. [측정 규칙](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/run.py#L96-L111)에 따라 세 번의 중앙값을 사용했다. 공개된 입력 길이와 토큰/초로 계산한 시간이 첫 토큰 시간의 반올림 범위 안에 있는지 확인했다. 재요청은 예를 들어 Sparkles가 32,767토큰을, ALDRISE가 32,768토큰을 재사용했다.
+- 코드 생성은 요청마다 256토큰을 보내는 데 걸린 전체 시간으로 계산한다. 세 번의 처리량 중앙값을 사용한다. 추가된 Sparkles 제출 중 [3.1.0](https://github.com/Enntity/sparkmodelbench/blob/a0ecc1c19817b3f444268a8fc01eaf3f0803851c/leaderboard/runs/qwen4-35b-a3b-sparkles-v310-dgx-spark-tp1/entry.json)은 384.67토큰/초였지만 출력 검사가 14/15라 기본 목록에서 제외했다. 화면에서 ‘1대 · 전체’를 선택하면 확인할 수 있다. 12개 별도 과제는 출력 검사와 구별한다.
+- `native`는 제출한 체크포인트의 원래 정밀도를 뜻한다. 위 표의 두 `native` 사례는 공식 FP8 모델이다. ALDRISE와 Flux는 프리필과 디코딩의 전문가 가중치 형식도 다르다. 위의 어떤 기록으로도 BF16 원본과 출력 비트가 일치한다고 판단할 수 없다.
+- [KREW에서 측정한 32,257토큰 표](grouped-query.md#어텐션-타일과-deltanet-스캔을-함께-적용한-전체-모델)는 BF16 4,800, W3 4,947토큰/초였다. 입력 내용, 길이, 서버 경계가 달라 이 표에 합산하지 않았다. [같은 공개 코드 요청으로 측정한 별도 실험](spark-local.md)도 참고할 수 있다.
+
+```bash
+# kernels/gb10-qwen4-lowbit 에서 로컬 검산
+python3 -BES spark_update.py
+python3 -BES test_spark_update.py
+
+# 선택 사항. 외부 코드를 실행하지 않고 Git 개체와 직접 대조한다.
+git clone --bare https://github.com/Enntity/sparkmodelbench.git "$BARE"
+python3 -BES spark_update.py --repo "$BARE"
+```

@@ -85,6 +85,7 @@ EXPECTED = {
         "fused_delta_panels": 11,
         "delta_exp_bits": 2,
         "prefill_rates": 6,
+        "prefill_rates_rows": 6,
         "attend_tail": 6,
         "attend_short_tail": 6,
         "attend_sparse_tail": 6,
@@ -98,6 +99,9 @@ EXPECTED = {
         "solve": 3,
         "delta_scan": 10,
         "delta_scan_heads": 10,
+        "delta_scan_rows": 10,
+        "delta_scan_start": 10,
+        "delta_scan_flat": 10,
         "equations": 8,
         "query_tiles": 7,
         "query_pairs": 8,
@@ -604,6 +608,9 @@ def signatures(text):
                 ("ple_rows", 8),
                 ("delta_scan", 9),
                 ("delta_scan_heads", 9),
+                ("delta_scan_rows", 9),
+                ("delta_scan_start", 9),
+                ("delta_scan_flat", 9),
                 ("defer4", 9),
                 ("defer8", 9),
                 ("defer_flex", 9),
@@ -620,6 +627,7 @@ def signatures(text):
                 ("fused_delta_inline", 10),
                 ("fused_delta_panels", 10),
                 ("prefill_rates", 5),
+                ("prefill_rates_rows", 5),
                 ("bf16_compact_in128", 8),
                 ("bf16_compact_out128", 8),
                 ("vocab_prepared_d128", 3),
@@ -834,9 +842,9 @@ def screen_sass(text, width):
     )
 
 
-def rates_ptx(text):
-    entry = re.search(r"(?ms)^\.visible \.entry prefill_rates\(.*?^}", text)
-    check(entry is not None, "Missing prefill_rates")
+def rates_ptx(text, name="prefill_rates"):
+    entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+    check(entry is not None, "Missing " + name)
     body = re.sub(r"//[^\n]*", "", entry.group(0))
     check(
         body.count("shfl.sync.idx.b32") == 16
@@ -1147,8 +1155,14 @@ def state_sass(text, name):
     )
 
 
-def scan_ptx(text, heads=False):
+def scan_ptx(text, heads=False, rows=False, start=False, flat=False):
     name = "delta_scan_heads" if heads else "delta_scan"
+    if rows:
+        name = "delta_scan_rows"
+    if start:
+        name = "delta_scan_start"
+    if flat:
+        name = "delta_scan_flat"
     entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
     check(entry is not None, "Missing " + name)
     body = re.sub(r"//[^\n]*", "", entry.group(0))
@@ -1167,6 +1181,7 @@ def scan_ptx(text, heads=False):
             len(re.findall(rf"(?m)^\s*{re.escape(op)}\s", body)) == count
             for op, count in instructions.items()
         )
+        and body.count("bar.red.and.pred") == int(start or flat)
         and not any(s in body for s in ("mma.sync", ".ftz", ".local ")),
         "Unexpected arithmetic, barriers or local storage in " + name,
     )
@@ -2324,10 +2339,14 @@ def run(names, *, build=False, compile_again=False):
         if name == ATTENTION:
             scan_ptx(ptx.read_text())
             scan_ptx(ptx.read_text(), heads=True)
+            scan_ptx(ptx.read_text(), rows=True)
+            scan_ptx(ptx.read_text(), start=True)
+            scan_ptx(ptx.read_text(), flat=True)
             verify_ptx(ptx.read_text())
             state_ptx(ptx.read_text())
             fused_prepare_ptx(ptx.read_text())
             rates_ptx(ptx.read_text())
+            rates_ptx(ptx.read_text(), "prefill_rates_rows")
             prefetch_ptx(ptx.read_text())
         if name == LOWBIT:
             linked_bf16_ptx(ptx.read_text())
