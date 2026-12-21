@@ -154,10 +154,10 @@ def session(runner, policy, measurements):
     token = module._HEADS.set(verdicts if policy == "joint" else None)
     probe = module.prompt_heads._probe
 
-    def clocked(binding, dev, table, n):
+    def clocked(binding, dev, table, n, *layout):
         torch.cuda.synchronize()
         start = perf_counter_ns()
-        ok = probe(binding, dev, table, n)
+        ok = probe(binding, dev, table, n, *layout)
         torch.cuda.synchronize()
         measurements.append({"tokens": n, "ns": perf_counter_ns() - start})
         ev.check(ok, "BLAS probe failed")
