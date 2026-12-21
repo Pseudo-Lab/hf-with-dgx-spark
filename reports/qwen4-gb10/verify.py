@@ -121,6 +121,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_mx_operands.py", None),
     (BASE.parent / "docs" / "mx-expert", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-expert", "test_results.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "pack_check.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "test_pack.py", None),
     (BASE.parent / "docs" / "verify-buffer/compat", "verify.py", None),
     (BASE.parent / "docs" / "verify-buffer/compat", "test_verify.py", None),
     (BASE.parent / "docs" / "verify-buffer/cost", "audit.py", None),

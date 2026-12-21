@@ -96,7 +96,7 @@ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 python3 -IB -m unittest discover -s "$w
 
 ## GB10에서 독립적으로 확인한 범위
 
-원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 첫 리뷰의 네 기술 항목을 같은 사례로 검사했다. #2의 [Hub 링크 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)까지 확인해 두 PR에서 다섯 건을 해결 처리했다. 앞서 실행한 단일 입력 검사와 [16조건의 추가 비트 대조 및 시간 측정](flash/README.md)을 구분한다. 원 작성자의 전체 성능표를 재측정하지 않았다. 16조건에서 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다.
+원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 첫 리뷰의 네 기술 항목을 같은 사례로 검사했다. #2의 [Hub 링크 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)까지 확인해 두 PR에서 다섯 건을 해결 처리했다. 앞서 실행한 단일 입력 검사와 [16조건의 추가 비트 대조 및 시간 측정](flash/README.md)을 구분한다. 원 작성자의 전체 성능표를 재측정하지 않았다. 16조건에서 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다. [후속 44조건](flash/README.md#원본-36조건의-결과와-컴파일-실패-8조건)에서 원본의 컴파일 실패는 8건이었다. 실행된 36건 중 비트 일치는 36건, 두 순서의 속도 기준까지 통과한 경우는 27건이었다.
 
 ### [#2의 입력 한 건과 8개 구현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6437203361)
 

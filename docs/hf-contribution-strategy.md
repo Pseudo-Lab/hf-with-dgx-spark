@@ -55,7 +55,7 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 [이후의 빌드 갱신 #1445](https://github.com/huggingface/kernels-community/pull/1445)도 확인했다. [`0d37d34`까지의 변경](https://github.com/huggingface/kernels-community/compare/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b...0d37d3404139f08337764dd6a77ee28be0775de9) 중 `flash-attn4`에서는 `flake.lock`의 `kernel-builder` 리비전만 `9d94750`에서 `8d5cd42`로 올라갔다. 위 두 소스 파일과 확인한 Hub v2·main의 리비전은 그대로였다. 재검증할 때도 PyTorch 빌드 지원과 공유 메모리 처리 변경을 구분한다.
 
-[별도 GB10 측정](team-review/flash/README.md)에서 16조건에서 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다. 고정 타일의 K/V 너비가 HF와 같을 때 160/160건, 다를 때 0/300건의 출력이 비트 단위로 일치했다. 이 결과로 전체 환경의 기본 타일을 교체하기에는 근거가 부족하다.
+[별도 GB10 측정](team-review/flash/README.md)에서 16조건의 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다. [후속 44조건](team-review/flash/README.md#원본-36조건의-결과와-컴파일-실패-8조건)에서 원본의 컴파일 실패는 8건이었다. 실행된 36건 중 비트 일치는 36건, 두 순서의 속도 기준까지 통과한 경우는 27건이었다. 고정 타일의 K/V 너비가 HF와 같을 때 160/160건, 다를 때 0/300건의 출력이 비트 단위로 일치했다. 이 결과로 전체 환경의 기본 타일을 교체하기에는 근거가 부족하다.
 
 ### Qwen-Image VAE · 고정 입력으로 체크포인트 검증
 
