@@ -10,7 +10,7 @@
 
 | CSV method | 구현 | 비교 목적 |
 |---|---|---|
-| `hf` | [HF Hub v2 snapshot](https://huggingface.co/kernels-community/flash-attn4/tree/58c4304249110a304016ad2507259f9e63a3e752)의 공개 `flash_attn_func` | 배포된 구현의 동작 확인 |
+| `hf` | [HF Hub v2 snapshot](https://huggingface.co/kernels/kernels-community/flash-attn4/tree/58c4304249110a304016ad2507259f9e63a3e752)의 공개 `flash_attn_func` | 배포된 구현의 동작 확인 |
 | `64x32`부터 `128x128`까지 | 같은 HF 모듈의 내부 `_flash_attn_fwd(tile_mn=...)` | 타일을 강제로 바꿨을 때의 차이 확인 |
 | `dao` | [Dao commit a135446](https://github.com/Dao-AILab/flash-attention/tree/a135446e42dc6af8c8e9047d55ec7632dc09dfe9/flash_attn/cute)의 공개 함수 | Dao 전체 구현과 비교 |
 
