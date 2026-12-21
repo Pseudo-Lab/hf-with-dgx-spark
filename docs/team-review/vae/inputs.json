@@ -1,0 +1,194 @@
+[
+  {
+    "op": "encode",
+    "batch": 2,
+    "height": 248,
+    "width": 424,
+    "dtype": "bfloat16",
+    "seed": 8513021016232,
+    "input": "f5c9d6b9ef137c79875875fa8f29e3b78e087c0e6299747cf0fce8f66f29c003",
+    "output_shape": [
+      2,
+      32,
+      1,
+      31,
+      53
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 2,
+    "height": 248,
+    "width": 424,
+    "dtype": "bfloat16",
+    "seed": 8513021016232,
+    "input": "72f7fe87f76b40e99fbdd0ed9ec2c29c260dddf2de5e473c3f76ae90a0527519",
+    "output_shape": [
+      2,
+      3,
+      1,
+      248,
+      424
+    ]
+  },
+  {
+    "op": "encode",
+    "batch": 2,
+    "height": 248,
+    "width": 424,
+    "dtype": "float16",
+    "seed": 8513021016232,
+    "input": "7fc8c735e2888de35d32239c7925f8b03149d8e0e831d107542fe92a8e943fd5",
+    "output_shape": [
+      2,
+      32,
+      1,
+      31,
+      53
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 2,
+    "height": 248,
+    "width": 424,
+    "dtype": "float16",
+    "seed": 8513021016232,
+    "input": "18d43b106585eaef1b8cd369550ba0113308855d610143118a91deddd08e24f9",
+    "output_shape": [
+      2,
+      3,
+      1,
+      248,
+      424
+    ]
+  },
+  {
+    "op": "encode",
+    "batch": 1,
+    "height": 720,
+    "width": 1280,
+    "dtype": "bfloat16",
+    "seed": 8513012950400,
+    "input": "57105ef678dab0708ded4151e53e54b4ace09fdce96c9d7daf8ae2c3ff706103",
+    "output_shape": [
+      1,
+      32,
+      1,
+      90,
+      160
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 1,
+    "height": 720,
+    "width": 1280,
+    "dtype": "bfloat16",
+    "seed": 8513012950400,
+    "input": "df9fa8233bf10e373f97745045b19f05d9460db42c3190ff7decf7aed75138ec",
+    "output_shape": [
+      1,
+      3,
+      1,
+      720,
+      1280
+    ]
+  },
+  {
+    "op": "encode",
+    "batch": 1,
+    "height": 720,
+    "width": 1280,
+    "dtype": "float16",
+    "seed": 8513012950400,
+    "input": "3a6707235796519b2f1cd1acb13bb47c6339d679ddca812e288200d4bcaa29c6",
+    "output_shape": [
+      1,
+      32,
+      1,
+      90,
+      160
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 1,
+    "height": 720,
+    "width": 1280,
+    "dtype": "float16",
+    "seed": 8513012950400,
+    "input": "cf648329e159df723ba0e55b9e9e3516e9bed3ae6107bbab0f303b93cb2c28ee",
+    "output_shape": [
+      1,
+      3,
+      1,
+      720,
+      1280
+    ]
+  },
+  {
+    "op": "encode",
+    "batch": 1,
+    "height": 1024,
+    "width": 1024,
+    "dtype": "bfloat16",
+    "seed": 8513014195328,
+    "input": "dfa04bee5dbd2949b1b8aa9e1f0044d1e14dbe7efaddcaeaae22c368b6f0b78b",
+    "output_shape": [
+      1,
+      32,
+      1,
+      128,
+      128
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 1,
+    "height": 1024,
+    "width": 1024,
+    "dtype": "bfloat16",
+    "seed": 8513014195328,
+    "input": "0ed66100d22d2450c3662cebba76609d5f989219f72890cafae64d7980be817c",
+    "output_shape": [
+      1,
+      3,
+      1,
+      1024,
+      1024
+    ]
+  },
+  {
+    "op": "encode",
+    "batch": 1,
+    "height": 1024,
+    "width": 1024,
+    "dtype": "float16",
+    "seed": 8513014195328,
+    "input": "a1dd7706bd8e202c874c7c8beacddef0c7735b101fb647cda430f40634c50451",
+    "output_shape": [
+      1,
+      32,
+      1,
+      128,
+      128
+    ]
+  },
+  {
+    "op": "decode",
+    "batch": 1,
+    "height": 1024,
+    "width": 1024,
+    "dtype": "float16",
+    "seed": 8513014195328,
+    "input": "649f9887decb81d091541fb875f05a9fedbcfff62ed6fe2e57dfd827f33a0021",
+    "output_shape": [
+      1,
+      3,
+      1,
+      1024,
+      1024
+    ]
+  }
+]

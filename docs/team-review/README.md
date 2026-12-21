@@ -113,6 +113,8 @@ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 python3 -IB -m unittest discover -s "$w
 
 GB10(SM121)에서 `test_adapter.py`와 `test_images.py` 두 검사 모두 건너뛴 항목 없이 통과했다. 타일링과 슬라이싱을 바꾸는 부분 교체 경로를 확인했다. 기본 단일 프레임 경로는 BF16·FP16 각각에서 원본과 FP32 기준을 함께 사용해 인코더 사후분포와 고정 잠재값의 디코더 출력을 대조했다. 무작위 소형 VAE 한 개로 한정되므로 사전학습 모델의 화질이나 속도를 평가하는 자료로 쓸 수 없다.
 
+[실제 체크포인트에서 패키지를 다시 검사한 결과](vae/README.md)도 추가했다. 같은 정밀도의 원본과 반복 실행을 구분하고 FP32 오차, 지원 범위를 벗어나면 원본으로 돌아가는지, 구간별 실행 시간을 기록했다.
+
 ## FlashAttention 4 배포본을 직접 대조하기
 
 HF Hub에는 같은 이름으로 [커널](https://huggingface.co/kernels/kernels-community/flash-attn4)과 [이전 모델 저장소](https://huggingface.co/kernels-community/flash-attn4)가 공존한다. #2의 `58c4304`는 커널 저장소에 있다. [작성자가 이 경로를 반영한 한 줄 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)도 확인해 해당 리뷰를 해결 처리했다. 비교할 때 `main`이나 태그가 가리키는 대상을 추측하지 말고 실제 `build/torch-cuda/metadata.json`에서 `version`을 읽는다.

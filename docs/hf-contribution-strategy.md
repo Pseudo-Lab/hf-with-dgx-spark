@@ -1,6 +1,6 @@
 # 세 사람이 함께 진행할 Hugging Face 기여 계획
 
-**첫 제안은 `kernels benchmark`가 오답을 통과시키는 문제다.** CPU에서 숫자 두 개로 재현되고 수정 범위가 작다. 동시에 기존 Transformers 성능 논의에 보탤 재측정을 준비한다. FlashAttention 4는 동기화할 소스 차이를 확인했고, Qwen-Image VAE는 수정본의 회귀 검사를 GB10에서 통과했다.
+**첫 제안은 `kernels benchmark`가 오답을 통과시키는 문제다.** CPU에서 숫자 두 개로 재현되고 수정 범위가 작다. 동시에 기존 Transformers 성능 논의에 보탤 재측정을 준비한다. FlashAttention 4는 동기화할 소스 차이를 확인했고, Qwen-Image VAE는 수정본과 실제 체크포인트를 GB10에서 대조했다.
 
 이 문서는 팀의 제안이다. 프로젝트 GitHub에 세 PR의 리뷰와 두 수정본의 후속 리뷰를 남겼다. 이번 정리로 Hugging Face에 이슈나 PR을 새로 열거나 Hub에 패키지를 올리지는 않았다. 아래 SHA는 검토한 소스이며 제출 직전에 최신 버전과 열린 이슈를 다시 확인한다.
 
@@ -50,11 +50,17 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 검토한 HF 두 파일은 PR #2가 고정한 `4003e9f`와 Git 파일 해시가 같았다. Dao의 위 동작은 [확인한 후속 소스](https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/flash_attn/cute/flash_fwd.py#L1148-L1149)에도 있다. [Hub 배포본 검증](team-review/README.md#flashattention-4-배포본을-직접-대조하기)에서도 측정한 v2와 확인한 후속 v2·main 세 빌드에서 위 두 파일이 바이트 단위로 일치했다. 다음 단계는 [커널 저장소](https://huggingface.co/kernels/kernels-community/flash-attn4)의 Dao 동기화 계획을 확인하고 업데이트된 빌드에 기존 GB10 입력과 그래프 재생 검사를 제공하는 것이다. [진행 중인 Dao #3109](https://github.com/Dao-AILab/flash-attention/pull/3109)와도 중복 여부를 확인한다.
 
+[이후의 빌드 갱신 #1445](https://github.com/huggingface/kernels-community/pull/1445)도 확인했다. [`0d37d34`까지의 변경](https://github.com/huggingface/kernels-community/compare/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b...0d37d3404139f08337764dd6a77ee28be0775de9) 중 `flash-attn4`에서는 `flake.lock`의 `kernel-builder` 리비전만 `9d94750`에서 `8d5cd42`로 올라갔다. 위 두 소스 파일과 확인한 Hub v2·main의 리비전은 그대로였다. 재검증할 때도 PyTorch 빌드 지원과 공유 메모리 처리 변경을 구분한다.
+
 ### Qwen-Image VAE · 고정 입력으로 체크포인트 검증
 
 [PR #4](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4)의 기본 단일 프레임 경로와 일부 모듈만 교체하는 경로를 따로 시험한다. [리뷰의 CPU 재현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6436011494)에서 래핑 후 타일링을 꺼도 복사한 뷰가 이전 설정을 사용했다. 무작위 소형 VAE의 픽셀 최대 절대 차이는 약 0.537이었다. 뷰의 설정까지 맞추자 차이가 사라졌다. 이는 실제 체크포인트의 화질 측정과 구분한다.
 
-[수정 후](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6437203970) 같은 CPU 재현 사례에서 타일 호출은 0회였고 원본과 다른 값은 0/3,840개였다. 빌드한 패키지를 GB10에서 확인해 부분 교체의 두 설정 전환과 BF16·FP16 단일 프레임 검사가 모두 통과했다. 다음은 실제 가중치에서 같은 이미지의 인코더 사후분포와 고정 잠재값의 디코더 출력을 각각 비교하는 것이다. 영상·학습·지원하지 않는 입력은 원본 위임을 검증한다. 패키지 자체의 단일 프레임 속도와 정규화 RMSE를 확인한 뒤 [Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 픽셀 오차나 반복 실행 일치를 화질 또는 원본과의 비트 동등성으로 해석하지 않는다.
+[수정 후](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6437203970) 같은 CPU 재현 사례에서 타일 호출은 0회였고 원본과 다른 값은 0/3,840개였다. 빌드한 패키지를 GB10에서 확인해 부분 교체의 두 설정 전환과 BF16·FP16 단일 프레임 검사가 모두 통과했다.
+
+[실제 Qwen-Image VAE의 별도 측정](team-review/vae/README.md)에서는 PR #4의 `a6cd938`을 빌드해 GB10에서 확인했다. BF16·FP16과 세 해상도의 인코딩·디코딩 12개 조건이 모두 두 오차 기준을 통과했다. 같은 정밀도의 원본과 비트가 같은 조건은 0개였다. 240회 측정에서 각 경로의 반복 출력은 같았다. 원본 대비 시간 단축률은 61.0~82.5%였다. 영상·학습 등 24건에서 원본으로 위임하는 것을 확인했다. 작은 합성 영상 두 프레임의 디코딩도 별도로 대조했다.
+
+[Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 반복 일치와 원본 대비 수치 오차를 구분하고, 비트 동등성이 필요한 사용자에게는 원본 경로를 유지한다. 실제 사진의 인코딩과 고정 잠재값의 디코딩을 따로 검증한 뒤 시각 품질을 판단해야 한다.
 
 ## 3. KREW 커널 배포와 세 사람의 검토
 
