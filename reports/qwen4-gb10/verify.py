@@ -979,6 +979,8 @@ CHECKS = (
     (LOWBIT, "test_w3_gate_trace.py", None),
     (LOWBIT, "w3_gate_full_check.py", "--git"),
     (LOWBIT, "test_w3_gate_full.py", None),
+    (LOWBIT, "flat_cohort_check.py", "--git"),
+    (LOWBIT, "test_flat_cohort.py", None),
 )
 
 
