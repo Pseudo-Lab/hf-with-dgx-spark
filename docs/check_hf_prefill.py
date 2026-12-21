@@ -326,7 +326,7 @@ def setup(runner, buf, d):
     return api
 
 
-def first(runner, api, x, n, k, d, *, direct=False):
+def first(runner, api, x, n, k, d, *, direct=False, verify_launches=dispatch):
     """Hash the first logit vector and cache and all 40 decisions, outside clocks."""
     import hashlib
     from unittest.mock import patch
@@ -389,7 +389,7 @@ def first(runner, api, x, n, k, d, *, direct=False):
     del selected, gates
     d["prompt"][k] = p
     events = d["events"][k] = dict(Counter(hits))
-    dispatch(events, n, d["arm"], direct=direct)
+    verify_launches(events, n, d["arm"], direct=direct)
     return p, events
 
 

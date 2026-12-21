@@ -1254,6 +1254,57 @@ _GATE_TABLE = ContextVar("gb10_w3_gate_table", default=None)
 _EXP_GATE = ContextVar("gb10_exponent_gate", default=None)
 
 
+_LONG_TILES = ContextVar("gb10_long_prompt_tiles", default=None)
+
+
+@contextmanager
+def _projection_rows(up, down):
+    """Experiment on fresh long prompts only. Keep all other job formats intact."""
+    from . import kernels
+
+    tiles = kernels._RowTiles(up, down)
+    if _LONG_TILES.get() is not None:
+        raise ValueError("Nested expert row settings")
+    if (
+        _PROMPTS.get()
+        or _PENDING.get() is not None
+        or _DEVICE_PLAN.get()
+        or _ROW_CACHE.get() is not None
+        or not _GROUP_NATIVE.get()
+    ):
+        raise ValueError("Use a single fresh staged prompt")
+    if not (
+        _EXP_GATE.get() is not None
+        or (_STAGED.get() is not None and _GATE_TABLE.get() is not None)
+    ):
+        raise ValueError("Enable fused BF16 or W3 before choosing token rows")
+    if torch.cuda.is_current_stream_capturing():
+        raise ValueError("Select tiled experts outside CUDA graph capture")
+    token = _LONG_TILES.set(tiles)
+    try:
+        yield
+    finally:
+        _LONG_TILES.reset(token)
+
+
+def _projection_plan(n):
+    # Never change pre-existing graphs, grouped or device-only jobs.
+    if n < 8192:
+        return None
+    tiles = _LONG_TILES.get()
+    if (
+        tiles is None
+        or _DEVICE_PLAN.get()
+        or _PROMPTS.get()
+        or _PENDING.get() is not None
+        or _ROW_CACHE.get() is not None
+        or not _GROUP_NATIVE.get()
+        or torch.cuda.is_current_stream_capturing()
+    ):
+        return None
+    return tiles
+
+
 @contextmanager
 def _staged_prefill(plan, *, gate=None):
     """Keep these weights alive through all launches and graph replays."""
@@ -1594,6 +1645,16 @@ def routed(x, ids, weights, up, down, act):
         elif pending is not None and _padded_pair(up, down):
             idx, plan = kernels._device_schedule(ids, pending)
             _hit("device_jobs")
+        elif (
+            (tiles := _projection_plan(x.size(0))) is not None
+            and _GATE_TABLE.get() is not None
+            and (packed := _STAGED.get()) is not None
+            and up in packed.columns
+            and down in packed.columns
+        ):
+            idx, plan = kernels._extended_schedule(ids, tiles=tiles)
+            if long_prompt:
+                _hit("extended_w3")
         elif long_prompt:
             # Full per-expert lengths and up to 512 long tiles per run.
             # Always validate labels before dereferencing the high tile.

@@ -181,9 +181,10 @@ def routed(binding, x, ids, weights, up, down, act, silu):
     if prompt_routes._PENDING.get() is not None:
         index, inverse, plan = prompt_routes.staged(binding, ids)
     else:
+        tiles = front._projection_plan(n)
         index, plan = (
-            kernels._extended_schedule(ids)
-            if n > 8192
+            kernels._extended_schedule(ids, tiles=tiles)
+            if n > 8192 or tiles is not None
             else kernels.schedule(ids, checked=True)
         )
         if plan[2][7] > n:
