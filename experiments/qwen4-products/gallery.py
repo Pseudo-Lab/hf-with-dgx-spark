@@ -163,6 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=audit.FOLDER)
     parser.add_argument("--page", type=Path, default=PAGE)
+    parser.add_argument("--updates", type=Path)
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--standalone", type=Path)
     options.add_argument("--write", action="store_true")
@@ -176,6 +177,13 @@ def main():
     measured.validate(a.data, a.data / "measured", list(NAMES))
     columns.validate(a.data, a.data / "columns", list(NAMES))
     data = dataset(a.data, summary, bool(a.standalone))
+    updates = a.updates
+    if updates is None and a.data.resolve() == audit.FOLDER.resolve():
+        updates = audit.FOLDER.parent / "product-updates"
+    if updates is not None:
+        import handoff_gallery
+
+        handoff_gallery.include(data, updates, a.data, bool(a.standalone))
     page = render(a.page.read_text(), data)
     if a.standalone:
         with a.standalone.open("x") as out:

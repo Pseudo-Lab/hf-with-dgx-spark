@@ -115,3 +115,42 @@ python -BES gallery.py --data "$DATA" --standalone "$WORK/comparison.html"
 ```
 
 같은 파일로 최초의 대화와 모든 후속 요청을 재구성할 수 있다. 새로 생성한 답변이 달라지면 변경 요청의 입력과 마지막 수정 요청도 달라질 수 있다. `--capture`는 원래 디렉터리 생성 시각을 제공하는 GNU stat과 파일시스템에서 최초 한 번만 쓴다.
+
+## 같은 파일을 맡긴 수정과 역순 재실행
+
+[인수인계 보고서](../../reports/qwen4-gb10/product-updates.md)에서는 세 제품의 원본 파일을 고정했다. [첫 실험](plan.md)의 점수를 수정하지 않는다. [검산기](audit_handoff.py)는 새 결과뿐 아니라 첫 개발의 원본 입력, 출력, 상태 지문과 두 번째 측정도 대조한다.
+
+```bash
+python -BES audit_handoff.py --git
+python -BES captures.py --handoff
+python -BES precision.py
+python -BES test_handoff.py
+python -BES test_audit_handoff.py
+python -BES gallery.py --standalone "$(mktemp -d)/qwen4-maintenance.html"
+```
+
+직접 실행하려면 첫 실험과 같은 두 엔진의 체크아웃을 보관하고, [별도 실행기](run_handoff.py)를 커밋 `09e06fba0c9f154cec6176eeabd228334b7ea40f`에서 실행한다. `--original`은 모든 첫 제품과 검증 지문이 있는 디렉터리, `--engine`은 첫 실험에 사용한 변경 없는 엔진 저장소의 최상위 디렉터리다. 아래의 `SOURCE`, `ENGINE`, `BROWSER_PYTHON`, `OUTPUT`, `CKPT`에는 절대 경로를 넣는다. `OUTPUT`은 새 결과용 디렉터리다.
+
+```bash
+mkdir -p "$OUTPUT/before"
+for c in bench trip stock
+do
+    env -i HOME=/nonexistent LANG=C.UTF-8 PATH=/usr/bin:/bin \
+        "$BROWSER_PYTHON" -Bus accept_handoff.py "$SOURCE" "$c" \
+        "$SOURCE/bf16/$c/r3/response.txt" "$OUTPUT/before/$c"
+done
+python -Bu run_handoff.py bf16 --root "$CKPT" --original "$SOURCE" \
+    --engine "$ENGINE" --browser-python "$BROWSER_PYTHON" --folder "$OUTPUT"
+```
+
+실행 순서는 `bf16`, `w3`, `channel4`, `sparkles`, `hibana`, `native`, `w3-scalar`, `channel4-scalar`다. 추가 인자는 첫 실험과 같다. `hibana`는 두 번째 엔진을 지정하고 `--work`와 `--hf` 경로를 넘긴다. 단일 토큰 검산은 동일한 저비트 설정의 결과가 기록된 뒤 실행한다. 새 자료를 검산할 때는 최신 검산기에 결과 경로와 `--products "$SOURCE" --write --git --tokenizer "$CKPT"`를 넘긴다. 이후 `captures.py "$OUTPUT" --handoff --write --pixels`를 실행한다. `replays.csv`에서 시간 차이는 역순 재실행에서 처음 시간을 뺀 정수 나노초다.
+
+실제 시간을 다섯 가지 자릿수로 입력한 진단은 [precision.py](precision.py)에서 재현한다. 첫 납품과 수정 결과가 모두 있어야 한다. 격리된 동일 브라우저를 사용한다. 검사용 초는 정수 나노초에서 한 번만 반올림한다. 입력 직후와 새로고침 뒤 두 행의 초와 처리량을 다시 읽는다. 첫 점수에는 반영하지 않는다.
+
+```bash
+env -i HOME=/nonexistent LANG=C.UTF-8 PATH=/usr/bin:/bin \
+    "$BROWSER_PYTHON" -Bus precision.py --source "$SOURCE" --updates "$OUTPUT" --run
+python -BES precision.py --source "$SOURCE" --updates "$OUTPUT"
+```
+
+[BF16 12쌍의 대응표](../../reports/qwen4-gb10/gb10-01/product-updates/bf16-pairs.csv)는 처음 개발한 아홉 건과 인수인계 세 건의 초, 나노초, ID·응답·HTML·검산 로짓·상태 지문을 한 줄씩 맞췄다. 인수인계에는 그 단계에서 역순으로 반복한 시간이 없으므로 재측정 열을 비워 두었다.
