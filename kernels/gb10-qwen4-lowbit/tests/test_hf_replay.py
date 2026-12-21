@@ -101,6 +101,8 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
     getattr(item, "setup_" + workload)()
     work = getattr(item, "benchmark_" + workload)
     gold = getattr(item, "verify_" + workload)().clone()
+    if family == "Qwen4RowTiles":
+        same(gold, item.dense())
     work()
     same(item.out, gold)
     stream = torch.cuda.Stream()
@@ -136,6 +138,8 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         with torch.inference_mode():
             item.x.neg_()
             ref = getattr(item, "verify_" + workload)()
+            if family == "Qwen4RowTiles":
+                same(ref, item.dense())
             assert not torch.equal(ref.view(torch.int16), gold.view(torch.int16))
             item.out.view(torch.uint8).fill_(255)
             graph.replay()

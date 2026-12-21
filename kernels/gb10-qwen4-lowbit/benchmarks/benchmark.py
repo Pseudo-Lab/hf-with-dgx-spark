@@ -4342,6 +4342,8 @@ class Qwen4RowTiles(_ExpertPrefill, Benchmark):
     BF16 routing counts for both weight formats. Weights, order within each
     token and activations are synthetic. Check the independent dense expert
     results outside graph capture and timing, including after input edits.
+    Time against the fixed 64-row device plan. The 64 vs 64 pair measures
+    timing noise. The dense grouped_mm needs host copies on this stack.
     """
 
     cuda_graph = True
@@ -4403,6 +4405,7 @@ class Qwen4RowTiles(_ExpertPrefill, Benchmark):
             if n > 8192
             else k.schedule(self.ids, checked=True)
         )
+        self.baseline = self.plan
         if width != 64:
             index, plan = k._extended_schedule(
                 self.ids, tiles=k._RowTiles(width, width)
@@ -4465,10 +4468,11 @@ class Qwen4RowTiles(_ExpertPrefill, Benchmark):
         tile = "fused_long" if width == 64 else f"rows{width}"
         if any(hits.count(f"{mode_key}_{tile}_{side}") != 1 for side in ("up", "down")):
             raise RuntimeError(f"Missing wide expert projections {hits}")
-        gold = self.reference()
+        gold = self.dense()
         if not torch.isfinite(gold).all():
             raise RuntimeError("Invalid expert result")
         Qwen4LinkedBF16.compare(self.out, gold)
+        Qwen4LinkedBF16.compare(self.reference(), gold)
         self.params = {
             "tokens": n,
             "rows": n * 8,
@@ -4486,10 +4490,17 @@ class Qwen4RowTiles(_ExpertPrefill, Benchmark):
 
     @torch.inference_mode()
     def invoke(self):
+        self.out = self._project(self.plan)
+
+    @torch.inference_mode()
+    def reference(self):
+        return self._project(self.baseline)
+
+    def _project(self, plan):
         f = self.kernel.front
         if self.mode == "bf16":
             inv = self.stage._inverse(self.binding, self.index)
-            args = (self.index, self.plan, self.table)
+            args = (self.index, plan, self.table)
             y = self.stage._project(self.binding, self.x, self.up, *args)
             z = self.stage._project(self.binding, y, self.down, *args)
         else:
@@ -4503,18 +4514,18 @@ class Qwen4RowTiles(_ExpertPrefill, Benchmark):
                         self.binding,
                         self.x,
                         self.index,
-                        self.plan,
+                        plan,
                         self.up,
                         self.table,
                         self.act,
                     )
-                    z = self.kernel.kernels.grouped(y, self.down, self.plan)
+                    z = self.kernel.kernels.grouped(y, self.down, plan)
             finally:
                 self.cyclic.checks._CAPTURING.reset(mark)
-        self.out = f._reduce(self.binding, z, self.gates, inv)
+        return f._reduce(self.binding, z, self.gates, inv)
 
     @torch.inference_mode()
-    def reference(self):
+    def dense(self):
         f = self.kernel.front
         x, inv = f._fanout(self.binding, self.x, self.index)
         a, b = F.grouped_mm(x, self.raw_up.transpose(1, 2), offs=self.plan[0]).chunk(
