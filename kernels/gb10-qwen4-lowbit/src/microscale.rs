@@ -270,10 +270,14 @@ unsafe fn apply<
         }
         return;
     }
-    let shared = if matches!(LAYOUT, 6 | 7) {
-        sign_words::stage_dual::<true>(book, (id as u32 * M + row) / 128)
+    let shared = if matches!(LAYOUT, 10 | 12) {
+        sign_words::stage_dual::<false, 16>(book, (id as u32 * M + row) / 128)
+    } else if matches!(LAYOUT, 11 | 13) {
+        sign_words::stage_dual::<false, 8>(book, (id as u32 * M + row) / 128)
+    } else if matches!(LAYOUT, 6 | 7) {
+        sign_words::stage_dual::<true, 0>(book, (id as u32 * M + row) / 128)
     } else if matches!(LAYOUT, 4 | 5 | 8 | 9) {
-        sign_words::stage_dual::<false>(book, (id as u32 * M + row) / 128)
+        sign_words::stage_dual::<false, 0>(book, (id as u32 * M + row) / 128)
     } else if LAYOUT == 3 {
         sign_words::stage_scaled(book, (id as u32 * M + row) / 128)
     } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
@@ -346,7 +350,7 @@ unsafe fn apply<
             // One u64 per lane in the coarse plane. The refinement
             // reader indexes u32s, so skip both halves of every pair.
             let pair_count = cap as u32 * (M * (K / 32));
-            let (raw, tags) = if matches!(LAYOUT, 5 | 6 | 8 | 9) {
+            let (raw, tags) = if matches!(LAYOUT, 5 | 6 | 8..=13) {
                 (words::<2, STREAM>(low, ptr, 0), $packet)
             } else if const { matches!(BITS, 23 | 31 | 32 | 84) } {
                 sign_words::fetch::<BITS, STREAM>(low, ptr, pair_count)
@@ -364,7 +368,7 @@ unsafe fn apply<
                         (
                             repaired::<LIMIT, LAYOUT, K>(
                                 raw[$k],
-                                if const { matches!(LAYOUT, 8 | 9) } {
+                                if const { matches!(LAYOUT, 8 | 9 | 12 | 13) } {
                                     separate[$k]
                                 } else {
                                     tags >> (7 * $k)
@@ -376,7 +380,7 @@ unsafe fn apply<
                             ),
                             repaired::<LIMIT, LAYOUT, K>(
                                 raw[$k + 1],
-                                if const { matches!(LAYOUT, 8 | 9) } {
+                                if const { matches!(LAYOUT, 8 | 9 | 12 | 13) } {
                                     separate[$k + 1]
                                 } else {
                                     tags >> (7 * ($k + 1))
@@ -428,7 +432,7 @@ unsafe fn apply<
             advance!(2);
         }};
     }
-    if matches!(LAYOUT, 5 | 6 | 8 | 9) {
+    if matches!(LAYOUT, 5 | 6 | 8..=13) {
         let width = K / 64;
         let groups = width / 5;
         let tail = width % 5;
@@ -439,7 +443,7 @@ unsafe fn apply<
             let mut packet = vector(low, 2 * planes + 4 * ((base * groups + g) * 32 + lane));
             macro_rules! bulk {
                 ($n:literal) => {{
-                    if const { matches!(LAYOUT, 8 | 9) } {
+                    if const { matches!(LAYOUT, 8 | 9 | 12 | 13) } {
                         panel!(
                             g * 5 + $n,
                             0u32,
@@ -466,7 +470,7 @@ unsafe fn apply<
         let start = planes + 2 * bulk_packets;
         macro_rules! leftover {
             ($n:literal) => {{
-                if const { matches!(LAYOUT, 8 | 9) } {
+                if const { matches!(LAYOUT, 8 | 9 | 12 | 13) } {
                     panel!(
                         groups * 5 + $n,
                         0u32,
@@ -1027,6 +1031,105 @@ entry!(
 );
 
 // Match the layout-5 token kernels and weight buffers exactly.
+// Layouts 10/11 read whole BF16 pairs with 16/8-byte sign records.
+// Layouts 12/13 also retain four independent tag indices.
+entry!(
+    quint84_pair16_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    10
+);
+entry!(
+    quint84_pair16_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    10
+);
+entry!(
+    quint84_pair8_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    11
+);
+entry!(
+    quint84_pair8_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    11
+);
+entry!(
+    quint84_pair16d_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    12
+);
+entry!(
+    quint84_pair16d_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    12
+);
+entry!(
+    quint84_pair8d_up,
+    2048,
+    1024,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    13
+);
+entry!(
+    quint84_pair8d_down,
+    512,
+    2048,
+    84,
+    false,
+    true,
+    false,
+    false,
+    false,
+    13
+);
+
 // Layout 8 keeps all digits separate. Layout 9 also specializes
 // the four remaining quotients following the first extraction.
 entry!(

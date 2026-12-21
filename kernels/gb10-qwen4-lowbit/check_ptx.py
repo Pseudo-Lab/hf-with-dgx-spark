@@ -223,7 +223,11 @@ EXPECTED = {
         "sign_pack": 3,
         "radix84_pack": 3,
         "quint84_pack": 3,
-        **{f"quint84_{f}_{s}": 6 for f in ("digits", "mul") for s in ("up", "down")},
+        **{
+            f"quint84_{f}_{s}": 6
+            for f in ("digits", "mul", "pair16", "pair8", "pair16d", "pair8d")
+            for s in ("up", "down")
+        },
         **{f"{f}_warp_{s}": 6 for f in ("dual84", "quint84") for s in ("up", "down")},
         **{
             f"{family}{tail}_{side}": 6
@@ -536,7 +540,7 @@ def signatures(text):
             if (
                 (
                     re.fullmatch(
-                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|(?:dual84|quint84)_warp|quint84_(?:digits|mul)|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
+                        r"(?:p4|prefix[23]|(?:lane|walsh)(?:25|35|40)(?:_batch|_stream|_vector)?|(?:radix84|stripe84|dual84|quint84)(?:_batch|_token|_vector)?|(?:dual84|quint84)_warp|quint84_(?:digits|mul|pair(?:8|16)d?)|sign128_31_fix(?:320|2048)(?:_batch|_token)?|sign128_(?:23|31|32)(?:_batch|_stream|_vector|_token)?|pair(?:25|35|40)(?:_batch)?)_(?:up|down)",
                         name,
                     )
                     and i == 5
@@ -1601,7 +1605,7 @@ def stripe84_ptx(text, *, dual=False, quint=False):
     products = 4 if dual else 2
     suffixes = ("", "_token", "_batch", "_vector")
     if quint:
-        suffixes += ("_digits", "_mul")
+        suffixes += ("_digits", "_mul", "_pair16", "_pair8", "_pair16d", "_pair8d")
     for suffix in suffixes + (("_warp",) if dual else ()):
         warp = suffix == "_warp"
         for side in ("up", "down"):
@@ -1609,12 +1613,23 @@ def stripe84_ptx(text, *, dual=False, quint=False):
             match = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
             check(match is not None, f"Missing {name}")
             body = match.group(0)
-            if suffix in ("_digits", "_mul"):
+            packed = suffix.startswith("_pair")
+            wide = suffix.startswith("_pair16")
+            if quint:
                 # A full K320 group has four bounded divisions after
                 # the first, for each of the four words in one packet.
                 calls = re.findall(r"mul\.hi\.u32\s+[^;]*, 51130564;", body)
+                # Pinned LLVM already specializes one step in the packed
+                # tag order. The direct-index routes do not do this.
+                bounded = (
+                    16
+                    if suffix == "_mul"
+                    else 0
+                    if suffix in ("_digits", "_pair8d", "_pair16d")
+                    else 4
+                )
                 check(
-                    len(calls) == (16 if suffix == "_mul" else 0),
+                    len(calls) == bounded,
                     f"Wrong digit extraction in {name}",
                 )
             vectors = suffix == "_vector"
@@ -1631,13 +1646,26 @@ def stripe84_ptx(text, *, dual=False, quint=False):
                 body.count("mul.rn.bf16x2") == products
                 and body.count("ld.global.v4.u32")
                 == 1 + packets + (mm // 2 if vectors else 0)
-                and body.count("st.shared.v4.u32") == (2 if dual and not warp else 1)
+                and body.count("st.shared.v4.u32")
+                == (2 if dual and not warp and (not packed or wide) else 1)
+                and body.count("st.shared.v2.u32") == int(packed and not wide)
                 and body.count("bar.sync") == 1
-                and body.count("ld.shared.v2.u32") == (mm if dual and not warp else 0)
+                and body.count("ld.shared.v2.u32")
+                == (mm if dual and not (warp or wide) else 0)
                 and body.count("shfl.sync.idx.b32") == (2 * mm if warp else 0)
-                and ("[672]" if warp else "[800]" if dual else "[2048]") in body
-                and body.count("ld.shared.v4.u32") == body.count("mma.sync") == mm
-                and body.count("prmt.b32") == 8 * mm + products
+                and (
+                    "[672]"
+                    if warp
+                    else "[928]"
+                    if wide
+                    else "[800]"
+                    if dual
+                    else "[2048]"
+                )
+                in body
+                and body.count("ld.shared.v4.u32") == mm * (1 + int(wide))
+                and body.count("mma.sync") == mm
+                and body.count("prmt.b32") == (6 * mm if packed else 8 * mm + products)
                 and body.rfind("mul.rn.bf16x2")
                 < body.index("bar.sync")
                 < body.index("mma.sync")

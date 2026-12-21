@@ -28,8 +28,16 @@ _DIGITS = ContextVar("quint_digits", default="token")
 @contextmanager
 def quint_digits(mode="mul"):
     """Choose how to decode the same single-token quint84 packet stream."""
-    if type(mode) is not str or mode not in ("token", "digits", "mul"):
-        raise ValueError("Use token, digits or mul")
+    if type(mode) is not str or mode not in (
+        "token",
+        "digits",
+        "mul",
+        "pair16",
+        "pair8",
+        "pair16d",
+        "pair8d",
+    ):
+        raise ValueError("Expected a supported quint84 token mode")
     if mode != "token" and _WARP_SIGNS.get():
         raise ValueError("Separate digits use shared sign masks")
     handle = _DIGITS.set(mode)
