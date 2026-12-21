@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GB10 커널 실험 비교</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f6f9;color:#1a1a2e;line-height:1.6;padding:1rem}
+h1{font-size:1.25rem;margin-bottom:.25rem}
+.subtitle{font-size:.85rem;color:#555;margin-bottom:1rem}
+.container{max-width:800px;margin:0 auto}
+.card{background:#fff;border-radius:8px;padding:1rem;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:1rem}
+label{display:block;font-weight:600;margin-bottom:.25rem;font-size:.9rem}
+input[type=text],input[type=number]{width:100%;padding:.5rem;border:1px solid #ccc;border-radius:4px;font-size:.95rem}
+input:focus,button:focus{outline:2px solid #3a7bd5;outline-offset:2px}
+.form-row{margin-bottom:.75rem}
+.check-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.check-row input[type=checkbox]{width:1.2rem;height:1.2rem}
+.check-row label{margin:0;font-weight:400}
+button{cursor:pointer;border:none;border-radius:4px;font-size:.9rem;padding:.5rem 1rem}
+.btn-add{background:#3a7bd5;color:#fff}
+.btn-add:hover{background:#2a5fa5}
+.btn-remove{background:#d44;color:#fff;padding:.3rem .6rem;font-size:.8rem}
+.btn-remove:hover{background:#b33}
+#error{color:#c00;font-size:.85rem;min-height:1.4em;margin-top:.5rem}
+.summary{display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.summary-item{background:#fff;border-radius:6px;padding:.75rem 1rem;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:1;min-width:120px}
+.summary-item .label{font-size:.8rem;color:#555;margin-bottom:.25rem}
+.summary-item .value{font-size:1.3rem;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.5rem;font-size:.85rem;border-bottom:1px solid #e0e0e0}
+th{background:#eef2f7;font-weight:700}
+.empty-msg{color:#888;font-style:italic;padding:1rem 0;font-size:.9rem}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:3px;font-size:.75rem;font-weight:600}
+.badge-yes{background:#d4edda;color:#155724}
+.badge-no{background:#f8d7da;color:#721c24}
+@media(max-width:420px){
+  .summary{flex-direction:column}
+  th,td{padding:.35rem;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>GB10 커널 실험 비교</h1>
+<p class="subtitle">3인 팀 실험 데이터를 등록하고 비교하세요.</p>
+
+<div class="card">
+<div class="form-row">
+<label for="name">실험 이름</label>
+<input type="text" id="name" placeholder="예: exp-01">
+</div>
+<div class="form-row">
+<label for="tokens">생성 토큰 수</label>
+<input type="number" id="tokens" min="1" step="1" placeholder="양의 정수">
+</div>
+<div class="form-row">
+<label for="seconds">총 걸린 초</label>
+<input type="number" id="seconds" min="0.01" step="any" placeholder="0보다 큰 값">
+</div>
+<div class="check-row">
+<input type="checkbox" id="exact">
+<label for="exact">비트 일치</label>
+</div>
+<button class="btn-add" id="add">추가</button>
+<div id="error" role="alert" aria-live="polite"></div>
+</div>
+
+<div class="check-row">
+<input type="checkbox" id="only">
+<label for="only">비트 일치 행만 보기</label>
+</div>
+
+<div class="summary">
+<div class="summary-item">
+<div class="label">보이는 행 수</div>
+<div class="value" id="count"></div>
+</div>
+<div class="summary-item">
+<div class="label">전체 평균 속도 (tok/s)</div>
+<div class="value" id="rate"></div>
+</div>
+</div>
+
+<div class="card">
+<table>
+<thead><tr><th>이름</th><th>토큰</th><th>초</th><th>비트 일치</th><th>tok/s</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="empty-msg" id="empty">등록된 실험이 없습니다.</div>
+</div>
+</div>
+
+<script>
+(function(){
+var KEY='gb10_experiments';
+var data=JSON.parse(localStorage.getItem(KEY)||'[]');
+
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+
+function fmt(n){return n.toLocaleString('ko-KR')}
+
+function render(){
+  var tbody=document.getElementById('rows');
+  var empty=document.getElementById('empty');
+  var onlyChecked=document.getElementById('only').checked;
+  tbody.innerHTML='';
+  var filtered=data.filter(function(d){return !onlyChecked||d.exact});
+  filtered.forEach(function(d,i){
+    var tr=document.createElement('tr');
+    var rate=(d.tokens/d.seconds).toFixed(2);
+    tr.innerHTML='<td>'+esc(d.name)+'</td><td>'+fmt(d.tokens)+'</td><td>'+d.seconds+'</td><td><span class="badge '+(d.exact?'badge-yes':'badge-no')+'">'+(d.exact?'일치':'불일치')+'</span></td><td class="rate">'+rate+'</td><td><button class="btn-remove" data-idx="'+data.indexOf(d)+'" aria-label="삭제">삭제</button></td>';
+    tbody.appendChild(tr);
+  });
+  empty.style.display=filtered.length?'none':'block';
+  var totalTokens=0,totalSeconds=0;
+  filtered.forEach(function(d){totalTokens+=d.tokens;totalSeconds+=d.seconds});
+  document.getElementById('count').textContent=fmt(filtered.length);
+  document.getElementById('rate').textContent=totalSeconds>0?(totalTokens/totalSeconds).toFixed(2):'0';
+}
+
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+document.getElementById('add').addEventListener('click',function(){
+  var err=document.getElementById('error');
+  var nameVal=document.getElementById('name').value.trim();
+  var tokensVal=document.getElementById('tokens').value.trim();
+  var secondsVal=document.getElementById('seconds').value.trim();
+  var exactVal=document.getElementById('exact').checked;
+
+  if(!nameVal){err.textContent='실험 이름을 입력하세요.';return}
+  if(data.some(function(d){return d.name===nameVal})){err.textContent='이미 존재하는 실험 이름입니다.';return}
+  if(!tokensVal){err.textContent='생성 토큰 수를 입력하세요.';return}
+  var tokens=Number(tokensVal);
+  if(!Number.isInteger(tokens)||tokens<=0){err.textContent='생성 토큰 수는 1 이상의 정수여야 합니다.';return}
+  if(!secondsVal){err.textContent='총 걸린 초를 입력하세요.';return}
+  var seconds=Number(secondsVal);
+  if(isNaN(seconds)||seconds<=0){err.textContent='총 걸린 초는 0보다 커야 합니다.';return}
+
+  err.textContent='';
+  data.push({name:nameVal,tokens:tokens,seconds:seconds,exact:exactVal});
+  save();render();
+  document.getElementById('name').value='';
+  document.getElementById('tokens').value='';
+  document.getElementById('seconds').value='';
+  document.getElementById('exact').checked=false;
+});
+
+document.getElementById('rows').addEventListener('click',function(e){
+  var btn=e.target.closest('.btn-remove');
+  if(!btn)return;
+  var idx=Number(btn.getAttribute('data-idx'));
+  data.splice(idx,1);
+  save();render();
+});
+
+document.getElementById('only').addEventListener('change',render);
+
+render();
+})();
+</script>
+</body>
+</html>

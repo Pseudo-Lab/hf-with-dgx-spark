@@ -1,0 +1,56 @@
+{
+  "case": "stock",
+  "turn": 1,
+  "chrome": "159.0.8154.58",
+  "source": "3e46e780ca84bd0a4834cb56e0e6e67e195b3045ea4ae4837a472fcddc6e4815",
+  "document": "3e46e780ca84bd0a4834cb56e0e6e67e195b3045ea4ae4837a472fcddc6e4815",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": false,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "view": "row-list",
+    "domain": "row-list"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 9,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "792d6a1a8933890fd1697c50fb4f3e57ac9520156e5de5f01babefdbb27c78fe"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 905,
+      "controls": 9,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "995e587d0beb9bdab2770fab5142653ff25c4b713af977d3798679a955a9e7e9"
+    }
+  },
+  "feedback": [
+    "필터 전환과 부분 집계 또는 결제자별 순잔액",
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제"
+  ],
+  "eval_ns": 7061892757
+}

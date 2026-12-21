@@ -1,0 +1,61 @@
+{
+  "case": "trip",
+  "turn": 2,
+  "chrome": "159.0.8154.58",
+  "source": "ee97e45130f0dd09f15d199f6f5a9845264ca6d411c665d2085f97ec8c9d04b8",
+  "document": "ee97e45130f0dd09f15d199f6f5a9845264ca6d411c665d2085f97ec8c9d04b8",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "split": false,
+    "none": true,
+    "restore": false,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "domain": "row-list",
+    "split": "participant-names",
+    "restore": "participant-names"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "11c346c3655481d1a6522e59961e6efc8ea95da178c6979b2d5a8a57e2a45baa"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1228,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "7e91f09325397153566b6d3cd56973c1d68b56f397be598e88aa08ca74cdc76f"
+    }
+  },
+  "feedback": [
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제",
+    "결제자를 제외하고도 선택한 사람끼리만 1원 단위로 정산",
+    "서로 다른 참여자 조합과 결제자별 잔액을 저장 후 복원"
+  ],
+  "eval_ns": 7745827254
+}

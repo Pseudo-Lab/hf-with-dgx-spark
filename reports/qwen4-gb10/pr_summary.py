@@ -182,6 +182,110 @@ def family_check(original, expanded):
     return more["mix2"]["holm"]
 
 
+def product_totals(profile, runs, folder):
+    """Rebuild the costs and acceptance counts from original request files."""
+    measured = {}
+    generated = []
+    run = runs[profile]
+    check(run["arm"] == profile and run["finished"], "Incomplete coding run")
+    ns = tests = tokens = pts = released = 0
+    order = []
+    for case in ("bench", "trip", "stock"):
+        marks = []
+        for turn in (1, 2, 3):
+            path = folder / profile / case / f"r{turn}"
+            raw = (path / "tokens.json").read_bytes()
+            result = (path / "browser" / "assessment.json").read_bytes()
+            item = run["attempts"][len(order)]
+            order.append((case, turn))
+            data, verdict = json.loads(raw), json.loads(result)
+            check(
+                all(
+                    (x["case"], x["turn"]) == (case, turn)
+                    for x in (item, data, verdict)
+                )
+                and hashlib.sha256(raw).hexdigest() == item["raw"]
+                and hashlib.sha256(result).hexdigest() == item["assessment"]
+                and verdict["source"]
+                == data["response"]
+                == hashlib.sha256((path / "response.txt").read_bytes()).hexdigest(),
+                "Changed product source",
+            )
+            elapsed_ns = data["timing"]["total_ns"]
+            check(
+                type(elapsed_ns) is int
+                and elapsed_ns > 0
+                and item["test_ns"] >= verdict["eval_ns"] > 0,
+                "Product timing",
+            )
+            ns += elapsed_ns
+            tests += item["test_ns"]
+            tokens += len(data["output_ids"])
+            values = list(verdict["passed"].values())
+            check(
+                len(values) == (14 if turn == 1 else 17)
+                and all(type(b) is bool for b in values),
+                "Product check count",
+            )
+            marks.append(sum(values))
+            generated.append(
+                (
+                    data["request"],
+                    data["response"],
+                    data["output_ids"],
+                    item.get("proof"),
+                )
+            )
+            if turn == 2 and marks[-1] == 17:
+                break
+        measured[case] = marks
+        pts += marks[-1]
+        released += marks[-1] == 17
+    check(len(run["attempts"]) == len(order), "Uncounted coding run")
+    return (
+        {
+            "ns": ns,
+            "browser_ns": tests,
+            "attempts": len(order),
+            "tokens": tokens,
+            "released": released,
+            "points": pts,
+        },
+        measured,
+        generated,
+    )
+
+
+def products():
+    roles = ("native", "bf16", "w3", "channel4", "sparkles", "hibana")
+    runs = {k: read(f"products/{k}/run") for k in roles}
+    summary = read("products/summary")["arms"]
+    results = {}
+    for k in roles:
+        totals, marks, outputs = product_totals(k, runs, DATA / "products")
+        check(
+            all(summary[k]["totals"][key] == v for key, v in totals.items())
+            and all(
+                [row["passed"] for row in summary[k]["cases"][c]] == scores
+                for c, scores in marks.items()
+            ),
+            "Stale coding results",
+        )
+        if k == "native":
+            ref = outputs
+            check(
+                all(x[3] and x[3]["logits"] and x[3]["cache"] for x in ref),
+                "Missing BF16 product evidence",
+            )
+        elif k == "bf16":
+            check(outputs == ref, "Different BF16 product or proof")
+        results[k] = totals
+    a, b = results["native"], results["bf16"]
+    yield f"코딩 · BF16 두 경로의 {a['attempts']}회 출력과 검증 일치 · 생성 {a['tokens']:,}토큰 · {a['ns'] / 1e9:,.3f} → {b['ns'] / 1e9:,.3f}초 · {a['ns'] / b['ns']:.2f}배"
+    for k, r in results.items():
+        yield f"  {k} · {r['attempts']}회 · 최종 {r['points']}/51 · 전체 통과 {r['released']}/3 · 모델 {r['ns'] / 1e9:,.3f}초 · 검사 포함 {(r['ns'] + r['browser_ns']) / 1e9:,.3f}초"
+
+
 def report():
     base = read("holdout/reference")["results"]
     t0 = elapsed(base, read("response/reference")["requests"])
@@ -193,6 +297,7 @@ def report():
     yield f"  생성 ID {tokens:,}개, FP32 로짓 {tokens * VOCAB:,}개에 대한 요청별 해시 일치"
 
     yield from new_subjects()
+    yield from products()
 
     runs = read("attn-proj/summary")["runs"]
     check(

@@ -11,12 +11,22 @@ DATA = Path(__file__).resolve().parent / "gb10-01"
 BASE = Path(__file__).resolve().parents[2] / "kernels"
 ATTENTION = BASE / "gb10-qwen4-attention"
 LOWBIT = BASE / "gb10-qwen4-lowbit"
+PRODUCTS = BASE.parent / "experiments" / "qwen4-products"
 # A fixed list is intentional. Losing an expected report must fail this command.
 CHECKS = (
     (DATA.parent, "test_verify.py", None),
     (DATA.parent, "test_review_diff.py", None),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
+    (PRODUCTS, "audit.py", "--git"),
+    (PRODUCTS, "request_times.py", None),
+    (PRODUCTS, "check_local.py", None),
+    (PRODUCTS, "measured.py", None),
+    (PRODUCTS, "columns.py", None),
+    (PRODUCTS, "captures.py", None),
+    (PRODUCTS, "gallery.py", None),
+    (PRODUCTS, "test_audit.py", None),
+    (PRODUCTS, "test_tasks.py", None),
     (LOWBIT, "competition.py", None),
     (LOWBIT, "test_competition.py", None),
     (DATA.parent, "subject_choices.py", None),
@@ -1136,6 +1146,15 @@ SUMMARY = (
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
+    (PRODUCTS, "audit.py", "--git"),
+    (PRODUCTS, "request_times.py", None),
+    (PRODUCTS, "check_local.py", None),
+    (PRODUCTS, "measured.py", None),
+    (PRODUCTS, "columns.py", None),
+    (PRODUCTS, "captures.py", None),
+    (PRODUCTS, "gallery.py", None),
+    (PRODUCTS, "test_audit.py", None),
+    (PRODUCTS, "test_tasks.py", None),
     (LOWBIT, "competition.py", None),
     (LOWBIT, "test_competition.py", None),
     (LOWBIT, "response_check.py", "--git", "--complete"),
@@ -1428,6 +1447,20 @@ def select(focus):
         return chosen
     required = {(LOWBIT, name) for name in FOCUS[focus]}
     if focus == "quality":
+        required.update(
+            (PRODUCTS, name)
+            for name in (
+                "audit.py",
+                "request_times.py",
+                "check_local.py",
+                "measured.py",
+                "columns.py",
+                "captures.py",
+                "gallery.py",
+                "test_audit.py",
+                "test_tasks.py",
+            )
+        )
         required.update(
             {
                 (DATA.parent, "subject_choices.py"),

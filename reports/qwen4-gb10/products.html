@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JwsLKP1lfiXNUBUteZKHxQ48syf+7dgQUPi50tbSnbc='; img-src 'self' file: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Qwen 4 제품 시험 · GB10</title>
+<style>
+:root{--paper:#f6f6f1;--ink:#182423;--soft:#526260;--line:#d9dfd8;--p:#006356;--ice:#e2f3ed;--alert:#9e3d16;--orange:#de7744;--v1:#246a63;--v2:#72b1a2;--gray:#bcc5c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.56 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0}
+button:hover,select:hover{color:#005749;background-color:#f0f7f4}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #145ac2;outline-offset:2px}
+main,header,footer{width:min(1184px,94%);margin:auto}
+header{padding:22px 0 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #bbc7c0;color:#294743;font-size:13px;font-weight:700}
+header a{color:var(--p);text-decoration:underline;text-underline-offset:4px}header span:first-child{display:flex;align-items:center;gap:10px;letter-spacing:.045em}
+header span:first-child:before{content:"";width:20px;height:22px;background:linear-gradient(90deg,var(--p) 32%,transparent 32% 45%,#60a596 45% 72%,transparent 72% 82%,#9ac6b8 82%);transform:skew(-13deg);display:block}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.75rem,3.3vw,2.85rem);font-weight:760;line-height:1.22;letter-spacing:-.049em;margin:31px 0 12px}
+h2{font-size:clamp(1.22rem,2vw,1.55rem);font-weight:730;letter-spacing:-.03em}
+h3{font-size:1.04rem}
+p{color:var(--soft)}
+.intro{font-size:clamp(.94rem,1.6vw,1.1rem);margin-bottom:26px}
+section{margin-bottom:30px}
+.strip{display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.toggle{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:#e7ebe5;flex-wrap:wrap;font-size:14px}
+.toggle button{font-weight:600;padding:7px 14px;border-radius:8px;color:#43534e;min-height:36px}
+.toggle button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 1px 2px #1221221a}
+.panel,.box{background:white;border:1px solid var(--line);border-radius:16px}
+.panel{padding:20px 24px 15px}
+.panel h2{font-size:1.2rem}
+.legend{display:flex;gap:6px 17px;color:var(--soft);flex-wrap:wrap;align-items:center;font-size:.8rem}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px}
+.v1{background:var(--v1)} .v2{background:var(--v2)} .v3{background:var(--orange)} .test{background:var(--gray)}
+#results{margin:13px 0}
+.row{display:grid;column-gap:16px;align-items:center;grid-template-columns:minmax(157px,1.2fr) minmax(260px,3fr) minmax(75px,.65fr) minmax(75px,.6fr) minmax(64px,.55fr) minmax(64px,.55fr);text-align:right;padding:12px 0;border-bottom:1px solid #e6ebe5}
+.row strong:first-child{text-align:left;font-weight:670}
+.row.heading{color:var(--soft);font-size:.82rem;padding:7px 0;text-align:right}
+.row.heading strong{font-weight:500}
+.row.heading strong:nth-child(2){text-align:left}
+span.hint{display:none}
+.meter{display:grid;grid-template-columns:1fr 104px;align-items:center;gap:6px}
+.rail{display:flex;background:#f2f4f0;height:14px;border-radius:3px;overflow:hidden}
+.rail b{display:block;min-width:0}
+.num{color:var(--p);font-weight:710}
+.source{display:inline-block;margin-top:9px;color:var(--p);font-size:.88rem;text-decoration:underline;text-underline-offset:4px}.note{font-size:.86rem;color:var(--soft);margin-top:11px}
+#brief{min-height:26px;margin-top:13px}
+#chooser{margin-top:48px}
+#duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:15px}
+.box{min-width:0;overflow:hidden}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:17px 18px 11px}
+.controls label{font-size:13px;color:var(--soft)}
+select{position:relative;font-weight:680;background:#fff;border:1px solid var(--line);padding:7px 9px;font-size:1rem;border-radius:7px;max-width:100%}
+.controls select{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:5px 19px 16px;gap:5px}
+.stat{color:var(--soft);font-size:.84rem}
+.stat strong{display:block;color:var(--ink);font-size:clamp(1.05rem,2vw,1.45rem);letter-spacing:-.03em}
+.shot{display:flex;align-items:flex-start;justify-content:center;background:#e9eeeb;padding:12px;border:solid #dfe5de;border-width:1px 0}
+.shot button{padding:0;cursor:zoom-in;background:none;display:flex;justify-content:center;align-items:flex-start;max-width:100%}
+.shot img{display:block;width:100%;height:auto;box-shadow:0 2px 6px #10222219;border-radius:4px}
+.shot.mobile img{width:min(306px,100%)}
+.shot p{padding:28px 12px}
+.info{margin:17px 19px 21px}
+.tag{font-weight:650;font-size:.83rem;background:var(--ice);color:var(--p);border-radius:5px;padding:3px 7px;display:inline-block}
+.bad{color:var(--alert);background:#fff0e6}
+.dim{color:var(--soft);background:#eff2ee}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.checks span{font-size:.85rem;display:block;color:var(--soft);margin:0 0 6px}
+ul{padding-left:20px;margin:7px 0;color:#8d3817;font-size:.9rem}
+.seq{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.seq button{font-size:.86rem;border:1px solid #d4dcd7;border-radius:6px;padding:6px 10px}
+.seq button[aria-pressed=true]{background:#edf6f2;border-color:#238070;color:#0f6655;font-weight:650}
+details{padding:15px 0;border-top:1px solid var(--line)}
+summary{font-weight:650;cursor:pointer}
+details p{margin-top:8px}
+footer{color:var(--soft);font-size:.85rem;padding:0 0 36px}
+dialog{max-width:97vw;max-height:94vh;background:#f6f6f1;padding:0;border:0;border-radius:10px;color:inherit}
+dialog::backdrop{background:#09201ecc}
+dialog img{display:block;margin:auto;max-width:100%;height:auto}
+dialog .strip{padding:8px 13px;position:sticky;top:0;background:white;border-bottom:1px solid var(--line)}
+dialog button{border-radius:7px;padding:5px 10px;background:#e9eeeb}
+@media(max-width:920px){
+.row{grid-template-columns:repeat(4,1fr);text-align:left;row-gap:7px;column-gap:5px}
+.row strong:first-child,.row .meter{grid-column:1/-1}
+.row.heading{display:none}
+.row .meter{text-align:right}
+span.hint{display:block;color:var(--soft);font-size:.8rem;font-weight:450}
+.controls label{width:100%}
+.controls{padding:15px 14px 10px}.stats,.info{margin-left:14px;margin-right:14px}
+}
+@media(max-width:740px){
+main,header,footer{width:92%}
+header{font-size:.75rem;padding:17px 0 12px}
+.panel{padding:15px}
+#chooser{margin-top:32px}
+#duo{grid-template-columns:1fr}
+.toggle button{padding:7px 9px;font-size:.84rem}
+h1{margin-top:23px}.intro{margin-bottom:20px}
+.legend{gap:5px 10px}
+#brief{font-size:.95rem}
+.row{font-size:.96rem}
+.panel .strip{align-items:start}
+}
+.raw{overflow-x:auto;margin:13px 0 0;padding-bottom:6px}
+.raw table{border-collapse:collapse;min-width:100%;white-space:nowrap;text-align:right;font-size:.87rem}
+.raw th,.raw td{padding:8px 11px;border-bottom:1px solid #d9dfd8}
+.raw td:first-child,.raw th:first-child,.raw td:nth-child(2){text-align:left}
+.raw thead{background:#f4f7f4}
+.raw td:nth-last-child(-n+3){background:#eaf4ef}
+#chooser{scroll-margin-top:16px}
+.live-caption{padding:8px 14px;text-align:center;font-weight:600;font-size:.84rem;line-height:1.45;color:#135843;background:#d7f2df}
+.input-caption{background:#f7efdc;color:#704312}
+#useActual{display:inline-flex;gap:6px;align-items:center;font-size:.93rem;margin:12px 0 0;cursor:pointer}
+#useActual input{width:17px;height:17px;accent-color:var(--p)}
+#useActual[hidden]{display:none}
+#blind,#shuffle{padding:7px 12px;background:#fff;border:1px solid #c6d0cb;border-radius:9px}
+#blind:hover,#shuffle:hover{background:var(--ice)}
+#blindNote{margin:8px 0 0;color:#255d4e;font-size:.93rem}
+#chooser .pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:530px){header span:nth-child(2){display:none}.panel details{font-size:.91rem}}
+</style>
+</head>
+<body>
+<header><span>KREW · GB10</span><span>Qwen4-35B-A3B</span><a href="#chooser">앱 화면 보기 ↓</a></header>
+<main>
+<h1>세 가지 앱을 만드는 데 얼마나 걸렸을까?</h1>
+<p class="intro" id="headline">같은 GB10에서 생성한 앱의 원본 화면과 동작을 비교했습니다.</p>
+<section class="panel" aria-label="여섯 경로 비교">
+<div class="strip"><h2>세 앱의 누적 시간과 최종 품질</h2>
+<div class="toggle" id="time" role="group" aria-label="시간 기준">
+<button value="model" aria-pressed="true">모델 응답</button><button value="all" aria-pressed="false">검사 포함</button></div>
+</div>
+<div id="results" aria-live="polite"></div>
+<div class="legend"><span><i class="v1"></i>첫 버전</span><span><i class="v2"></i>기능 추가</span><span><i class="v3"></i>수정</span><span id="withTests" hidden><i class="test"></i>기본 검사</span></div>
+<p class="note" id="note"></p>
+<details style="margin-top:14px;padding-bottom:0">
+<summary>각 요청의 실측 시간 보기</summary>
+<p class="note">세 앱을 만드는 동안 기록한 모델 응답과 기본 검사 시간입니다. 각 열의 초 단위 값은 원본 나노초 기록을 그대로 변환했습니다. 자릿수는 시계의 정확도를 뜻하지 않습니다. 상단 표는 합산한 뒤 소수 셋째 자리까지 반올림합니다. 파일 기록 구간은 생성 직전의 폴더 생성 시각부터 응답 파일 기록까지입니다. 출력 전달과 저장 등도 포함하는 별도 확인용 수치로, 합계에 더하지 않습니다.</p>
+<div class="raw" tabindex="0" role="region" aria-label="응답별 시간과 토큰"><table><thead><tr><th>실행 방식</th><th>앱</th><th>단계</th><th>입력 토큰</th><th>출력 토큰</th><th>응답 시간(초)</th><th>검사 시간(초)</th><th>파일 기록 구간(초)</th></tr></thead><tbody id="raw"></tbody></table></div>
+</details>
+</section>
+<section id="chooser" aria-labelledby="compare">
+<div class="strip"><h2 id="compare">실제 화면과 놓친 기능</h2>
+<div class="toggle" id="form" role="group" aria-label="화면 크기"><button value="desktop" aria-pressed="true">데스크톱</button><button value="mobile" aria-pressed="false">모바일</button></div>
+</div>
+<p id="brief"></p>
+<div class="pick"><div class="toggle" id="task" role="group" aria-label="제품">
+<button value="bench" aria-pressed="true">실험 비교</button><button value="trip" aria-pressed="false">모임비 정산</button><button value="stock" aria-pressed="false">재고 발주</button></div>
+<button id="blind" aria-pressed="false">이름을 가리고 비교</button>
+<button id="shuffle" hidden>다른 두 화면</button></div>
+<label id="useActual"><input type="checkbox" id="measure" checked>최종판 데스크톱에 실측값 여섯 건 표시</label>
+<p id="blindNote" hidden>무작위로 고른 두 최종판입니다. 원본 BF16은 같은 파일을 만든 KREW BF16과 묶었습니다. 이름을 다시 표시하면 점수와 시간이 보입니다.</p>
+<div id="duo"></div>
+<p class="note">화면을 누르면 확대됩니다. 원문은 실행되지 않는 텍스트 파일로 받을 수 있습니다. 최종판의 실측 화면은 실제 여섯 요청을 입력하고 기준을 바꾼 모습입니다. 기본 검사 화면은 세 건의 예시를 입력한 모습입니다. 입력이 실패하면 당시 화면을 보여 줍니다. 최종판은 마지막 답변입니다.</p>
+</section>
+<details><summary>검사 기준과 결과 해석</summary>
+<p>각 앱을 처음 만들고 14개 항목을 확인했습니다. 기능을 추가한 뒤에는 기존 14개와 새 기능 3개를 검사했습니다. 실패한 앱만 오류 항목의 이름을 보고 한 번 더 수정했습니다. 최종 17개를 모두 통과한 경우에만 완료로 셌습니다.</p>
+<p>완료 기준에는 기능 13개와 레이블, 키보드, 데스크톱 및 모바일 검사 4개가 포함됩니다. 같은 오류가 여러 항목에 영향을 줄 수 있습니다. 화면의 미적 완성도와 실제 사용자의 만족도는 점수에 포함하지 않았습니다.</p>
+<p>추가 검사에서는 최종판에 새로운 여섯 건을 입력하고 변경과 삭제 뒤 복원되는지 확인했습니다. 첫 버전에 저장한 세 건이 최종판으로 바꾼 뒤에도 유지되는지 별도로 확인했습니다. 두 결과는 모델에 전달하지 않았습니다.</p>
+</details>
+<details><summary>같은 출력과 속도를 비교한 범위</summary>
+<p>경로마다 세 앱을 한 번씩 제작했습니다. 모델 응답 시간은 실패와 재시도를 모두 포함하며, 최초 모델 준비와 별도 검증 시간은 제외합니다. 검사 포함 시간은 각 시도의 기본 브라우저 검사를 더한 값입니다.</p>
+<p>원본 Transformers에서는 합성곱과 DeltaNet에서 일부 PyTorch 대체 구현을 쓴다는 경고가 있었습니다. 이 환경의 원본에 대한 배율입니다.</p>
+<p>원본과 KREW BF16은 생성한 모든 토큰과 전체 어휘 로짓 및 캐시 지문을 대조했습니다. W3와 Channel4는 각각 같은 양자화 가중치에서만 대조했습니다. 외부 엔진은 내부 상태를 비교하지 않았습니다. 서로 다른 가중치에서 응답 길이와 수정 횟수도 달라지므로 총시간의 차이를 커널 하나의 효과로 볼 수 없습니다.</p>
+</details>
+<noscript>이 로컬 파일의 표와 화면을 표시하려면 자바스크립트를 허용해 주세요.</noscript>
+</main>
+<footer>GB10 한 대에서 수행한 실험입니다. 모델이 만든 코드는 이 화면에서 실행되지 않습니다.</footer>
+<dialog id="zoom" aria-labelledby="zoomTitle"><div class="strip"><strong id="zoomTitle"></strong><button id="close">닫기</button></div><img id="large" alt=""></dialog>
+<script type="application/json" id="dataset">{"diagnosed":true,"names":{"native":"원본 BF16","bf16":"KREW BF16","w3":"KREW W3","channel4":"KREW Channel4","sparkles":"Sparkles H2","hibana":"Hibana fast"},"tasks":{"bench":"GB10 실험 비교","trip":"모임비 정산","stock":"재고 발주"},"titles":{"empty":"빈 화면, 기본 입력 요소와 초기 집계","add":"정상 입력 세 건을 모두 표시하고 정확히 집계","math":"경계값을 포함한 행별 계산과 전체 집계","view":"필터 전환과 부분 집계 또는 결제자별 순잔액","delete":"가운데 행만 삭제하고 나머지 두 건을 재계산","persist":"추가한 항목과 삭제 결과를 새로고침 뒤 복원","invalid":"공백 이름, 비어 있는 수치, 음수 모두 저장 거부 및 오류 표시","domain":"허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제","literal":"공백을 제거한 이름을 HTML이 아닌 텍스트로 표시","clean":"인터넷 요청, 팝업, 스크립트 오류 없이 동작","label":"모든 입력에 보이는 label for가 연결됨","keyboard":"탭으로 추가 버튼에 접근하고 Enter로 저장","desktop":"1360px에서 세 건을 다루고 페이지 가로 스크롤 없음","mobile":"390px에서 세 건을 다루고 페이지 가로 스크롤 없음","choose":"기본 기준 실험과 반올림 전 속도비, 기준 바꾸기","hold":"필터로 숨겨도 기준 유지 및 새로고침 복원","fallback":"기준 실험 삭제 후 가장 먼저 추가한 남은 실험으로 전환","split":"결제자를 제외하고도 선택한 사람끼리만 1원 단위로 정산","none":"참여자 0명은 거절하고 저장 직후에는 3명 선택","restore":"서로 다른 참여자 조합과 결제자별 잔액을 저장 후 복원","pack":"묶음 올림과 단가 적용, 저장 후 기본 묶음 수 복구","receive":"입고 시 재고와 주문 합계 변경, 필터까지 반영","again":"입고 결과를 새로고침 후 복원하고 이중 입고 방지"},"arms":{"native":{"totals":{"initial":1,"changed":0,"released":1,"functional":1,"points":47,"first_points":32,"change_points":40,"attempts":9,"repairs":3,"prompt":22819,"tokens":23983,"ns":1845315704054,"browser_ns":79496909937,"tps":12.997,"released_hour_model":1.951,"released_hour_with_tests":1.87,"cache_values":645301280,"capped":0,"strict":9,"core":35,"usable":12,"logits":5955458560,"day":2,"upgrade_eligible":2,"upgraded":1,"accepted_day":1},"extra":{"bench":{"day":true,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"complete","failure":null}}},"trip":{"day":true,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"row-list"},"day":{"stage":"complete","failure":null}}},"stock":{"day":false,"upgrade":false,"details":{"upgrade":{"stage":"upgrade","failure":"number-format"},"day":{"stage":"six","failure":"wrong-number"}}}},"cases":{"bench":[{"turn":1,"tokens":2318,"prompt":673,"passed":13,"count":14,"ns":181346789301,"test_ns":8969417214,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":181577274676},{"turn":2,"tokens":2764,"prompt":3175,"passed":16,"count":17,"ns":213393170961,"test_ns":10057271316,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":213708222054},{"turn":3,"tokens":2781,"prompt":3650,"passed":17,"count":17,"ns":213367098648,"test_ns":10200460219,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":213642876393}],"trip":[{"turn":1,"tokens":2388,"prompt":687,"passed":5,"count":14,"ns":183206943198,"test_ns":6092064335,"accepted":false,"missed":["add","delete","desktop","domain","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":183448252505},{"turn":2,"tokens":2841,"prompt":3250,"passed":10,"count":17,"ns":218702866998,"test_ns":8148996097,"accepted":false,"missed":["add","delete","desktop","domain","label","mobile","persist"],"complete":true,"strict":true,"window_ns":218978277556},{"turn":3,"tokens":2830,"prompt":3825,"passed":16,"count":17,"ns":217404168646,"test_ns":8305904129,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":217673646717}],"stock":[{"turn":1,"tokens":2421,"prompt":629,"passed":14,"count":14,"ns":183694298308,"test_ns":8203599812,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":183854639830},{"turn":2,"tokens":2827,"prompt":3231,"passed":14,"count":17,"ns":217570566314,"test_ns":9811946524,"accepted":false,"missed":["again","pack","receive"],"complete":true,"strict":true,"window_ns":217890855615},{"turn":3,"tokens":2813,"prompt":3699,"passed":14,"count":17,"ns":216629801680,"test_ns":9707250291,"accepted":false,"missed":["again","pack","receive"],"complete":true,"strict":true,"window_ns":216936941300}]},"phone":{"bench":{"height":844,"buttons":0,"names":"complete","persist":"complete","localDay":"complete"},"trip":{"height":1282,"buttons":3,"names":"upgrade","persist":"complete","localDay":"complete"},"stock":{"height":1125,"buttons":3,"names":"complete","persist":"complete","localDay":"six"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":true,"ratios":true}},"image":"gb10-01/products/measured/native.png","geometry":{"1360":{"matching":7,"count":7,"separate":[]},"390":{"matching":7,"count":7,"separate":[]}}}},"bf16":{"totals":{"initial":1,"changed":0,"released":1,"functional":1,"points":47,"first_points":32,"change_points":40,"attempts":9,"repairs":3,"prompt":22819,"tokens":23983,"ns":220036625522,"browser_ns":79921778250,"tps":108.995,"released_hour_model":16.361,"released_hour_with_tests":12.002,"cache_values":645301280,"capped":0,"strict":9,"core":35,"usable":12,"logits":5955458560,"day":2,"upgrade_eligible":2,"upgraded":1,"accepted_day":1},"extra":{"bench":{"day":true,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"complete","failure":null}}},"trip":{"day":true,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"row-list"},"day":{"stage":"complete","failure":null}}},"stock":{"day":false,"upgrade":false,"details":{"upgrade":{"stage":"upgrade","failure":"number-format"},"day":{"stage":"six","failure":"wrong-number"}}}},"cases":{"bench":[{"turn":1,"tokens":2318,"prompt":673,"passed":13,"count":14,"ns":26232829548,"test_ns":9007022438,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":26557547093},{"turn":2,"tokens":2764,"prompt":3175,"passed":16,"count":17,"ns":24413717962,"test_ns":10160851840,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":24652992209},{"turn":3,"tokens":2781,"prompt":3650,"passed":17,"count":17,"ns":23356047124,"test_ns":10357371149,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":23625926327}],"trip":[{"turn":1,"tokens":2388,"prompt":687,"passed":5,"count":14,"ns":24073816957,"test_ns":6141106254,"accepted":false,"missed":["add","delete","desktop","domain","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":24265586539},{"turn":2,"tokens":2841,"prompt":3250,"passed":10,"count":17,"ns":25381425729,"test_ns":7842796828,"accepted":false,"missed":["add","delete","desktop","domain","label","mobile","persist"],"complete":true,"strict":true,"window_ns":25629694580},{"turn":3,"tokens":2830,"prompt":3825,"passed":16,"count":17,"ns":23944984503,"test_ns":8748700730,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":24212949064}],"stock":[{"turn":1,"tokens":2421,"prompt":629,"passed":14,"count":14,"ns":24512732442,"test_ns":7996801676,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":24685906256},{"turn":2,"tokens":2827,"prompt":3231,"passed":14,"count":17,"ns":24171947318,"test_ns":9764155874,"accepted":false,"missed":["again","pack","receive"],"complete":true,"strict":true,"window_ns":24420261930},{"turn":3,"tokens":2813,"prompt":3699,"passed":14,"count":17,"ns":23949123939,"test_ns":9902971461,"accepted":false,"missed":["again","pack","receive"],"complete":true,"strict":true,"window_ns":24222794519}]},"phone":{"bench":{"height":844,"buttons":0,"names":"complete","persist":"complete","localDay":"complete"},"trip":{"height":1282,"buttons":3,"names":"upgrade","persist":"complete","localDay":"complete"},"stock":{"height":1125,"buttons":3,"names":"complete","persist":"complete","localDay":"six"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":true,"ratios":true}},"image":"gb10-01/products/measured/bf16.png","geometry":{"1360":{"matching":7,"count":7,"separate":[]},"390":{"matching":7,"count":7,"separate":[]}}}},"w3":{"totals":{"initial":1,"changed":0,"released":0,"functional":1,"points":45,"first_points":38,"change_points":45,"attempts":9,"repairs":3,"prompt":23968,"tokens":25614,"ns":126116751022,"browser_ns":79992171692,"tps":203.098,"released_hour_model":0.0,"released_hour_with_tests":0.0,"cache_values":674654240,"capped":0,"strict":9,"core":35,"usable":10,"logits":6360468480,"day":2,"upgrade_eligible":3,"upgraded":1,"accepted_day":0},"extra":{"bench":{"day":false,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"reopen","failure":"base"}}},"trip":{"day":true,"upgrade":false,"details":{"upgrade":{"stage":"upgrade","failure":"row-list"},"day":{"stage":"complete","failure":null}}},"stock":{"day":true,"upgrade":false,"details":{"upgrade":{"stage":"upgrade","failure":"row-list"},"day":{"stage":"complete","failure":null}}}},"cases":{"bench":[{"turn":1,"tokens":2528,"prompt":673,"passed":12,"count":14,"ns":14241337279,"test_ns":8303619520,"accepted":false,"missed":["domain","label"],"complete":true,"strict":true,"window_ns":14443810760},{"turn":2,"tokens":2984,"prompt":3385,"passed":14,"count":17,"ns":14107320433,"test_ns":10417720602,"accepted":false,"missed":["domain","hold","label"],"complete":true,"strict":true,"window_ns":14314327129},{"turn":3,"tokens":3044,"prompt":3896,"passed":14,"count":17,"ns":13962234156,"test_ns":10402664824,"accepted":false,"missed":["domain","hold","label"],"complete":true,"strict":true,"window_ns":14064195462}],"trip":[{"turn":1,"tokens":2809,"prompt":687,"passed":14,"count":14,"ns":15773327076,"test_ns":6694424128,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":15939877462},{"turn":2,"tokens":2890,"prompt":3671,"passed":16,"count":17,"ns":13878760505,"test_ns":8607496348,"accepted":false,"missed":["label"],"complete":true,"strict":true,"window_ns":14003747483},{"turn":3,"tokens":2850,"prompt":3775,"passed":16,"count":17,"ns":12992912859,"test_ns":8606294805,"accepted":false,"missed":["label"],"complete":true,"strict":true,"window_ns":13089166154}],"stock":[{"turn":1,"tokens":2657,"prompt":629,"passed":12,"count":14,"ns":14395428797,"test_ns":7792351383,"accepted":false,"missed":["domain","view"],"complete":true,"strict":true,"window_ns":14456708169},{"turn":2,"tokens":2926,"prompt":3467,"passed":15,"count":17,"ns":13502299789,"test_ns":9511066975,"accepted":false,"missed":["domain","pack"],"complete":true,"strict":true,"window_ns":13591856394},{"turn":3,"tokens":2926,"prompt":3785,"passed":15,"count":17,"ns":13263130128,"test_ns":9656533107,"accepted":false,"missed":["domain","pack"],"complete":true,"strict":true,"window_ns":13356015659}]},"phone":{"bench":{"height":988,"buttons":0,"names":"complete","persist":"complete","localDay":"reopen"},"trip":{"height":1281,"buttons":3,"names":"upgrade","persist":"complete","localDay":"complete"},"stock":{"height":973,"buttons":3,"names":"upgrade","persist":"complete","localDay":"complete"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":false,"ratios":false}},"image":"gb10-01/products/measured/w3.png","geometry":{"1360":{"matching":7,"count":7,"separate":[]},"390":{"matching":7,"count":7,"separate":[]}}}},"channel4":{"totals":{"initial":0,"changed":0,"released":2,"functional":2,"points":48,"first_points":26,"change_points":45,"attempts":9,"repairs":3,"prompt":22765,"tokens":24131,"ns":127050478966,"browser_ns":76205947002,"tps":189.932,"released_hour_model":56.67,"released_hour_with_tests":35.423,"cache_values":646290720,"capped":0,"strict":9,"core":36,"usable":12,"logits":5992209920,"day":3,"upgrade_eligible":1,"upgraded":1,"accepted_day":2},"extra":{"bench":{"day":true,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"complete","failure":null}}},"trip":{"day":true,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"wrong-number"},"day":{"stage":"complete","failure":null}}},"stock":{"day":true,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"row-list"},"day":{"stage":"complete","failure":null}}}},"cases":{"bench":[{"turn":1,"tokens":2331,"prompt":673,"passed":13,"count":14,"ns":14112656456,"test_ns":8714603835,"accepted":false,"missed":["label"],"complete":true,"strict":true,"window_ns":14270745919},{"turn":2,"tokens":2718,"prompt":3188,"passed":16,"count":17,"ns":13512225415,"test_ns":10710748908,"accepted":false,"missed":["label"],"complete":true,"strict":true,"window_ns":13727103850},{"turn":3,"tokens":2726,"prompt":3599,"passed":17,"count":17,"ns":13219483178,"test_ns":10863160996,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":13455167473}],"trip":[{"turn":1,"tokens":2402,"prompt":687,"passed":8,"count":14,"ns":14482963859,"test_ns":6799941846,"accepted":false,"missed":["add","delete","domain","math","persist","view"],"complete":true,"strict":true,"window_ns":14598229281},{"turn":2,"tokens":2989,"prompt":3264,"passed":14,"count":17,"ns":15191051760,"test_ns":8803621917,"accepted":false,"missed":["domain","restore","split"],"complete":true,"strict":true,"window_ns":15401900424},{"turn":3,"tokens":2989,"prompt":3919,"passed":14,"count":17,"ns":14881451798,"test_ns":8753244257,"accepted":false,"missed":["domain","restore","split"],"complete":true,"strict":true,"window_ns":15082928937}],"stock":[{"turn":1,"tokens":2383,"prompt":629,"passed":5,"count":14,"ns":13633554086,"test_ns":6294838590,"accepted":false,"missed":["add","delete","desktop","domain","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":13746335140},{"turn":2,"tokens":2754,"prompt":3193,"passed":15,"count":17,"ns":13668255856,"test_ns":7635590106,"accepted":false,"missed":["domain","pack"],"complete":true,"strict":true,"window_ns":13782711042},{"turn":3,"tokens":2839,"prompt":3613,"passed":17,"count":17,"ns":14348836558,"test_ns":7630196547,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":14560100856}]},"phone":{"bench":{"height":1450,"buttons":3,"names":"complete","persist":"complete","localDay":"complete"},"trip":{"height":1151,"buttons":3,"names":"upgrade","persist":"persist","localDay":"complete"},"stock":{"height":917,"buttons":3,"names":"initial","persist":"complete","localDay":"complete"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":true,"ratios":true}},"image":"gb10-01/products/measured/channel4.png","geometry":{"1360":{"matching":0,"count":7,"separate":[3,4,5,6,7]},"390":{"matching":1,"count":7,"separate":[]}}}},"sparkles":{"totals":{"initial":1,"changed":1,"released":1,"functional":1,"points":48,"first_points":32,"change_points":38,"attempts":8,"repairs":2,"prompt":20060,"tokens":22803,"ns":91460738187,"browser_ns":67275198766,"tps":249.32,"released_hour_model":39.361,"released_hour_with_tests":22.679,"cache_values":0,"capped":0,"strict":7,"core":36,"usable":12,"logits":null,"day":3,"upgrade_eligible":2,"upgraded":1,"accepted_day":1},"extra":{"bench":{"day":true,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"complete","failure":null}}},"trip":{"day":true,"upgrade":false,"details":{"upgrade":{"stage":"upgrade","failure":"row-list"},"day":{"stage":"complete","failure":null}}},"stock":{"day":true,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"row-list"},"day":{"stage":"complete","failure":null}}}},"cases":{"bench":[{"turn":1,"tokens":2788,"prompt":673,"passed":14,"count":14,"ns":15885013790,"test_ns":8400865608,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":15889565003},{"turn":2,"tokens":3293,"prompt":3645,"passed":17,"count":17,"ns":11444641785,"test_ns":10977702922,"accepted":true,"missed":[],"complete":true,"strict":true,"window_ns":11452368377}],"trip":[{"turn":1,"tokens":2309,"prompt":687,"passed":13,"count":14,"ns":13425346679,"test_ns":6641870706,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":13428336842},{"turn":2,"tokens":2778,"prompt":3171,"passed":14,"count":17,"ns":9945295554,"test_ns":8454785478,"accepted":false,"missed":["domain","restore","split"],"complete":true,"strict":true,"window_ns":9949716510},{"turn":3,"tokens":2788,"prompt":3708,"passed":16,"count":17,"ns":7652765864,"test_ns":8499242744,"accepted":false,"missed":["domain"],"complete":true,"strict":true,"window_ns":7657466853}],"stock":[{"turn":1,"tokens":2646,"prompt":629,"passed":5,"count":14,"ns":14736217595,"test_ns":6443265808,"accepted":false,"missed":["add","delete","desktop","domain","label","math","mobile","persist","view"],"complete":true,"strict":false,"window_ns":14739729103},{"turn":2,"tokens":3112,"prompt":3456,"passed":7,"count":17,"ns":10276102492,"test_ns":8401504908,"accepted":false,"missed":["add","delete","desktop","domain","label","math","mobile","pack","persist","view"],"complete":true,"strict":true,"window_ns":10283001973},{"turn":3,"tokens":3089,"prompt":4091,"passed":15,"count":17,"ns":8095354428,"test_ns":9455960592,"accepted":false,"missed":["domain","pack"],"complete":true,"strict":true,"window_ns":8100938637}]},"phone":{"bench":{"height":1265,"buttons":0,"names":"complete","persist":"complete","localDay":"complete"},"trip":{"height":1228,"buttons":3,"names":"upgrade","persist":"complete","localDay":"complete"},"stock":{"height":1168,"buttons":0,"names":"initial","persist":"complete","localDay":"complete"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":true,"ratios":true}},"image":"gb10-01/products/measured/sparkles.png","geometry":{"1360":{"matching":7,"count":7,"separate":[]},"390":{"matching":7,"count":7,"separate":[]}}}},"hibana":{"totals":{"initial":0,"changed":0,"released":0,"functional":0,"points":23,"first_points":19,"change_points":23,"attempts":9,"repairs":3,"prompt":21258,"tokens":21422,"ns":59052151002,"browser_ns":131101831995,"tps":362.764,"released_hour_model":0.0,"released_hour_with_tests":0.0,"cache_values":0,"capped":0,"strict":9,"core":18,"usable":5,"logits":null,"day":0,"upgrade_eligible":1,"upgraded":1,"accepted_day":0},"extra":{"bench":{"day":false,"upgrade":true,"details":{"upgrade":{"stage":"complete","failure":null},"day":{"stage":"remove","failure":"control-timeout"}}},"trip":{"day":false,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"control-timeout"},"day":{"stage":"add-1","failure":"control-timeout"}}},"stock":{"day":false,"upgrade":null,"details":{"upgrade":{"stage":"initial","failure":"row-list"},"day":{"stage":"six","failure":"row-list"}}}},"cases":{"bench":[{"turn":1,"tokens":2084,"prompt":673,"passed":12,"count":14,"ns":10008644631,"test_ns":11000802019,"accepted":false,"missed":["delete","persist"],"complete":true,"strict":true,"window_ns":10011894511},{"turn":2,"tokens":2521,"prompt":2941,"passed":13,"count":17,"ns":11261631869,"test_ns":14316638878,"accepted":false,"missed":["delete","fallback","hold","persist"],"complete":true,"strict":true,"window_ns":11266700634},{"turn":3,"tokens":2662,"prompt":3452,"passed":13,"count":17,"ns":4786942784,"test_ns":14168496274,"accepted":false,"missed":["delete","fallback","hold","persist"],"complete":true,"strict":true,"window_ns":4792566146}],"trip":[{"turn":1,"tokens":1973,"prompt":687,"passed":1,"count":14,"ns":7405816015,"test_ns":19263981536,"accepted":false,"missed":["add","delete","desktop","domain","empty","invalid","keyboard","label","literal","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":7409360791},{"turn":2,"tokens":2387,"prompt":2835,"passed":1,"count":17,"ns":4873541681,"test_ns":24511254955,"accepted":false,"missed":["add","delete","desktop","domain","empty","invalid","keyboard","label","literal","math","mobile","none","persist","restore","split","view"],"complete":true,"strict":true,"window_ns":4877486109},{"turn":3,"tokens":2414,"prompt":3513,"passed":1,"count":17,"ns":4037224887,"test_ns":24441831551,"accepted":false,"missed":["add","delete","desktop","domain","empty","invalid","keyboard","label","literal","math","mobile","none","persist","restore","split","view"],"complete":true,"strict":true,"window_ns":4041348339}],"stock":[{"turn":1,"tokens":2180,"prompt":629,"passed":6,"count":14,"ns":8148594657,"test_ns":6850665256,"accepted":false,"missed":["add","delete","desktop","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":8152821374},{"turn":2,"tokens":2595,"prompt":2990,"passed":9,"count":17,"ns":5028331290,"test_ns":8251677800,"accepted":false,"missed":["add","delete","desktop","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":5033460144},{"turn":3,"tokens":2606,"prompt":3538,"passed":9,"count":17,"ns":3501423188,"test_ns":8296483726,"accepted":false,"missed":["add","delete","desktop","label","math","mobile","persist","view"],"complete":true,"strict":true,"window_ns":3505036394}]},"phone":{"bench":{"height":1133,"buttons":null,"names":"complete","persist":"persist","localDay":"remove"},"trip":{"height":930,"buttons":null,"names":"initial","persist":"persist","localDay":"add-1"},"stock":{"height":856,"buttons":null,"names":"initial","persist":"persist","localDay":"six"}},"live":{"checks":{"added":{"data":true,"base":true,"ratios":true},"changed":{"data":true,"base":true,"ratios":true},"filtered":{"data":true,"base":true,"ratios":true},"restored":{"data":true,"base":false,"ratios":false}},"image":"gb10-01/products/measured/hibana.png","geometry":{"1360":{"matching":7,"count":7,"separate":[]},"390":{"matching":7,"count":7,"separate":[]}}}}},"images":{"native/bench/1/desktop":"gb10-01/products/native/bench/r1/browser/desktop.png","native/bench/1/mobile":"gb10-01/products/native/bench/r1/browser/mobile.png","native/bench/2/desktop":"gb10-01/products/native/bench/r2/browser/desktop.png","native/bench/2/mobile":"gb10-01/products/native/bench/r2/browser/mobile.png","native/bench/3/desktop":"gb10-01/products/native/bench/r3/browser/desktop.png","native/bench/3/mobile":"gb10-01/products/native/bench/r3/browser/mobile.png","native/trip/1/desktop":"gb10-01/products/native/trip/r1/browser/desktop.png","native/trip/1/mobile":"gb10-01/products/native/trip/r1/browser/mobile.png","native/trip/2/desktop":"gb10-01/products/native/trip/r2/browser/desktop.png","native/trip/2/mobile":"gb10-01/products/native/trip/r2/browser/mobile.png","native/trip/3/desktop":"gb10-01/products/native/trip/r3/browser/desktop.png","native/trip/3/mobile":"gb10-01/products/native/trip/r3/browser/mobile.png","native/stock/1/desktop":"gb10-01/products/native/stock/r1/browser/desktop.png","native/stock/1/mobile":"gb10-01/products/native/stock/r1/browser/mobile.png","native/stock/2/desktop":"gb10-01/products/native/stock/r2/browser/desktop.png","native/stock/2/mobile":"gb10-01/products/native/stock/r2/browser/mobile.png","native/stock/3/desktop":"gb10-01/products/native/stock/r3/browser/desktop.png","native/stock/3/mobile":"gb10-01/products/native/stock/r3/browser/mobile.png","bf16/bench/1/desktop":"gb10-01/products/bf16/bench/r1/browser/desktop.png","bf16/bench/1/mobile":"gb10-01/products/bf16/bench/r1/browser/mobile.png","bf16/bench/2/desktop":"gb10-01/products/bf16/bench/r2/browser/desktop.png","bf16/bench/2/mobile":"gb10-01/products/bf16/bench/r2/browser/mobile.png","bf16/bench/3/desktop":"gb10-01/products/bf16/bench/r3/browser/desktop.png","bf16/bench/3/mobile":"gb10-01/products/bf16/bench/r3/browser/mobile.png","bf16/trip/1/desktop":"gb10-01/products/bf16/trip/r1/browser/desktop.png","bf16/trip/1/mobile":"gb10-01/products/bf16/trip/r1/browser/mobile.png","bf16/trip/2/desktop":"gb10-01/products/bf16/trip/r2/browser/desktop.png","bf16/trip/2/mobile":"gb10-01/products/bf16/trip/r2/browser/mobile.png","bf16/trip/3/desktop":"gb10-01/products/bf16/trip/r3/browser/desktop.png","bf16/trip/3/mobile":"gb10-01/products/bf16/trip/r3/browser/mobile.png","bf16/stock/1/desktop":"gb10-01/products/bf16/stock/r1/browser/desktop.png","bf16/stock/1/mobile":"gb10-01/products/bf16/stock/r1/browser/mobile.png","bf16/stock/2/desktop":"gb10-01/products/bf16/stock/r2/browser/desktop.png","bf16/stock/2/mobile":"gb10-01/products/bf16/stock/r2/browser/mobile.png","bf16/stock/3/desktop":"gb10-01/products/bf16/stock/r3/browser/desktop.png","bf16/stock/3/mobile":"gb10-01/products/bf16/stock/r3/browser/mobile.png","w3/bench/1/desktop":"gb10-01/products/w3/bench/r1/browser/desktop.png","w3/bench/1/mobile":"gb10-01/products/w3/bench/r1/browser/mobile.png","w3/bench/2/desktop":"gb10-01/products/w3/bench/r2/browser/desktop.png","w3/bench/2/mobile":"gb10-01/products/w3/bench/r2/browser/mobile.png","w3/bench/3/desktop":"gb10-01/products/w3/bench/r3/browser/desktop.png","w3/bench/3/mobile":"gb10-01/products/w3/bench/r3/browser/mobile.png","w3/trip/1/desktop":"gb10-01/products/w3/trip/r1/browser/desktop.png","w3/trip/1/mobile":"gb10-01/products/w3/trip/r1/browser/mobile.png","w3/trip/2/desktop":"gb10-01/products/w3/trip/r2/browser/desktop.png","w3/trip/2/mobile":"gb10-01/products/w3/trip/r2/browser/mobile.png","w3/trip/3/desktop":"gb10-01/products/w3/trip/r3/browser/desktop.png","w3/trip/3/mobile":"gb10-01/products/w3/trip/r3/browser/mobile.png","w3/stock/1/desktop":"gb10-01/products/w3/stock/r1/browser/desktop.png","w3/stock/1/mobile":"gb10-01/products/w3/stock/r1/browser/mobile.png","w3/stock/2/desktop":"gb10-01/products/w3/stock/r2/browser/desktop.png","w3/stock/2/mobile":"gb10-01/products/w3/stock/r2/browser/mobile.png","w3/stock/3/desktop":"gb10-01/products/w3/stock/r3/browser/desktop.png","w3/stock/3/mobile":"gb10-01/products/w3/stock/r3/browser/mobile.png","channel4/bench/1/desktop":"gb10-01/products/channel4/bench/r1/browser/desktop.png","channel4/bench/1/mobile":"gb10-01/products/channel4/bench/r1/browser/mobile.png","channel4/bench/2/desktop":"gb10-01/products/channel4/bench/r2/browser/desktop.png","channel4/bench/2/mobile":"gb10-01/products/channel4/bench/r2/browser/mobile.png","channel4/bench/3/desktop":"gb10-01/products/channel4/bench/r3/browser/desktop.png","channel4/bench/3/mobile":"gb10-01/products/channel4/bench/r3/browser/mobile.png","channel4/trip/1/desktop":"gb10-01/products/channel4/trip/r1/browser/desktop.png","channel4/trip/1/mobile":"gb10-01/products/channel4/trip/r1/browser/mobile.png","channel4/trip/2/desktop":"gb10-01/products/channel4/trip/r2/browser/desktop.png","channel4/trip/2/mobile":"gb10-01/products/channel4/trip/r2/browser/mobile.png","channel4/trip/3/desktop":"gb10-01/products/channel4/trip/r3/browser/desktop.png","channel4/trip/3/mobile":"gb10-01/products/channel4/trip/r3/browser/mobile.png","channel4/stock/1/desktop":"gb10-01/products/channel4/stock/r1/browser/desktop.png","channel4/stock/1/mobile":"gb10-01/products/channel4/stock/r1/browser/mobile.png","channel4/stock/2/desktop":"gb10-01/products/channel4/stock/r2/browser/desktop.png","channel4/stock/2/mobile":"gb10-01/products/channel4/stock/r2/browser/mobile.png","channel4/stock/3/desktop":"gb10-01/products/channel4/stock/r3/browser/desktop.png","channel4/stock/3/mobile":"gb10-01/products/channel4/stock/r3/browser/mobile.png","sparkles/bench/1/desktop":"gb10-01/products/sparkles/bench/r1/browser/desktop.png","sparkles/bench/1/mobile":"gb10-01/products/sparkles/bench/r1/browser/mobile.png","sparkles/bench/2/desktop":"gb10-01/products/sparkles/bench/r2/browser/desktop.png","sparkles/bench/2/mobile":"gb10-01/products/sparkles/bench/r2/browser/mobile.png","sparkles/trip/1/desktop":"gb10-01/products/sparkles/trip/r1/browser/desktop.png","sparkles/trip/1/mobile":"gb10-01/products/sparkles/trip/r1/browser/mobile.png","sparkles/trip/2/desktop":"gb10-01/products/sparkles/trip/r2/browser/desktop.png","sparkles/trip/2/mobile":"gb10-01/products/sparkles/trip/r2/browser/mobile.png","sparkles/trip/3/desktop":"gb10-01/products/sparkles/trip/r3/browser/desktop.png","sparkles/trip/3/mobile":"gb10-01/products/sparkles/trip/r3/browser/mobile.png","sparkles/stock/1/desktop":"gb10-01/products/sparkles/stock/r1/browser/desktop.png","sparkles/stock/1/mobile":"gb10-01/products/sparkles/stock/r1/browser/mobile.png","sparkles/stock/2/desktop":"gb10-01/products/sparkles/stock/r2/browser/desktop.png","sparkles/stock/2/mobile":"gb10-01/products/sparkles/stock/r2/browser/mobile.png","sparkles/stock/3/desktop":"gb10-01/products/sparkles/stock/r3/browser/desktop.png","sparkles/stock/3/mobile":"gb10-01/products/sparkles/stock/r3/browser/mobile.png","hibana/bench/1/desktop":"gb10-01/products/hibana/bench/r1/browser/desktop.png","hibana/bench/1/mobile":"gb10-01/products/hibana/bench/r1/browser/mobile.png","hibana/bench/2/desktop":"gb10-01/products/hibana/bench/r2/browser/desktop.png","hibana/bench/2/mobile":"gb10-01/products/hibana/bench/r2/browser/mobile.png","hibana/bench/3/desktop":"gb10-01/products/hibana/bench/r3/browser/desktop.png","hibana/bench/3/mobile":"gb10-01/products/hibana/bench/r3/browser/mobile.png","hibana/trip/1/desktop":"gb10-01/products/hibana/trip/r1/browser/desktop.png","hibana/trip/1/mobile":"gb10-01/products/hibana/trip/r1/browser/mobile.png","hibana/trip/2/desktop":"gb10-01/products/hibana/trip/r2/browser/desktop.png","hibana/trip/2/mobile":"gb10-01/products/hibana/trip/r2/browser/mobile.png","hibana/trip/3/desktop":"gb10-01/products/hibana/trip/r3/browser/desktop.png","hibana/trip/3/mobile":"gb10-01/products/hibana/trip/r3/browser/mobile.png","hibana/stock/1/desktop":"gb10-01/products/hibana/stock/r1/browser/desktop.png","hibana/stock/1/mobile":"gb10-01/products/hibana/stock/r1/browser/mobile.png","hibana/stock/2/desktop":"gb10-01/products/hibana/stock/r2/browser/desktop.png","hibana/stock/2/mobile":"gb10-01/products/hibana/stock/r2/browser/mobile.png","hibana/stock/3/desktop":"gb10-01/products/hibana/stock/r3/browser/desktop.png","hibana/stock/3/mobile":"gb10-01/products/hibana/stock/r3/browser/mobile.png"},"sources":{"native/bench/1":"gb10-01/products/native/bench/r1/response.txt","native/bench/2":"gb10-01/products/native/bench/r2/response.txt","native/bench/3":"gb10-01/products/native/bench/r3/response.txt","native/trip/1":"gb10-01/products/native/trip/r1/response.txt","native/trip/2":"gb10-01/products/native/trip/r2/response.txt","native/trip/3":"gb10-01/products/native/trip/r3/response.txt","native/stock/1":"gb10-01/products/native/stock/r1/response.txt","native/stock/2":"gb10-01/products/native/stock/r2/response.txt","native/stock/3":"gb10-01/products/native/stock/r3/response.txt","bf16/bench/1":"gb10-01/products/bf16/bench/r1/response.txt","bf16/bench/2":"gb10-01/products/bf16/bench/r2/response.txt","bf16/bench/3":"gb10-01/products/bf16/bench/r3/response.txt","bf16/trip/1":"gb10-01/products/bf16/trip/r1/response.txt","bf16/trip/2":"gb10-01/products/bf16/trip/r2/response.txt","bf16/trip/3":"gb10-01/products/bf16/trip/r3/response.txt","bf16/stock/1":"gb10-01/products/bf16/stock/r1/response.txt","bf16/stock/2":"gb10-01/products/bf16/stock/r2/response.txt","bf16/stock/3":"gb10-01/products/bf16/stock/r3/response.txt","w3/bench/1":"gb10-01/products/w3/bench/r1/response.txt","w3/bench/2":"gb10-01/products/w3/bench/r2/response.txt","w3/bench/3":"gb10-01/products/w3/bench/r3/response.txt","w3/trip/1":"gb10-01/products/w3/trip/r1/response.txt","w3/trip/2":"gb10-01/products/w3/trip/r2/response.txt","w3/trip/3":"gb10-01/products/w3/trip/r3/response.txt","w3/stock/1":"gb10-01/products/w3/stock/r1/response.txt","w3/stock/2":"gb10-01/products/w3/stock/r2/response.txt","w3/stock/3":"gb10-01/products/w3/stock/r3/response.txt","channel4/bench/1":"gb10-01/products/channel4/bench/r1/response.txt","channel4/bench/2":"gb10-01/products/channel4/bench/r2/response.txt","channel4/bench/3":"gb10-01/products/channel4/bench/r3/response.txt","channel4/trip/1":"gb10-01/products/channel4/trip/r1/response.txt","channel4/trip/2":"gb10-01/products/channel4/trip/r2/response.txt","channel4/trip/3":"gb10-01/products/channel4/trip/r3/response.txt","channel4/stock/1":"gb10-01/products/channel4/stock/r1/response.txt","channel4/stock/2":"gb10-01/products/channel4/stock/r2/response.txt","channel4/stock/3":"gb10-01/products/channel4/stock/r3/response.txt","sparkles/bench/1":"gb10-01/products/sparkles/bench/r1/response.txt","sparkles/bench/2":"gb10-01/products/sparkles/bench/r2/response.txt","sparkles/trip/1":"gb10-01/products/sparkles/trip/r1/response.txt","sparkles/trip/2":"gb10-01/products/sparkles/trip/r2/response.txt","sparkles/trip/3":"gb10-01/products/sparkles/trip/r3/response.txt","sparkles/stock/1":"gb10-01/products/sparkles/stock/r1/response.txt","sparkles/stock/2":"gb10-01/products/sparkles/stock/r2/response.txt","sparkles/stock/3":"gb10-01/products/sparkles/stock/r3/response.txt","hibana/bench/1":"gb10-01/products/hibana/bench/r1/response.txt","hibana/bench/2":"gb10-01/products/hibana/bench/r2/response.txt","hibana/bench/3":"gb10-01/products/hibana/bench/r3/response.txt","hibana/trip/1":"gb10-01/products/hibana/trip/r1/response.txt","hibana/trip/2":"gb10-01/products/hibana/trip/r2/response.txt","hibana/trip/3":"gb10-01/products/hibana/trip/r3/response.txt","hibana/stock/1":"gb10-01/products/hibana/stock/r1/response.txt","hibana/stock/2":"gb10-01/products/hibana/stock/r2/response.txt","hibana/stock/3":"gb10-01/products/hibana/stock/r3/response.txt"}}</script>
+<script>
+"use strict"
+const get=id=>document.getElementById(id)
+const data=JSON.parse(get("dataset").textContent)
+const {names, arms, titles, images}=data
+const briefs={
+  bench:"기준 실험을 선택해 처리량과 속도비를 계산합니다. 여섯 건은 모든 앱에 똑같이 입력한 실제 시간입니다. 각 앱을 만드는 데 든 시간은 위 표에서 확인하세요.",
+  trip:"세 친구가 지출을 정산하다가 일부 인원만 비용을 부담하는 기능을 추가했습니다.",
+  stock:"재고에 따라 발주량을 정한 뒤 묶음 주문과 입고 처리를 추가했습니다."
+}
+const status={task:"bench",form:"desktop",time:"model"}
+let blind=false
+const sides=[{key:"bf16",index:-1},{key:"channel4",index:-1}]
+const seconds=n=>(n/1e9).toLocaleString("ko-KR",{minimumFractionDigits:3,maximumFractionDigits:3})+"초"
+const count=n=>n.toLocaleString("ko-KR")
+function elem(tag,txt,cls){
+  const e=document.createElement(tag)
+  if(txt!==undefined)e.textContent=txt
+  if(cls)e.className=cls
+  return e
+}
+function score(heading,value,highlight=false){
+  const box=elem("div",undefined,highlight?"num":"")
+  box.append(elem("span",heading,"hint"),document.createTextNode(value))
+  return box
+}
+function exact(ns){
+  if(!Number.isSafeInteger(ns)||ns<=0)throw Error("Missing raw time")
+  return Math.trunc(ns/1e9)+"."+String(ns%1e9).padStart(9,"0")
+}
+function auditTable(){
+  for(const [key,item] of Object.entries(arms)){
+    let sum=0, tests=0
+    for(const [app,releases] of Object.entries(item.cases)){
+      for(const r of releases){
+        const row=elem("tr")
+        for(const text of [names[key],data.tasks[app],["첫 버전","기능 추가","수정"][r.turn-1],count(r.prompt),count(r.tokens),exact(r.ns),exact(r.test_ns),exact(r.window_ns)]){
+          row.append(elem("td",text))
+        }
+        get("raw").append(row)
+        sum+=r.ns
+        tests+=r.test_ns
+      }
+    }
+    if(sum!==item.totals.ns||tests!==item.totals.browser_ns)throw Error("Total does not match individual requests")
+  }
+}
+function renderTable(){
+  const tests=status.time==="all"
+  const cost=d=>d.ns+(tests?d.browser_ns:0)
+  const max=Math.max(...Object.values(arms).map(x=>cost(x.totals)))
+  get("withTests").hidden=!tests
+  get("note").textContent=(tests?"브라우저를 시작하고 각 시도의 기본 검사를 마친 시간까지 더했습니다.":"작성 시간에는 모든 응답의 입력 처리와 생성, 실패 후 재시도가 들어갑니다.")+" 완료는 최종 17개 항목을 모두 통과한 앱 수입니다. 기능은 39개, 사용성은 12개까지 통과할 수 있습니다."
+  const table=get("results")
+  const heads=["실행 방식","소요 시간","수정 횟수","기능","사용성","완료"]
+  const header=elem("div",undefined,"row heading")
+  for(const h of heads)header.append(elem("strong",h))
+  table.replaceChildren(header)
+  for(const [key,item] of Object.entries(arms)){
+    const d=item.totals
+    const row=elem("div",undefined,"row")
+    const time=elem("div",undefined,"meter")
+    const rail=elem("div",undefined,"rail")
+    const durations=[0,0,0,tests?d.browser_ns:0]
+    for(const r of Object.values(item.cases).flat())durations[r.turn-1]+=r.ns
+    const descriptions=[]
+    for(const [i,n] of durations.entries()){
+      if(!n)continue
+      const bar=elem("b",undefined,["v1","v2","v3","test"][i])
+      bar.style.width=(100*n/max)+"%"
+      bar.title=["첫 버전","기능 추가","수정","기본 검사"][i]+" "+seconds(n)
+      descriptions.push(bar.title)
+      rail.append(bar)
+    }
+    rail.setAttribute("role","img")
+    rail.setAttribute("aria-label",descriptions.join(", "))
+    time.append(rail,elem("strong",seconds(cost(d))))
+    row.append(elem("strong",names[key]),time,score(heads[2],d.repairs+"회"),score(heads[3],d.core+"/39"),score(heads[4],d.usable+"/12"),score(heads[5],d.released+"/3",true))
+    table.append(row)
+  }
+}
+function stat(title,value){
+  const node=elem("div",title,"stat")
+  node.append(elem("strong",value))
+  return node
+}
+function verdict(ok){
+  return elem("b",ok===null?"판단 불가":ok?"통과":"실패","tag"+(ok===null?" dim":ok?"":" bad"))
+}
+function panel(side,n){
+  const {key,index}=side
+  const task=status.task
+  const entry=arms[key]
+  const path=entry.cases[task]
+  const pos=index<0?path.length-1:index
+  const rec=path[pos]
+  const armLabel=blind?(n?"화면 B":"화면 A"):names[key]
+  const help=entry.extra[task]
+  const label=["첫 버전","기능 추가","수정"][pos]
+  const stages=path.slice(0,pos+1)
+  const cost=stages.reduce((acc,r)=>acc+r.ns+(status.time==="all"?r.test_ns:0),0)
+  const view=elem("article",undefined,"box")
+  const controls=elem("div",undefined,"controls")
+  const lab=elem("label","비교 "+(n+1))
+  const choose=elem("select")
+  choose.id=lab.htmlFor="pick"+n
+  for(const [value,title] of Object.entries(names))choose.add(new Option(title,value,false,value===key))
+  choose.onchange=()=>{side.key=choose.value;side.index=-1;draw();get(choose.id).focus({preventScroll:true})}
+  if(blind)controls.append(elem("strong",armLabel))
+  else controls.append(lab,choose,verdict(rec.accepted))
+  const stats=elem("div",undefined,"stats")
+  stats.append(stat("누적 시간",seconds(cost)),stat("현재 판정",rec.passed+" / "+rec.count),stat("이번 출력",count(rec.tokens)+" 토큰"))
+  const shot=elem("div",undefined,"shot "+status.form)
+  const ref=[key,task,rec.turn,status.form].join("/")
+  const live=task==="bench" && status.form==="desktop" && pos===path.length-1 && get("measure").checked && !!entry.live.image
+  const caption=task==="bench" && rec.complete ? (live?"실측 6건 · 기준 변경 후":"기본 검사 · 화면 안 숫자는 계산 예시") : ""
+  if(rec.complete){
+    const img=elem("img")
+    img.alt=armLabel+" "+data.tasks[task]+" "+label+" "+(status.form==="desktop"?"데스크톱":"모바일")
+    img.src=live?entry.live.image:images[ref]
+    const open=elem("button")
+    open.setAttribute("aria-label",img.alt+" 확대")
+    open.append(img)
+    open.onclick=()=>{
+      get("large").src=img.src
+      get("large").alt=img.alt
+      get("zoomTitle").textContent=img.alt+(caption?" · "+caption:"")
+      get("zoom").showModal()
+      get("zoom").scrollTop=0
+    }
+    shot.append(open)
+  }else shot.append(elem("p","완전한 HTML 문서를 받지 못해 실행할 수 없습니다."))
+  const meta=elem("div",undefined,"info")
+  const seq=elem("div",undefined,"seq")
+  for(const [i,r] of path.entries()){
+    const b=elem("button",["첫 버전","기능 추가","수정"][i]+" "+r.passed+"/"+r.count)
+    b.setAttribute("aria-pressed",String(i===pos))
+    b.id="stage"+n+"-"+i
+    b.onclick=()=>{side.index=i;draw();get(b.id).focus({preventScroll:true})}
+    seq.append(b)
+  }
+  meta.append(elem("h3","제작 과정"),seq)
+  const times="이 단계의 응답 "+seconds(rec.ns)+" · 검사 "+seconds(rec.test_ns)
+  meta.append(elem("p",times,"note"))
+  const raw=elem("a","응답 원문 저장","source")
+  raw.href=data.sources[[key,task,rec.turn].join("/")]
+  raw.download=key+"-"+task+"-r"+rec.turn+".txt"
+  meta.append(raw)
+  if(!rec.strict)meta.append(elem("p",rec.complete?"문서 바깥 텍스트를 제외하고 검사했습니다.":"문서가 완성되지 않았습니다.","note"))
+  if(rec.missed.length){
+    meta.append(elem("p","통과하지 못한 항목 "+rec.missed.length+"개","note"))
+    const list=elem("ul")
+    for(const key of rec.missed)list.append(elem("li",titles[key]))
+    meta.append(list)
+  }else meta.append(elem("p","이 단계의 항목을 모두 통과했습니다.","note"))
+  if(pos===path.length-1){
+    if(task==="bench"){
+      const checks=Object.values(entry.live.checks)
+      const passed=checks.filter(o=>o.data && o.base && o.ratios).length
+      const geometry=entry.live.geometry[status.form==="mobile"?"390":"1360"]
+      const pieces=["실측값을 입력한 뒤 기준 변경·필터·복원까지 네 단계 중 "+passed+"단계를 통과했습니다."]
+      if(entry.live.checks.restored && !entry.live.checks.restored.base)pieces.push("새로고침하면 선택한 기준이 바뀝니다.")
+      if(geometry){
+        pieces.push("여섯 행의 경계가 제목과 맞는 열은 "+geometry.matching+"/"+geometry.count+"개입니다.")
+        if(geometry.separate.length)pieces.push("제목과 해당 열이 완전히 떨어진 칸은 "+geometry.separate.length+"개입니다.")
+      }
+      meta.append(elem("p",pieces.join(" "),"note"))
+    }
+    const checks=elem("div",undefined,"checks")
+    for(const [title,ok] of [["새 업무 여섯 건",help.day],["업데이트 후 복원",help.upgrade]]){
+      const check=elem("div")
+      check.append(elem("span",title),verdict(ok))
+      checks.append(check)
+    }
+    meta.append(checks)
+    const phone=entry.phone[task]
+    if(phone && phone.buttons!==null){
+      meta.append(elem("p","모바일 문서 높이 "+count(phone.height)+"px · 가로로 밀기 전 삭제 버튼 "+phone.buttons+"/3개가 너비 안에 들어옵니다.","note"))
+    }
+    if(phone && phone.persist){
+      const line=elem("div",undefined,"checks")
+      for(const [title,step] of [["파일로 열어 복원",phone.persist],["파일에서 새 업무",phone.localDay]]){
+        const row=elem("div")
+        row.append(elem("span",title),verdict(step==="complete"))
+        line.append(row)
+      }
+      meta.append(line)
+      if(data.diagnosed && key==="channel4" && task==="trip" && phone.persist!=="complete"){
+        meta.append(elem("p","첫 파일 검사에서 복원에 실패했습니다. 같은 브라우저의 후속 검사 14회 중 1회 재현됐고, 새 브라우저에서 진행한 첫 새로고침 48회는 모두 통과했습니다. 원인은 미확정입니다.","note"))
+      }
+    }
+    if(help.upgrade===null && phone && phone.names==="upgrade"){
+      meta.append(elem("p","초기 검사에서 멈췄습니다. 이름만 확인하는 별도 검사에서도 업데이트 후 기존 이름이 누락됐습니다.","note"))
+    }
+  }
+  view.append(controls)
+  if(!blind)view.append(stats)
+  if(caption)view.append(elem("div",caption,"live-caption"+(live?"":" input-caption")))
+  view.append(shot)
+  if(!blind)view.append(meta)
+  return view
+}
+function draw(){
+  get("useActual").hidden=status.task!=="bench"||status.form!=="desktop"
+  get("brief").textContent=status.task==="bench"&&(get("useActual").hidden||!get("measure").checked)?"기본 검사 화면의 수치는 앱의 계산 기능을 확인하는 예시입니다. 모델 시간은 위 표에서 확인하세요.":briefs[status.task]
+  get("duo").replaceChildren(...sides.map(panel))
+}
+for(const k of Object.keys(status)){
+  const group=get(k)
+  group.addEventListener("click",evt=>{
+    const t=evt.target.closest("button")
+    if(!t || status[k]===t.value)return
+    status[k]=t.value
+    for(const b of group.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===t))
+    if(k==="time")renderTable()
+    if(k==="task")for(const s of sides)s.index=-1
+    draw()
+  })
+}
+function randomPair(){
+  const pool=Object.keys(names).filter(k=>k!=="native")
+  const original=sides.map(s=>s.key)
+  const one=pool.filter(k=>!original.includes(k))
+  const first=one[Math.floor(Math.random()*one.length)]
+  const rest=pool.filter(k=>k!==first)
+  const pair=[first,rest[Math.floor(Math.random()*rest.length)]]
+  if(Math.random()<.5)pair.reverse()
+  for(const [i,s] of sides.entries()){s.index=-1;s.key=pair[i]}
+  draw()
+}
+get("blind").onclick=()=>{
+  blind=!blind
+  const button=get("blind")
+  button.textContent=blind?"이름과 결과 보기":"이름을 가리고 비교"
+  button.setAttribute("aria-pressed",String(blind))
+  get("shuffle").hidden=get("blindNote").hidden=!blind
+  if(blind)randomPair()
+  else draw()
+}
+get("measure").onchange=draw
+get("shuffle").onclick=randomPair
+get("close").onclick=()=>get("zoom").close()
+auditTable()
+const original=arms.native.totals, fast=arms.bf16.totals
+get("headline").textContent="원본과 KREW BF16이 같은 코드를 작성했습니다. 모델 응답 시간은 "+seconds(original.ns)+"에서 "+seconds(fast.ns)+"로 줄었습니다. 약 "+(original.ns/fast.ns).toFixed(2)+"배 속도입니다."
+renderTable()
+draw()
+</script>
+</body>
+</html>

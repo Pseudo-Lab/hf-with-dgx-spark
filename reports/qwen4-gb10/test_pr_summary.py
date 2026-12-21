@@ -14,6 +14,33 @@ class Summary(unittest.TestCase):
     def timed(self):
         return brief.elapsed(self.ref, self.clock, self.proof)
 
+    def test_coding_uses_all_requests(self):
+        record = brief.read("products/bf16/run")
+
+        def recalc():
+            return brief.product_totals(
+                "bf16", {"bf16": record}, brief.DATA / "products"
+            )
+
+        totals, marks, _ = recalc()
+        self.assertEqual(totals["ns"], 220_036_625_522)
+        self.assertEqual(totals["browser_ns"], 79_921_778_250)
+        self.assertEqual(totals["points"], sum(row[-1] for row in marks.values()))
+        self.assertEqual((totals["attempts"], totals["released"]), (9, 1))
+        record["attempts"].append(record["attempts"][0])
+        with self.assertRaisesRegex(ValueError, "Uncounted"):
+            recalc()
+        record["attempts"].pop()
+        row = record["attempts"][0]
+        date = row["test_ns"]
+        row["test_ns"] = 0
+        with self.assertRaisesRegex(ValueError, "timing"):
+            recalc()
+        row["test_ns"] = date
+        row["raw"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "source"):
+            recalc()
+
     def test_family_extension(self):
         a, b = brief.read("../quant-family"), brief.read("../quant-expanded")
         expected = b["effects"]["mix2"]["holm"]

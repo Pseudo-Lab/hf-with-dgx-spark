@@ -1,0 +1,70 @@
+{
+  "case": "stock",
+  "turn": 1,
+  "chrome": "159.0.8154.58",
+  "source": "3775bdca66012da7af2a016af64e1f286826a62a3b6cbc3fc61cb330359c51a3",
+  "document": "3775bdca66012da7af2a016af64e1f286826a62a3b6cbc3fc61cb330359c51a3",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": false,
+    "math": false,
+    "view": false,
+    "delete": false,
+    "persist": false,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "label": false,
+    "keyboard": true,
+    "desktop": false,
+    "mobile": false
+  },
+  "failures": {
+    "add": "row-list",
+    "math": "wrong-number",
+    "view": "row-list",
+    "delete": "row-list",
+    "persist": "row-list",
+    "domain": "row-list",
+    "label": "row-list",
+    "desktop": "row-list",
+    "mobile": "row-list"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 8,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "5a7c5911c3c1bc9234cc2940fef7423b42753ce9639540df5d49f281f125569f"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "controls": 8,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "6d3b10b70010e7c92eaa730bbc3cf5917aecb82ea6caf84601aea635997a5d08"
+    }
+  },
+  "feedback": [
+    "정상 입력 세 건을 모두 표시하고 정확히 집계",
+    "경계값을 포함한 행별 계산과 전체 집계",
+    "필터 전환과 부분 집계 또는 결제자별 순잔액",
+    "가운데 행만 삭제하고 나머지 두 건을 재계산",
+    "추가한 항목과 삭제 결과를 새로고침 뒤 복원",
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제",
+    "모든 입력에 보이는 label for가 연결됨",
+    "1360px에서 세 건을 다루고 페이지 가로 스크롤 없음",
+    "390px에서 세 건을 다루고 페이지 가로 스크롤 없음"
+  ],
+  "eval_ns": 5568646333
+}

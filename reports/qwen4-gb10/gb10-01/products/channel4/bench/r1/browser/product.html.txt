@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GB10 커널 실험 비교</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f6fa;color:#1a1a2e;line-height:1.5;padding:16px;max-width:1360px;margin:0 auto}
+h1{font-size:1.25rem;margin-bottom:4px;color:#16213e}
+.sub{font-size:.85rem;color:#555;margin-bottom:16px}
+.card{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:1rem;margin-bottom:12px;color:#16213e}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:2px;color:#333}
+input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:4px;font-size:.95rem}
+input:focus,select:focus,button:focus{outline:2px solid #0056b3;outline-offset:1px}
+.fg{margin-bottom:12px}
+.row-inputs{display:flex;flex-wrap:wrap;gap:12px}
+.row-inputs .fg{flex:1 1 140px;min-width:0}
+.chk-label{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;cursor:pointer}
+.chk-label input{width:18px;height:18px;cursor:pointer}
+button{padding:8px 16px;border:none;border-radius:4px;font-size:.9rem;cursor:pointer;font-weight:600}
+button:focus{outline:2px solid #0056b3;outline-offset:1px}
+#add{background:#0056b3;color:#fff}
+#add:hover{background:#004494}
+button.remove{background:#c0392b;color:#fff;padding:4px 10px;font-size:.8rem}
+button.remove:hover{background:#a93226}
+#error{color:#c0392b;font-size:.85rem;min-height:1.2em;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #e0e0e0}
+th{font-size:.8rem;color:#555;font-weight:700;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:24px;text-align:center;color:#888;font-size:.9rem}
+.summary{display:flex;flex-wrap:wrap;gap:16px}
+.summary .box{flex:1 1 120px;background:#f0f3ff;border-radius:6px;padding:12px;text-align:center}
+.summary .box .val{font-size:1.3rem;font-weight:700;color:#16213e}
+.summary .box .lbl{font-size:.75rem;color:#555;margin-top:2px}
+.filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+@media(max-width:420px){
+  .row-inputs{flex-direction:column}
+  th,td{padding:6px 4px;font-size:.82rem}
+  .summary .box{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<h1>GB10 커널 실험 비교 도구</h1>
+<p class="sub">3인 팀의 실험 결과를 기록하고 비교합니다.</p>
+
+<div class="card">
+<h2>실험 추가</h2>
+<div class="row-inputs">
+<div class="fg">
+<label for="name">실험 이름</label>
+<input type="text" id="name" autocomplete="off">
+</div>
+<div class="fg">
+<label for="tokens">생성 토큰 수</label>
+<input type="number" id="tokens" min="1" step="1">
+</div>
+<div class="fg">
+<label for="seconds">총 걸린 시간 (초)</label>
+<input type="number" id="seconds" min="0.01" step="any">
+</div>
+<div class="fg" style="display:flex;align-items:flex-end">
+<label class="chk-label"><input type="checkbox" id="exact"> 비트 일치</label>
+</div>
+</div>
+<button type="button" id="add">추가</button>
+<div id="error" role="alert" aria-live="polite"></div>
+</div>
+
+<div class="card">
+<h2>집계</h2>
+<div class="summary">
+<div class="box"><div class="val" id="count">0</div><div class="lbl">보이는 행 수</div></div>
+<div class="box"><div class="val" id="rate">0.00</div><div class="lbl">전체 토큰 ÷ 전체 초 (tok/s)</div></div>
+</div>
+</div>
+
+<div class="card">
+<h2>실험 목록</h2>
+<div class="filter-bar">
+<label class="chk-label"><input type="checkbox" id="only"> 비트 일치만 보기</label>
+</div>
+<table>
+<thead>
+<tr><th>이름</th><th>토큰</th><th>초</th><th>비트 일치</th><th>tok/s</th><th></th></tr>
+</thead>
+</table>
+<div id="rows"></div>
+<div class="empty" id="empty">아직 실험이 없습니다. 위에서 실험을 추가해 주세요.</div>
+</div>
+
+<script>
+(function(){
+var KEY='gb10_exp';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+var data=load();
+
+var $=function(s){return document.getElementById(s)};
+var nameI=$('name'),tokensI=$('tokens'),secondsI=$('seconds'),exactI=$('exact'),onlyI=$('only'),addB=$('add'),errE=$('error'),rowsE=$('rows'),emptyE=$('empty'),countE=$('count'),rateE=$('rate');
+
+function fmt(n){return n.toLocaleString('ko-KR')}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+function render(){
+  rowsE.innerHTML='';
+  var filtered=data;
+  if(onlyI.checked) filtered=data.filter(function(r){return r.exact});
+  if(filtered.length===0){emptyE.style.display='block';emptyE.textContent=data.length===0?'아직 실험이 없습니다. 위에서 실험을 추가해 주세요.':'조건에 맞는 실험이 없습니다.'}
+  else{emptyE.style.display='none'}
+  var totalT=0,totalS=0;
+  filtered.forEach(function(r,i){
+    totalT+=r.tokens;totalS+=r.seconds;
+    var rate=(r.tokens/r.seconds).toFixed(2);
+    var tr=document.createElement('div');
+    tr.style.display='contents';
+    var trEl=document.createElement('tr');
+    trEl.innerHTML='<td>'+esc(r.name)+'</td><td class="num">'+fmt(r.tokens)+'</td><td class="num">'+r.seconds+'</td><td>'+(r.exact?'✓':'✗')+'</td><td class="num rate">'+rate+'</td><td></td>';
+    var btn=document.createElement('button');
+    btn.className='remove';btn.type='button';btn.textContent='삭제';
+    btn.setAttribute('aria-label',r.name+' 삭제');
+    btn.addEventListener('click',function(){
+      var idx=data.indexOf(r);if(idx>-1){data.splice(idx,1);save(data);render()}
+    });
+    trEl.lastElementChild.appendChild(btn);
+    rowsE.appendChild(trEl);
+  });
+  countE.textContent=filtered.length;
+  rateE.textContent=totalS>0?(totalT/totalS).toFixed(2):'0.00';
+}
+
+addB.addEventListener('click',function(){
+  errE.textContent='';
+  var n=nameI.value.trim();
+  if(!n){errE.textContent='이름을 입력해 주세요.';return}
+  if(data.some(function(r){return r.name===n})){errE.textContent='이미 같은 이름의 실험이 있습니다.';return}
+  var tRaw=tokensI.value.trim(),sRaw=secondsI.value.trim();
+  if(tRaw===''){errE.textContent='생성 토큰 수를 입력해 주세요.';return}
+  var t=Number(tRaw);
+  if(!Number.isFinite(t)||t<=0||t!==Math.floor(t)){errE.textContent='생성 토큰 수는 1 이상의 정수여야 합니다.';return}
+  if(sRaw===''){errE.textContent='총 걸린 시간을 입력해 주세요.';return}
+  var s=Number(sRaw);
+  if(!Number.isFinite(s)||s<=0){errE.textContent='총 걸린 시간은 0보다 커야 합니다.';return}
+  data.push({name:n,tokens:t,seconds:s,exact:exactI.checked});
+  save(data);render();
+  nameI.value='';tokensI.value='';secondsI.value='';exactI.checked=false;
+  nameI.focus();
+});
+
+onlyI.addEventListener('change',render);
+render();
+})();
+</script>
+</body>
+</html>

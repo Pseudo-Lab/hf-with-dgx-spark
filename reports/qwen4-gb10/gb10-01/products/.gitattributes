@@ -1,0 +1,5 @@
+# Keep raw model bytes, including line breaks and whitespace. Never treat source as a web page.
+**/response.txt -text linguist-generated whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+**/product.html.txt -text linguist-generated whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+local-spot.txt -text whitespace=-blank-at-eol
+**/*.png binary
