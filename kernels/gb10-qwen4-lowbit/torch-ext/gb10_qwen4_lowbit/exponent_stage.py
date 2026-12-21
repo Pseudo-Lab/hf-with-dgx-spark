@@ -30,7 +30,8 @@ def _project(binding, x, w, index, plan, silu):
     offsets, jobs, sizes, mid, long = plan
     down = w.suffix == "down"
     slots = index.numel()
-    if (sizes[6], mid, long) != (slots, 32, 64):
+    width = kernels._long_name(long, down)
+    if (sizes[6], mid) != (slots, 32):
         raise ValueError("Invalid expert tile geometry")
     y = x.new_empty((slots, 2048 if down else 512))
     for j, kind in ((0, "one"), (1, "short"), (2 + down, "mid"), (4 + down, "long")):
@@ -41,7 +42,11 @@ def _project(binding, x, w, index, plan, silu):
             name = "exp_one_down"
             launch(functions[name], 16, 256, *args, rows=sizes[j])
         else:
-            name = f"exp_fused_{kind}_{w.suffix}"
+            name = (
+                f"exp_{width}_{w.suffix}"
+                if kind == "long" and width != "long"
+                else f"exp_fused_{kind}_{w.suffix}"
+            )
             launch(
                 functions[name],
                 (16 if down else 8) if j else 32,

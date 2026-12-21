@@ -446,6 +446,14 @@ EXPECTED = {
         "p4_mid_down": 9,
         "exp_fused_one_up": 9,
         **{
+            f"{family}_rows{width}_{side}": (
+                11 if family == "w3" and side == "up" else 9
+            )
+            for family in ("w3", "exp")
+            for width in (96, 128)
+            for side in ("up", "down")
+        },
+        **{
             f"exp_fused_{size}_{side}": 9
             for size in ("short", "mid", "long")
             for side in ("up", "down")
@@ -1336,6 +1344,44 @@ def staged_prefill_ptx(text):
                 and ".ftz" not in body,
                 f"Unexpected staging, fragment or multiplication path in {name}",
             )
+
+
+def row_batch_ptx(text):
+    """Require two K64 copies per K128 step and the original long MMA order."""
+    for width in (96, 128):
+        for family in ("exp", "w3"):
+            for side in ("up", "down"):
+                name = f"{family}_rows{width}_{side}"
+                raw = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+                check(raw is not None, f"Missing {name}")
+                body = re.sub(r"//[^\n]*", "", raw.group(0))
+                # The BF16 reader loops over two half tiles. The cyclic
+                # reader unrolls both to use constant codebook indices.
+                unroll = 2 if family == "w3" else 1
+                gate = int(side == "up")
+                check(
+                    f".shared .align 128 .b8 stage64[{256 * width}]" in body
+                    and body.count("cp.async.ca.shared.global") == unroll - 1
+                    and body.count("cp.async.cg.shared.global")
+                    == (1 + unroll) * width // 32
+                    and body.count("cp.async.commit_group") == 2 * unroll
+                    and body.count("cp.async.wait_group 0;bar.sync 0;") == unroll
+                    and body.count("ldmatrix.sync.aligned.m8n8.x4.shared.b16")
+                    == width * unroll // 4
+                    and body.count("mma.sync.aligned") == width * unroll // 2
+                    and body.count("fma.rn.f32.f16 ") == (unroll - 1) * 64
+                    and body.count("bar.sync 0;") == unroll + 2
+                    and body.count("bar.warp.sync") == 0
+                    and body.count("stmatrix.sync.aligned.m8n8.x2.trans.shared.b16")
+                    == width // 8
+                    and body.count("@use_gate ld.global.u16") == 8 * gate
+                    and body.count("ld.shared.v4.b32") == 1 + gate
+                    and body.count("mul.rn.bf16x2") == 4 * gate
+                    and body.count("st.global.v4.u32") == 1
+                    and ".local " not in body
+                    and ".ftz" not in body,
+                    f"Unexpected expert row schedule in {name}",
+                )
 
 
 def fused_prefill_ptx(text):
@@ -2263,6 +2309,7 @@ def run(names, *, build=False, compile_again=False):
             column_tiles_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())
+            row_batch_ptx(ptx.read_text())
             vector_pair_tiles_ptx(ptx.read_text())
             vector_activation_ptx(ptx.read_text())
             vector_tile_loads(ptx.read_text())

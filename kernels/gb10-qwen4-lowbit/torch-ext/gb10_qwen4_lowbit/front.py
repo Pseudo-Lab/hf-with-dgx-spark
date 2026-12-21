@@ -888,6 +888,7 @@ def _functions(context, index):
             "prompt_mix64",
             "w3_inverse",
             "w3_fused_one_up",
+            *(f"w3_rows{n}_{side}" for n in (96, 128) for side in ("up", "down")),
             *(
                 f"w3_fused_{size}_{side}"
                 for size in ("short", "mid", "long")
@@ -1309,7 +1310,7 @@ def packed_dispatch(x, w, plan, y):
     binding = _ACTIVE.get()
     if binding is None or not _GROUP_NATIVE.get() or w.shape[0] != 256:
         return None
-    from . import microscale
+    from . import kernels, microscale
 
     if getattr(w, "rust_w3", False) is True and w.bits == 3:
         prefix = "w3"
@@ -1329,9 +1330,9 @@ def packed_dispatch(x, w, plan, y):
         and x.data_ptr() % 4 == 0
         and w.low.device == x.device
         and mid == 32
-        and long == 64
     ):
         raise ValueError("Use a private, aligned Qwen4 prefill")
+    width = kernels._long_name(long, True)
     suffix = "up" if k == 2048 else "down"
     _, functions, launch = binding
     staged = _STAGED.get() if prefix == "w3" else None
@@ -1341,6 +1342,11 @@ def packed_dispatch(x, w, plan, y):
         if column is None:
             raise ValueError("Missing private W3 prefill factors")
         fast = (w.low, w.high, w.scale, column, w.bias)
+
+    if type(long) is kernels._RowTiles and (
+        k != 512 or fast is None or _GATE_TABLE.get() is None
+    ):
+        raise ValueError("Wide jobs require a fused and staged W3 down projection")
 
     def dispatch(number):
         size = ("one", "short", "mid", "mid", "long", "long")[number]
@@ -1352,7 +1358,11 @@ def packed_dispatch(x, w, plan, y):
             args = fast
             warps = _STAGED_WARPS[key]
             if suffix == "down" and _GATE_TABLE.get() is not None:
-                key = f"w3_fused_{size}_down"
+                key = (
+                    f"w3_{width}_down"
+                    if size == "long" and width != "long"
+                    else f"w3_fused_{size}_down"
+                )
         if key == "w3_one_down" and _W3_SINGLE_DOWN.get() and _PROMPTS.get():
             if (
                 any(t.data_ptr() % 16 for t in (x, w.column, w.bias, w.low))
@@ -1449,7 +1459,7 @@ def _gate_up(binding, x, index, plan, w, silu, act, *, inverse=None):
     """Read token rows by their private sorted route order. Return sorted SiLU(gate)*up."""
     from transformers.activations import SiLUActivation
 
-    from . import refine
+    from . import kernels, refine
 
     if not (
         type(act) in (SiLUActivation, torch.nn.SiLU)
@@ -1463,6 +1473,7 @@ def _gate_up(binding, x, index, plan, w, silu, act, *, inverse=None):
     n = len(x)
     dev = x.device
     columns = _STAGED.get()
+    width = kernels._long_name(long)
     if (
         columns is None
         or w not in columns.columns
@@ -1470,7 +1481,7 @@ def _gate_up(binding, x, index, plan, w, silu, act, *, inverse=None):
         or w.low.device != dev
         or not 13 <= n <= 32768
         or sizes[6] != 8 * n
-        or (mid, long) != (32, 64)
+        or mid != 32
     ):
         raise ValueError("Expected a private W3 job table and matching prompt")
     refine._tensor(x, (n, 2048), torch.bfloat16, dev, 16)
@@ -1496,7 +1507,11 @@ def _gate_up(binding, x, index, plan, w, silu, act, *, inverse=None):
     y = x.new_empty((slots, 512))
     for j, size in ((0, "one"), (1, "short"), (2, "mid"), (4, "long")):
         if sizes[j]:
-            name = "w3_fused_" + size + "_up"
+            name = (
+                f"w3_{width}_up"
+                if size == "long" and width != "long"
+                else "w3_fused_" + size + "_up"
+            )
             launch(
                 functions[name],
                 32 if j == 0 else 8,

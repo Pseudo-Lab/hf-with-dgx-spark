@@ -145,7 +145,7 @@ pub(super) unsafe fn write_tile<const K: u32, const M: u32, const W: usize, cons
     }
     let mut u=super::pack(v[0],v[1]);
     let mut t=super::pack(v[2],v[3]);
-    if GATE {
+    if GATE && W<12 {
         u=activate(silu,u,tid);
         t=activate(silu,t,tid);
     }
@@ -166,6 +166,14 @@ pub(super) unsafe fn write_tile<const K: u32, const M: u32, const W: usize, cons
     emit!(5);
     emit!(6);
     emit!(7);
+    emit!(8);
+    emit!(9);
+    emit!(10);
+    emit!(11);
+    emit!(12);
+    emit!(13);
+    emit!(14);
+    emit!(15);
     asm!("bar.sync 0;", options(nostack));
     let stride = if GATE { 8 } else { 16 };
     let pitch = if GATE { 512 } else { M };
@@ -182,7 +190,16 @@ pub(super) unsafe fn write_tile<const K: u32, const M: u32, const W: usize, cons
                 // at the matching channels, 128 bytes later in the row.
                 let second = read4(loc + 128);
                 for j in 0..4 {
-                    v[j] = super::product(v[j], second[j]);
+                    // For larger tiles the 32-64 gate lookups per warp
+                    // lane compete with the FP32 accumulators for registers.
+                    // After transpose every lane holds four gate pairs.
+                    // The inputs have already been rounded to identical BF16.
+                    let gate = if W >= 12 {
+                        activate(silu, v[j], 0)
+                    } else {
+                        v[j]
+                    };
+                    v[j] = super::product(gate, second[j]);
                 }
             }
             let off = pos * (pitch / 2) + 4 * (_block_idx_x() * stride + vec);

@@ -47,6 +47,7 @@ mod prefill;
 mod preflight;
 mod prompt_heads;
 mod prompt_mix;
+mod row_batch;
 mod staged_prefill;
 mod qkv;
 mod refine;
