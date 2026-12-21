@@ -143,7 +143,15 @@ def encode(root, nested, inputs, arm, d, *, spec=check, per_matrix=False):
 
 
 @torch.inference_mode()
-def run(a, *, spec=check, per_matrix=False, load_banks=None, launch_policy=None):
+def run(
+    a,
+    *,
+    spec=check,
+    per_matrix=False,
+    load_banks=None,
+    launch_policy=None,
+    token_policy=None,
+):
     r.setup()
     arm = a.arm
     a.folder.mkdir(exist_ok=True, parents=True)
@@ -168,7 +176,11 @@ def run(a, *, spec=check, per_matrix=False, load_banks=None, launch_policy=None)
         torch.cuda.empty_cache()
         with (
             nullcontext() if launch_policy is None else launch_policy(nested, inputs),
-            nested.lane_tables.single_route_tables(tag in ("packed2", "packet2")),
+            (
+                nested.lane_tables.single_route_tables(tag in ("packed2", "packet2"))
+                if token_policy is None
+                else token_policy(nested, tag)
+            ),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
             api.decoder(
