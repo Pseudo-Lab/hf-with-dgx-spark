@@ -61,6 +61,54 @@ def _attention_format(w, role, *, exact, vector):
     )
 
 
+class _GatePair:
+    """Pinned, immutable projections of the same fresh text decoder."""
+
+    def __init__(self, layers, device, mode):
+        from . import prompt_gate
+
+        self.binding = prompt_gate.qualify(device)
+        self.tables = {}
+        self.mode = mode
+        self.table_bytes = 0
+        shared = None
+        for layer in layers:
+            if layer.layer_type != "linear_attention":
+                continue
+            op = layer.linear_attn
+            for m in (op.in_proj_a, op.in_proj_b):
+                if (
+                    type(m) is not torch.nn.Linear
+                    or m.training
+                    or m.bias is not None
+                    or "forward" in vars(m)
+                    or m._forward_hooks
+                    or m._forward_pre_hooks
+                    or not prompt_gate._valid(m.weight, (32, 2048), device)
+                ):
+                    raise ValueError("Use original BF16 gate projections")
+            table = None
+            if mode != "gate":
+                table = prompt_gate.Rates(
+                    op.A_log, op.dt_bias, shared=shared, compact=mode == "decay"
+                )
+                self.table_bytes += table.decay.nbytes
+                if shared is None:
+                    shared = table.scale
+                    self.table_bytes += shared.nbytes
+            self.tables[op] = table
+        if len(self.tables) != 30:
+            raise ValueError("Expected 30 independent DeltaNet coefficient sets")
+
+    def apply(self, op, packed, plan):
+        table = self.tables[op]
+        if table is not None:
+            table.check(op.A_log, op.dt_bias)
+        return plan.apply(
+            self.binding, packed, op.in_proj_a.weight, op.in_proj_b.weight, table
+        )
+
+
 class Projections:
     def __init__(
         self,
@@ -71,6 +119,7 @@ class Projections:
         chunks=False,
         ragged=False,
         flat=False,
+        coefficients=None,
         _cohort_draft=None,
     ):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
@@ -90,6 +139,14 @@ class Projections:
             or type(ragged) is not bool
             or type(flat) is not bool
             or (flat and not ragged)
+            or (
+                coefficients is not None
+                and (
+                    not flat
+                    or type(coefficients) is not str
+                    or coefficients not in ("gate", "rates", "decay")
+                )
+            )
             or (ragged and (not chunks or _cohort_draft is None))
             or (exact and not cuts)
             or (chunks and (not cuts or (exact and _cohort_draft is None)))
@@ -169,6 +226,11 @@ class Projections:
                     raise ValueError("Unsupported hyper-connection mixer")
         if active != 30:
             raise ValueError("Expected 30 linear-attention blocks")
+        self.pair = (
+            None
+            if coefficients is None
+            else _GatePair(layers, runner.device, coefficients)
+        )
         self.mask = apply_mask_to_padding_states
         self.conv = causal_conv1d_forward
         self.tables = runner.tables
@@ -197,17 +259,27 @@ class Projections:
         out, weight = self.gates._combine(norm, gate, factors, self.tables)
         return out.split(sizes, dim=1), x, weight
 
-    def linear(self, op, inputs, reqs, sizes, layout):
+    def _coefficients(self, op, values, packed, plan):
+        if self.pair is None:
+            a = torch.cat([op.in_proj_a(x) for x in values], dim=1)
+            b = torch.cat([op.in_proj_b(x) for x in values], dim=1)
+        else:
+            if plan is None:
+                raise ValueError("Missing the fresh gate schedule")
+            a, b = self.pair.apply(op, packed, plan)
+            if self.pair.mode != "gate":
+                return a, b
+        return -op.A_log.float().exp() * F.softplus(a.float() + op.dt_bias), b.sigmoid()
+
+    def linear(self, op, inputs, reqs, sizes, layout, plan=None):
         values = [self.mask(x, r.conv) for x, r in zip(inputs, reqs, strict=True)]
         packed = torch.cat(values, dim=1)
         front._hit("prompt_qkv_z")
         qkv = op.in_proj_qkv(packed)
         z = op.in_proj_z(packed)
-        # The two 32-channel projections also depend on row count.
-        a = torch.cat([op.in_proj_a(x) for x in values], dim=1)
-        b = torch.cat([op.in_proj_b(x) for x in values], dim=1)
-        g = -op.A_log.float().exp() * F.softplus(a.float() + op.dt_bias)
-        beta = b.sigmoid()
+        # Even with packed rows, the coefficient reduction belongs to
+        # each individual request, including the two narrow split ranges.
+        g, beta = self._coefficients(op, values, packed, plan)
         if layout is not None:
             front._hit(
                 "prompt_flat"
@@ -266,7 +338,7 @@ class Projections:
             return prefill_cut.packed(y, op.out_proj, sizes, wide=self.exact)
         return [op.out_proj(row) for row in y.split(sizes, dim=1)]
 
-    def attend(self, layer, reqs, sizes, layout=None):
+    def attend(self, layer, reqs, sizes, layout=None, plan=None):
         front._hit("prompt_projection")
         if layer.ple is not None:
             for r in reqs:
@@ -275,7 +347,7 @@ class Projections:
             layer.attn_hyper_connection, [r.x for r in reqs], sizes
         )
         if layer.layer_type == "linear_attention":
-            updates = self.linear(layer.linear_attn, xs, reqs, sizes, layout)
+            updates = self.linear(layer.linear_attn, xs, reqs, sizes, layout, plan)
         else:
             updates = [
                 layer.self_attn(

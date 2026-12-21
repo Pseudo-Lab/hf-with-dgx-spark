@@ -386,11 +386,16 @@ def _prompt_cohort(kernel, monkeypatch, w3=True):
     monkeypatch.setattr(mod, "_layout", lambda r: w3)
     calls = []
 
-    def planner(r, *, cuts, chunks, exact, ragged, flat, _cohort_draft):
+    def planner(r, *, cuts, chunks, exact, ragged, flat, coefficients, _cohort_draft):
         assert r is c.runner and _cohort_draft is c._draft and cuts
         assert exact is not w3
         return SimpleNamespace(
-            cuts=cuts, chunks=chunks, exact=exact, ragged=ragged, flat=flat
+            cuts=cuts,
+            chunks=chunks,
+            exact=exact,
+            ragged=ragged,
+            flat=flat,
+            coefficients=coefficients,
         )
 
     def pack(r, p, *, retain_hidden, projections=None, before_layer=None):
@@ -540,3 +545,28 @@ def test_vector_attention_format(kernel, role):
     s = make(symmetric.Symmetric)
     assert not accept(s) and accept(s, exact=False, vector=False)
     assert not accept(s, exact=True, vector=False)
+
+
+@pytest.mark.parametrize("w3", [True, False])
+def test_prompt_coefficients(kernel, monkeypatch, w3):
+    c, calls = _prompt_cohort(kernel, monkeypatch, w3)
+    policy = "flat" if w3 else "bf16-flat"
+    for n in (4, 8):
+        for mode in ("gate", "rates", "decay"):
+            calls.clear()
+            c.set_prefill_group(n, projections=policy, coefficients=mode)
+            plan = c._prompt_plan
+            assert plan[1].coefficients == mode and plan[1].flat
+            assert calls == [(True, n, plan[1])] * (3 * 8 // n)
+            for tag, m in (
+                (None, mode),
+                ("chunk", mode),
+                (policy, True),
+                (policy, "auto"),
+                (policy, ""),
+            ):
+                with pytest.raises(ValueError):
+                    c.set_prefill_group(n, projections=tag, coefficients=m)
+                assert c._prompt_plan is plan and not c.runner.busy
+    c.set_prefill_group(4)
+    assert c._prompt_plan is None
