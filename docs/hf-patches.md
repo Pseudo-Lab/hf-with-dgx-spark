@@ -1,6 +1,8 @@
 # Hugging Face Kernels 기여 후보를 함께 검증한 결과
 
-**[호환성 검증과 복사 비용](verify-buffer/compat/README.md)** · 첫 복사 패치를 그대로 쓰면 검증 단계에서 실제 출력을 조립하는 공개 예제 네 건이 실패한다. 아래 결과는 출력이 미리 준비된 조건에서 확인했다.
+**[호환성 검증과 복사 비용](verify-buffer/compat/README.md) · [두 수정 후보 비교](verify-buffer/choices/README.md)**
+
+첫 복사 패치를 그대로 쓰면 검증 단계에서 실제 출력을 조립하는 공개 예제 네 건이 실패한다. 아래 결과는 출력이 미리 준비된 조건에서 확인했다.
 
 [프로젝트별 기여 순서와 세 사람의 역할](hf-contribution-strategy.md) · [수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16·FP32 검사](check_hf_bitwise.py) · [GB10 반올림 재현](f32x2.md) · [모델 통합 시 BF16 반올림과 검토용 질문](hf-fla.md)
 

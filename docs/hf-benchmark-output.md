@@ -1,6 +1,8 @@
 # 기준 함수가 출력을 덮어써도 커널 오류를 검출하기
 
-**[호환성 검증과 복사 비용](verify-buffer/compat/README.md)** · 첫 복사 패치를 그대로 쓰면 검증 단계에서 실제 출력을 조립하는 공개 예제 네 건이 실패한다. 아래 결과는 출력이 미리 준비된 조건에서 확인했다.
+**[호환성 검증과 복사 비용](verify-buffer/compat/README.md) · [두 수정 후보 비교](verify-buffer/choices/README.md)**
+
+첫 복사 패치를 그대로 쓰면 검증 단계에서 실제 출력을 조립하는 공개 예제 네 건이 실패한다. 아래 결과는 출력이 미리 준비된 조건에서 확인했다.
 
 [기본 수정안](benchmark-snapshot.diff) · [비트 비교를 이미 적용한 경우](benchmark-snapshot-exact.diff) · [인위적 결함을 넣는 실행 코드](check_hf_snapshot_output.py) · [CPU·GB10 기록](../reports/qwen4-gb10/gb10-01/hf-eager-output.json) · [기록 검사](check_hf_output_records.py)
 

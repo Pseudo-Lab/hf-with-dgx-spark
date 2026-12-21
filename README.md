@@ -20,7 +20,9 @@
 | 방식 | 순환 스터디 → 실제 문제 선정 → 개선 → 독립 검증 → 공개 |
 | 목표 | Hugging Face 생태계에 재현 가능한 코드·테스트·문서와 PR 1~3건 기여 |
 
-[세 사람의 Hugging Face 기여 계획](docs/hf-contribution-strategy.md)에서 첫 이슈 후보와 Qwen 4, FlashAttention 4, Qwen-Image VAE, Qwen3.5 GDN의 재현 순서를 확인하세요.
+팀의 첫 보고는 [Hugging Face Kernels #1124](https://github.com/huggingface/kernels/issues/1124)입니다. 커널이 쓴 오답을 기준 함수가 같은 버퍼에 덮어쓰면 검증기가 통과시킵니다. [두 숫자로 CPU에서 재현](docs/verify-buffer/README.md)하고 [공개 예제를 먼저 바꾸는 순서](docs/verify-buffer/choices/README.md#예제를-먼저-바꿔도-될까)를 확인할 수 있습니다.
+
+[세 사람의 기여 계획](docs/hf-contribution-strategy.md)에는 Qwen 4, FlashAttention 4, Qwen-Image VAE, Qwen3.5 GDN의 재현 순서와 담당별 검토 항목을 정리했습니다.
 
 ## 첫 실험 · Qwen 4
 

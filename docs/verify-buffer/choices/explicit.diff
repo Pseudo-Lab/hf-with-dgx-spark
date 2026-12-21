@@ -1,0 +1,21 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -513,8 +513,17 @@
+             benchmark_fn()  # Populate output
+             _synchronize()
++            # Assemble only for verification, before the reference can reuse a buffer.
++            output_fn = getattr(instance, f"output_{workload_name}", None)
++            output = output_fn() if output_fn is not None else instance.out
++            if output is None:
++                raise RuntimeError(f"Missing benchmark output for {workload_name}")
++            actual = output.detach().clone()
++            _synchronize()
++            del output
+             verify_result = verify_fn()
+             _synchronize()
+
+-            verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            verified = torch.allclose(actual, verify_result, atol=1e-2)
++            del actual
+             if not verified:
+                 raise RuntimeError(f"Verification failed for {workload_name}")

@@ -27,20 +27,23 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 - **제안 범위**는 기준 함수를 호출하기 직전에 출력을 보존하는 것이다. 시간 측정 밖에서 출력 한 벌과 동기화 한 번이 추가된다. 큰 텐서의 추가 메모리 비용도 밝힌다. 허용 오차와 시간 측정 반복문은 유지한다.
 - **호환성 확인**에서 첫 복사 패치가 검증 중 출력을 조립하는 공개 예제 네 건을 실패시켜 이슈에 추가했다. [CPU 60건과 GB10 복사 비용](verify-buffer/compat/README.md)을 함께 확인한다. FP32 어휘 128행에서는 127,926,272바이트의 할당이 추가됐고 복사와 동기화 시간 중앙값은 1.16ms였다. 시간 측정 구간에 진입하기 전에 복사본을 해제했다.
+- **수정안 비교**에서 [주소 검사와 출력 조립 분리](verify-buffer/choices/README.md)를 같은 추가 대조군 20건에 적용했다. CPU와 GB10에서 원본은 14건, 주소 검사는 17건, 기준 함수를 호출하기 전에 실제 출력을 별도 메서드로 조립하면 20건을 올바르게 판정했다. 마지막 방식은 기존 예제 네 개의 조립 코드를 옮겨야 한다. 기존 코드의 호환성을 우선할지 논의할 때 이 차이를 공유한다.
 - **다음 단계**는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 출력 보존 비용과 수정 범위에 대한 메인테이너의 의견을 확인하는 것이다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따르면 동의와 추천이 필요하다. 제출 당시 [추천 명단](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/VOUCHED.td)에 `junejae`가 없었다. 이슈에는 AI 사용 내역과 재현 프롬프트를 공개했다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다. 동의가 오면 사람이 출력 공유, 부분 겹침, 속성 재할당과 검증 중 출력 조립까지 포함한 회귀 테스트와 수정안을 검토해 제출한다.
 - **후속 후보**는 [크기 검사](verify-shape/README.md), [정수 인덱스](verify-indices/README.md), [그래프 재생](hf-benchmark-replay.md), [선택적 비트 비교](hf-benchmark-bits.md)다. 첫 이슈에 묶지 않는다. 이미 수정됐거나 유지보수자가 다른 방향을 택하면 해당 검사를 재현 자료로 남긴다.
 
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까
 
-[세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4에서 남긴 지적 다섯 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계했다. 동료의 전체 성능표를 GPU에서 재측정하지는 않았다.
+[세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4에서 남긴 지적 다섯 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계하고 같은 세 길이를 별도로 측정했다. 장비가 PR 작성자의 것과 다른지는 확인하지 않았다.
 
 ### Qwen3.5 GDN · 기존 성능 이슈에 수정 후 결과 추가
 
 [PR #5](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5)에서 측정한 60개 시간을 다시 집계하면 512·2,048·8,192토큰에서 프리필 단축률은 각각 12.0%, 14.5%, 16.5%다. 이 수치는 11월 30일 빌드의 AutoTrust Decider Mini 9B에 한정된다. harheem이 제보한 [캐시 오류 #51543](https://github.com/huggingface/transformers/issues/51543)은 AzeezIsh의 [수정 PR #51665](https://github.com/huggingface/transformers/pull/51665)로 종료됐다. [성능 이슈 #51544](https://github.com/huggingface/transformers/issues/51544)는 별도로 열려 있다.
 
-1. [리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5#pullrequestreview-6435946157)에서 제안한 대로 실제 모델 장치를 동기화하고 각 측정값을 반올림 전에 저장한다. [확인한 Transformers 매핑](https://github.com/huggingface/transformers/blob/810061e9e7a4f93ba6278e33b05e996a84d1a4e8/src/transformers/integrations/hub_kernels.py#L165-L174)은 SM121에서 Atlas `7f064fc`를 가리킨다. [그 리비전의 Linux AArch64 빌드](https://huggingface.co/kernels/Atlas-Inference/gdn/tree/7f064fcd95d78738918f1f52894699e6566249c3/build)는 PyTorch 2.10~2.12용이다. Qwen 4 실험의 2.14.1에서는 Atlas가 실제로 선택됐다고 가정할 수 없다. 두 조건이 같은 함수로 대체되면 비교에서 제외한다. 모델·커널·프레임워크의 전체 SHA와 실제 호출 횟수를 기록한다.
-2. 두 번째 Spark에서 같은 세 입력 길이와 교차 순서를 사용한다. 캐시를 켜고 여러 토큰을 생성해 캐시 길이, 기준 경로의 토큰·로짓, 실제 판정 확률도 대조한다. 성능은 프리필과 디코딩으로 분리한다.
-3. 재현 여부와 무관하게 변경 전후 표를 기존 이슈에 보탤 수 있다. 캐시 일관성이 먼저 확인되고 여러 조건에서 차이가 반복될 때 기본 경로 변경을 논의한다. [Transformers 기여 안내](https://huggingface.co/docs/transformers/en/contributing)를 따른다.
+[수정 뒤의 별도 실험](team-review/gdn/README.md)에서는 [첫 리뷰](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5#pullrequestreview-6435946157)의 제안을 반영해 모델이 있는 장치를 동기화하고 측정 시간을 나노초 정수로 남겼다. [Transformers 5.27.1의 매핑](https://github.com/huggingface/transformers/blob/7c10499824af65dad91c0f7e0122ab6282d5994c/src/transformers/integrations/hub_kernels.py#L166-L175)은 SM121에 Atlas `7f064fc`를 지정한다. 2026년 12월 21일 [개발 브랜치의 같은 구간](https://github.com/huggingface/transformers/blob/754e1028a570708e15b43873c0e4417910abe262/src/transformers/integrations/hub_kernels.py#L165-L175)도 같은 장치와 리비전을 가리켰다. 실행에는 5.27.1을 썼다. [해당 리비전의 AArch64 빌드](https://huggingface.co/kernels/Atlas-Inference/gdn/tree/7f064fcd95d78738918f1f52894699e6566249c3/build)는 PyTorch 2.10~2.12용이라 별도 환경에 2.12.1+cu130을 설치했다. 각 프로세스에서 준비 실행을 마친 뒤 별도 추적으로 Atlas `_gdn_run` 또는 FLA의 프리필·후속 토큰 함수가 24개 GDN 층에서 호출됐는지 확인했다.
+
+- Atlas 기준 FLA의 시간 단축률을 구했다. 프리필은 512·2,048·8,192토큰 순서로 +16.58%·+17.25%·+17.20%, 고정한 후속 16단계는 +2.80%였다. 두 순서의 수치도 따로 기록했다. [기존 표](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/bbfe91bf3b2b8dfcdbe8455543154d164f87832d/reports/qwen35-gdn-gb10)와 실행 환경이 달라 변화량을 캐시 수정의 효과로 돌리지 않는다.
+- 512토큰 뒤 8개를 탐욕 생성했을 때 두 구현이 같은 ID를 낸 경우는 2/2쌍이었다. 같은 접두어에서 마지막 위치의 첫 후보는 26/28건, 전체 로짓은 0/28건이 일치했다. [실제 판정 12건](team-review/gdn/README.md#실제-판정-헤드)의 선택이 달라진 경우는 두 쌍에서 각 0건이었다. 보기별 확률의 최대 절대 차이는 0.010555이었다.
+- 다음 제안은 기존 성능 이슈에 **검증한 소스, 실제 호출, 두 순서의 원시 시간과 판정 변화**를 함께 전달하는 것이다. 별도 장비에서 같은 입력을 재현하고 순서·입력과 무관하게 이득이 반복되는지 확인한 후 기본 경로를 논의한다. [Transformers 기여 안내](https://huggingface.co/docs/transformers/en/contributing)를 따른다.
 
 ### FlashAttention 4 · 기존 수정이 배포되는 경로 확인
 

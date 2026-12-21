@@ -1,6 +1,6 @@
 # Reproduce a false pass in `kernels benchmark`
 
-See the [compatibility and cost checks](compat/README.md) before using the initial patch. An unconditional snapshot breaks four real benchmarks that assemble their output during verification.
+See the [compatibility and cost checks](compat/README.md) before using the initial patch. The [two follow-up designs and their controls](choices/README.md) show where an address-based check still fails. An unconditional snapshot breaks four real benchmarks that assemble their output during verification.
 
 This small, deliberately incorrect Torch kernel writes `[1, 2]`. The reference produces `[1, 1]`. An error of one exceeds the default tolerance. The result depends on which tensor holds the reference.
 
