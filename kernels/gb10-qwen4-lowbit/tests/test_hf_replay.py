@@ -16,6 +16,21 @@ def script():
 
 
 CASES = {
+    "Qwen4DeltaGate": " ".join(
+        f"{k}_{m}"
+        for k in [
+            "start",
+            "switch",
+            "middle",
+            "tail",
+            "end",
+            "mixed4",
+            "mixed8",
+            "mixed16",
+            "full",
+        ]
+        for m in ["native", "gate", "rates", "decay"]
+    ),
     "Qwen4W3Gate": " ".join(
         f"{pattern}_n{n}_{mode}"
         for n in (2, 4, 8, 16)
@@ -134,6 +149,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family in (
+        "Qwen4DeltaGate",
         "Qwen4W3Gate",
         "Qwen4RowTiles",
         "Qwen4PrefillExperts",
