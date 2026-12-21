@@ -82,6 +82,8 @@ def _check(name, device, batch):
         "attend_channels",
         "attend_bands",
         "attend_pairs",
+        "attend_bands8",
+        "attend_pairs8",
         "attend_short_tail",
         "attend_sparse_tail",
         "equations",

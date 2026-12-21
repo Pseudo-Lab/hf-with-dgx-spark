@@ -59,6 +59,8 @@ EXPECTED = {
         "attend_channels": 5,
         "attend_bands": 5,
         "attend_pairs": 5,
+        "attend_bands8": 5,
+        "attend_pairs8": 5,
         "batch_delta4": 9,
         "batch_delta8": 9,
         "batch_delta16": 9,
@@ -1005,7 +1007,8 @@ def prefetch_ptx(text):
     check(entry is not None, "Missing attend_channels")
     body = re.sub(r"//[^\n]*", "", entry.group(0))
     check(
-        sorted(re.findall(r"(?m)^\.maxnreg (\d+)$", text)) == ["128", "168", "168"]
+        sorted(re.findall(r"(?m)^\.maxnreg (\d+)$", text))
+        == ["128", "128", "168", "168", "168"]
         and ".maxnreg 168\n{" in body
         and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
         == body.count("mma.sync")
@@ -1047,6 +1050,37 @@ def prefetch_ptx(text):
             and body.count("bar.sync") == 3
             and ".local " not in body,
             "Changed grouped query tile " + name,
+        )
+
+    # Eight-key V uses one lane word per probability row and an
+    # ordered walk over pairs of selection bits. Count static instructions.
+    for name, limit, rows, mmas in (
+        ("attend_bands8", 168, 2, 160),
+        ("attend_pairs8", 128, 1, 88),
+    ):
+        entry = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(entry is not None, "Missing " + name)
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        check(
+            f".maxnreg {limit}\n{{" in body
+            and f"scratch[{12800 * rows}]" in body
+            and body.count("mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32")
+            == body.count("mma.sync")
+            == mmas
+            and body.count("add.rn.f32") == 92 * rows
+            and body.count("fma.rn.f32") == 64 * rows
+            and body.count("redux.sync.or.b32") == 1
+            and body.count("popc.b32") == 1
+            and "1431655765" in body
+            and body.count("ld.global.v4.u32") == 18
+            and body.count("ld.shared.v4.u32") == 36 * rows
+            and body.count("ld.shared.u32") == 2 * rows
+            and body.count("st.shared.u32") == 12 * rows
+            and body.count("bar.sync") == 3
+            and not any(
+                op in body for op in ("vote.sync", ".local ", "st.shared.v4.u32")
+            ),
+            "Changed eight-key value tile " + name,
         )
 
 

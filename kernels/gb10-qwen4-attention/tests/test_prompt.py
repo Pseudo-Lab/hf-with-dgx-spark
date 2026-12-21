@@ -165,6 +165,9 @@ def test_prefix_outputs(kernel, gb10, n, case):
     ) as hits:
         _same(p.attend(q, k, v, selection), ref)
     assert hits == {"attend_channels": 1}
+    for name in ("attend_bands8", "attend_pairs8"):
+        fns = p.membership._loaded(q.device)
+        _same(p._attend(p._tile_grid(name, fns[name]), q, k, v, bits), ref)
     for mode in ("bands", "pairs", "auto"):
         with kernel.pipelined_qsa(
             skip_empty=True, grouped=True, prompt_tiles=mode
@@ -236,6 +239,9 @@ def test_omitted_tile_zero_sign(kernel, gb10, n, case):
     ) as calls:
         _same(p.attend(q, k, v, selection), ref)
         assert calls == {"attend_channels": 1}
+    for name in ("attend_bands8", "attend_pairs8"):
+        fns = p.membership._loaded(q.device)
+        _same(p._attend(p._tile_grid(name, fns[name]), q, k, v, bits), ref)
     for mode in ("bands", "pairs", "auto"):
         with kernel.pipelined_qsa(
             skip_empty=True, grouped=True, prompt_tiles=mode
@@ -389,6 +395,9 @@ def test_sparse_panels(kernel, gb10, n, variant):
     ) as calls:
         _same(p.attend(q, k, v, mask), ref)
     assert calls == {"attend_channels": 1}
+    for name in ("attend_bands8", "attend_pairs8"):
+        fns = p.membership._loaded(q.device)
+        _same(p._attend(p._tile_grid(name, fns[name]), q, k, v, bits), ref)
     for mode in ("bands", "pairs", "auto"):
         with kernel.pipelined_qsa(
             skip_empty=True, grouped=True, prompt_tiles=mode
