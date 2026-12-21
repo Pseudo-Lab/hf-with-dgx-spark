@@ -633,7 +633,9 @@ class Cohort:
         return sub
 
     @torch.inference_mode()
-    def set_prefill_group(self, width=4, *, projections=None, coefficients=None):
+    def set_prefill_group(
+        self, width=4, *, projections=None, coefficients=None, max_length=128
+    ):
         """Select the initial prompt grouping for eight MTP3 requests.
 
         Keep four prompts by default. Width eight shares expert reads across
@@ -644,8 +646,12 @@ class Cohort:
         mixed one- and two-chunk prompts in a shared scan. 'flat' and
         'bf16-flat' write only live scan outputs and check the first
         chunk for finite data before skipping zero products. Each request
-        keeps its own state. If any length falls outside 33..128,
-        use ordinary groups of four. Disable prefix interleaving.
+        keeps its own state. Outside 33..max_length, use ordinary
+        groups of four. Disable prefix interleaving.
+
+        For the eight-way expert schedule without shared dense projections,
+        max_length=256 also qualifies the 2,048-row boundary before use.
+        The default remains 128 for all policies.
 
         Only the two flat modes accept a coefficient selection. 'gate'
         fuses the two matrix multiplies, 'rates' also looks up the pointwise
@@ -672,6 +678,10 @@ class Cohort:
             raise ValueError(
                 "Use four or eight prompts in an eight-slot MTP3 cohort without interleaving"
             )
+        if type(max_length) is not int or max_length not in (128, 256):
+            raise ValueError("Expected a maximum prompt length of 128 or 256")
+        if max_length == 256 and (width != 8 or projections is not None):
+            raise ValueError("Use 256 only with width eight and separate projections")
         if coefficients is not None and (
             type(coefficients) is not str
             or coefficients not in ("gate", "rates", "decay")
@@ -709,14 +719,17 @@ class Cohort:
                 coefficients=coefficients,
                 _cohort_draft=self._draft,
             )
-        plan = (width, op)
+        plan = (width, op, max_length)
+        lengths_to_check = (
+            (33, 34, 39, 40, 45, 57, 63, 64),
+            (65, 66, 95, 96, 97, 108, 120, 128),
+            (33, 65, 64, 96, 97, 117, 53, 128),
+        )
+        if max_length == 256:
+            lengths_to_check += ((33, 127, 128, 129, 151, 192, 255, 256), (256,) * 8)
         r.busy = True
         try:
-            for lengths in (
-                (33, 34, 39, 40, 45, 57, 63, 64),
-                (65, 66, 95, 96, 97, 108, 120, 128),
-                (33, 65, 64, 96, 97, 117, 53, 128),
-            ):
+            for lengths in lengths_to_check:
                 seeds = [
                     (torch.arange(n, device=r.device) * 17 + 125 + j * 613).view(1, -1)
                     for j, n in enumerate(lengths)
@@ -728,7 +741,7 @@ class Cohort:
         return self
 
     def _joined_prompts(self, prompts, plan):
-        width, op = plan
+        width, op, _ = plan
         for start in range(0, 8, width):
             for row in prefill_group.packed(
                 self.runner,
@@ -744,7 +757,7 @@ class Cohort:
             self._prompt_plan is not None
             and before_layer is None
             and len(lengths) == 8
-            and all(33 <= n <= 128 for n in lengths)
+            and all(33 <= n <= self._prompt_plan[2] for n in lengths)
         ):
             yield from self._joined_prompts(prompts, self._prompt_plan)
             return

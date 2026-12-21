@@ -49,10 +49,10 @@ def anchors(a, profile):
     return release, anchor
 
 
-def steps(commits, proof, width, *, deep=False):
+def steps(commits, proof, width, *, deep=False, limit=base.LIMIT):
     block = (DEEP if deep else DEPTH)[width] + 1
     ev.check(
-        isinstance(commits, list) and 0 < len(commits) < base.LIMIT,
+        isinstance(commits, list) and 0 < len(commits) < limit,
         "Invalid replay count",
     )
     rem = [x["tokens"] - 1 for x in proof]

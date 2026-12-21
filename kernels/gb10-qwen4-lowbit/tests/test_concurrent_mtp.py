@@ -570,3 +570,51 @@ def test_prompt_coefficients(kernel, monkeypatch, w3):
                 assert c._prompt_plan is plan and not c.runner.busy
     c.set_prefill_group(4)
     assert c._prompt_plan is None
+
+
+@pytest.mark.parametrize("w3", [True, False])
+def test_extended_expert_group(kernel, monkeypatch, w3):
+    c, calls = _prompt_cohort(kernel, monkeypatch, w3)
+    c.set_prefill_group(8, max_length=256)
+    assert len(calls) == 5 and calls == [(True, 8, None)] * 5
+    active = c._prompt_plan
+    for first in (32, 33, 128, 129, 155, 256, 257):
+        calls.clear()
+        prompts = [torch.zeros(1, n) for n in [first] + [256] * 7]
+        assert [id(h) for _, h in c._prefill(prompts)] == list(map(id, prompts))
+        if first in (32, 257):
+            assert calls == [(False, 4, None)] * 2
+        else:
+            assert calls == [(False, 8, None)]
+    for width, choice, size in (
+        (4, None, 256),
+        (8, "cut" if w3 else "bf16-cut", 256),
+        (8, None, True),
+        (8, None, 256.0),
+        (8, None, 255),
+    ):
+        with pytest.raises(ValueError):
+            c.set_prefill_group(width, projections=choice, max_length=size)
+        assert c._prompt_plan is active and not c.runner.busy
+    c.set_prefill_group(8)
+    calls.clear()
+    assert len(list(c._prefill([torch.zeros(1, 129) for _ in range(8)]))) == 8
+    assert calls == [(False, 4, None)] * 2
+
+
+def test_limit_not_installed_after_boundary_failure(kernel, monkeypatch):
+    c, calls = _prompt_cohort(kernel, monkeypatch)
+    c.set_prefill_group(8)
+    old = c._prompt_plan
+
+    def fail_at_boundary(seeds, rows):
+        if sum(x.numel() for x in seeds) == 2048:
+            raise RuntimeError("boundary mismatch")
+
+    monkeypatch.setattr(c, "_check_inputs", fail_at_boundary)
+    with pytest.raises(RuntimeError, match="boundary mismatch"):
+        c.set_prefill_group(8, max_length=256)
+    assert c._prompt_plan is old and not c.runner.busy
+    calls.clear()
+    assert len(list(c._prefill([torch.zeros(1, 256) for _ in range(8)]))) == 8
+    assert calls == [(False, 4, None)] * 2
