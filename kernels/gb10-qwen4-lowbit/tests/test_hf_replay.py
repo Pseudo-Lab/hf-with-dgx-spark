@@ -16,6 +16,15 @@ def script():
 
 
 CASES = {
+    "Qwen4W3Gate": " ".join(
+        f"{pattern}_n{n}_{mode}"
+        for n in (2, 4, 8, 16)
+        for pattern in ("common", "spread")
+        for mode in (
+            "split",
+            *(m + str(w) for m in ("serial", "shared", "twin") for w in (2, 4, 8)),
+        )
+    ),
     "Qwen4RowTiles": " ".join(
         f"{m}_p{n}_r{w}"
         for n in (8154, 16676, 32257)
@@ -123,6 +132,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family in (
+        "Qwen4W3Gate",
         "Qwen4RowTiles",
         "Qwen4PrefillExperts",
         "Qwen4LinkedBF16",
@@ -140,6 +150,18 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             item.out.view(torch.uint8).fill_(255)
             graph.replay()
             same(item.out, ref)
+
+    if family == "Qwen4W3Gate":
+        with torch.inference_mode():
+            assert not item.w3.checks._CAPTURING.get()
+            assert item.kernel.front._W3_COLUMNS.get() is None
+            item.ids.add_(127).remainder_(256)
+            target = getattr(item, "verify_" + workload)()
+            assert not torch.equal(target.view(torch.int16), ref.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, target)
+        return
 
     if family in ("W3PromptTiles", "SignedAttention", "Qwen4ExpertJobs"):
         with torch.inference_mode():
