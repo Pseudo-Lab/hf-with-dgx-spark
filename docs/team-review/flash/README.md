@@ -73,6 +73,8 @@ python3 -BES docs/team-review/flash/flash_check.py --folder "$out" --write
 
 ## 별도 44조건의 검증 계획
 
+첫 실행에서는 첫 조건을 마친 뒤 두 번째 조건(`dc891ea6c9b512fd`, BF16, GQA 12:3, D=136)에서 `cute.copy`의 조건 텐서 모양 검사가 실패했다. [PR #2 원자료](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/reports/flash-attn4-gb10/followup.csv)에도 HF 기본 설정에서 이 입력을 포함한 8개 조건이 `compile`로 기록돼 있다. 첫 실행의 일부 수치로 44조건의 성능을 추정하지 않는다. 재시도에서는 원본에서 실패한 조건을 분모에 남기고 설정을 바꾼 실험은 따로 집계한다.
+
 [추가 목록 26건](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/kernels/flash-attn4-gb10/inputs/followup.json)과 [밀집 어텐션 목록 18건](https://github.com/Pseudo-Lab/hf-with-dgx-spark/blob/853ff269854d1269a5dc3bdc483013d27375287b/kernels/flash-attn4-gb10/inputs/dense.json) 전부를 [검증 코드](heldout.py)에 고정했다. 원 작성자가 이미 결과를 공개한 목록이다. 따라서 이번 16조건과 분리한 재검증이며 처음 공개하는 비공개 표본으로 볼 수 없다.
 
 - 입력 44개 × 시드 5개로 비교한다. 예상 공유 메모리가 99KiB를 넘는 조합은 실행하지 않는다. 가능한 303개 입력·구현 조합의 모든 원소를 FP64와 대조한다. 직사각형 인과 마스크에서 비어 있는 행은 출력 0과 LSE −∞를 확인한다. 상대 L2와 LSE 허용 오차는 위와 같다.
