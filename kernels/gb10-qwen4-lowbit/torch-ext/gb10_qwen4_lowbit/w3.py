@@ -207,6 +207,66 @@ def project(x, w, labels, mapped=None, *, out=None, vectors=False):
     return out
 
 
+def _gated(x, w, labels, mapped, silu, policy):
+    """Private vector jobs only, without inactive rows. Return transposed BF16."""
+    n, m, k = validate(w, transformed=True)
+    dev = w.low.device
+    if (
+        (m, k) != (1024, 2048)
+        or w.bits != 3
+        or w.bias.data_ptr() % 16
+        or not isinstance(labels, torch.Tensor)
+        or labels.ndim != 2
+        or labels.size(1) != 8
+        or not 2 <= len(labels) <= 16
+        or type(policy) is not tuple
+        or len(policy) != 2
+    ):
+        raise ValueError("Expected a W3 gate with 2..16 complete verifier rows")
+    mode, warps = policy
+    if (
+        type(mode) is not str
+        or mode not in ("serial", "shared", "twin")
+        or type(warps) is not int
+        or warps not in (2, 4, 8)
+    ):
+        raise ValueError("Unsupported W3 gate")
+    slots = labels.numel()
+    refine._tensor(labels, (len(labels), 8), torch.int64, dev, 8)
+    refine._tensor(mapped, (slots, 9), torch.int32, dev, 4)
+    refine._tensor(x, (len(labels), 2048), torch.bfloat16, dev, 16)
+    refine._tensor(silu, (65536,), torch.bfloat16, dev, 2)
+    column = w.column
+    layout = "vectors"
+    if slots <= 64 and front._W3_NARROW.get():
+        plan = front._W3_COLUMNS.get()
+        if type(plan) is not ColumnPlan or w not in plan.columns:
+            raise ValueError("Missing narrow W3 column factors")
+        column = plan.columns[w]
+        refine._tensor(column, w.column.shape, torch.float16, dev, 16)
+        layout = "narrow"
+    out = x.new_empty((slots, 512))
+    name = f"w3_{layout}_gate_{mode}"
+    front._hit(name)
+    front._launch(
+        parity._functions(dev)[name],
+        (64 if mode == "shared" else 32) // warps,
+        32 * warps,
+        x,
+        w.low,
+        w.high,
+        w.scale,
+        column,
+        w.bias,
+        mapped,
+        out,
+        silu,
+        rows=slots,
+        control=(slots << 12) | (n << 2) | 1,
+    )
+    return out
+
+
 @torch.inference_mode()
 def audit_weights(w):
     """Recover exactly the BF16 operand pairs seen by MMA, outside generation."""

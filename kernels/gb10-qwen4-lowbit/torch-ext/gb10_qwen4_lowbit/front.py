@@ -380,6 +380,26 @@ def narrow_int8(enabled=True):
         _NARROW_INT8.reset(token)
 
 
+_W3_GATE = ContextVar("gb10_w3_gate", default=None)
+
+
+@contextmanager
+def _gated_experts(mode, *, warps=4):
+    """Select an experimental full-live path inside the existing W3 vector scope."""
+    if (
+        type(mode) is not str
+        or mode not in ("serial", "shared", "twin")
+        or type(warps) is not int
+        or warps not in (2, 4, 8)
+    ):
+        raise ValueError("Use serial, shared or twin W3 with 2, 4 or 8 warps")
+    token = _W3_GATE.set((mode, warps))
+    try:
+        yield
+    finally:
+        _W3_GATE.reset(token)
+
+
 @contextmanager
 def narrow_experts(enabled=True):
     """During capture, pack W3 activations and columns for 2..8 positions."""
@@ -649,6 +669,11 @@ def _functions(context, index):
             "w3_vectors_down",
             "w3_narrow_up",
             "w3_narrow_down",
+            *(
+                f"w3_{layout}_gate_{mode}"
+                for layout in ("vectors", "narrow")
+                for mode in ("serial", "shared", "twin")
+            ),
             "w3_vector_tiles_up",
             "w3_vector_tiles_down",
             "w3_broad_tiles_up",

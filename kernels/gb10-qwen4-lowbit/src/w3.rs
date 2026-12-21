@@ -204,6 +204,85 @@ pub(super) unsafe fn prefetch(book: *const u32) -> u32 {
     shared
 }
 
+// A private eight-slot job maps each live route to exactly one output.
+// The gate and value must both undergo their original BF16 rounding.
+// Transpose 4x4 BF16 pairs as in the activation kernel before the down MMA.
+#[inline(always)]
+unsafe fn lookup(acc: [f32; 4], silu: *const u16) -> [u16; 4] {
+    let mut out = [0u16; 4];
+    for i in 0..4 {
+        out[i] = ld(silu, bf(acc[i]) as u32);
+    }
+    out
+}
+
+#[inline(always)]
+unsafe fn emit_gate(
+    y: *mut u16,
+    meta: *const i32,
+    slots: u32,
+    row: u32,
+    l: u32,
+    gate: [u16; 4],
+    up: [f32; 4],
+) {
+    for i in 0..2 {
+        let dest = ld(meta, 1 + 2 * l + i) as u32;
+        if dest < slots {
+            for j in 0..2 {
+                let col = row + j * 8;
+                let packed = (col / 32) * 32 + (col % 8) / 2 * 8 + (col % 32) / 8 * 2 + col % 2;
+                let k = (i + 2 * j) as usize;
+                let a = f32::from_bits((gate[k] as u32) << 16);
+                let b = f32::from_bits((bf(up[k]) as u32) << 16);
+                *y.add((dest * 512 + packed) as usize) = bf(a * b);
+            }
+        }
+    }
+}
+
+// Half of the CTA computes each projection. Its matching lane in the
+// other half uses exactly the same slots and accumulator element order.
+#[inline(always)]
+unsafe fn exchange(
+    y: *mut u16,
+    meta: *const i32,
+    slots: u32,
+    row: u32,
+    l: u32,
+    acc: [f32; 4],
+    silu: *const u16,
+) {
+    let address: u32;
+    asm!("{{ .shared .align 16 .b8 gate_words[1024]; mov.u32 {p},gate_words; }}",p=out(reg32)address,options(nostack));
+    let i = _thread_idx_x();
+    let half = _block_dim_x() / 2;
+    if i < half {
+        let [a, b, c, d] = lookup(acc, silu);
+        let left = (a as u32) | ((b as u32) << 16);
+        let right = (c as u32) | ((d as u32) << 16);
+        asm!("st.shared.v2.b32 [{p}],{{{a},{b}}};",p=in(reg32)address+8*i,a=in(reg32)left,b=in(reg32)right,options(nostack));
+    }
+    // Read the consumer lane at the barrier. Otherwise LLVM may fold the
+    // two tests together and duplicate bar.sync into disjoint branches.
+    let i: u32;
+    asm!("bar.sync 0;mov.u32 {i}, %tid.x;",i=out(reg32)i,options(nostack));
+    if i >= half {
+        let a: u32;
+        let b: u32;
+        asm!("ld.shared.v2.b32 {{{a},{b}}},[{p}];",p=in(reg32)address+8*(i-half),a=out(reg32)a,b=out(reg32)b,options(nostack));
+        emit_gate(
+            y,
+            meta,
+            slots,
+            row - 512,
+            l,
+            [a as u16, (a >> 16) as u16, b as u16, (b >> 16) as u16],
+            acc,
+        );
+    }
+}
+
 #[inline(always)]
 unsafe fn apply<
     const K: u32,
@@ -211,6 +290,7 @@ unsafe fn apply<
     const TWO: bool,
     const VECTORS: bool,
     const NARROW: bool,
+    const MODE: u32,
 >(
     x: *const u32,
     low: *const u32,
@@ -221,14 +301,24 @@ unsafe fn apply<
     labels: *const i32,
     y: *mut u16,
     control: u64,
+    silu: *const u16,
 ) {
     let t = _block_idx_x() * _block_dim_x() + _thread_idx_x();
     let lane = t & 31;
-    let row = t / 32 * 16 + lane / 4;
+    let row = if MODE == 2 {
+        let half = _block_dim_x() / 2;
+        let i = _thread_idx_x();
+        (_block_idx_x() * half + i % half) / 32 * 16 + lane / 4 + (i / half) * 512
+    } else {
+        t / 32 * 16 + lane / 4
+    };
     let l = lane % 4;
     let slot = _block_idx_y();
     let mapped = control & 1 != 0;
     let sorted = control & 2 != 0;
+    if MODE != 0 && (!mapped || sorted) {
+        return;
+    }
     let cap = (control >> 2) & 1023;
     let slots = (control >> 12) as u32;
     let meta = labels.add((slot * if mapped { 9 } else { 2 }) as usize);
@@ -265,14 +355,42 @@ unsafe fn apply<
     // The short down projection spans just four K panels. Reuse the
     // 4 KiB book for the other half of its output rows in the same CTA.
     // The up projection keeps all sixteen K panels and one row tile.
-    let passes = if NARROW && K == 512 { 2 } else { 1 };
+    let passes = if (NARROW && K == 512) || MODE == 1 {
+        2
+    } else {
+        1
+    };
+    let mut gates = [0u16; 4];
     for pass in 0..passes {
         let row = row + pass * (M / 2);
         let mut acc = [0f32; 4];
+        let mut other = [0f32; 4];
         for panel in 0..K / 128 {
             let g = (e * M + row) * (K / 128) + panel;
             let tile = (e * M + row) / 16 * (K / 128) + panel;
             let [u, v] = Panel::<TWO>::load(low, high, scale, tile, lane, g, 8 * (K / 128));
+            let [r, s] = if MODE == 3 {
+                Panel::<TWO>::load(
+                    low,
+                    high,
+                    scale,
+                    tile + (512 / 16) * (K / 128),
+                    lane,
+                    g + 512 * (K / 128),
+                    8 * (K / 128),
+                )
+            } else {
+                [
+                    Panel::<TWO> {
+                        sym: [0; 3],
+                        step: 0.0,
+                    },
+                    Panel::<TWO> {
+                        sym: [0; 3],
+                        step: 0.0,
+                    },
+                ]
+            };
             let col = e * K / 2 + panel * 64 + l;
             let ix = input * K / 2 + panel * 64 + l;
             if VECTORS && pass == 0 && panel == 0 {
@@ -296,30 +414,38 @@ unsafe fn apply<
                     macro_rules! step {
                         ($delta:literal) => {{
                             let t = $pos * 4 + $delta;
-                            let [a, b, c, d] = if NARROW {
-                                let c0 = cv[$delta as usize];
-                                let c1 = cv[$delta as usize + 1];
-                                [
-                                    u.column_first(shared, t, c0),
-                                    v.column_first(shared, t, c0),
-                                    u.column_first(shared, t + 1, c1),
-                                    v.column_first(shared, t + 1, c1),
-                                ]
-                            } else {
-                                let c0 = ld(column, col + 4 * t);
-                                let c1 = ld(column, col + 4 * t + 4);
-                                let a = u.values(shared, t, c0);
-                                let b = v.values(shared, t, c0);
-                                let c = u.values(shared, t + 1, c1);
-                                let d = v.values(shared, t + 1, c1);
-                                [a, b, c, d]
-                            };
+                            macro_rules! weights {
+                                ($left:ident,$right:ident) => {{
+                                    if NARROW {
+                                        let c0 = cv[$delta as usize];
+                                        let c1 = cv[$delta as usize + 1];
+                                        [
+                                            $left.column_first(shared, t, c0),
+                                            $right.column_first(shared, t, c0),
+                                            $left.column_first(shared, t + 1, c1),
+                                            $right.column_first(shared, t + 1, c1),
+                                        ]
+                                    } else {
+                                        let c0 = ld(column, col + 4 * t);
+                                        let c1 = ld(column, col + 4 * t + 4);
+                                        let a = $left.values(shared, t, c0);
+                                        let b = $right.values(shared, t, c0);
+                                        let c = $left.values(shared, t + 1, c1);
+                                        let d = $right.values(shared, t + 1, c1);
+                                        [a, b, c, d]
+                                    }
+                                }};
+                            }
+                            let [a, b, c, d] = weights!(u, v);
                             let (x0, x1) = if VECTORS {
                                 (xv[$delta as usize], xv[$delta as usize + 1])
                             } else {
                                 (ld(x, ix + 4 * t), ld(x, ix + 4 * t + 4))
                             };
                             acc = mma([a, b, c, d], x0, x1, acc);
+                            if MODE == 3 {
+                                other = mma(weights!(r, s), x0, x1, other);
+                            }
                         }};
                     }
                     step!(0);
@@ -332,7 +458,17 @@ unsafe fn apply<
             issue!(3);
         }
 
-        if mapped {
+        if MODE == 1 {
+            if pass == 0 {
+                gates = lookup(acc, silu);
+            } else {
+                emit_gate(y, meta, slots, row - 512, l, gates, acc);
+            }
+        } else if MODE == 2 {
+            exchange(y, meta, slots, row, l, acc, silu);
+        } else if MODE == 3 {
+            emit_gate(y, meta, slots, row, l, lookup(acc, silu), other);
+        } else if mapped {
             for i in 0..2 {
                 let z = ld(meta, 1 + l * 2 + i) as u32;
                 if z < slots {
@@ -363,8 +499,17 @@ macro_rules! entry {
             y: *mut u16,
             control: u64,
         ) {
-            apply::<$k, $m, $two, $vec, $narrow>(
-                x, low, high, scale, column, book, labels, y, control,
+            apply::<$k, $m, $two, $vec, $narrow, 0>(
+                x,
+                low,
+                high,
+                scale,
+                column,
+                book,
+                labels,
+                y,
+                control,
+                core::ptr::null(),
             )
         }
     };
@@ -384,6 +529,39 @@ entry!(w3_vectors_down, 512, 2048, false, true, false);
 // per warp in the down projection. Each pass writes disjoint rows.
 entry!(w3_narrow_up, 2048, 1024, false, true, true);
 entry!(w3_narrow_down, 512, 2048, false, true, true);
+
+// SAFETY: eight-slot mapped, unsorted private jobs only. All requests
+// are active. Launch 2, 4 or 8 complete warps per CTA, 32 warps/slot
+// for serial and twin or 64 for shared. Provide 65536 BF16 SiLU entries,
+// 512 BF16 outputs per slot and the same operands as the vector up path.
+// Narrow uses validated transposed FP16 column factors.
+macro_rules! gated {
+    ($name:ident,$narrow:literal,$mode:literal) => {
+        #[no_mangle]
+        pub unsafe extern "ptx-kernel" fn $name(
+            x: *const u32,
+            low: *const u32,
+            high: *const u32,
+            scale: *const u16,
+            column: *const u32,
+            book: *const u32,
+            labels: *const i32,
+            y: *mut u16,
+            silu: *const u16,
+            control: u64,
+        ) {
+            apply::<2048, 1024, false, true, $narrow, $mode>(
+                x, low, high, scale, column, book, labels, y, control, silu,
+            )
+        }
+    };
+}
+gated!(w3_vectors_gate_serial, false, 1);
+gated!(w3_vectors_gate_shared, false, 2);
+gated!(w3_vectors_gate_twin, false, 3);
+gated!(w3_narrow_gate_serial, true, 1);
+gated!(w3_narrow_gate_shared, true, 2);
+gated!(w3_narrow_gate_twin, true, 3);
 
 // Offline bit check. Reuse the actual vector loads, index extraction
 // and two multiply steps. Emit every BF16 pair immediately before MMA.

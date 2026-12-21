@@ -202,6 +202,11 @@ EXPECTED = {
         "w3_vectors_down": 9,
         "w3_narrow_up": 9,
         "w3_narrow_down": 9,
+        **{
+            f"w3_{layout}_gate_{mode}": 10
+            for layout in ("vectors", "narrow")
+            for mode in ("serial", "shared", "twin")
+        },
         "w3_vector_tiles_up": 8,
         "w3_vector_tiles_down": 8,
         "w3_column_tiles_up": 8,
@@ -638,6 +643,15 @@ def signatures(text):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
                     f"Expected the W3/P4 selection for {name}",
+                )
+                continue
+            if (
+                re.fullmatch("w3_(vectors|narrow)_gate_(serial|shared|twin)", name)
+                and i == 9
+            ):
+                check(
+                    param.split() == [".param", ".u64", f"{name}_param_{i}"],
+                    f"Expected the gated W3 slot word at {name}",
                 )
                 continue
             if name in ("compact_tiles", "compact_wide") and i == 2:
@@ -1416,6 +1430,48 @@ def fused_prefill_ptx(text):
         and ".ftz" not in part.group(0),
         "Expected an independently rounded singleton gate",
     )
+
+
+def gated_expert_ptx(text):
+    """Preserve both BF16 projections, SiLU lookup, product and shared exchange."""
+    for layout in ("vectors", "narrow"):
+        for mode in ("serial", "shared", "twin"):
+            name = f"w3_{layout}_gate_{mode}"
+            part = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+            check(part is not None, f"Missing {name}")
+            body = re.sub(r"//[^\n]*", "", part.group(0))
+            copies = 2 if mode == "twin" else 1
+            shared = int(mode == "shared")
+            narrow = layout == "narrow"
+            check(
+                body.count("ld.global.v4.u32") == 4 + 4 * narrow + copies
+                and body.count("ld.global.b16") == 4 + 2 * copies
+                and body.count("ld.shared.b32")
+                == body.count("cvt.rn.bf16x2.f32")
+                == 32 * copies
+                and body.count("mul.rn.f32x2") == (32 if narrow else 64) * copies
+                and body.count("fma.rn.f32.f16 ") == 64 * copies * narrow
+                and body.count("mma.sync") == 8 * copies
+                and body.count("cvt.rn.bf16.f32") == 12
+                and body.count("mul.rn.f32 ") == body.count("st.global.b16") == 4
+                and body.count("cp.async.ca.shared")
+                == body.count("cp.async.wait_group")
+                == 1
+                and body.count("bar.sync") == 1 + shared
+                and body.count("st.shared.v2.b32")
+                == body.count("ld.shared.v2.b32")
+                == shared
+                and ".ftz" not in body
+                and ".local " not in body,
+                f"Unexpected {name} loads, synchronization or rounding",
+            )
+            if shared:
+                check(
+                    body.index("st.shared.v2.b32")
+                    < body.rindex("bar.sync")
+                    < body.index("ld.shared.v2.b32"),
+                    "Gate exchange must have one common CTA barrier",
+                )
 
 
 def column_tiles_ptx(text):
@@ -2293,6 +2349,7 @@ def run(names, *, build=False, compile_again=False):
             shared_down_ptx(ptx.read_text())
             linked_shared_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
+            gated_expert_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())
             row_batch_ptx(ptx.read_text())

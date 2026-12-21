@@ -454,9 +454,27 @@ def _finish(
         fmt = kernels.loss_frag if w.bits == 12 else kernels.fragments
         return fmt.project(value, w, labels, mapped=mapped)
 
-    z = project(flat if vectors is None else vectors, op.experts.up)
-    mid = x.new_empty((n * 8, 512))
-    _activate[(n * 32,)](z, silu, mid, live, VECTORS=vectors is not None, num_warps=1)
+    policy = None
+    if (
+        vectors is not None
+        and 2 <= n <= 16
+        and not prefix
+        and not proposal
+        and live is None
+    ):
+        from . import front as rust
+
+        policy = rust._W3_GATE.get()
+    if policy is not None and _vector_pair(op, n):
+        from . import w3
+
+        mid = w3._gated(vectors, op.experts.up, labels, mapped, silu, policy)
+    else:
+        z = project(flat if vectors is None else vectors, op.experts.up)
+        mid = x.new_empty((n * 8, 512))
+        _activate[(n * 32,)](
+            z, silu, mid, live, VECTORS=vectors is not None, num_warps=1
+        )
     experts = project(mid, op.experts.down)
     output = torch.empty_like(x)
     _combine[(16, n)](
