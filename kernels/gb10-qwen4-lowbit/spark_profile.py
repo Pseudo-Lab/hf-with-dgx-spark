@@ -188,3 +188,29 @@ def wide(parser, args):
                 f"--spark-1024 {mode} conflicts with --{key.replace('_', '-')}"
             )
         setattr(args, key, value)
+
+
+def long_prompt(parser, args):
+    """Long single prompts only. Keep all earlier presets unchanged."""
+    mode = args.spark_long
+    if args.spark is not None or args.spark_1024 is not None:
+        parser.error("Choose only one of --spark-long, --spark-1024 and --spark")
+    args.spark_long = None
+    args.spark_1024 = mode
+    flags = {
+        "grouped_query_prefill": True,
+        "qsa_prompt_tiles": "values8",
+        "prompt_heads": True,
+        "prompt_rows": 128,
+        "delta_panels": True,
+        "delta_head_order": True,
+    }
+    if mode == "bf16":
+        flags["bf16_prefill"] = "staged"
+    for key, value in flags.items():
+        given = getattr(args, key)
+        if given is not None and given is not False and given != value:
+            parser.error(
+                f"--spark-long {mode} conflicts with --{key.replace('_', '-')}"
+            )
+        setattr(args, key, value)

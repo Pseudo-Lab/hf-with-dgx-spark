@@ -189,8 +189,10 @@ def environment(
     options=(),
     sources=SOURCES,
     cli_reference=None,
+    cli_key="conv",
+    configuration=config,
 ):
-    mode, arm, flags = config(i)
+    mode, arm, flags = configuration(i)
     flags.extend(options)
     ref = wide.anchor(inputs, mode)
     ev.check(
@@ -218,12 +220,14 @@ def environment(
             ev.check(s == snapshot.summarize.historical(rev, path), "Changed driver")
     ev.check(0 < d["peak"] <= d["reserved"] < 100 * 2**30, "Bad memory")
     spec = d["cli"]
-    # The CLI smoke prompt always has 38 tokens. A long-only graph
+    # Most smoke tests start with the 38-token prompt. A long-only graph
     # study supplies the independently authenticated route panel.
     prompt = d["prompt"] if cli_reference is None else cli_reference
-    ev.check("conv" in prompt, "Missing CLI first-token reference")
     ev.check(
-        spec["prompt_tokens"] == 38
+        cli_key in prompt and cli_key in LENGTHS, "Missing CLI first-token reference"
+    )
+    ev.check(
+        spec["prompt_tokens"] == LENGTHS[cli_key]
         and spec["engine"] == "stream"
         and spec["profile"] == ("lossless-plus" if mode == "bf16" else "user-cache")
         and spec["device_preflight"] is True
@@ -232,7 +236,7 @@ def environment(
         and spec.get("bf16_prefill") == (arm if arm in ("staged", "fused") else None)
         and spec.get("bf16_expert_layers") == (40 if arm == "staged" else None)
         and all(spec.get(k + "_requested", False) is (arm != "default") for k in FLAGS)
-        and spec["generated_ids"] == [prompt["conv"]["id"]],
+        and spec["generated_ids"] == [prompt[cli_key]["id"]],
         "Incorrect first prompt",
     )
     return common, ref
@@ -457,6 +461,9 @@ def measure(
     options=(),
     sources=SOURCES,
     extra_prompts=(),
+    configuration=config,
+    prompt_factory=None,
+    generate_tokens=1,
 ):
     """Build one verified worker, allowing a matched within-worker comparison."""
     ev.check(
@@ -464,7 +471,7 @@ def measure(
         "Use a fresh process",
     )
     i = a.measure
-    mode, arm, flags = config(i)
+    mode, arm, flags = configuration(i)
     flags.extend(options)
     ev.check(
         a.root and a.fixtures and ((a.cached is None) == (mode == "bf16")),
@@ -517,7 +524,11 @@ def measure(
         )
         buf = io.StringIO()
 
-        startup = [raw[k] for k in ("conv", *extra_prompts)]
+        startup = (
+            prompt_factory(a)
+            if prompt_factory
+            else [raw[k] for k in ("conv", *extra_prompts)]
+        )
 
         def after(runner, tok, inputs):
             ev.check(
@@ -534,7 +545,7 @@ def measure(
             "--jsonl",
             "--prompt-ids",
             "--max-new-tokens",
-            "1",
+            str(generate_tokens),
             *(",".join(map(str, ids)) for ids in startup),
         ]
         torch.cuda.reset_peak_memory_stats()
