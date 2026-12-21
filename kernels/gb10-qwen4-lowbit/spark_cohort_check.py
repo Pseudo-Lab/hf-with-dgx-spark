@@ -33,6 +33,8 @@ def config(name):
     # Keep the full head for scoring and timing, including lossless BF16.
     c = cohort.setup(name, WIDTH, False, False, buffered=True)
     c["settings"]["screen_head"] = False
+    # The 4-bit index in the BF16 preset is valid only for screened logits.
+    c["settings"].pop("screen_bits", None)
     return {k: v for k, v in c.items() if k not in {"group", "depth", "series"}} | {
         "prefill": list(GROUPS),
         "max_length": 256,

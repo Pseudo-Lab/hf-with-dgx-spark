@@ -35,6 +35,13 @@ class Check(unittest.TestCase):
             for t, g in c.sequence()
         ]
 
+    def test_full_vocabulary_has_no_screen_index(self):
+        for name in c.PROFILES:
+            with self.subTest(profile=name):
+                settings = c.config(name)["settings"]
+                self.assertIs(settings["screen_head"], False)
+                self.assertNotIn("screen_bits", settings)
+
     def test_lengths(self):
         p = self.gold[2, 8]
         self.assertEqual(c.proof(p, self.control, 2, 8), [255, 2040, 2040])
