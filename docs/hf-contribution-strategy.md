@@ -29,6 +29,8 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까
 
+[세 리뷰의 CPU 재현 명령과 판정 기준](team-review/README.md)에서 각 커밋의 파일만 꺼내 확인할 수 있다. #2와 #4는 각각 인위적인 그래프 재생 오류와 무작위 모델의 타일링 전환을 검사한다. #5는 저장된 시간을 다시 집계한다. 세 검사 모두 동료의 GPU 성능을 재측정하는 절차와 구분했다.
+
 ### Qwen3.5 GDN · 기존 성능 이슈에 수정 후 결과 추가
 
 [PR #5](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/5)에서 측정한 60개 시간을 다시 집계하면 512·2,048·8,192토큰에서 프리필 단축률은 각각 12.0%, 14.5%, 16.5%다. 이 수치는 11월 30일 빌드의 AutoTrust Decider Mini 9B에 한정된다. harheem이 제보한 [캐시 오류 #51543](https://github.com/huggingface/transformers/issues/51543)은 AzeezIsh의 [수정 PR #51665](https://github.com/huggingface/transformers/pull/51665)로 종료됐다. [성능 이슈 #51544](https://github.com/huggingface/transformers/issues/51544)는 별도로 열려 있다.
