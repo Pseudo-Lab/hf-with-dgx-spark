@@ -2040,6 +2040,11 @@ def main(*, loader=None, after_requests=None):
         help="Try pipelined Rust attention on a single prompt of 2049 to 32768 tokens",
     )
     parser.add_argument(
+        "--prompt-head-tiles",
+        choices=("rows64", "panels64"),
+        help="Use 64 input rows per prompt-head block. panels64 keeps an additional 320 MiB of transposed weights with --retain-prefill. Requires --prompt-heads.",
+    )
+    parser.add_argument(
         "--prompt-heads",
         action="store_true",
         help="Combine the 256 and 4 residual projections after a bit check at each new 6145..32768 token length. Requires --prompt-mixer.",
@@ -2490,6 +2495,8 @@ def main(*, loader=None, after_requests=None):
         args.inline_decay = True
     if args.inline_decay:
         args.fused_delta_prepare = True
+    if args.prompt_head_tiles and not args.prompt_heads:
+        parser.error("--prompt-head-tiles requires --prompt-heads")
     if args.prompt_heads and not args.prompt_mixer:
         parser.error("--prompt-heads requires --prompt-mixer")
     if args.prompt_routes and any(not 13 <= n <= 2048 for n in args.prefill_graph):
@@ -3144,7 +3151,9 @@ def main(*, loader=None, after_requests=None):
     ):
         if args.prompt_mixer:
             hooks_mixer = sessions.enter_context(
-                runner.prompt_mixer(heads=True)
+                runner.prompt_mixer(heads=True, head_tiles=args.prompt_head_tiles)
+                if args.prompt_head_tiles
+                else runner.prompt_mixer(heads=True)
                 if args.prompt_heads
                 else runner.prompt_mixer()
             )
@@ -3503,6 +3512,8 @@ def main(*, loader=None, after_requests=None):
                     row["grouped_query_prefill_requested"] = True
                 if args.qsa_channel_blocks:
                     row["qsa_channel_blocks_requested"] = True
+                if args.prompt_head_tiles:
+                    row["prompt_head_tiles_requested"] = args.prompt_head_tiles
                 if args.qsa_prompt_tiles:
                     row["qsa_prompt_tiles_requested"] = args.qsa_prompt_tiles
                 if args.fused_residual:

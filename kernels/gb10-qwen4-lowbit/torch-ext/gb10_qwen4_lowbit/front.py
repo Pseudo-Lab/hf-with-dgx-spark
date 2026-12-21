@@ -913,6 +913,8 @@ def _functions(context, index):
             *_GROUP_WARPS,
             *_STAGED_WARPS,
             "prompt_heads",
+            "prompt_heads_rows64",
+            "prompt_heads_panels64",
             "prompt_mix32",
             "prompt_mix64",
             "w3_inverse",
