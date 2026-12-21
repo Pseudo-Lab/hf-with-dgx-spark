@@ -179,3 +179,65 @@ kernels benchmark ./kernels/gb10-qwen4-lowbit/build --iterations 25 --warmup 5 \
 답변 2,560토큰의 처리량은 BF16 92.32 → 93.09(+0.84%), W3 121.31 → 123.16(+1.53%) 토큰/초였다. 첫 검사 시간은 별도 열에 표시했다. 네 길이를 처음 접할 때 26~47ms가 추가되므로 한 번 쓰는 입력의 이득은 더 작을 수 있다. 프로세스별로 예상한 호출 BF16 1,680회, W3 1,760회를 확인했다. 각 가중치에서 위와 같은 첫 토큰 9건과 완성 답변 6건의 ID, 로짓, 캐시 및 첫 토큰 경로의 전문가 선택 기록이 기존 빌드와 일치했다. W3와 BF16은 별도로 비교했다.
 
 재현할 때 위 측정 절차에서 `docs/check_hf_prefill.py`를 `docs/check_hf_panels.py --heads`로 바꾸고 `0 3 4 7` 순으로 실행한다. 저장한 결과는 루트에서 `python3 -BES docs/check_hf_panels.py --heads --git`으로 검사한다.
+
+## 한 번 푼 전문가 가중치를 몇 행까지 함께 쓸 수 있나
+
+[CUDA Rust 커널](../../kernels/gb10-qwen4-lowbit/src/row_batch.rs)은 정렬한 전문가별 작업에서 같은 가중치를 96행 또는 128행에 적용한다. 기존 64행 커널이 공유 메모리에 입력 128열씩 올리던 것을 64열씩 두 구간에 번갈아 올렸다. 한 구간을 처리하는 동안 다음 구간을 비동기로 복사한다. K축을 16열씩 같은 순서로 누적하고, 상향 투영의 두 결과를 각각 BF16으로 반올림한 뒤 SiLU와 곱셈을 수행한다. 마지막 묶음이 모자라면 마지막 유효 행을 읽되 남는 위치에는 쓰지 않는다.
+
+상향은 한 전문가에 80행을 넘게 보낸 경우, 하향은 32행을 넘게 보낸 경우에만 새 작업 크기를 쓴다. 이 기준은 한 요청의 전체 토큰 수와 다르다. W3 상향 128행은 첫 16개 스레드가 정렬 인덱스를 가져와 워프 안에서 전달한다. 같은 주소를 모든 스레드가 보관하던 시안보다 레지스터가 스레드당 132개에서 128개로 줄었다.
+
+| 가중치 | 행 수 | 상향 레지스터 | 하향 레지스터 | 블록당 공유 메모리 |
+|---|---:|---:|---:|---:|
+| BF16 무손실 | 96 | 96 | 96 | 24 KiB |
+| BF16 무손실 | 128 | 123 | 126 | 32 KiB |
+| W3 | 96 | 127 | 127 | 28 KiB |
+| W3 | 128 | 128 | 128 | 36 KiB |
+
+`sm_121` 대상 `ptxas -v`에서 새 진입점 8개 모두 스택과 레지스터 유출에 따른 저장·읽기가 0바이트였다. 블록당 256스레드를 사용한다. [검증한 소스](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/553e21a273ac07b2025bc7e6eed79266664803a8/kernels/gb10-qwen4-lowbit)의 저비트 PTX SHA-256은 `f6f2b37ec79bc0fa048ed90fed5a0d113e4e008154caf09667df68a04e3e1bec`이다.
+
+[경계 시험](../../kernels/gb10-qwen4-lowbit/tests/test_row_batch.py)은 81·97·128·257·8,192·8,193·24,577·32,768토큰에서 정렬 순서, 전문가별 오프셋, 활성화 직후와 하향 투영 직후의 BF16 비트를 64행과 대조한다. 257토큰에서는 두 투영의 크기를 다르게 지정한 조합도 확인했다. 관련 GPU 검사 67개가 통과했다. 81토큰의 BF16·W3 두 경우에 한해 Compute Sanitizer의 메모리 접근, 초기화, 동기화, 경쟁 상태 검사에서 오류를 발견하지 못했다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+bash compile.sh
+bash build.sh
+python3 -BES check_ptx.py --build --recompile
+python3 -Bm pytest -q tests/{test_row_batch,test_staged_prefill,test_exponent_stage,test_prompt_routes,test_packed_prefill,test_hf_expert_prefill}.py
+```
+
+## 64행과 128행을 같은 HF 실행에서 비교
+
+[벤치마크](../../kernels/gb10-qwen4-lowbit/benchmarks/benchmark.py)의 `Qwen4RowTiles`는 실제 Qwen4 BF16 17번 층의 전문가별 토큰 수를 고정했다. 입력마다 8개씩 배정한다. 활성화, 게이트, 가중치, 각 행의 순서는 합성했다. W3에도 같은 분포를 썼다. 정렬과 작업 목록 생성은 미리 끝냈다. 표에는 상향 투영, SiLU 게이트, 하향 투영, 8개 출력을 원래 순서로 합치는 비용이 들어간다.
+
+| 가중치 | 입력 토큰 | 64행 ms | 96행 ms | 128행 ms | 64→128 처리량 증가 | 128행 우세 |
+|---|---:|---:|---:|---:|---:|---:|
+| BF16 | 8,154 | 11.092 | 11.371 | 10.416 | 6.49% | 4/4 |
+| BF16 | 16,676 | 18.859 | 19.011 | 17.623 | 7.02% | 4/4 |
+| BF16 | 32,257 | 33.789 | 33.884 | 30.951 | 9.17% | 4/4 |
+| W3 | 8,154 | 8.956 | 8.060 | 7.905 | 13.29% | 4/4 |
+| W3 | 16,676 | 17.004 | 15.407 | 14.951 | 13.73% | 4/4 |
+| W3 | 32,257 | 31.392 | 29.183 | 27.710 | 13.29% | 4/4 |
+
+정밀도와 길이가 같은 24쌍 중 24쌍에서 128행이 빨랐다. 각 열은 5회 준비 후 25개 CUDA 그래프 기기 시간 표본을 평균한 값의 4회 중앙값이다. 처리량 증가는 이 중앙값의 비로 구했다. 동일 프로세스 안의 두 작업을 짝지어 어느 쪽이 빨랐는지 셌다. 길이별 반복 수가 작고 실제 W3의 전문가 선택과는 다를 수 있다. 이 표만으로 첫 토큰 지연이나 전체 생성 속도는 알 수 없다.
+
+72건 중 3건에서 HF CLI의 GPU 상태 표본에 `sw_power_cap`가 기록됐다. 모두 BF16 32,257토큰의 별도 64행 작업이다. 해당 기록을 제거하지 않고 위 표에 포함했다. 이 조건에서 128행 작업과 함께 잰 64행 기준 시간(`ref_device_samples_ms`)으로 바꾸면 처리량 차이는 순서대로 +9.88%, +8.98%, +9.56%, +8.90%였다. 별도 64행 작업에도 제한 표시가 없었던 세 번째 실행에서 위 표와 같은 방법으로 계산한 차이는 +9.99%였다. 상태를 간헐적으로 읽으므로 표시가 없어도 전력 제한이 전혀 없었다고 보기는 어렵다.
+
+각 설정의 준비 단계에서 복원한 BF16 가중치와 PyTorch `grouped_mm`로 두 투영을 계산해 비교했다. 입력을 바꾼 경우도 별도 GPU 시험에서 검증했다. HF 측정용 기준은 기존의 64행 그래프다. 그래프 캡처 중 CPU로 복사가 일어나는 `grouped_mm`를 이 기준으로 사용하지 않았다. 실제 모델의 최적화 경로는 매번 기준 그래프나 PyTorch를 다시 호출할 필요가 없다.
+
+[원시 표본 72건](gb10-01/hf-row-tiles.json)과 [검사 코드](../../docs/check_hf_row_tiles.py)는 6개 프로세스가 남긴 17번 층의 분포, 조합별 입력과 출력 해시, 작업 수, 커밋을 확인한다. HF [선택 패치](../../docs/hf-focus.md)만 적용한 A와 [비트 비교](../../docs/hf-benchmark-bits.md)도 적용한 B를 A·B·B·A로 실행했다. 업스트림의 기준 커밋은 [8d5cd42](https://github.com/huggingface/kernels/commit/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b)이다. [로컬 패치](../../docs/hf-patches.md)와 [측정 당시 빌드](https://github.com/Pseudo-Lab/hf-with-dgx-spark/tree/87865fed3b8ae14c1b585b4d4dde1e8ca127281f/kernels/gb10-qwen4-lowbit)를 조합해 다음과 같이 재현한다. 첫 조건을 한 번 더 지정해도 18건만 실행된다.
+
+```bash
+args=()
+for n in 8154 16676 32257; do
+  for m in bf16 w3; do
+    for r in 64 96 128; do
+      args+=(--workload "Qwen4RowTiles.${m}_p${n}_r${r}")
+    done
+  done
+done
+kernels benchmark ./kernels/gb10-qwen4-lowbit/build "${args[@]}" \
+  --workload Qwen4RowTiles.bf16_p8154_r64 --iterations 25 --warmup 5 \
+  --json --output records.jsonl
+python3 -BES docs/check_hf_row_tiles.py --git
+python3 -BES docs/test_hf_row_tiles.py
+```
