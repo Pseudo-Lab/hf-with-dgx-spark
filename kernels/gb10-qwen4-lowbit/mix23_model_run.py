@@ -142,7 +142,7 @@ def encode(root, nested, inputs, arm, d, *, spec=check, per_matrix=False):
 
 
 @torch.inference_mode()
-def run(a, *, spec=check, per_matrix=False):
+def run(a, *, spec=check, per_matrix=False, load_banks=None):
     r.setup()
     arm = a.arm
     a.folder.mkdir(exist_ok=True, parents=True)
@@ -157,7 +157,11 @@ def run(a, *, spec=check, per_matrix=False):
     d.update(**spec.identities(inputs, arm), passes=[])
     api, _, att, rms = packages
     embedding(api, model, a.root, grams, int(arm[-1]), d)
-    banks = encode(a.root, nested, inputs, arm, d, spec=spec, per_matrix=per_matrix)
+    if load_banks is None:
+        banks = encode(a.root, nested, inputs, arm, d, spec=spec, per_matrix=per_matrix)
+    else:
+        ev.check(not per_matrix, "Use a single weight converter")
+        banks = load_banks(a, nested, inputs, d)
     for tag in spec.ORDER:
         gc.collect()
         torch.cuda.empty_cache()
