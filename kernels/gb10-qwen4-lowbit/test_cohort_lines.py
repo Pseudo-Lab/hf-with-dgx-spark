@@ -15,6 +15,22 @@ class Lines(unittest.TestCase):
         self.assertEqual(c.keys(2)[0], "mixed")
         self.assertEqual(sum(k not in c.EXTRA for i in range(6) for k in c.keys(i)), 44)
 
+    def test_packed(self):
+        for width in (4, 8):
+            self.assertIn("--pack-chunks", c.options(c.DENSE, width))
+            self.assertEqual(c.options(c.DENSE, width)[2], str(width))
+            for i, j in [(0, 5), (1, 3), (2, 4)]:
+                self.assertEqual(c.keys(i, width), c.keys(j, width)[::-1])
+            self.assertEqual(set(c.keys(0, width)) & c.KOREAN.keys(), set(c.KOREAN))
+            self.assertEqual(c.keys(1, width)[-1], "short")
+            self.assertEqual(c.keys(2, width), c.keys(2))
+            seen = [k for i in range(len(c.PLAN)) for k in c.keys(i, width)]
+            self.assertEqual(sum(k in c.KOREAN for k in seen), 16)
+            self.assertEqual(sum(k in c.INPUTS and k not in c.EXTRA for k in seen), 28)
+        for width in [True, 2, 5, 8.0]:
+            with self.assertRaises(ValueError):
+                c.options(c.DENSE, width)
+
     def test_timing(self):
         data = {
             "summary": {
@@ -37,6 +53,16 @@ class Lines(unittest.TestCase):
             "wall_ns": 41 * 10**9,
         }
         c.timing(0, data, c.DENSE, 2048)
+        for w in (4, 8):
+            mixed = copy.deepcopy(data)
+            with self.assertRaises(ValueError):
+                c.timing(0, mixed, c.DENSE, 2048, w)
+            mixed["summary"].update(join_prefill=w, pack_chunks=True)
+            c.timing(0, mixed, c.DENSE, 2048, w)
+            with self.assertRaises(ValueError):
+                c.timing(0, mixed, c.DENSE, 2048, 12 - w)
+            with self.assertRaises(ValueError):
+                c.timing(0, mixed, c.DENSE, 2048)
         for k, v in [
             ("setup_seconds", 26),
             ("verifications", 0),
