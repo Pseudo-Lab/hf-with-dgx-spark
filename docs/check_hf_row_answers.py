@@ -206,11 +206,11 @@ def audit(d, inputs, i, git):
     return common, trace(d, i, anchor)
 
 
-def stage(records, subset):
+def stage(records, subset, policies=(64, 128)):
     result = {}
     for field in ("first_ns", "total_ns"):
         pairs = [
-            [worker["times"][k, w, t][field] for w in (64, 128)]
+            [worker["times"][k, w, t][field] for w in policies]
             for worker in records
             for k in subset
             for t in (0, 1)
@@ -228,7 +228,7 @@ def stage(records, subset):
     return result
 
 
-def compare(records):
+def compare(records, policies=(64, 128)):
     check(set(records) == set(panels.INDICES), "Missing answer workers")
     out = {}
     for name, indices in (("bf16", (3, 4)), ("w3", (0, 7))):
@@ -237,8 +237,8 @@ def compare(records):
         check(meta == {k: b[k] for k in meta}, "Different audit results")
         out[name] = meta | {
             "logits": sum(a["tokens"].values()) * ev.V,
-            "all": stage(group, KEYS),
-            "answers": {k: stage(group, [k]) for k in KEYS},
+            "all": stage(group, KEYS, policies),
+            "answers": {k: stage(group, [k], policies) for k in KEYS},
         }
     return out
 
