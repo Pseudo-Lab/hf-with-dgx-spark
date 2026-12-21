@@ -58,6 +58,8 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_dual_verifier.py", None),
     (BASE.parent / "docs", "check_hf_quint_digits.py", "--git"),
     (BASE.parent / "docs", "test_hf_quint_digits.py", None),
+    (BASE.parent / "docs", "check_hf_delta_gate.py", "--git"),
+    (BASE.parent / "docs", "test_hf_delta_gate.py", None),
     (BASE.parent / "docs", "check_hf_w3_gate.py", "--git"),
     (BASE.parent / "docs", "test_hf_w3_gate.py", None),
     (BASE.parent / "docs", "check_hf_row_tiles.py", "--git"),
@@ -981,6 +983,8 @@ CHECKS = (
     (LOWBIT, "test_w3_gate_full.py", None),
     (LOWBIT, "flat_cohort_check.py", "--git"),
     (LOWBIT, "test_flat_cohort.py", None),
+    (LOWBIT, "prompt_gate_check.py", "--git"),
+    (LOWBIT, "test_prompt_gate_check.py", None),
 )
 
 
