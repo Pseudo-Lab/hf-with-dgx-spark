@@ -631,6 +631,8 @@ python generate_cohort.py "$CKPT" --jsonl --join-prefill 8 --bf16-tiles \
 
 `--join-prefill 4` 또는 `--join-prefill 8`은 요청 8개를 각각 4개씩 또는 8개씩 묶어 입력 계산을 공유합니다. 용량은 2,048이고 MTP 깊이는 3입니다. 33~128토큰 범위를 벗어나는 입력이 있으면 일반 그룹을 사용합니다. W3는 위의 `--bf16-tiles` 대신 `--w3-cache "$PRIVATE/ring-mid.safetensors"`를 지정하세요. W3에서는 답변이 달라질 수 있습니다.
 
+한 묶음에 33~64토큰과 65~128토큰 요청이 섞일 때는 `--join-prefill 8 --pack-chunks`로 DeltaNet의 상태 계산을 공유할 수 있습니다. 각 요청은 자기 상태만 읽고 씁니다. [8건을 처리한 결과](../../reports/qwen4-gb10/community.md#길이가-다른-8개-요청의-입력-처리)에서는 묶음 전체의 대기 시간을 줄이려면 8건, 앞 네 건의 첫 텍스트가 중요하면 `--join-prefill 4 --pack-chunks`가 유리했습니다.
+
 ## 긴 입력의 W3 전문가와 여러 요청의 검증 폭
 
 [실측한 12개 입력과 4개 동시 요청](../../reports/qwen4-gb10/context.md#w3에서-긴-입력과-네-요청을-함께-검증한-결과) · [동시 요청에서 초안 길이와 스트리밍 간격](../../reports/qwen4-gb10/localai.md#동시-요청에서-초안-길이를-늘린-결과)

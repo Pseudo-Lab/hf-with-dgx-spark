@@ -66,3 +66,11 @@ python -BES prompt_check.py "$RUN/prompt" --records "$raw" --git
 ## 선택된 값이 없는 구간 건너뛰기
 
 단일 프롬프트의 어텐션에서 `with attn.pipelined_qsa(skip_empty=True) as calls:` 안에 프리필을 실행합니다. 전체 경로를 선택하기 전에 `attend_sparse`가 분할 SDPA와 같은 BF16 비트를 돌려주는지 한 번 검사합니다. 실행한 횟수는 `calls["attend_sparse"]`에 남습니다. 활성값이 유한한 경우에만 확률이 0인 구간의 V를 생략할 수 있습니다. 비어 있는 중간 타일에서 덧셈, 각 32키 구간에서 0을 곱한 행렬 연산 하나를 남기는 이유는 [비트 검증 기록](../../reports/qwen4-gb10/sparse-values.md)에 정리했습니다.
+
+## 길이가 다른 요청의 DeltaNet 상태 유지
+
+[실측과 재현 방법](../../reports/qwen4-gb10/community.md#길이가-다른-8개-요청의-입력-처리) · [요청별 배치](../gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/prefill_chunk.py) · [CUDA Rust 실행](torch-ext/gb10_qwen4_attention/short_prefill.py)
+
+같은 묶음에 33~64토큰 요청과 65~128토큰 요청이 섞여 있을 때 요청별로 필요한 64행 블록만 연속 배치합니다. 예를 들어 8건 중 4건이 긴 요청이면 12개 블록을 씁니다. `Rows`에는 각 요청의 원래 시작 위치, 길이와 첫 블록 번호가 담깁니다. 4개 토큰을 읽는 합성곱은 앞 요청에서 값을 가져오지 않습니다. 끝 블록에만 빈 행을 두며 결과를 잘라낼 때 실제 길이를 사용합니다.
+
+한 블록 요청에서는 누적합을 구한 뒤 이전 값을 더합니다. 두 블록 요청에서는 첫 레인에 이전 값을 더한 뒤 누적합을 구합니다. 이 순서를 고정해 FP32 반올림을 보존합니다. 스캔은 요청마다 독립적으로 초기화하고 마지막 상태도 요청별로 저장합니다. 이 경로는 새 요청의 입력 처리에만 사용합니다.
