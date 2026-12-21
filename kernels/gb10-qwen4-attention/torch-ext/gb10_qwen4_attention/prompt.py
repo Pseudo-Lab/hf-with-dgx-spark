@@ -67,11 +67,18 @@ class _ValueTile(NamedTuple):
 # 26,624 tokens and nearly tied at 28,672. Switch at the next sampled
 # size. This is an explicit GB10 policy, never a runtime timing loop.
 _PAIR_START = 30720
+# Eight-key V panels reduce the two-position tile's traffic sooner.
+# Preserve the earlier controls for direct comparisons.
+_PAIR_START8 = 20480
 _pipelined = ContextVar("gb10_pipelined_qsa", default=None)
 
 
 def _tile_name(tokens):
     return "attend_pairs" if tokens >= _PAIR_START else "attend_bands"
+
+
+def _tile_name8(tokens):
+    return "attend_pairs8" if tokens >= _PAIR_START8 else "attend_bands8"
 
 
 def _tile_grid(name, fn):
@@ -104,6 +111,8 @@ def pipelined_qsa(
     with a loop over value fragments, or "auto" to switch by length.
     Use "values8" to keep that switch and pack V by groups of eight
     keys, with one zero MMA in each omitted run after a live group.
+    Use "adaptive8" for the same V packing with two-position tiles
+    starting at 20,480 tokens instead of 30,720.
     The suffix and draft verification paths do not use this switch.
     """
     if not all(
@@ -116,9 +125,10 @@ def pipelined_qsa(
             "pairs",
             "auto",
             "values8",
+            "adaptive8",
         ):
             raise ValueError(
-                "Expected bands, pairs, auto, values8 or None for prompt_tiles"
+                "Expected bands, pairs, auto, values8, adaptive8 or None for prompt_tiles"
             )
         if not grouped:
             raise ValueError("Prompt tiles require grouped=True")
@@ -150,7 +160,9 @@ def _full(fn, x):
     if request is None:
         return fn
     calls, name, _ = request
-    if name in ("attend_auto", "attend_values8"):
+    if name == "attend_adaptive8":
+        name = _tile_name8(x.size(-2))
+    elif name in ("attend_auto", "attend_values8"):
         name = _tile_name(x.size(-2)) + ("8" if name == "attend_values8" else "")
     if qualified(name, x.device):
         fns = membership._loaded(x.device)
