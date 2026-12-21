@@ -1028,6 +1028,8 @@ CHECKS = (
     (LOWBIT, "test_radix_model.py", None),
     (LOWBIT, "matrix_model_check.py", "--git"),
     (LOWBIT, "test_matrix_model.py", None),
+    (LOWBIT, "spark_vllm.py", None),
+    (LOWBIT, "test_spark_vllm.py", None),
 )
 
 

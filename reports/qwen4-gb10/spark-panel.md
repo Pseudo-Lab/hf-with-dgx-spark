@@ -1,6 +1,6 @@
 # GB10 한 대에서 Qwen 4 서버를 비교할 때
 
-[81건의 입력 처리와 코드 생성 비교](gb10-01/spark-81/compare.html) · [Sparkles 두 버전의 차이](#sparkles-두-버전에서-첫-입력과-코드-생성-비교) · [이전 80건의 측정 기준](#긴-입력-처리와-코드-생성의-비교-기준)
+[82건의 입력 처리와 코드 생성 비교](gb10-01/spark-82/compare.html) · [동시 8요청에서 바뀐 비교 기준](#동시-8요청에서-바뀐-비교-기준) · [Sparkles 두 버전의 차이](#sparkles-두-버전에서-첫-입력과-코드-생성-비교) · [이전 80건의 측정 기준](#긴-입력-처리와-코드-생성의-비교-기준)
 
 ## 첫 비교에 사용한 75건
 
@@ -254,3 +254,32 @@ KREW W3와 비교하면 SparkQwen strict의 공개 수치는 1.06배, ALDRISE는
 - [Strata의 실험](https://github.com/Niko1221/Strata/issues/8751)은 GGUF `UD-Q4_K_XL`에서 전용 버퍼와 int8 타일 변경을 함께 적용했다. 한 번에 한 요청을 보낸 조건에서 32K 입력의 개선은 3.2%였고 15개 첫 로짓 벡터와 657개 생성 토큰이 일치했다. [고정 순서로 4개 요청을 다시 실행한 결과](https://github.com/Niko1221/Strata/issues/8751#issuecomment-7511539665)에서는 전용 버퍼를 쓰면 2건이 달라졌다. 타일만 바꾼 경우 384개 ID가 일치했고 단일 요청의 32K 개선은 2.1%였다. 이 수치는 Strata의 변경 전후 비교다.
 - [Hyperflare FP8 C32의 기록](https://huggingface.co/deorbit/Qwen4-35B-A3B-FP8-FLARE-GB10-C32/blob/99431d5c0e17e449957f4a36e7384e9393c4eec7/README.md#L24)은 32개 동시 요청에서 합계 469 출력 토큰/초를 보고했다. 첫 표식은 31개만 맞았고 표식이 맞은 답변도 숫자를 틀릴 수 있었다. 응답 시작, 완성 답변의 정답, 모든 위치의 로짓 일치는 서로 다른 검사다.
 - KREW의 128행은 긴 단일 요청의 프리필에 한정했다. [여러 요청을 함께 처리한 실험](community.md)과 적용 경로가 다르다. 단일 요청의 일치 여부로 여러 요청을 섞어 처리할 때까지 동등성이 유지된다고 판단하지 않는다.
+
+## 동시 8요청에서 바뀐 비교 기준
+
+[82건의 입력 길이와 동시 요청 수를 바꿔 비교](gb10-01/spark-82/compare.html) · [추가한 측정값](gb10-01/spark-82/alssndr0.json) · [비교 계산](gb10-01/spark-82/summary.json) · [집계 코드](../../kernels/gb10-qwen4-lowbit/spark_vllm.py)
+
+**동시 요청이 늘면 가장 빠른 설정이 달라졌다.** 공개 기록 82건 중 DGX Spark 한 대, 공통 프로토콜, 패키지별 대표 실행, 세 라운드의 원시 시간, 생성 검사 15개 통과를 모두 충족한 설정은 18개다. [추가된 Alssndr0 vLLM 실행](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/CARD.md)은 동시 8개에서 합산 **482.22토큰/초**로 이 집단에서 첫째였다. 같은 구현이 1개에서는 6위였다. 과거 버전과 두 대를 연결한 설정도 비교 화면에서 따로 찾을 수 있다.
+
+| 동시 요청 | Alssndr0 합산 토큰/초 | 세 라운드 범위 | 순위 | 첫 토큰 초 | 공통 조건에서 가장 빨랐던 설정 | 토큰/초 |
+|---:|---:|---:|---:|---:|---|---:|
+| 1 | 145.267 | 139.116~154.741 | 6/18 | 0.112 | [ALDRISE 8.1](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-aldrise-v81/CARD.md) | 181.263 |
+| 2 | 223.085 | 218.062~237.017 | 3/18 | 0.135 | [Lex4 MMA21](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-lex4-v3-mma21/CARD.md) | 226.680 |
+| 4 | 308.523 | 287.767~345.315 | 2/18 | 0.184 | [Flux 1.3.3](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133/CARD.md) | 316.033 |
+| 8 | 482.223 | 460.269~509.485 | 1/18 | 0.298 | [Alssndr0 5f0f086](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/entry.json) | 482.223 |
+
+- [세 라운드 원자료](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/concurrency.json)에서 매 요청이 출력한 256토큰을 모두 더해 라운드 전체 시간으로 나누고 세 값의 중앙값을 썼다. 8개일 때 2,048토큰을 4.020초, 4.450초, 4.247초에 각각 받았다. [Flux의 472.372토큰/초](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133/concurrency.json)와 비교하면 중앙값은 2.09% 높지만 두 구현의 관측 범위가 겹친다. 공통 프로토콜의 입력 길이는 두 설정 모두 45개가 순서대로 같았다.
+- [별도의 과제](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/result.json)는 Alssndr0가 9/12, [Flux](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-theapathy-flux-v133/result.json)가 11/12였다. 짧은 자료의 평균 음의 로그 가능도(NLL)는 각각 1.320239와 1.320063, 긴 자료는 0.610116과 0.620538이었다. 이 검사나 생성 검사 15개의 통과만으로 BF16과 토큰·로짓·캐시가 일치한다고 볼 수 없다.
+- 첫 요청에서 캐시 재사용량이 세 번 모두 0인 15개 중 Alssndr0의 입력 처리량은 8,192토큰에서 7,844.25토큰/초, 32,768토큰에서 7,967.85토큰/초로 둘 다 7위였다. [32,768토큰 첫 응답](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/prefill-32768.json)은 **4.113초**였다. 재요청의 0.130초는 32,256토큰이 캐시에 있었다. [우리 GB10에서 같은 공개 입력을 새로 처리](value-panels.md#같은-공개-입력으로-측정한-첫-응답-속도)한 HTTP 첫 응답은 무손실 BF16 6.463초, W3 6.217초였다. 정밀도와 서버 설정, 집계 방식이 다르다.
+- [실행 환경](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm-5f0f086/result.json)은 라우팅 전문가 NVFP4, 일부 선형층과 어휘 출력 INT8, KV 캐시 NVFP4, 동적 DFlash2다. [이전 Alssndr0 실행](https://github.com/Enntity/sparkmodelbench/blob/553efb6311599680b8360e5da9fa9331cb9fd1b4/leaderboard/runs/qwen4-35b-a3b-alssndr0-vllm/result.json)은 비교 ID가 달라 순위에 넣지 않았다. 같은 패키지의 대표 표시만 교체하고, 기존 81건의 측정값을 그대로 보존했다. 이 자료로 특정 저비트 형식이나 초안 모델 한 가지의 기여도를 추정할 수 없다.
+
+[앞 절](#재현과-검증)의 저장소를 업데이트하면 로컬에 저장된 수치와 원 자료를 직접 대조할 수 있다. 외부 구현이나 모델을 실행하지 않는다.
+
+```bash
+cd kernels/gb10-qwen4-lowbit
+python3 -BES spark_vllm.py
+python3 -BES test_spark_vllm.py
+# 선택 사항. 앞 절의 bare 저장소가 있을 때만 실행한다.
+git --git-dir="$BARE" fetch --no-tags origin 553efb6311599680b8360e5da9fa9331cb9fd1b4
+python3 -BES spark_vllm.py --repo "$BARE"
+```

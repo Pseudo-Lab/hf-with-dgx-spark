@@ -72,9 +72,13 @@ def update(repo, old, *, sha=SHA, index=INDEX):
     }
 
 
-def rebuild(d, old, *, sha=SHA, index=INDEX, extra=5, pairs=(134, 122)):
+def rebuild(
+    d, old, *, sha=SHA, index=INDEX, extra=5, pairs=(134, 122), retired=1, cohort=17
+):
     check(
-        d["base"] == s.FROZEN and len(d["new"]) == extra and len(d["retired"]) == 1,
+        d["base"] == s.FROZEN
+        and len(d["new"]) == extra
+        and len(d["retired"]) == retired,
         "Wrong revision delta",
     )
     rows = [
@@ -85,7 +89,7 @@ def rebuild(d, old, *, sha=SHA, index=INDEX, extra=5, pairs=(134, 122)):
         "runs": sorted(rows, key=lambda r: r["id"]),
     }
     s.validate(
-        data, sha=sha, index=index, count=75 + extra, cohort=17, passed=(12, 14, 15)
+        data, sha=sha, index=index, count=75 + extra, cohort=cohort, passed=(12, 14, 15)
     )
     check(
         [r["id"] for r in rows if s.gates(r) == 12]
