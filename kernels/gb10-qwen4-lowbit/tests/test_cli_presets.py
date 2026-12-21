@@ -1721,3 +1721,51 @@ def test_prompt_projections_reset(width):
             )
             raise RuntimeError("abort")
         assert not calls
+
+
+@pytest.mark.parametrize(
+    "mode,more", [("bf16", ()), ("w3", ()), ("w3", ("--cached", "x.safetensors"))]
+)
+@pytest.mark.parametrize(
+    "layout",
+    [(), ("--prompt-head-tiles", "panels64"), ("--prompt-head-tiles", "rows64")],
+)
+def test_spark_long(monkeypatch, mode, more, layout):
+    extra = ("--bf16-prefill", "staged") if mode == "bf16" else ()
+    plain = parse(monkeypatch, "--spark-1024", mode, *more, *extra)
+    assert not plain["prompt_rows"] and plain["qsa_prompt_tiles"] is None
+    flags = (
+        "--grouped-query-prefill",
+        "--prompt-heads",
+        "--delta-panels",
+        "--qsa-prompt-tiles",
+        "values8",
+        "--delta-head-order",
+        "--prompt-rows",
+        "128",
+    )
+    actual = parse(monkeypatch, "--spark-long", mode, *more, *layout)
+    assert actual == parse(
+        monkeypatch, "--spark-1024", mode, *more, *extra, *flags, *layout
+    )
+    assert actual["cycle_width"] == 1024 and actual["prompt_rows"] == 128
+    assert actual["bf16_prefill"] == ("staged" if mode == "bf16" else None)
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [
+        ("--spark", "bf16"),
+        ("--spark-1024", "bf16"),
+        ("--bf16-prefill", "fused"),
+        ("--prompt-rows", "96"),
+        ("--qsa-prompt-tiles", "auto"),
+        ("--qsa-channel-blocks",),
+        ("--cached", "lossy.safetensors"),
+        ("--cycle-width", "64"),
+        ("--reuse-prefix",),
+    ],
+)
+def test_long_conflicts(monkeypatch, conflict):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, "--spark-long", "bf16", *conflict)

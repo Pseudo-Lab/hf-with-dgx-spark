@@ -2427,7 +2427,16 @@ def main(*, loader=None, after_requests=None):
         choices=("bf16", "w3"),
         help="Single-stream Spark with up to 1024 verified positions. Uses the original BF16 model or a lossy ring-mid W3 model. Long repetitive outputs benefit most.",
     )
+    parser.add_argument(
+        "--spark-long",
+        choices=("bf16", "w3"),
+        help="Spark 1024 verifier with long prompt kernels. bf16 uses the original model with staged experts. w3 changes weights and can change answers. Optional --prompt-head-tiles chooses a 64-row projection.",
+    )
     args = parser.parse_intermixed_args()
+    if args.spark_long is not None:
+        from spark_profile import long_prompt
+
+        long_prompt(parser, args)
     if args.spark_1024 is not None:
         from spark_profile import wide
 
