@@ -136,7 +136,12 @@ def make_reference(case, seed):
     q = tensor(nq, hq, dq)
     k = tensor(case["kv_storage_length"], hk, dq)[:, :nk]
     v = tensor(case["kv_storage_length"], hk, dv)[:, :nk]
-    batches, queries, heads = (torch.tensor(sorted({0, n // 2, n - 1}), device="cuda") for n in (b, nq, hq))
+    rng = random.Random(seed)
+    query_indices = {0, nq // 2, nq - 1, rng.randrange(nq)}
+    query_indices.update(i for i in (31, 32, 63, 64, 127, 128) if i < nq)
+    batches = torch.tensor(sorted({0, b // 2, b - 1}), device="cuda")
+    queries = torch.tensor(sorted(query_indices), device="cuda")
+    heads = torch.tensor(sorted({0, hq // 2, hq - 1}), device="cuda")
     q_ref = q[batches][:, queries][:, :, heads].double().transpose(1, 2)
     k_ref = k[batches][:, :, heads // (hq // hk)].double().transpose(1, 2)
     v_ref = v[batches][:, :, heads // (hq // hk)].double().transpose(1, 2)
@@ -150,13 +155,16 @@ def make_reference(case, seed):
 def reference_errors(output, lse, reference, dtype):
     batches, queries, heads, want, want_lse = reference
     sample = output[batches][:, queries][:, :, heads].double()
-    actual_lse = lse[batches][:, heads][:, :, queries].double()
     relative = ((sample - want).norm() / want.norm().clamp_min(1e-12)).item()
-    finite = torch.isfinite(want_lse)
-    lse_error = (actual_lse[finite] - want_lse[finite]).abs().max().item() if finite.any() else 0.0
+    lse_error = None
+    lse_valid = True
+    if lse is not None:
+        actual_lse = lse[batches][:, heads][:, :, queries].double()
+        finite = torch.isfinite(want_lse)
+        lse_error = (actual_lse[finite] - want_lse[finite]).abs().max().item() if finite.any() else 0.0
+        lse_valid = lse_error < 0.03 and torch.equal(torch.isneginf(actual_lse), torch.isneginf(want_lse))
     limit = 0.008 if dtype == "bf16" else 0.001
-    if not (torch.isfinite(output).all().item() and relative < limit and lse_error < 0.03
-            and torch.equal(torch.isneginf(actual_lse), torch.isneginf(want_lse))):
+    if not (torch.isfinite(output).all().item() and relative < limit and lse_valid):
         raise ValueError(f"FP64 reference mismatch: relative L2={relative}, max LSE error={lse_error}")
     return relative, lse_error
 
@@ -170,7 +178,7 @@ def failure(exc, stage):
     return {"status": "error", "stage": stage, "error": f"{type(exc).__name__}: {exc}"[:1600]}
 
 
-def measure(case, mode, seed, windows, raw, timed):
+def measure(case, mode, seed, windows, raw, timed, correctness_only=False):
     _, _, _, _, _, dq, dv = case["shape"]
     inputs, reference = make_reference(case, seed)
     hf_tile, dao_tile = policy_tiles(dq, dv, inputs[-1])
@@ -198,6 +206,8 @@ def measure(case, mode, seed, windows, raw, timed):
         try:
             native_out, lse = run(*inputs, True)
             torch.cuda.synchronize()
+            if lse is None:
+                raise ValueError("Native return_lse=True did not return LSE")
             relative, lse_error = reference_errors(native_out, lse, reference, case["dtype"])
 
             def invoke(fn=timed[name]):
@@ -215,10 +225,11 @@ def measure(case, mode, seed, windows, raw, timed):
             torch.cuda.synchronize()
             peak_delta = torch.cuda.max_memory_allocated() - before
             stage = "mode_reference"
-            reference_errors(observed, lse, reference, case["dtype"])
+            mode_relative, _ = reference_errors(observed, None, reference, case["dtype"])
             del observed, native_out, lse
             stage = "timing_setup"
             depth = 1
+            replay_relative = None
             if mode == "eager":
                 if graph_depth is None:
                     graph_depth = min(32, max(1, math.ceil(150 / max(event_us(invoke, 3), 1))))
@@ -229,14 +240,18 @@ def measure(case, mode, seed, windows, raw, timed):
                         graph_output = invoke()
                 graph.replay()
                 torch.cuda.synchronize()
-                if not torch.isfinite(graph_output).all().item():
-                    raise ValueError("Nonfinite CUDA Graph output")
+                stage = "graph_reference"
+                replay_relative, _ = reference_errors(graph_output, None, reference, case["dtype"])
                 outputs[name] = graph_output
                 invoke = graph.replay
-            repeats = min(2048, max(1, math.ceil(30000 / max(event_us(invoke, 3), 0.1))))
-            calls[name] = invoke, repeats, depth
+            stage = "timing_setup"
+            repeats = None if correctness_only else min(2048, max(1, math.ceil(30000 / max(event_us(invoke, 3), 0.1))))
+            if not correctness_only:
+                calls[name] = invoke, repeats, depth
             results[name] = {"status": "ok", "tile": tile, "estimated_shared_bytes": smem,
-                             "output_relative_l2": relative, "lse_max_abs": lse_error,
+                             "output_relative_l2": replay_relative if replay_relative is not None else mode_relative,
+                             "native_output_relative_l2": relative, "mode_output_relative_l2": mode_relative,
+                             "replay_output_relative_l2": replay_relative, "native_lse_max_abs": lse_error,
                              "peak_allocated_delta_bytes": peak_delta, "graph_depth": depth,
                              "replays_per_window": repeats, "us": []}
         except Exception as exc:
@@ -263,12 +278,23 @@ def main():
     parser.add_argument("--mode", choices=MODES, required=True)
     parser.add_argument("--split", choices=("discovery", "holdout"), default="discovery")
     parser.add_argument("--case-id", help="Run one case for an integration check.")
+    parser.add_argument("--allow-unsafe-asymmetric", action="store_true",
+                        help="Permit one Dv > D case in this process")
+    parser.add_argument("--correctness-only", action="store_true",
+                        help="Check outputs against the reference without timing")
     args = parser.parse_args()
+    if args.allow_unsafe_asymmetric and not args.case_id:
+        parser.error("--allow-unsafe-asymmetric requires --case-id for process isolation")
     manifest = json.loads(args.manifest.read_text())
     if args.seed not in manifest["seeds"] or manifest["windows"] != 5:
         parser.error("The manifest must register this seed and five windows")
-    cases = [case for case in manifest["cases"] if case["split"] == args.split
-             and (args.case_id is None or case["id"] == args.case_id)]
+    selected = [case for case in manifest["cases"] if case["split"] == args.split
+                and (args.case_id is None or case["id"] == args.case_id)]
+    skipped = [{"id": case["id"], "shape": case["shape"], "reason": "Dv > D requires isolated opt-in"}
+               for case in selected if not args.allow_unsafe_asymmetric and case["shape"][6] > case["shape"][5]]
+    cases = [case for case in selected if args.allow_unsafe_asymmetric or case["shape"][6] <= case["shape"][5]]
+    if skipped:
+        print(f"Skipped {len(skipped)} Dv > D cases; use --allow-unsafe-asymmetric with --case-id", flush=True)
     if not cases:
         parser.error("The case selection is empty")
     random.Random(args.seed).shuffle(cases)
@@ -279,9 +305,11 @@ def main():
     raw, timed, provenance = setup_methods(args.mode)
     identity = {"loader_sha256": digest(Path(__file__).with_name("hf_bundle.py")),
                 "seed": args.seed, "mode": args.mode, "split": args.split, "case_id": args.case_id,
+                "allow_unsafe_asymmetric": args.allow_unsafe_asymmetric, "correctness_only": args.correctness_only,
                 "manifest_sha256": digest(args.manifest), "script_sha256": digest(Path(__file__)),
                 "torch": torch.__version__, "cuda": torch.version.cuda, "gpu": torch.cuda.get_device_name(),
-                "sources": provenance, "window_count": manifest["windows"], "case_count": len(cases)}
+                "sources": provenance, "window_count": manifest["windows"], "case_count": len(cases),
+                "skipped_cases": skipped}
     doc = {**identity, "complete": False, "cases": []}
     if args.output.exists():
         doc = json.loads(args.output.read_text())
@@ -301,7 +329,7 @@ def main():
         checkpoint(args.output, doc)
         try:
             with torch.inference_mode():
-                result = measure(case, args.mode, args.seed, manifest["windows"], raw, timed)
+                result = measure(case, args.mode, args.seed, manifest["windows"], raw, timed, args.correctness_only)
         except Exception as exc:
             result = {**case, **failure(exc, "case"), "results": {}}
             doc["cases"].append(result)
