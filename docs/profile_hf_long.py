@@ -104,9 +104,11 @@ def exercise(runner, tok, buf, d, raw, ref, targets, *, unit):
         )
 
 
-def aggregate(trials, arm, w, token):
+def aggregate(trials, arm, w, token, depth):
     check(
-        type(w) is int
+        type(depth) is int
+        and depth in cold.DEPTHS
+        and type(w) is int
         and w in (64, 128)
         and len(trials) == 2
         and arm in ("w3", "staged"),
@@ -115,12 +117,14 @@ def aggregate(trials, arm, w, token):
     prefix = "w3" if arm == "w3" else "exp"
     tile = "rows128" if w == 128 else "fused_long"
     names = [f"{prefix}_{tile}_{side}" for side in ("up", "down")]
+    # The panel is balanced across lengths. Each individual prompt uses
+    # one tile throughout its ten attention layers.
+    attention = "attend_pairs" if depth >= panels.PAIR_START else "attend_bands"
     counts = {
         names[0]: 40,
         names[1]: 40,
         "delta_scan_heads": 30,
-        "attend_bands": 5,
-        "attend_pairs": 5,
+        attention: 10,
     }
     total = Counter()
     calls = []
@@ -130,7 +134,10 @@ def aggregate(trials, arm, w, token):
         check(type(row["id"]) is int and row["id"] == token, "Changed first token")
         by = p["by_name"]
         check(
-            all(k in by and by[k][0] == v and by[k][1] > 0 for k, v in counts.items()),
+            set(by).intersection({"attend_pairs", "attend_bands"}) == {attention}
+            and all(
+                k in by and by[k][0] == v and by[k][1] > 0 for k, v in counts.items()
+            ),
             "Missing model kernels",
         )
         total.update({k: v[1] for k, v in by.items()})
@@ -143,7 +150,7 @@ def aggregate(trials, arm, w, token):
         "calls": calls,
         "sum_ms": ns / 2e6,
         "expert_ms": sum(ms[k] for k in names),
-        "attention_ms": ms["attend_pairs"] + ms["attend_bands"],
+        "attention_ms": ms[attention],
         "scan_ms": ms["delta_scan_heads"],
         "top": [[k, ms[k], v / ns] for k, v in total.most_common(24)],
     }
@@ -174,7 +181,11 @@ def entry(d, i, prior):
             events = rows.jobs(row["events"][key], cold.depth(key), d["arm"], width=w)
             check(events == d["events"][key], "Different schedule")
             result[str(w)][key] = aggregate(
-                row["profiles"][key], d["arm"], w, d["prompt"][key]["id"]
+                row["profiles"][key],
+                d["arm"],
+                w,
+                d["prompt"][key]["id"],
+                cold.depth(key),
             )
     return result
 

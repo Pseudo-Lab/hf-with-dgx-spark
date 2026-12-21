@@ -19,15 +19,14 @@ class LayerProfile(unittest.TestCase):
                 names = {f"{name}_{mode}_{k}": [40, 100000] for k in ("up", "down")}
                 detail = names | {
                     "delta_scan_heads": [30, 200000],
-                    "attend_bands": [5, 70000],
-                    "attend_pairs": [5, 30000],
+                    "attend_bands": [10, 100000],
                     "other_kernel": [500, 500000],
                 }
                 sample = {
                     "id": 101,
                     "cost": {"calls": 620, "kernel_ns": 1000000, "by_name": detail},
                 }
-                row = p.aggregate([sample, sample], arm, w, 101)
+                row = p.aggregate([sample, sample], arm, w, 101, 8192)
                 self.assertEqual(row["sum_ms"], 1.0)
                 self.assertEqual(row["expert_ms"], 0.2)
                 self.assertAlmostEqual(row["attention_ms"], 0.1)
@@ -39,11 +38,25 @@ class LayerProfile(unittest.TestCase):
                     ([sample] * 2, arm, w, 888),
                 ):
                     with self.assertRaises(ValueError):
-                        p.aggregate(*args)
+                        p.aggregate(*args, 8192)
+                for n in (32768, 6145, 8192.0):
+                    with self.assertRaises(ValueError):
+                        p.aggregate([sample] * 2, arm, w, 101, n)
+                detail["attend_pairs"] = detail.pop("attend_bands")
+                self.assertEqual(
+                    p.aggregate([sample] * 2, arm, w, 101, 32768)["attention_ms"], 0.1
+                )
+                detail["attend_bands"] = [5, 70000]
+                detail["attend_pairs"] = [5, 30000]
+                for n in (8192, 32768):
+                    with self.assertRaises(ValueError):
+                        p.aggregate([sample] * 2, arm, w, 101, n)
+                del detail["attend_pairs"]
+                detail["attend_bands"] = [10, 100000]
                 detail["delta_scan_heads"][0] = 29
                 detail["other_kernel"][0] = 501
                 with self.assertRaises(ValueError):
-                    p.aggregate([sample] * 2, arm, w, 101)
+                    p.aggregate([sample] * 2, arm, w, 101, 8192)
 
 
 if __name__ == "__main__":
