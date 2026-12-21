@@ -75,7 +75,13 @@ def summary(groups):
     }
 
 
-def old_kernels(rev):
+def old_kernels(
+    rev,
+    *,
+    previous="df406a013614402bf64e0ae70be2107f0e669f24",
+    count=603,
+    policies=(b"mul", b"digits"),
+):
     """Ignore generated function numbering, not register usage or opcode changes."""
 
     def read(version):
@@ -100,21 +106,17 @@ def old_kernels(rev):
             entries[name] = body
         return entries
 
-    old = read("df406a013614402bf64e0ae70be2107f0e669f24")
+    old = read(previous)
     new = read(rev)
     check(
-        len(old) == 603
-        and len(new) == 607
+        len(old) == count
+        and len(new) == count + 2 * len(policies)
         and all(new.get(k) == v for k, v in old.items()),
         "Previous PTX instructions changed",
     )
     check(
         set(new) - set(old)
-        == {
-            b"quint84_" + a + b"_" + b
-            for a in (b"mul", b"digits")
-            for b in (b"up", b"down")
-        },
+        == {b"quint84_" + a + b"_" + b for a in policies for b in (b"up", b"down")},
         "Wrong direct entry set",
     )
 
