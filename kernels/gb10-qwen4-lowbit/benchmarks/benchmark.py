@@ -4552,3 +4552,137 @@ for _tokens in Qwen4RowTiles.counts:
     for _policy in ("bf16", "w3"):
         for _tile in (64, 96, 128):
             _row_tiles(_tokens, _policy, _tile)
+
+
+class Qwen4W3Gate(Benchmark):
+    """Cyclic W3 route gathering, projection, BF16 SiLU and output permutation.
+
+    Synthetic IDs bracket decoder reuse with all eight experts shared or
+    no overlap. Compare each BF16 word with independent eager products.
+    Dense restoration, hashing and checking stay outside the timed path.
+    """
+
+    cuda_graph = True
+    bitwise_verification = True
+    seed = 741
+
+    @torch.inference_mode()
+    def prepare(self, n, pattern, mode, warps):
+        import hashlib
+
+        api = self.kernel
+        dev = torch.empty(0, device=self.device).device
+        self.binding = api.front.qualify(dev)
+        self.w3 = importlib.import_module(api.__name__ + ".w3")
+        self.moe = importlib.import_module(api.__name__ + ".moe")
+        self.n = n
+        self.policy = None if mode == "split" else (mode, warps)
+        rng = torch.Generator(device=dev).manual_seed(self.seed + n)
+        self.x = torch.randn((n, 2048), device=dev, dtype=torch.bfloat16, generator=rng)
+        self.x[::2, ::8] = -0.0
+        self.x[1::2, 1::16] *= 2.0**-126
+        order = torch.randperm(256, device=dev, generator=rng)
+        self.ids = (
+            order[:8].repeat(n, 1)
+            if pattern == "common"
+            else order[: n * 8].view(n, 8).clone()
+        )
+        w = api.trellis.Expert((256, 1024, 2048), 3, 128, dev, cyclic=True)
+        for codes in (w.low, w.high):
+            codes.random_(-32768, 32768, generator=rng)
+        w.column.uniform_(0.25, 1.75, generator=rng)
+        w.scale.uniform_(-0.125, 0.125, generator=rng)
+        self.silu = F.silu(torch.arange(65536, device=dev).short().view(torch.bfloat16))
+        digest = hashlib.sha256()
+        for t in (
+            self.x,
+            self.ids,
+            w.low,
+            w.high,
+            w.scale,
+            w.column,
+            w.bias,
+            self.silu,
+        ):
+            digest.update(t.contiguous().view(torch.uint8).cpu().numpy())
+        self.raw = w.reference()
+        self.up = self.w3.transform(w)
+        self.cols = self.w3.ColumnPlan([self.up])
+        with api.front.observe() as hits:
+            self.invoke()
+        layout = "narrow" if n <= 8 else "vectors"
+        suffix = "up" if mode == "split" else "gate_" + mode
+        expected = ["gather_vectors", f"w3_{layout}_{suffix}"]
+        if hits != expected:
+            raise RuntimeError(f"Changed W3 verifier path {hits}")
+        gold = self.reference()
+        if not torch.isfinite(gold).all():
+            raise RuntimeError("Invalid gate reference")
+        Qwen4LinkedBF16.compare(self.out, gold)
+        self.params = {
+            "tokens": n,
+            "experts": 8 if pattern == "common" else n * 8,
+            "pattern": pattern,
+            "mode": mode,
+            "warps": warps,
+            "layout": layout,
+            "output_elements": n * 8 * 512,
+            "input_sha256": digest.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                gold.view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+        }
+
+    @torch.inference_mode()
+    def invoke(self):
+        f = self.kernel.front
+        mark = self.w3.checks._CAPTURING.set(True)
+        try:
+            with f._column_tiles(self.cols), f.narrow_experts(self.n <= 8):
+                jobs, x = f._gather(self.binding, self.ids, activation=self.x)
+                if self.policy is None:
+                    z = self.w3.project(x, self.up, self.ids, jobs, vectors=True)
+                    self.out = self.x.new_empty((self.n * 8, 512))
+                    self.moe._activate[(self.n * 32,)](
+                        z, self.silu, self.out, VECTORS=True, num_warps=1
+                    )
+                else:
+                    self.out = self.w3._gated(
+                        x, self.up, self.ids, jobs, self.silu, self.policy
+                    )
+        finally:
+            self.w3.checks._CAPTURING.reset(mark)
+
+    @torch.inference_mode()
+    def reference(self):
+        # Do not rely on the route map, cyclic decode or the fused lookup.
+        rows = self.x.repeat_interleave(8, 0)
+        projection = torch.cat(
+            [
+                torch.bmm(self.raw[key], r.unsqueeze(-1)).squeeze(-1)
+                for key, r in zip(self.ids, rows.split(8), strict=True)
+            ]
+        )
+        gate, value = projection.chunk(2, -1)
+        y = F.silu(gate) * value
+        return y.view(-1, 4, 4, 2).transpose(1, 2).contiguous().view(-1, 512)
+
+
+def _w3_gate(n, pattern, mode, warps):
+    def setup(self):
+        self.prepare(n, pattern, mode, warps)
+
+    suffix = mode if mode == "split" else mode + str(warps)
+    key = f"{pattern}_n{n}_{suffix}"
+    cls = Qwen4W3Gate
+    setattr(cls, "setup_" + key, setup)
+    setattr(cls, "benchmark_" + key, cls.invoke)
+    setattr(cls, "verify_" + key, cls.reference)
+
+
+for _n in (2, 4, 8, 16):
+    for _pattern in ("common", "spread"):
+        _w3_gate(_n, _pattern, "split", 4)
+        for _gate in ("serial", "shared", "twin"):
+            for _w in (2, 4, 8):
+                _w3_gate(_n, _pattern, _gate, _w)
