@@ -1,6 +1,6 @@
 # Hugging Face Kernels 기여 후보를 함께 검증한 결과
 
-[수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16·FP32 검사](check_hf_bitwise.py) · [GB10 반올림 재현](f32x2.md) · [모델 통합 시 BF16 반올림과 검토용 질문](hf-fla.md)
+[프로젝트별 기여 순서와 세 사람의 역할](hf-contribution-strategy.md) · [수정안 목록과 재현 근거](hf-snapshot.md#직접-만든-커널과-공통-도구-개선의-기여-경로) · [순서와 파일 해시 검사](check_hf_patches.py) · [검사기의 실패 조건](test_hf_patches.py) · [BF16·FP32 검사](check_hf_bitwise.py) · [GB10 반올림 재현](f32x2.md) · [모델 통합 시 BF16 반올림과 검토용 질문](hf-fla.md)
 
 **첫 제안은 [기준 함수 실행 전에 출력 보존하기](hf-benchmark-output.md)다.** 커널의 출력과 기준 함수의 버퍼가 겹치면 커널이 틀려도 검증을 통과할 수 있다. 기본 허용오차와 기존 설정을 유지하는 작은 변경으로 CPU와 GB10에서 이 오류를 검출했다. [상위 이슈 초안](hf-benchmark-issue.md)에 최소 재현과 비용을 적었다. 이 변경은 아래의 묶음과 별도로 시험했다.
 

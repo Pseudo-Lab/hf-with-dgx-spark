@@ -20,6 +20,8 @@
 | 방식 | 순환 스터디 → 실제 문제 선정 → 개선 → 독립 검증 → 공개 |
 | 목표 | Hugging Face 생태계에 재현 가능한 코드·테스트·문서와 PR 1~3건 기여 |
 
+[세 사람의 Hugging Face 기여 계획](docs/hf-contribution-strategy.md)에서 첫 이슈 후보와 Qwen 4, FlashAttention 4, Qwen-Image VAE, Qwen3.5 GDN의 재현 순서를 확인하세요.
+
 ## 첫 실험 · Qwen 4
 
 > [!WARNING]
