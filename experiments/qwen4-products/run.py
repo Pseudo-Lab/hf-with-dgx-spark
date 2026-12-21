@@ -48,7 +48,6 @@ FLAGS = {
         "--capacity",
         "32768",
         "--rust-int8-mtp7",
-        "--rust-gate-kv",
         "--series-suffix",
         "--mtp-thresholds",
         "0.33",
