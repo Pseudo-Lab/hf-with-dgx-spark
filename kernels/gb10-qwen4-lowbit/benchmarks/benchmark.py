@@ -4686,3 +4686,109 @@ for _n in (2, 4, 8, 16):
         for _gate in ("serial", "shared", "twin"):
             for _w in (2, 4, 8):
                 _w3_gate(_n, _pattern, _gate, _w)
+
+
+class Qwen4PromptHeads(Benchmark):
+    """Joint 256 + 4 projections on real prefill dimensions.
+
+    Deliver both outputs directly into disjoint slices of one flat tensor.
+    Include the panel transpose on every replay only in the repack case.
+    """
+
+    seed = 6117
+    cuda_graph = True
+    bitwise_verification = True
+
+    @torch.inference_mode()
+    def prepare(self, n, mode):
+        import hashlib
+
+        self.n = n
+        self.mode = mode
+        dev = torch.empty(0, device=self.device).device
+        self.mod = importlib.import_module(self.kernel.__name__ + ".prompt_heads")
+        self.binding = self.kernel.front.qualify(dev)
+        rng = torch.Generator(device=dev).manual_seed(self.seed + n)
+
+        def sample(*dims):
+            return torch.randn(dims, dtype=torch.bfloat16, device=dev, generator=rng)
+
+        self.x = sample(1, n, 8192)
+        self.x[:, 0].fill_(-0.0)
+        self.x[:, 1].mul_(2.0**-127)
+        self.x[:, 2].mul_(2.0**90)
+        self.x[:, 3, ::2].mul_(128)
+        self.w = sample(256, 8192) * 0.017
+        self.g = sample(4, 8192) * 0.005
+        self.table = F.silu(
+            torch.arange(65536, device=dev).short().view(torch.bfloat16)
+        )
+        self.height = 32 if mode == "rows32" else 64
+        self.symbol = (
+            "prompt_heads"
+            if mode == "rows32"
+            else (
+                "prompt_heads_rows64" if mode == "rows64" else "prompt_heads_panels64"
+            )
+        )
+        self.matrix = self.mod._pack(self.w) if mode == "panels64" else self.w
+        self.out = self.x.new_empty(n * 260)
+        h = hashlib.sha256()
+        for t in (self.x, self.w, self.g, self.table):
+            h.update(t.view(torch.uint8).cpu().numpy())
+        self.invoke()
+        gold = self.reference()
+        Qwen4LinkedBF16.compare(self.out, gold)
+        if not torch.isfinite(gold).all():
+            raise RuntimeError("Nonfinite prompt heads")
+        self.params = {
+            "tokens": n,
+            "mode": mode,
+            "symbol": self.symbol,
+            "output_elements": 260 * n,
+            "input_sha256": h.hexdigest(),
+            "reference_sha256": hashlib.sha256(
+                gold.view(torch.uint8).cpu().numpy()
+            ).hexdigest(),
+            "panel_bytes": self.w.nbytes if mode == "panels64" else 0,
+        }
+
+    @torch.inference_mode()
+    def invoke(self):
+        _, f, launch = self.binding
+        w = self.mod._pack(self.matrix) if self.mode == "repack" else self.matrix
+        launch(
+            f[self.symbol],
+            2,
+            4 * self.height,
+            self.x,
+            w,
+            self.g,
+            self.table,
+            self.out[: self.n * 256],
+            self.out[self.n * 256 :],
+            rows=(self.n + self.height - 1) // self.height,
+            control=self.n,
+        )
+
+    @torch.inference_mode()
+    def reference(self):
+        inner = F.silu(F.linear(self.x, self.w) / 4)
+        g = F.linear(self.x, self.g)
+        return torch.cat((inner.flatten(), g.flatten()))
+
+
+def _head_layout(n, mode):
+    def setup(self):
+        self.prepare(n, mode)
+
+    key = f"p{n}_{mode}"
+    cls = Qwen4PromptHeads
+    setattr(cls, "setup_" + key, setup)
+    setattr(cls, "benchmark_" + key, cls.invoke)
+    setattr(cls, "verify_" + key, cls.reference)
+
+
+for _tokens in (6145, 8192, 8195, 16676, 32257, 32768):
+    for _method in ("rows32", "rows64", "panels64", "repack"):
+        _head_layout(_tokens, _method)

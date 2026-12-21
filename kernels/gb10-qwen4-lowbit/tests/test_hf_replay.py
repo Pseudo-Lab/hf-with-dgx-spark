@@ -16,6 +16,11 @@ def script():
 
 
 CASES = {
+    "Qwen4PromptHeads": " ".join(
+        f"p{n}_{m}"
+        for n in (6145, 8192, 8195, 16676, 32257, 32768)
+        for m in ("rows32", "rows64", "panels64", "repack")
+    ),
     "Qwen4W3Gate": " ".join(
         f"{pattern}_n{n}_{mode}"
         for n in (2, 4, 8, 16)
@@ -134,6 +139,7 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
         same(item.out, gold)
 
     if family in (
+        "Qwen4PromptHeads",
         "Qwen4W3Gate",
         "Qwen4RowTiles",
         "Qwen4PrefillExperts",
@@ -154,6 +160,23 @@ def test_last_output_of_captured_calls(gb10, same, family, workload):
             item.out.view(torch.uint8).fill_(255)
             graph.replay()
             same(item.out, ref)
+
+    if family == "Qwen4PromptHeads":
+        assert item.out.numel() == 260 * item.n
+        assert item.params["panel_bytes"] == (4194304 if item.mode == "panels64" else 0)
+        with torch.inference_mode():
+            # Update weights in place after capture. In the prepacked
+            # scenario the caller also owns the persistent transformed copy.
+            item.w.neg_()
+            if item.mode == "panels64":
+                item.matrix.copy_(item.mod._pack(item.w))
+            item.g.neg_()
+            expected = item.reference()
+            assert not torch.equal(expected.view(torch.int16), ref.view(torch.int16))
+            item.out.view(torch.uint8).fill_(255)
+            graph.replay()
+            same(item.out, expected)
+        return
 
     if family == "Qwen4W3Gate":
         with torch.inference_mode():
