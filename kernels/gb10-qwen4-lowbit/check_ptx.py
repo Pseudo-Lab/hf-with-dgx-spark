@@ -442,6 +442,8 @@ EXPECTED = {
         "w3_staged_long_up": 9,
         "w3_staged_long_down": 9,
         "prompt_heads": 7,
+        "prompt_heads_rows64": 7,
+        "prompt_heads_panels64": 7,
         "prompt_mix32": 9,
         "prompt_mix64": 9,
         "w3_inverse": 3,
@@ -606,6 +608,8 @@ def signatures(text):
                 ("hc_tail_exact", 11),
                 ("hc_tail_i8", 9),
                 ("prompt_heads", 6),
+                ("prompt_heads_rows64", 6),
+                ("prompt_heads_panels64", 6),
                 ("bf12_pack", 5),
                 ("bf12_literals", 4),
                 ("bf12_compare", 6),
@@ -1486,6 +1490,30 @@ def fused_prefill_ptx(text):
         and ".ftz" not in part.group(0),
         "Expected an independently rounded singleton gate",
     )
+
+
+def prompt_heads_ptx(text):
+    """Check both buffers and the exact MMA counts for the three Qwen4 layouts."""
+    for name in ("prompt_heads", "prompt_heads_rows64", "prompt_heads_panels64"):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        wide = name != "prompt_heads"
+        size = 49152 if wide else 40960
+        check(
+            f".b8 projection[{size}]" in body
+            and body.count("cp.async.cg.shared.global") == (12 if wide else 20)
+            and body.count("cp.async.commit_group") == 2
+            and body.count("cp.async.wait_group 0") == 1
+            and body.count("cp.async.wait_group 1") == int(not wide)
+            and body.count("bar.sync") == (1 if wide else 3)
+            and body.count("ldmatrix.sync.aligned.m8n8.x4") == 20
+            and body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32") == 36
+            and body.count("mul.rn.bf16x2") == 16
+            and body.count("cvt.rn.bf16x2.f32") == 18
+            and all(op not in body for op in (".local", ".ftz", "atom.", "fma.")),
+            f"Changed projection pipeline in {name}",
+        )
 
 
 def prompt_gate_ptx(text):
@@ -2434,6 +2462,7 @@ def run(names, *, build=False, compile_again=False):
             linked_shared_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             gated_expert_ptx(ptx.read_text())
+            prompt_heads_ptx(ptx.read_text())
             prompt_gate_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())

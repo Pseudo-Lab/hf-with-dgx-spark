@@ -1372,6 +1372,13 @@ def test_ranked_schedule(monkeypatch, profile):
 def test_joint_prompt_heads(monkeypatch, flags):
     plain = parse(monkeypatch, *flags)
     assert not plain["prompt_heads"] and plain["prompt_mixer"]
+    assert plain["prompt_head_tiles"] is None
+    for mode in ("rows64", "panels64"):
+        assert parse(
+            monkeypatch, *flags, "--prompt-heads", "--prompt-head-tiles", mode
+        ) == {**plain, "prompt_heads": True, "prompt_head_tiles": mode}
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prompt-head-tiles", "rows64")
     assert parse(monkeypatch, *flags, "--prompt-heads") == {
         **plain,
         "prompt_heads": True,

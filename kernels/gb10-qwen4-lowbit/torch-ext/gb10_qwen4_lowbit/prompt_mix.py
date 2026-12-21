@@ -159,12 +159,15 @@ def _mix(original, runner, calls, hyper_input):
 
 
 @contextmanager
-def install(runner, *, heads=False):
+def install(runner, *, heads=False, head_tiles=None):
     """Wrap only a qualified decoder's private Qwen4 gated residuals."""
     from cuda.bindings import driver as cu
 
     if type(heads) is not bool:
         raise TypeError("Pass a bool to enable joint prompt heads")
+    if head_tiles is not None and not heads:
+        raise ValueError("Prompt head tiles require heads=True")
+    choices = prompt_heads.HeadPlan(head_tiles) if head_tiles is not None else {}
     if (
         _PLAN.get() is not None
         or runner.front is None
@@ -201,7 +204,7 @@ def install(runner, *, heads=False):
         raise ValueError("Expected 81 qualified Qwen4 gated residuals")
     calls = Counter()
     token = _PLAN.set((runner, tuple(ops), calls))
-    probe = _HEADS.set({} if heads else None)
+    probe = _HEADS.set(choices if heads else None)
     try:
         yield calls
     finally:

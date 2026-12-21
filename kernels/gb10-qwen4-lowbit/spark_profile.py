@@ -112,6 +112,7 @@ def expand(parser, args):
         "expert_major",
         "expert_64",
         "prompt_heads",
+        "prompt_head_tiles",
         "grouped_query_prefill",
         "qsa_channel_blocks",
         "qsa_prompt_tiles",
