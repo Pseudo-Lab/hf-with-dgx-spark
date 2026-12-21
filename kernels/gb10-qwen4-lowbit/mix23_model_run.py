@@ -2,6 +2,7 @@
 
 import argparse
 import gc
+from contextlib import nullcontext
 from pathlib import Path
 
 import accuracy
@@ -142,7 +143,7 @@ def encode(root, nested, inputs, arm, d, *, spec=check, per_matrix=False):
 
 
 @torch.inference_mode()
-def run(a, *, spec=check, per_matrix=False, load_banks=None):
+def run(a, *, spec=check, per_matrix=False, load_banks=None, launch_policy=None):
     r.setup()
     arm = a.arm
     a.folder.mkdir(exist_ok=True, parents=True)
@@ -166,6 +167,7 @@ def run(a, *, spec=check, per_matrix=False, load_banks=None):
         gc.collect()
         torch.cuda.empty_cache()
         with (
+            nullcontext() if launch_policy is None else launch_policy(nested, inputs),
             nested.lane_tables.single_route_tables(tag in ("packed2", "packet2")),
             nested.activate(model, banks[tag], grouped=True),
             api.front.observe(graph_only=True) as calls,
