@@ -641,7 +641,9 @@ class Cohort:
         projections. 'chunk' (W3) and 'bf16-chunk' add grouped DeltaNet
         updates when all four or eight requests in a wave have one or two
         chunks in common. 'ragged' and 'bf16-ragged' additionally pack
-        mixed one- and two-chunk prompts in a shared scan. Each request
+        mixed one- and two-chunk prompts in a shared scan. 'flat' and
+        'bf16-flat' write only live scan outputs and check the first
+        chunk for finite data before skipping zero products. Each request
         keeps its own state. If any length falls outside 33..128,
         use ordinary groups of four. Disable prefix interleaving.
 
@@ -674,13 +676,13 @@ class Cohort:
             type(projections) is not str
             or projections
             not in (
-                ("cut", "chunk", "ragged")
+                ("cut", "chunk", "ragged", "flat")
                 if w3
-                else ("bf16-cut", "bf16-chunk", "bf16-ragged")
+                else ("bf16-cut", "bf16-chunk", "bf16-ragged", "bf16-flat")
             )
         ):
             raise ValueError(
-                "Use cut, chunk or ragged for W3, with the bf16- prefix for lossless"
+                "Use cut, chunk, ragged or flat for W3, with the bf16- prefix for lossless"
             )
         from .prefill_join import Projections
 
@@ -690,8 +692,9 @@ class Cohort:
                 r,
                 cuts=True,
                 exact=not w3,
-                chunks=projections.endswith(("chunk", "ragged")),
-                ragged=projections.endswith("ragged"),
+                chunks=projections.endswith(("chunk", "ragged", "flat")),
+                ragged=projections.endswith(("ragged", "flat")),
+                flat=projections.endswith("flat"),
                 _cohort_draft=self._draft,
             )
         plan = (width, op)

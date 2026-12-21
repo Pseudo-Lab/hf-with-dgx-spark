@@ -334,7 +334,8 @@ def packed(
         elif projections.chunks:
             from . import prefill_chunk
 
-            layout = prefill_chunk.plan(sizes, runner.device, quartet=retain_hidden)
+            if not projections.flat:
+                layout = prefill_chunk.plan(sizes, runner.device, quartet=retain_hidden)
             if layout is None and retain_hidden and projections.ragged:
                 layout = prefill_chunk.plan_rows(sizes, runner.device, quartet=True)
     if caches is not None and not _PADDED.get():

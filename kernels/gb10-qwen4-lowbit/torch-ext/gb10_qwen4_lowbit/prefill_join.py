@@ -70,6 +70,7 @@ class Projections:
         exact=False,
         chunks=False,
         ragged=False,
+        flat=False,
         _cohort_draft=None,
     ):
         from transformers.models.qwen4_moe.modeling_qwen4_moe import (
@@ -87,6 +88,8 @@ class Projections:
             or type(exact) is not bool
             or type(chunks) is not bool
             or type(ragged) is not bool
+            or type(flat) is not bool
+            or (flat and not ragged)
             or (ragged and (not chunks or _cohort_draft is None))
             or (exact and not cuts)
             or (chunks and (not cuts or (exact and _cohort_draft is None)))
@@ -172,6 +175,7 @@ class Projections:
         self.cuts = cuts
         self.chunks = chunks
         self.ragged = ragged
+        self.flat = flat
         self.short = (
             import_module(runner.attention.__name__ + ".short_prefill")
             if chunks
@@ -206,12 +210,23 @@ class Projections:
         beta = b.sigmoid()
         if layout is not None:
             front._hit(
-                "prompt_rows"
+                "prompt_flat"
+                if self.flat
+                else "prompt_rows"
                 if isinstance(layout, prefill_chunk.Rows)
                 else "prompt_chunk"
             )
             y = prefill_chunk.run(
-                self.short, op, qkv, reqs, sizes, self.tables[0], g, beta, layout
+                self.short,
+                op,
+                qkv,
+                reqs,
+                sizes,
+                self.tables[0],
+                g,
+                beta,
+                layout,
+                flat=self.flat,
             )
         else:
             outputs = []

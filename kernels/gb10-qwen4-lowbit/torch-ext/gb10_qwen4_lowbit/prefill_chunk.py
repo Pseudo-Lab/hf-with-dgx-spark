@@ -176,7 +176,9 @@ def _prepare(x, w, table, g, beta, span, width, *, count=None):
     return y
 
 
-def run(short, op, x, reqs, sizes, table, g, beta, layout):
+def run(short, op, x, reqs, sizes, table, g, beta, layout, *, flat=False):
+    if type(flat) is not bool or (flat and not isinstance(layout, Rows)):
+        raise ValueError("Only fresh row layouts support compact output")
     # Keep cache ownership and cumulative positions with Transformers.
     # Only the causal convolution and following math share CUDA launches.
     if isinstance(layout, Rows) and tuple(sizes) != layout.sizes:
@@ -196,18 +198,27 @@ def run(short, op, x, reqs, sizes, table, g, beta, layout):
     if isinstance(layout, Rows):
         t = _prepare(x, w, table, g, beta, layout.span, 128, count=layout.count)
         cumulative, scale = short.rates_rows(g, beta, layout.span, layout.count)
-        output, state = short.dispatch_rows(t, cumulative, scale, layout.span)
+        output, state = short.dispatch_rows(
+            t,
+            cumulative,
+            scale,
+            layout.span,
+            skip_zero=flat,
+            tokens=sum(sizes) if flat else None,
+        )
     else:
         t = _prepare(x, w, table, g, beta, *layout)
         cumulative, scale = short.rates(g, beta, *layout)
         output, state = short.dispatch(t, cumulative, scale)
     for r, s in zip(reqs, state.split(1), strict=True):
         r.cache.update_recurrent_state(s, i)
+    if flat:
+        return output
     if isinstance(layout, Rows):
-        flat = output.flatten(0, 1)
+        padded = output.flatten(0, 1)
         return torch.cat(
             [
-                flat[start : start + n]
+                padded[start : start + n]
                 for start, n in zip(layout.starts, sizes, strict=True)
             ]
         ).unsqueeze(0)
