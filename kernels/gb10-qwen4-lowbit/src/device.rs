@@ -17,6 +17,7 @@ unsafe fn ld<T: Copy>(p: *const T, i: u32) -> T {
 
 mod bf16_panel;
 mod byteproj;
+mod choice;
 mod delta;
 mod dflux;
 mod dual;

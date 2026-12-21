@@ -892,6 +892,8 @@ def _functions(context, index):
             *panel_fit.NAMES,
             "residual_path7",
             "dflux_window8",
+            "zmax_tile256",
+            "zmax_row970",
             "vocab4_d32",
             "vocab4_d128",
             "vocab12_d32",

@@ -123,6 +123,7 @@ def expand(parser, args):
         "count_hint",
         "prompt_lookup",
         "code_lookup",
+        "rust_choice",
         "compact_draft_graphs",
         "linked_ple",
         "linked_commit",
