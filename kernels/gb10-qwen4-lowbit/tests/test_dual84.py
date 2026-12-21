@@ -216,7 +216,10 @@ def test_all_pair_selectors(gb10, same, m, k):
     dev = torch.device("cuda", torch.cuda.current_device())
     ids = torch.arange(8, device=dev).view(1, -1)
     rng = torch.Generator(device=dev).manual_seed(7891 + k)
-    grid = torch.randn((42, 8), generator=rng, dtype=torch.bfloat16, device=dev)
+    # Give each bank four distinct, ordered and exactly representable levels.
+    shift = torch.arange(84, device=dev)[:, None]
+    anchors = torch.tensor([-212, -98, 16, 132], device=dev)
+    grid = ((shift + anchors).view(42, 8) / 256).bfloat16()
     codes = torch.full((8, m // 128), 128, dtype=torch.uint8, device=dev)
     stride = 8 * m * (k // 8)
     for base in range(0, 84 * 65536, stride):
