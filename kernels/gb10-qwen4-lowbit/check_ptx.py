@@ -206,6 +206,10 @@ EXPECTED = {
         "w3_vectors_down": 9,
         "w3_narrow_up": 9,
         "w3_narrow_down": 9,
+        "prompt_gate": 7,
+        "prompt_rates": 9,
+        "prompt_decay": 9,
+        "prompt_decay_all": 2,
         **{
             f"w3_{layout}_gate_{mode}": 10
             for layout in ("vectors", "narrow")
@@ -641,6 +645,9 @@ def signatures(text):
                 ("attend_sparse_tail", 5),
                 ("expert_equal", 6),
                 ("expert_filter", 6),
+                ("prompt_gate", 6),
+                ("prompt_rates", 8),
+                ("prompt_decay", 8),
             ):
                 check(
                     param.split() == [".param", ".u64", f"{name}_param_{i}"],
@@ -1445,6 +1452,30 @@ def fused_prefill_ptx(text):
         and ".ftz" not in part.group(0),
         "Expected an independently rounded singleton gate",
     )
+
+
+def prompt_gate_ptx(text):
+    """Keep three streams per K64, one shared reduction and one BF16 rounding."""
+    for name in ("prompt_gate", "prompt_rates", "prompt_decay"):
+        entry = re.search(rf"(?ms)^\.visible \.entry {name}\(.*?^}}", text)
+        check(entry is not None, f"Missing {name}")
+        body = re.sub(r"//[^\n]*", "", entry.group(0))
+        check(
+            body.count("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32") == 32
+            and body.count("st.shared.u64") == 4
+            and body.count("ld.shared.u64") == 16
+            and body.count("add.rn.f32x2") == 23
+            and body.count("bar.sync") == 1
+            and body.count("cvt.rn.bf16x2.f32") == 1
+            and ".b8 partials[16384]" in body
+            and all(op not in body for op in (".local", ".ftz", "atom.", "fma.")),
+            f"Changed split or conversion in {name}",
+        )
+        if name == "prompt_decay":
+            check(
+                body.count("add.rn.f32 ") == 2 and body.count("mul.rn.f32 ") == 2,
+                "Keep the compact decay tail in separate FP32 operations",
+            )
 
 
 def gated_expert_ptx(text):
@@ -2369,6 +2400,7 @@ def run(names, *, build=False, compile_again=False):
             linked_shared_ptx(ptx.read_text())
             column_tiles_ptx(ptx.read_text())
             gated_expert_ptx(ptx.read_text())
+            prompt_gate_ptx(ptx.read_text())
             staged_prefill_ptx(ptx.read_text())
             fused_prefill_ptx(ptx.read_text())
             row_batch_ptx(ptx.read_text())
