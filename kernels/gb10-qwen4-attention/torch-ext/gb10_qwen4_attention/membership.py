@@ -98,6 +98,7 @@ def _functions(context, device):
             "delta_scan",
             "delta_scan_heads",
             "delta_scan_rows",
+            "delta_scan_start",
             "query_tiles",
             "query_pairs",
             "value_pairs",
