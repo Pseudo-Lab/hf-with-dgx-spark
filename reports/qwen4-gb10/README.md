@@ -60,7 +60,7 @@
 
 > **긴 입력** · [32K에서 한국어 답변을 끝까지 생성하기](long-answers.md) · [같은 길이의 표와 설명, 최대 32,257토큰 입력](ranked-suffix.md) · [32K 캐시에서 마지막 네 키가 바뀐 이유](index-order.md) · [단독 질의의 비트를 지키는 CUDA Rust 내적](index-order.md#단독-질의의-덧셈-순서를-cuda-rust로-구현하기)
 
-> **GPU 시간** · [실제 Qwen 4에서 프리필과 디코딩을 나눠 본 결과](kernel-time.md) · [W3의 어텐션 투영 시간](w3-time.md) · [INT8 투영의 속도와 추가 메모리](signed.md) · [사본 없이 읽을 때의 비용](byte-attention.md)
+> **GPU 시간** · [실제 Qwen 4에서 프리필과 디코딩을 나눠 본 결과](kernel-time.md) · [W3의 어텐션 투영 시간](w3-time.md) · [W3 게이트 결합과 9,295토큰 생성 비교](w3-gate.md) · [INT8 투영의 속도와 추가 메모리](signed.md) · [사본 없이 읽을 때의 비용](byte-attention.md)
 
 > **결과 검토** · [세 사람이 나눠 검토하는 순서와 CPU에서 실행하는 검사](review.md)
 
