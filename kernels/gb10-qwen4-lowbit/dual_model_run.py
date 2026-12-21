@@ -9,18 +9,19 @@ import quint_kernel_run as offline
 import torch
 
 
-def load_banks(a, nested, inputs, d):
+def load_banks(a, nested, inputs, d, *, keep_base=True):
     _, _, fit, control, _, _, _ = inputs
     table = control["levels"]
     d["matrices"] = []
-    banks = {name: [] for name in check.TAGS}
+    banks = {name: [] for name in (check.TAGS if keep_base else (check.ARM,))}
     start = driver.r.clock()
     for j, ref in enumerate(fit["rows"]):
         before = driver.r.clock()
         op, base, levels, raw, codes, row = offline.load(
             a.words, j, nested.lane_tables, ref, table[j]
         )
-        banks[check.TAGS[0]].append(base)
+        if keep_base:
+            banks[check.TAGS[0]].append(base)
         banks[check.ARM].append(op)
         del raw, codes, levels, base, op
         row["load_ns"] = driver.r.clock() - before
