@@ -14,6 +14,34 @@ class Summary(unittest.TestCase):
     def timed(self):
         return brief.elapsed(self.ref, self.clock, self.proof)
 
+    def test_subjects(self):
+        plan = brief.read("new-subjects/selection")
+        data = {k: brief.read(f"new-subjects/{k}") for k in plan["arms"]}
+        items = plan["items"]
+        totals = brief.subject_totals(data, items)
+        expected = brief.read("new-subjects/summary")["arms"]
+        for k, (score, wins, lost, same, sec, n) in totals.items():
+            row = expected[k]
+            self.assertEqual(score, row["answers"]["correct"])
+            self.assertEqual(
+                (wins, lost, same),
+                tuple(row["changes"][t] for t in ("gains", "losses", "same_ids")),
+            )
+            self.assertEqual(
+                (sec, n), (row["rates"]["seconds"], row["rates"]["tokens"])
+            )
+        for block, key, reason in (
+            ("timed", "output", "timing"),
+            ("proof", "cache", "lossless"),
+            ("proof", "logits", "lossless"),
+        ):
+            r = data["lossless"][block][-1]
+            x = r[key]
+            r[key] = None
+            with self.assertRaisesRegex(ValueError, reason):
+                brief.subject_totals(data, items)
+            r[key] = x
+
     def test_match(self):
         self.assertEqual(round(self.timed(), 2), 400.34)
         self.assertEqual(brief.changes(self.ref, self.ref), (306, 0, 0, 450))

@@ -113,6 +113,52 @@ def routed_times(scalar, expanded, mtp):
     return tuple(math.fsum(clock) for clock in clocks)
 
 
+def subject_totals(data, items):
+    """Join every proof to its timed rerun, then pair the four models by input."""
+    check(len(items) == 1000, "Expected ten new subjects")
+    names = ("reference", "lossless", "parity", "packet")
+    baseline = data["reference"]["proof"]
+    check(
+        data["lossless"]["proof"] == baseline,
+        "Changed lossless answer, logits or cache",
+    )
+    totals = {}
+    for name in names:
+        d = data[name]
+        check(d["route"] == name, "Changed model order")
+        wins = losses = same = ns = tokens = score = 0
+        for ref, row, t, item in zip(
+            baseline, d["proof"], d["timed"], items, strict=True
+        ):
+            check(
+                row["input"] == item[3]
+                and all(t[k] == row[k] for k in ("input", "output", "tokens", "eos"))
+                and 0 < t["first"] <= t["last"] <= t["total"],
+                "Unpaired subject timing",
+            )
+            same += ref["output"] == row["output"]
+            wins += row["correct"] and not ref["correct"]
+            losses += ref["correct"] and not row["correct"]
+            tokens += row["tokens"]
+            score += row["correct"]
+            ns += t["total"]
+        totals[name] = score, wins, losses, same, ns / 1e9, tokens
+    return totals
+
+
+def new_subjects():
+    plan = read("new-subjects/selection")
+    data = {name: read(f"new-subjects/{name}") for name in plan["arms"]}
+    results = subject_totals(data, plan["items"])
+    correct, _, _, _, seconds, n = results["reference"]
+    optimized = results["lossless"][4]
+    yield f"새 한국어 10과목 1,000문항 · BF16 정답 {correct} · {seconds:,.2f} → {optimized:,.2f}초 · {seconds / optimized:.2f}배"
+    yield f"  생성 ID {n:,}개, FP32 로짓 {n * VOCAB:,}개, 종료 시점의 캐시 일치"
+    for name, label in (("parity", "패리티"), ("packet", "84기호")):
+        score, gains, lost, same, sec, _ = results[name]
+        yield f"  {label} · 정답 {score} (+{gains}/−{lost}) · BF16과 같은 출력 {same} · {sec:,.2f}초"
+
+
 def report():
     base = read("holdout/reference")["results"]
     t0 = elapsed(base, read("response/reference")["requests"])
@@ -122,6 +168,8 @@ def report():
     correct = sum(a["correct"] for a in base)
     yield f"BF16 · {len(base)}개 요청 · 정답 {correct} · 첫 토큰 포함 {t0:,.2f} → {t1:,.2f}초 · {t0 / t1:.2f}배"
     yield f"  생성 ID {tokens:,}개, FP32 로짓 {tokens * VOCAB:,}개에 대한 요청별 해시 일치"
+
+    yield from new_subjects()
 
     runs = read("attn-proj/summary")["runs"]
     check(

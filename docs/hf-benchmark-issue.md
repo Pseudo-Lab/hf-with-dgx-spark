@@ -71,8 +71,14 @@ Both incorrect cases should raise `Verification failed for rows`. The correct ca
 
 ### Additional context
 
-Would you accept preserving a detached copy of the eager result before calling the reference? This caught the bad output locally on CPU and GB10 while keeping the other two results unchanged. It costs one temporary output and an extra synchronization outside the timing loops. Just storing a Python reference would still miss writes through overlapping views.
+A detached copy taken before `verify_fn()` caught the shared-buffer error on CPU and GB10. It costs one temporary output and an extra synchronization outside the timing loops.
+
+**Compatibility check.** Always comparing that copy would break benchmarks that assemble their actual output inside the verifier. In [rotary](https://github.com/huggingface/kernels-community/blob/0d37d3404139f08337764dd6a77ee28be0775de9/rotary/benchmarks/benchmark.py#L58-L72), `self.out` is still `None` before verification. [aiter-rope](https://github.com/huggingface/kernels-community/blob/0d37d3404139f08337764dd6a77ee28be0775de9/aiter-rope/benchmarks/benchmark.py#L16-L25), [triton-kernels](https://github.com/huggingface/kernels-community/blob/0d37d3404139f08337764dd6a77ee28be0775de9/triton-kernels/benchmarks/benchmark.py#L10-L49) and [gpt-oss-triton-kernels](https://github.com/huggingface/kernels-community/blob/0d37d3404139f08337764dd6a77ee28be0775de9/gpt-oss-triton-kernels/benchmarks/benchmark.py#L10-L49) preallocate a placeholder and replace it with the assembled kernel result, separate from the reference.
+
+I ran one base workload from each of these four files on CPU with PyTorch stand-ins for the device operators. The current runner accepted all four correct results and rejected all four injected errors. My unconditional snapshot raised on rotary and rejected the other three correct results. This test concerns the runner. It does not measure the device kernels.
+
+Would you prefer to preserve the pre-verification value for a reused buffer while still supporting an independently assembled result, or make output assembly an explicit step before verification?
 
 I used Codex to investigate, reproduce, test a local fix and draft this report. A focused prompt to reproduce the work is
 
-> Test benchmark verification with a reference that overwrites the output, a fresh reference tensor and a correct shared-buffer control. Cover partially overlapping views and reassignment of self.out. Preserve the kernel output before running the reference, leaving tolerances and timing loops unchanged.
+> Test benchmark verification with a reference that overwrites the output, a fresh reference tensor and a correct shared-buffer control. Cover partially overlapping views and reassignment of self.out. Preserve the kernel output before running the reference, leaving tolerances and timing loops unchanged. Check compatibility with scripts that assemble the actual output during verification.

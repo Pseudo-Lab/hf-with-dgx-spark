@@ -17,6 +17,8 @@ CHECKS = (
     (DATA.parent, "test_review_diff.py", None),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
+    (DATA.parent, "subject_choices.py", None),
+    (DATA.parent, "test_subject_choices.py", None),
     (BASE.parent / "docs", "check_hf_patches.py", None),
     (BASE.parent / "docs" / "verify-names", "audit.py", "--git"),
     (BASE.parent / "docs" / "verify-names", "test_checks.py", None),
@@ -119,6 +121,14 @@ CHECKS = (
     (BASE.parent / "docs", "test_hf_mx_operands.py", None),
     (BASE.parent / "docs" / "mx-expert", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-expert", "test_results.py", None),
+    (BASE.parent / "docs" / "verify-buffer/compat", "verify.py", None),
+    (BASE.parent / "docs" / "verify-buffer/compat", "test_verify.py", None),
+    (BASE.parent / "docs" / "verify-buffer/cost", "audit.py", None),
+    (BASE.parent / "docs" / "verify-buffer/cost", "test_audit.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "flash_check.py", None),
+    (BASE.parent / "docs" / "team-review/flash", "test_flash.py", None),
+    (BASE.parent / "docs" / "team-review/vae", "verify_photos.py", None),
+    (BASE.parent / "docs" / "team-review/vae", "test_photos.py", None),
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (BASE.parent / "docs" / "mx-routed", "test_check.py", None),
     (BASE.parent / "docs" / "mx-routed", "test_host_cache.py", None),
@@ -925,6 +935,7 @@ CHECKS = (
     (LOWBIT, "test_walsh_contrasts.py", None),
     (LOWBIT, "new_subjects.py", None),
     (LOWBIT, "test_new_subjects.py", None),
+    (LOWBIT, "subject_check.py", "--git"),
     (LOWBIT, "walsh_contrasts.py", "--git", "--expanded"),
     (LOWBIT, "parity_repeat_check.py", "--git"),
     (LOWBIT, "test_parity_repeat.py", None),
@@ -1030,6 +1041,7 @@ CHECKS = (
     (LOWBIT, "test_matrix_model.py", None),
     (LOWBIT, "spark_vllm.py", None),
     (LOWBIT, "test_spark_vllm.py", None),
+    (LOWBIT, "test_subjects.py", None),
 )
 
 
@@ -1090,6 +1102,7 @@ def run(git, focus=None, *, list_only=False, jobs=1):
 
 # Include the exact experiment arguments, especially for programs shared across runs.
 SUMMARY = (
+    (LOWBIT, "subject_check.py", "--git"),
     (BASE.parent / "docs" / "mx-routed", "check.py", "--git"),
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
@@ -1180,6 +1193,8 @@ FOCUS = {
     "quality": (
         "mix23_model_check.py",
         "mix23_subjects.py",
+        "subject_check.py",
+        "test_subjects.py",
         "test_mix23_subjects.py",
         "answer_changes.py",
         "answer_effects.py",
@@ -1372,6 +1387,12 @@ def select(focus):
         return chosen
     required = {(LOWBIT, name) for name in FOCUS[focus]}
     if focus == "quality":
+        required.update(
+            {
+                (DATA.parent, "subject_choices.py"),
+                (DATA.parent, "test_subject_choices.py"),
+            }
+        )
         required.update(
             (DATA.parent, name)
             for name in (

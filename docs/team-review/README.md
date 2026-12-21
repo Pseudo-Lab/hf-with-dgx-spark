@@ -96,7 +96,7 @@ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 python3 -IB -m unittest discover -s "$w
 
 ## GB10에서 독립적으로 확인한 범위
 
-원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 첫 리뷰의 네 기술 항목을 같은 사례로 검사했다. #2의 [Hub 링크 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)까지 확인해 두 PR에서 다섯 건을 해결 처리했다. 아래는 별도로 실행한 **정확도** 검사다. 기존 처리량이나 지연 시간을 재측정하지 않았다.
+원래 리뷰와 후속 리뷰 모두 같은 프로젝트 PR에 남겼다. 첫 리뷰의 네 기술 항목을 같은 사례로 검사했다. #2의 [Hub 링크 수정](https://github.com/Pseudo-Lab/hf-with-dgx-spark/commit/853ff269854d1269a5dc3bdc483013d27375287b)까지 확인해 두 PR에서 다섯 건을 해결 처리했다. 앞서 실행한 단일 입력 검사와 [16조건의 추가 비트 대조 및 시간 측정](flash/README.md)을 구분한다. 원 작성자의 전체 성능표를 재측정하지 않았다. 16조건에서 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다.
 
 ### [#2의 입력 한 건과 8개 구현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/2#pullrequestreview-6437203361)
 
@@ -127,7 +127,7 @@ CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 python3 -IB -m unittest discover -s "$w
 
 GB10(SM121)에서 `test_adapter.py`와 `test_images.py` 두 검사 모두 건너뛴 항목 없이 통과했다. 타일링과 슬라이싱을 바꾸는 부분 교체 경로를 확인했다. 기본 단일 프레임 경로는 BF16·FP16 각각에서 원본과 FP32 기준을 함께 사용해 인코더 사후분포와 고정 잠재값의 디코더 출력을 대조했다. 무작위 소형 VAE 한 개로 한정되므로 사전학습 모델의 화질이나 속도를 평가하는 자료로 쓸 수 없다.
 
-[실제 체크포인트에서 패키지를 다시 검사한 결과](vae/README.md)도 추가했다. 같은 정밀도의 원본과 반복 실행을 구분하고 FP32 오차, 지원 범위를 벗어나면 원본으로 돌아가는지, 구간별 실행 시간을 기록했다.
+[실제 체크포인트에서 패키지를 다시 검사한 결과](vae/README.md)도 추가했다. 같은 정밀도의 원본과 반복 실행을 구분하고 FP32 오차, 지원 범위를 벗어나면 원본으로 돌아가는지, 구간별 실행 시간을 기록했다. [사진 세 장의 복원 결과](vae/README.md#실제-사진을-인코딩하고-복원했을-때)에서 인코더와 디코더를 함께 교체한 여섯 조건의 PSNR 변화는 −0.006~+0.017dB였다.
 
 ## FlashAttention 4 배포본을 직접 대조하기
 

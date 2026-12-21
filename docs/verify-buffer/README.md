@@ -1,5 +1,7 @@
 # Reproduce a false pass in `kernels benchmark`
 
+See the [compatibility and cost checks](compat/README.md) before using the initial patch. An unconditional snapshot breaks four real benchmarks that assemble their output during verification.
+
 This small, deliberately incorrect Torch kernel writes `[1, 2]`. The reference produces `[1, 1]`. An error of one exceeds the default tolerance. The result depends on which tensor holds the reference.
 
 Use PyTorch with a working backend and `kernels[benchmark]==0.19.1`. A CPU-only PyTorch wheel works. From the root of this repository run each command separately. The directory is a self-contained local kernel. No model, kernel builder, external checkout, API token or Hub upload is needed.

@@ -1,5 +1,7 @@
 # 기준 함수가 출력을 덮어써도 커널 오류를 검출하기
 
+**[호환성 검증과 복사 비용](verify-buffer/compat/README.md)** · 첫 복사 패치를 그대로 쓰면 검증 단계에서 실제 출력을 조립하는 공개 예제 네 건이 실패한다. 아래 결과는 출력이 미리 준비된 조건에서 확인했다.
+
 [기본 수정안](benchmark-snapshot.diff) · [비트 비교를 이미 적용한 경우](benchmark-snapshot-exact.diff) · [인위적 결함을 넣는 실행 코드](check_hf_snapshot_output.py) · [CPU·GB10 기록](../reports/qwen4-gb10/gb10-01/hf-eager-output.json) · [기록 검사](check_hf_output_records.py)
 
 **커널이 1.25를 썼는데 기준 함수가 같은 자리에 1.0을 쓰면 두 값이 같다고 판정된다.** [Hugging Face Kernels 0.19.1](https://github.com/huggingface/kernels/blob/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/kernels/src/kernels/_internals/cli/benchmark.py)과 [개발판 34d890f](https://github.com/huggingface/kernels/blob/34d890fc3738c1c09389ac7e5efda1028fea4cb8/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520)에서 재현했다. GB10용 Qwen 4 커널은 할당 비용을 줄이기 위해 출력 버퍼를 재사용한다. 이 예제는 그런 커널의 검사 방법을 시험하려고 의도적으로 틀린 값을 넣었다. 아래의 실제 패키지 시험에서는 이 오류가 발견되지 않았다.

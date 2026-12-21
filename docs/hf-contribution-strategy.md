@@ -26,12 +26,13 @@ python3 -BES docs/verify-buffer/check.py --fixed
 ```
 
 - **제안 범위**는 기준 함수를 호출하기 직전에 출력을 보존하는 것이다. 시간 측정 밖에서 출력 한 벌과 동기화 한 번이 추가된다. 큰 텐서의 추가 메모리 비용도 밝힌다. 허용 오차와 시간 측정 반복문은 유지한다.
-- **다음 단계**는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 출력 보존 비용과 수정 범위에 대한 메인테이너의 의견을 확인하는 것이다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따르면 동의와 추천이 필요하다. 제출 당시 [추천 명단](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/VOUCHED.td)에 `junejae`가 없었다. 이슈에는 AI 사용 내역과 재현 프롬프트를 공개했다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다. 동의가 오면 사람이 출력 공유, 부분 겹침, 속성 재할당에 대한 회귀 테스트와 수정안을 검토해 제출한다.
+- **호환성 확인**에서 첫 복사 패치가 검증 중 출력을 조립하는 공개 예제 네 건을 실패시켜 이슈에 추가했다. [CPU 60건과 GB10 복사 비용](verify-buffer/compat/README.md)을 함께 확인한다. FP32 어휘 128행에서는 127,926,272바이트의 할당이 추가됐고 복사와 동기화 시간 중앙값은 1.16ms였다. 시간 측정 구간에 진입하기 전에 복사본을 해제했다.
+- **다음 단계**는 [huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에서 출력 보존 비용과 수정 범위에 대한 메인테이너의 의견을 확인하는 것이다. [Kernels 기여 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/CONTRIBUTING.md#open-an-issue-first)에 따르면 동의와 추천이 필요하다. 제출 당시 [추천 명단](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/.github/VOUCHED.td)에 `junejae`가 없었다. 이슈에는 AI 사용 내역과 재현 프롬프트를 공개했다. [저장소의 에이전트 지침](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/AGENTS.md)은 사람의 검토와 직접 제출을 요구한다. 동의가 오면 사람이 출력 공유, 부분 겹침, 속성 재할당과 검증 중 출력 조립까지 포함한 회귀 테스트와 수정안을 검토해 제출한다.
 - **후속 후보**는 [크기 검사](verify-shape/README.md), [정수 인덱스](verify-indices/README.md), [그래프 재생](hf-benchmark-replay.md), [선택적 비트 비교](hf-benchmark-bits.md)다. 첫 이슈에 묶지 않는다. 이미 수정됐거나 유지보수자가 다른 방향을 택하면 해당 검사를 재현 자료로 남긴다.
 
 ## 2. 다른 두 기여자의 결과를 어디에 보탤까
 
-[세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4의 최초 지적 네 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계했다. 동료의 전체 성능표를 GPU에서 재측정하지는 않았다.
+[세 PR의 재현 명령과 판정 기준](team-review/README.md)에 최초 코드, 수정본, 별도 GB10 확인 결과를 나눠 기록했다. #2·#4에서 남긴 지적 다섯 건은 수정본을 검증한 뒤 해결 처리했다. #5는 저장된 시간을 다시 집계했다. 동료의 전체 성능표를 GPU에서 재측정하지는 않았다.
 
 ### Qwen3.5 GDN · 기존 성능 이슈에 수정 후 결과 추가
 
@@ -54,6 +55,8 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 [이후의 빌드 갱신 #1445](https://github.com/huggingface/kernels-community/pull/1445)도 확인했다. [`0d37d34`까지의 변경](https://github.com/huggingface/kernels-community/compare/b18ddc35c7a74c20316bcb36a1c4e240e51e3d0b...0d37d3404139f08337764dd6a77ee28be0775de9) 중 `flash-attn4`에서는 `flake.lock`의 `kernel-builder` 리비전만 `9d94750`에서 `8d5cd42`로 올라갔다. 위 두 소스 파일과 확인한 Hub v2·main의 리비전은 그대로였다. 재검증할 때도 PyTorch 빌드 지원과 공유 메모리 처리 변경을 구분한다.
 
+[별도 GB10 측정](team-review/flash/README.md)에서 16조건에서 타일 높이를 바꿨을 때, 두 호출 방식의 출력과 LSE가 다섯 시드 모두 HF와 일치한 경우는 16건이었다. 이 중 두 실행 순서에서 모두 빨랐던 조건은 16건이었다. 고정 타일의 K/V 너비가 HF와 같을 때 160/160건, 다를 때 0/300건의 출력이 비트 단위로 일치했다. 이 결과로 전체 환경의 기본 타일을 교체하기에는 근거가 부족하다.
+
 ### Qwen-Image VAE · 고정 입력으로 체크포인트 검증
 
 [PR #4](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4)의 기본 단일 프레임 경로와 일부 모듈만 교체하는 경로를 따로 시험한다. [리뷰의 CPU 재현](https://github.com/Pseudo-Lab/hf-with-dgx-spark/pull/4#pullrequestreview-6436011494)에서 래핑 후 타일링을 꺼도 복사한 뷰가 이전 설정을 사용했다. 무작위 소형 VAE의 픽셀 최대 절대 차이는 약 0.537이었다. 뷰의 설정까지 맞추자 차이가 사라졌다. 이는 실제 체크포인트의 화질 측정과 구분한다.
@@ -62,7 +65,9 @@ python3 -BES docs/verify-buffer/check.py --fixed
 
 [실제 Qwen-Image VAE의 별도 측정](team-review/vae/README.md)에서는 PR #4의 `a6cd938`을 빌드해 GB10에서 확인했다. BF16·FP16과 세 해상도의 인코딩·디코딩 12개 조건이 모두 두 오차 기준을 통과했다. 같은 정밀도의 원본과 비트가 같은 조건은 0개였다. 240회 측정에서 각 경로의 반복 출력은 같았다. 원본 대비 시간 단축률은 61.0~82.5%였다. 영상·학습 등 24건에서 원본으로 위임하는 것을 확인했다. 작은 합성 영상 두 프레임의 디코딩도 별도로 대조했다.
 
-[Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 반복 일치와 원본 대비 수치 오차를 구분하고, 비트 동등성이 필요한 사용자에게는 원본 경로를 유지한다. 실제 사진의 인코딩과 고정 잠재값의 디코딩을 따로 검증한 뒤 시각 품질을 판단해야 한다.
+[공개 사진의 추가 복원 실험](team-review/vae/README.md#실제-사진을-인코딩하고-복원했을-때)은 두 정밀도에서 인코더와 디코더를 한쪽씩 바꿔 영향도 따로 확인했다. 두 모듈을 모두 교체했을 때 사진 3장에서 입력 대비 PSNR 변화는 −0.006~+0.017dB였다. 복원 출력 비트가 원본과 같은 조건은 0/6개였다. 이 수치로 사람이 느끼는 화질이나 전체 생성 파이프라인의 품질을 판단할 수는 없다.
+
+[Diffusers 기여 안내](https://huggingface.co/docs/diffusers/en/conceptual/contribution)에 따라 선택적 연동 지점을 논의한다. 반복 일치와 원본 대비 수치 오차를 구분하고, 비트 동등성이 필요한 사용자에게는 원본 경로를 유지한다.
 
 ## 3. KREW 커널 배포와 세 사람의 검토
 
