@@ -1464,6 +1464,37 @@ def _linked_options(api, args):
         yield
 
 
+def _prompt_projections(api, n, width):
+    if n >= 8192 and width in (96, 128):
+        return api.front._projection_rows(width, width)
+    return nullcontext()
+
+
+def _prompt_projection_stats(hits, n, mode, width):
+    """Count both Rust launches for each layer, ignoring unrelated decode calls."""
+    if (
+        mode not in ("w3", "bf16")
+        or type(width) is not int
+        or width not in (64, 96, 128)
+    ):
+        raise ValueError("Expected a supported GB10 prompt projection")
+    kind = "exp" if mode == "bf16" else "w3"
+    expected = 40 if n >= 8192 else 0
+    for group in ("exp", "w3"):
+        for size in (64, 96, 128):
+            # Short requests keep their old plan, which can also contain
+            # 64-row jobs. Only count launches for the long-prompt option.
+            if size == 64 and not expected:
+                continue
+            block = "fused_long" if size == 64 else f"rows{size}"
+            goal = expected if group == kind and size == width else 0
+            if any(
+                hits.count(f"{group}_{block}_{side}") != goal for side in ("up", "down")
+            ):
+                raise RuntimeError("Unexpected expert projections for --prompt-rows")
+    return {"prompt_rows_requested": width, "prompt_rows_layers": expected}
+
+
 def main(*, loader=None, after_requests=None):
     """Allow an offline audit after the last timed request of one stream."""
     if loader is None:
@@ -2283,6 +2314,12 @@ def main(*, loader=None, after_requests=None):
         help="Group adjacent verifier jobs by expert ID, preserving original route slots and reduction order. Requires a wide Spark verifier.",
     )
     parser.add_argument(
+        "--prompt-rows",
+        type=int,
+        choices=(64, 96, 128),
+        help="Use this many rows per long CUDA Rust expert job on fresh prompts of at least 8192 tokens with --spark w3 or --spark bf16 --bf16-prefill staged. 64 keeps the original plan.",
+    )
+    parser.add_argument(
         "--prompt-routes",
         action="store_true",
         help="Build all six expert queues and the route permutation on the GPU for 13 to 2048 prompt tokens. Requires --spark w3 or staged --spark bf16.",
@@ -2426,12 +2463,17 @@ def main(*, loader=None, after_requests=None):
         parser.error("--bf16-prefill requires --spark bf16 or --spark-1024 bf16")
     if args.linked_ple and args.spark is None:
         parser.error("--linked-ple requires single-request --spark bf16 or w3")
-    if args.prompt_routes and not (
+    if not (
         args.spark == "w3" or (args.spark == "bf16" and args.bf16_prefill == "staged")
     ):
-        parser.error(
-            "--prompt-routes requires --spark w3 or --spark bf16 --bf16-prefill staged"
-        )
+        for option, value in (
+            ("--prompt-rows", args.prompt_rows),
+            ("--prompt-routes", args.prompt_routes),
+        ):
+            if value:
+                parser.error(
+                    f"{option} requires --spark w3 or --spark bf16 --bf16-prefill staged"
+                )
     if args.spark is not None:
         from spark_profile import expand
 
@@ -3152,11 +3194,12 @@ def main(*, loader=None, after_requests=None):
             if args.jsonl and enabled:
                 before = {key: dict(ctr) for key, ctr in enabled.items()}
             timer = Timer() if args.jsonl else None
-            torch.cuda.synchronize()
-            start = perf_counter()
-            output, _ = runner.generate(ids, args.max_new_tokens, streamer=timer)
-            torch.cuda.synchronize()
-            elapsed = perf_counter() - start
+            with _prompt_projections(api, ids.size(1), args.prompt_rows):
+                torch.cuda.synchronize()
+                start = perf_counter()
+                output, _ = runner.generate(ids, args.max_new_tokens, streamer=timer)
+                torch.cuda.synchronize()
+                elapsed = perf_counter() - start
             text = tok.decode(output, skip_special_tokens=True)
             if args.jsonl:
                 if len(timer.times) != len(output) + 1:
@@ -3289,6 +3332,12 @@ def main(*, loader=None, after_requests=None):
                         row["fused_gate_layers"] = gate_hits.count(
                             "w3_inverse"
                         ) + gate_hits.count("w3_prompt_inverse")
+                if args.prompt_rows is not None:
+                    row.update(
+                        _prompt_projection_stats(
+                            gate_hits, ids.size(1), args.spark, args.prompt_rows
+                        )
+                    )
                 if args.prompt_routes:
                     route_replay = "prefill_replay" in gate_hits
                     row["prompt_route_layers"] = (

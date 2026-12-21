@@ -108,6 +108,7 @@ def expand(parser, args):
         "bf16_panel",
         "prepare_vocab",
         "prompt_routes",
+        "prompt_rows",
         "expert_major",
         "expert_64",
         "prompt_heads",

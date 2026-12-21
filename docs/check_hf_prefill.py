@@ -449,7 +449,14 @@ def run(runner, tok, buf, d, raw, ref, targets):
 
 
 def measure(
-    a, *, probe=run, validate=audit, drivers=DRIVERS, options=(), sources=SOURCES
+    a,
+    *,
+    probe=run,
+    validate=audit,
+    drivers=DRIVERS,
+    options=(),
+    sources=SOURCES,
+    extra_prompts=(),
 ):
     """Build one verified worker, allowing a matched within-worker comparison."""
     ev.check(
@@ -510,9 +517,11 @@ def measure(
         )
         buf = io.StringIO()
 
+        startup = [raw[k] for k in ("conv", *extra_prompts)]
+
         def after(runner, tok, inputs):
             ev.check(
-                len(inputs) == 1 and inputs[0].flatten().tolist() == raw["conv"],
+                [x.flatten().tolist() for x in inputs] == startup,
                 "Different first input",
             )
             probe(runner, tok, buf, d, raw, ref, targets)
@@ -526,7 +535,7 @@ def measure(
             "--prompt-ids",
             "--max-new-tokens",
             "1",
-            ",".join(map(str, raw["conv"])),
+            *(",".join(map(str, ids)) for ids in startup),
         ]
         torch.cuda.reset_peak_memory_stats()
         with contextlib.redirect_stdout(buf):

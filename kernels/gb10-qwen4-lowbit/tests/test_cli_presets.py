@@ -1641,3 +1641,76 @@ def test_prepare_vocab(monkeypatch):
             ]
     with pytest.raises(SystemExit):
         parse(monkeypatch, "--prepare-vocab")
+
+
+@pytest.mark.parametrize("variant", ["--spark", "--spark-1024"])
+@pytest.mark.parametrize(
+    "mode,extra", [("bf16", ("--bf16-prefill", "staged")), ("w3", ())]
+)
+@pytest.mark.parametrize("width", [64, 96, 128])
+def test_prompt_rows(monkeypatch, variant, mode, extra, width):
+    flags = variant, mode, *extra, "--prompt-routes", "--jsonl"
+    default = parse(monkeypatch, *flags)
+    assert default["prompt_rows"] is None
+    actual = parse(monkeypatch, *flags, "--prompt-rows", str(width))
+    assert actual == default | {"prompt_rows": width}
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [(), ("--spark", "bf16"), ("--spark-1024", "bf16", "--bf16-prefill", "fused")],
+)
+def test_prompt_rows_validation(monkeypatch, flags, capsys):
+    with pytest.raises(SystemExit):
+        parse(monkeypatch, *flags, "--prompt-rows", "128")
+    assert "--prompt-rows requires" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("mode,kind", [("w3", "w3"), ("bf16", "exp")])
+@pytest.mark.parametrize("width", [64, 96, 128])
+def test_prompt_rows_counters(mode, kind, width):
+    count = generate._prompt_projection_stats
+    name = "fused_long" if width == 64 else f"rows{width}"
+    hits = [f"{kind}_{name}_{part}" for part in ("up", "down")] * 40
+    for n in (8192, 32768):
+        assert count(hits, n, mode, width) == {
+            "prompt_rows_requested": width,
+            "prompt_rows_layers": 40,
+        }
+        for wrong in ([], hits[1:], hits + hits[:1], hits + ["exp_rows96_up"]):
+            with pytest.raises(RuntimeError):
+                count(wrong, n, mode, width)
+    for n in (1, 2048, 8154, 8191):
+        assert (
+            count([f"{kind}_fused_long_up"], n, mode, width)["prompt_rows_layers"] == 0
+        )
+        with pytest.raises(RuntimeError):
+            count(["w3_rows96_down"], n, mode, width)
+
+
+@pytest.mark.parametrize("width", [None, 64, 96, 128])
+def test_prompt_projections_reset(width):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    calls = []
+
+    @contextmanager
+    def enter(up, down):
+        calls.append((up, down))
+        try:
+            yield
+        finally:
+            calls.pop()
+
+    api = SimpleNamespace(front=SimpleNamespace(_projection_rows=enter))
+    for n in (1, 8191, 8192, 32768):
+        with (
+            pytest.raises(RuntimeError, match="abort"),
+            generate._prompt_projections(api, n, width),
+        ):
+            assert calls == (
+                [(width, width)] if width in (96, 128) and n >= 8192 else []
+            )
+            raise RuntimeError("abort")
+        assert not calls
