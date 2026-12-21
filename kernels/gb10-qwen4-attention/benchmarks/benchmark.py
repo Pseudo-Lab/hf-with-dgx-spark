@@ -2129,9 +2129,17 @@ class Qwen4RaggedDelta(Benchmark):
             cum,
             scale,
             self.span,
-            skip_zero=self.mode == "start",
+            skip_zero=self.mode in ("start", "skip", "flat"),
+            tokens=self.g.size(1) if self.mode == "flat" else None,
         )
         flat = out.flatten(0, 1)
+        if self.mode in ("padded", "skip", "flat"):
+            # Match the production wide-to-live copy before formatting
+            # the output and state for the common CLI comparison.
+            if self.mode != "flat":
+                flat = torch.cat([flat[start : start + n] for start, n in self.live])
+            self.out = torch.cat((flat.reshape(-1).float(), final.reshape(-1)))
+            return
         parts = [flat[start : start + n].reshape(-1).float() for start, n in self.live]
         self.out = torch.cat([*parts, final.reshape(-1)])
 
@@ -2224,3 +2232,19 @@ class Qwen4RaggedDelta(Benchmark):
 
     benchmark_start_mixed16 = invoke
     verify_start_mixed16 = reference
+
+
+def _flat_delta_workload(key):
+    cls = Qwen4RaggedDelta
+
+    def setup(self):
+        self.prepare(key)
+
+    setattr(cls, "setup_" + key, setup)
+    setattr(cls, "benchmark_" + key, cls.invoke)
+    setattr(cls, "verify_" + key, cls.reference)
+
+
+for _group in Qwen4RaggedDelta.lengths:
+    for _path in ("padded", "skip", "flat"):
+        _flat_delta_workload(_path + "_" + _group)

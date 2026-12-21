@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 import torch
 
+MODES = ("serial", "rows", "start", "padded", "skip", "flat")
+
 
 def workload():
     script = Path(__file__).resolve().parents[1] / "benchmarks" / "benchmark.py"
@@ -22,7 +24,7 @@ def test_schema():
     for name, sizes in job.lengths.items():
         assert all(33 <= v <= 128 for v in sizes)
         for prefix in ("setup", "benchmark", "verify"):
-            for mode in ("serial", "rows", "start"):
+            for mode in MODES:
                 assert callable(getattr(job, f"{prefix}_{mode}_{name}"))
     words = torch.tensor([1.0, 0.0, 1.0])
     with pytest.raises(RuntimeError, match="bit mismatch"):
@@ -43,6 +45,7 @@ def test_replay(gb10, kernel, monkeypatch, group):
             "fused_delta_prepare",
             "delta_scan_rows",
             "delta_scan_start",
+            "delta_scan_flat",
         )
         watch = {int(functions[k]): k for k in names}
         calls = []
@@ -57,7 +60,7 @@ def test_replay(gb10, kernel, monkeypatch, group):
 
         monkeypatch.setattr(m, "_launch", trace)
         metadata = []
-        for mode in ("serial", "rows", "start"):
+        for mode in MODES:
             job = workload()()
             job.device = dev
             job.kernel = kernel
@@ -86,7 +89,14 @@ def test_replay(gb10, kernel, monkeypatch, group):
                 else [
                     ("prefill_rates_rows", 8, 256, r, (c << 32) | n),
                     ("fused_delta_prepare", 32, 256, c, 64),
-                    ("delta_scan_" + mode, 128, 128, r, c),
+                    (
+                        "delta_scan_"
+                        + {"padded": "rows", "skip": "start"}.get(mode, mode),
+                        128,
+                        128,
+                        r,
+                        (n << 32) | c if mode == "flat" else c,
+                    ),
                 ]
             )
             for i in range(3):
