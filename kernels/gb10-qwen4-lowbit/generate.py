@@ -8,13 +8,13 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from time import perf_counter, perf_counter_ns
 
-import gb10_memory
-import prefix_session
+import kernels
 import torch
-from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
 from transformers import AutoTokenizer
 
-import kernels
+import gb10_memory
+import prefix_session
+from plans import MIXED, PARTIAL, UNIFORM, WIDE, layout
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RECORDS = HERE.parents[1] / "reports/qwen4-gb10/gb10-01/lowbit"
@@ -1908,6 +1908,11 @@ def main(*, loader=None, after_requests=None):
         help="Suggest short substitutions observed in the confirmed answer (implies --prompt-lookup-127).",
     )
     parser.add_argument(
+        "--rust-choice",
+        action="store_true",
+        help="Choose unmasked verification IDs from all 248320 BF16 scores with two CUDA Rust reductions.",
+    )
+    parser.add_argument(
         "--code-lookup",
         action="store_true",
         help="Propose prompt spans for edits, growing to 511 tokens only after long matches. Needs full vocabulary verification.",
@@ -2936,6 +2941,18 @@ def main(*, loader=None, after_requests=None):
         args.screen_head = True
     elif args.screen_head:
         args.screen_bits = 5
+    if args.rust_choice and (
+        args.engine == "classic"
+        or args.mtp != "wide"
+        or not args.rust_draft
+        or args.batch_size != 1
+        or args.screen_head
+        or args.rust_screen
+        or args.screen_bits is not None
+    ):
+        parser.error(
+            "--rust-choice needs a single Rust MTP7 stream and a full target vocabulary"
+        )
     if args.code_lookup and (
         args.screen_head or args.rust_screen or args.screen_bits is not None
     ):
@@ -3225,6 +3242,8 @@ def main(*, loader=None, after_requests=None):
                 repeat_edits=args.repeat_edits,
                 guard_edits=args.guard_edits,
             )
+        if args.rust_choice:
+            runner.enable_rust_choice()
         if args.batch_size > 1:
             return concurrent(runner, tok, inputs, args, budget=budget)
         if args.reuse_prefix:
@@ -3245,6 +3264,8 @@ def main(*, loader=None, after_requests=None):
             if args.jsonl and enabled:
                 before = {key: dict(ctr) for key, ctr in enabled.items()}
             timer = Timer() if args.jsonl else None
+            if args.rust_choice and args.jsonl:
+                choice_start = runner._rust_choice.hits
             with _prompt_projections(api, ids.size(1), args.prompt_rows):
                 torch.cuda.synchronize()
                 start = perf_counter()
@@ -3263,6 +3284,15 @@ def main(*, loader=None, after_requests=None):
                     "engine": "stream" if configuration["accelerated"] else "classic",
                     "thinking": args.thinking,
                     "screen_head": args.screen_head,
+                    **(
+                        {
+                            "rust_choice": True,
+                            "choice_calls": runner._rust_choice.hits - choice_start,
+                            "choice_bytes": runner._rust_choice.nbytes,
+                        }
+                        if args.rust_choice
+                        else {}
+                    ),
                     "screen_bits": args.screen_bits,
                     "rust_draft": args.rust_draft,
                     "rust_experts": args.rust_experts,

@@ -329,6 +329,8 @@ EXPECTED = {
         "trellis_search": 5,
         "residual_path7": 5,
         "dflux_window8": 7,
+        "zmax_tile256": 2,
+        "zmax_row970": 2,
         "vocab4_d32": 6,
         "vocab4_d128": 6,
         "vocab12_d32": 6,
@@ -2125,6 +2127,31 @@ def table_fit_ptx(text):
             )
 
 
+def choice_ptx(text):
+    for name, read, write in (
+        ("zmax_tile256", "ld.global.v4.u32", "st.global.b32"),
+        ("zmax_row970", "ld.global.b32", "st.global.b64"),
+    ):
+        m = re.search(r"(?ms)^\.visible \.entry " + name + r"\(.*?^}", text)
+        check(m is not None, "Missing exact choice path")
+        body = m.group()
+        check(
+            all(s in body for s in (read, write, "redux.sync.max.u32"))
+            and not any(
+                s in body
+                for s in (
+                    "bar.sync",
+                    "ld.local",
+                    "st.local",
+                    "atom.",
+                    ".f32",
+                    "call.uni",
+                )
+            ),
+            "Unexpected full-vocabulary BF16 choice",
+        )
+
+
 def dflux_ptx(text):
     window = re.search(r"(?ms)^\.visible \.entry dflux_window8\(.*?^}", text)
     check(
@@ -2472,6 +2499,7 @@ def run(names, *, build=False, compile_again=False):
             vector_tile_loads(ptx.read_text())
             panel_fit_ptx(ptx.read_text())
             dflux_ptx(ptx.read_text())
+            choice_ptx(ptx.read_text())
             table_fit_ptx(ptx.read_text())
             byte_ptx(ptx.read_text())
             dual_ptx(ptx.read_text())

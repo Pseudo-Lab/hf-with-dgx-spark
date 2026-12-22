@@ -296,6 +296,7 @@ class Stream(Decoder):
         self._quad_suffix = False
         self._octet_suffix = False
         self._code_lookup = False
+        self._rust_choice = None
         self._prompt_lookup = False
         self._prompt_lookup_127 = False
         self._repeat_edits = False
@@ -726,9 +727,35 @@ class Stream(Decoder):
             features = captured[0]
         return out, features
 
+    def enable_rust_choice(self, enabled=True):
+        """Opt in to a full-vocabulary BF16 reduction on unmasked target blocks."""
+        from threading import get_ident
+
+        from . import choice
+
+        if type(enabled) is not bool:
+            raise ValueError("Expected a boolean choice switch")
+        if (
+            self.closed
+            or self.busy
+            or self.owner != get_ident()
+            or self.stream != torch.cuda.current_stream(self.device)
+            or not self._ready()
+        ):
+            raise RuntimeError("Prepare choices on an idle owning stream")
+        if enabled:
+            if self._rust_choice is None:
+                self._rust_choice = choice.prepare(self)
+        else:
+            self._rust_choice = None
+
     def _pick(self, logits, fixed, forced):
         if forced is not None:
             return forced.view(-1, 1)
+        if not fixed and self._rust_choice is not None:
+            result = self._rust_choice.lookup(logits)
+            if result is not None:
+                return result
         values = logits[:, -1].float()
         if fixed:
             values.index_fill_(1, self.eos, -torch.inf)
