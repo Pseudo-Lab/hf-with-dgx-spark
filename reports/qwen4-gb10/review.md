@@ -16,6 +16,7 @@ python3 -BES reports/qwen4-gb10/verify.py --focus summary --jobs 3
 
 5. [세 앱의 개발과 수정](products.md)은 모든 시도의 응답 파일, 토큰, 브라우저 판정과 시간을 다시 대조한다. 첫 명령에서는 원본과 KREW BF16의 아홉 쌍이 같은 ID·응답·검증 지문인지 확인한다. 두 번째 명령에서는 [실행별 시간표](gb10-01/products/requests.csv)와 입력 변경·저장·복원 결과도 대조한다. 캡처 속 예제 수치는 계산 검사용이다. 실제 모델 시간은 표에서 읽는다.
 6. [남은 두 오류의 수리](product-patches.md)는 여섯 경로에서 전체 HTML과 변경분을 각각 제출한 24건이다. [검산기](../../experiments/qwen4-products/audit_patch.py)는 파일 구성·22개 조건·실제 납품 시간을 재계산한다. 원본과 KREW BF16의 네 응답, 저비트 두 경로와 각각의 단일 토큰 기준을 구분한다. [재시작 검사](gb10-01/product-reopen/patch.json)는 이전 합격판을 Chrome 종료 후 다시 열어 편집한 별도 결과다.
+7. [새 CLI 프로세스의 세 요청](product-launch.md)은 BF16과 W3에서 검증 폭 세 가지를 순방향·역방향으로 잰 12건이다. [원시 시계](gb10-01/product-launch/launches.csv)에서 세 번째 응답 도착과 종료를 구분하고, [검산기](../../experiments/qwen4-products/audit_launch.py)로 GNU time·36개 시간 측정 응답·18개 별도 로짓 및 캐시 검사를 대조한다.
 
 웹에서 변경 내역이 잘리면 [영역별 파일 목록](#웹에서-생략된-변경-파일-찾기)을 연다. [세 사람이 먼저 볼 검사](#세-사람이-먼저-볼-검사-고르기)는 담당별 명령과 대조할 결과를 안내한다.
 
