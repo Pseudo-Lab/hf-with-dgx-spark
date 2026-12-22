@@ -1,0 +1,38 @@
+<<<<<<< SEARCH
+<input type="number" id="seconds" min="0.01" step="any">
+=======
+<input type="number" id="seconds" step="any">
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+if(isNaN(seconds)||seconds<=0){$error.textContent='총 걸린 초는 0보다 커야 합니다.';$seconds.focus();return;}
+if(!/^\d+(\.\d+)?$/.test(secondsStr)){$error.textContent='총 걸린 초에 소수점이 아닌 값을 입력해 주세요.';$seconds.focus();return;}
+var decPart=secondsStr.split('.')[1];
+if(decPart&&decPart.length>1){$error.textContent='총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다.';$seconds.focus();return;}
+=======
+if(isNaN(seconds)||!isFinite(seconds)||seconds<=0){$error.textContent='총 걸린 초는 0보다 유한한 커야 합니다.';$seconds.focus();return;}
+if(!/^\d+(\.\d+)?$/.test(secondsStr)){$error.textContent='총 걸린 초에 유효한 숫자를 입력해 주세요.';$seconds.focus();return;}
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+table{width:100%;border-collapse:collapse;font-size:.85rem;table-layout:fixed}
+=======
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+@media(max-width:420px){
+thead th,td{padding:4px 2px;font-size:.72rem}
+.summary{gap:8px}
+.summary .box{padding:6px 10px}
+button.remove{padding:2px 5px;font-size:.7rem}
+}
+=======
+@media(max-width:420px){
+thead th,td{padding:4px 2px;font-size:.72rem}
+.summary{gap:8px}
+.summary .box{padding:6px 10px}
+button.remove{padding:2px 5px;font-size:.7rem}
+#rows td:last-child{text-align:right}
+}
+>>>>>>> REPLACE

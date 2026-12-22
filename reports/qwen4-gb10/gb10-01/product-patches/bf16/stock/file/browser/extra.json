@@ -1,0 +1,18 @@
+{
+  "case": "stock",
+  "chrome": "159.0.8154.112",
+  "source": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+  "first": "be27c08dbee3866bb76860b86942533df9cdca0d02aa84b774bdee693d4d57cb",
+  "day": {
+    "stage": "complete",
+    "failure": null
+  },
+  "migration": {
+    "stage": "complete",
+    "failure": null
+  },
+  "mobile": {
+    "stage": "complete",
+    "failure": null
+  }
+}

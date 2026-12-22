@@ -180,6 +180,22 @@ python3 -BES audit_pick.py --git
 
 실험은 동일한 12개 앱 수정 의뢰를 세 프로필·세 선택 방식으로 순방향과 역방향에서 생성했다. 시간 측정 216건과 독립 출력·전체 어휘 로짓·캐시 검산 108건을 구분했다. 실행기는 [고정한 전체 모델](run_pick.py)을 불러온다. `--rust-choice`는 사전 등록된 전체 어휘 BF16 검증 버퍼에만 적용되며, 첫 토큰과 등록되지 않은 입력에는 기존 경로를 사용한다. 검산기는 저장된 공개 증거만 읽으며 모델을 다시 실행하지 않는다.
 
+## 남은 두 앱 오류를 전체 파일과 변경분으로 고치기
+
+[24개 제출과 납품 시간](../../reports/qwen4-gb10/product-patches.md) · [고정한 요청·실행 순서](patch-plan.md) · [요청별 원시 시간](../../reports/qwen4-gb10/gb10-01/product-patches/requests.csv) · [재시작 검사](../../reports/qwen4-gb10/gb10-01/product-reopen/patch.json)
+
+```bash
+python3 -BES test_patch.py
+python3 -BES test_audit_patch.py
+python3 -BES audit_patch.py --git
+python3 -BES test_reopen.py
+python3 -BES reopen_check.py
+python3 -BES test_compare_clocks.py
+python3 -BES compare_clocks.py
+```
+
+앞선 인수인계 뒤 결함이 남은 두 HTML을 고정하고, 여섯 전체 모델 경로에 완성 파일과 줄 단위 변경분을 한 번씩 요청했다. [적용기](patch_plan.py)는 변경 위치가 유일할 때만 원문에 반영한다. 브라우저에서 기존 20개와 새 데스크톱·모바일 시나리오 2개를 검사한다. 측정 뒤 BF16은 원본과, 두 KREW 저비트 경로는 같은 양자화 가중치의 단일 토큰 실행과 전체 로짓·캐시를 다시 대조했다. 공개 검산기는 저장된 증거만 읽는다. [재시작 검사 코드](reopen_chrome.py)는 앞 단계의 합격 파일도 Chrome 종료 후 다시 열어 저장과 삭제를 확인한다.
+
 ## 같은 답변을 생성하는 동안의 GPU 에너지
 
 [측정 결과](../../reports/qwen4-gb10/product-energy.md) · [측정 범위와 실행 순서](energy-plan.md) · [원시 계수기 기록](../../reports/qwen4-gb10/gb10-01/product-energy/requests.csv)
