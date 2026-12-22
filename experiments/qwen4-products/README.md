@@ -168,6 +168,18 @@ python3 -BES file_times.py
 
 `audit_edits.py`는 원래 출력·전체 어휘 로짓·마지막 캐시와 각 제안의 수락 이력을 검산한다. `file_times.py`는 첫 개발과 인수인계 당시 디스크에 남은 71개 응답 파일의 시각을 저장된 표와 맞춘다. 처음 측정할 때의 파일이 없는 복제 환경에서는 [공개된 시간표](../../reports/qwen4-gb10/gb10-01/product-file-times.csv)와 해시를 확인한다.
 
+## CUDA Rust로 전체 어휘에서 다음 토큰 선택하기
+
+[전체 모델 결과와 한계](../../reports/qwen4-gb10/product-choices.md) · [고정한 실행 순서](pick-plan.md) · [216개 실측 요청](../../reports/qwen4-gb10/gb10-01/product-choices/requests.csv) · [검산 코드](audit_pick.py)
+
+```bash
+python3 -BES test_pick.py
+python3 -BES test_audit_pick.py
+python3 -BES audit_pick.py --git
+```
+
+실험은 동일한 12개 앱 수정 의뢰를 세 프로필·세 선택 방식으로 순방향과 역방향에서 생성했다. 시간 측정 216건과 독립 출력·전체 어휘 로짓·캐시 검산 108건을 구분했다. 실행기는 [고정한 전체 모델](run_pick.py)을 불러온다. `--rust-choice`는 사전 등록된 전체 어휘 BF16 검증 버퍼에만 적용되며, 첫 토큰과 등록되지 않은 입력에는 기존 경로를 사용한다. 검산기는 저장된 공개 증거만 읽으며 모델을 다시 실행하지 않는다.
+
 ## 같은 답변을 생성하는 동안의 GPU 에너지
 
 [측정 결과](../../reports/qwen4-gb10/product-energy.md) · [측정 범위와 실행 순서](energy-plan.md) · [원시 계수기 기록](../../reports/qwen4-gb10/gb10-01/product-energy/requests.csv)

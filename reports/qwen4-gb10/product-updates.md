@@ -206,4 +206,4 @@ Sparkles와 Hibana는 생성 ID와 제출 파일, 브라우저 결과를 보존�
 
 [입력](../../experiments/qwen4-products/handoff.py) · [생성 및 계측](../../experiments/qwen4-products/run_handoff.py) · [검산 코드](../../experiments/qwen4-products/audit_handoff.py) · [화면별 차이](gb10-01/product-updates/captures.json)
 
-같은 요청을 세 가지 토큰 제안 방식으로 다시 실행한 [코드 입력 검색 결과](code-edits.md)와 생성 중의 [GPU 에너지](product-energy.md)를 별도로 기록했다. 두 실험은 첫 개발과 인수인계의 채점 결과를 바꾸지 않는다.
+같은 요청을 세 가지 토큰 제안 방식으로 다시 실행한 [코드 입력 검색 결과](code-edits.md), [CUDA Rust 전체 어휘 선택](product-choices.md), 생성 중의 [GPU 에너지](product-energy.md)를 별도로 기록했다. 이 실험들은 첫 개발과 인수인계의 채점 결과를 바꾸지 않는다.

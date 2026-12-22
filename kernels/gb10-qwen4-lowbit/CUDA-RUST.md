@@ -294,8 +294,9 @@ python -Bu generate.py "$CKPT" --cached "$PRIVATE/ring-mid.safetensors" \
 빌드한 패키지로 다음 순서로 확인할 수 있다.
 
 ```bash
-rustc --edition 2021 --test -O src/choice.rs -o /tmp/qwen4-choice-tests
-/tmp/qwen4-choice-tests
+CHECK_DIR="$(mktemp -d)"
+rustc --edition 2021 --test -O src/choice.rs -o "$CHECK_DIR/qwen4-choice-tests"
+"$CHECK_DIR/qwen4-choice-tests"
 python -m pytest -q tests/test_choice.py
 python choice_cost.py choice-cost.json
 ```
