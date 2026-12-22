@@ -1,0 +1,204 @@
+{
+  "bf16": {
+    "tokens": 7630,
+    "commits": 1728,
+    "forwards": 36,
+    "logit_elements": 42170695680,
+    "trials": {
+      "reuse": [
+        {
+          "wide": 69.264906193,
+          "elapsed": 141.483460609,
+          "reference_steps": 1728,
+          "snapshot_bytes": 198000070,
+          "generation": 13.783901821938343,
+          "peak": 71112770560
+        },
+        {
+          "wide": 72.800436601,
+          "elapsed": 150.417225364,
+          "reference_steps": 1728,
+          "snapshot_bytes": 198000070,
+          "generation": 15.472015687031671,
+          "peak": 71112770560
+        }
+      ],
+      "share": [
+        {
+          "wide": 27.621242402,
+          "elapsed": 108.826181057,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 15.933745454065502,
+          "peak": 71439116800
+        },
+        {
+          "wide": 26.636151981,
+          "elapsed": 101.58976336,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 14.353437636047602,
+          "peak": 71439116800
+        }
+      ],
+      "device": [
+        {
+          "wide": 20.169406173,
+          "elapsed": 93.631517748,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 14.307259831926785,
+          "peak": 71312457728
+        },
+        {
+          "wide": 21.13331103,
+          "elapsed": 96.379432601,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 14.420722753973678,
+          "peak": 71312457728
+        }
+      ]
+    },
+    "wide": {
+      "seconds": {
+        "reuse": 71.032671397,
+        "share": 27.128697191500002,
+        "device": 20.6513586015
+      },
+      "vs_reuse": 3.4396125101348334,
+      "vs_share": 1.3136519352063125,
+      "paired": [
+        3.4341569404121697,
+        3.444819247568704
+      ]
+    },
+    "elapsed": {
+      "seconds": {
+        "reuse": 145.9503429865,
+        "share": 105.2079722085,
+        "device": 95.00547517449999
+      },
+      "vs_reuse": 1.5362308616258982,
+      "vs_share": 1.107388516454033,
+      "paired": [
+        1.5110666153013645,
+        1.5606776394576876
+      ]
+    },
+    "generation": {
+      "seconds": {
+        "reuse": 14.627958754485007,
+        "share": 15.143591545056552,
+        "device": 14.363991292950232
+      },
+      "vs_reuse": 1.018377027397972,
+      "vs_share": 1.0542746257782085,
+      "paired": [
+        0.9634201086625572,
+        1.0729015425227773
+      ]
+    }
+  },
+  "w3": {
+    "tokens": 7230,
+    "commits": 1728,
+    "forwards": 36,
+    "logit_elements": 42170695680,
+    "trials": {
+      "reuse": [
+        {
+          "wide": 48.557741414,
+          "elapsed": 79.115019493,
+          "reference_steps": 1728,
+          "snapshot_bytes": 198000070,
+          "generation": 6.486982506001368,
+          "peak": 45358785024
+        },
+        {
+          "wide": 48.779285921,
+          "elapsed": 79.376255542,
+          "reference_steps": 1728,
+          "snapshot_bytes": 198000070,
+          "generation": 6.500211843987927,
+          "peak": 45358785024
+        }
+      ],
+      "share": [
+        {
+          "wide": 19.864374093,
+          "elapsed": 49.764515578,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 6.531485324027017,
+          "peak": 45688408064
+        },
+        {
+          "wide": 19.877194575,
+          "elapsed": 51.354017865,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 6.46127551200334,
+          "peak": 45688408064
+        }
+      ],
+      "device": [
+        {
+          "wide": 13.345820122,
+          "elapsed": 44.642047742,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 6.488798539037816,
+          "peak": 45560831488
+        },
+        {
+          "wide": 13.254800493,
+          "elapsed": 42.897738375,
+          "reference_steps": 256,
+          "snapshot_bytes": 1680117960,
+          "generation": 6.472041312954389,
+          "peak": 45560831488
+        }
+      ]
+    },
+    "wide": {
+      "seconds": {
+        "reuse": 48.6685136675,
+        "share": 19.870784334,
+        "device": 13.300310307499998
+      },
+      "vs_reuse": 3.6592013676595196,
+      "vs_share": 1.4940090775773054,
+      "paired": [
+        3.6384231894415158,
+        3.6801222279249592
+      ]
+    },
+    "elapsed": {
+      "seconds": {
+        "reuse": 79.2456375175,
+        "share": 50.5592667215,
+        "device": 43.7698930585
+      },
+      "vs_reuse": 1.8105056233878711,
+      "vs_share": 1.1551151531013741,
+      "paired": [
+        1.7722085678109976,
+        1.8503599152038046
+      ]
+    },
+    "generation": {
+      "seconds": {
+        "reuse": 6.4935971749946475,
+        "share": 6.496380418015178,
+        "device": 6.480419925996102
+      },
+      "vs_reuse": 1.0020333943091688,
+      "vs_share": 1.0024628792888945,
+      "paired": [
+        0.9997201279981922,
+        1.0043526500637678
+      ]
+    }
+  }
+}

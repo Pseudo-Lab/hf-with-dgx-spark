@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>GB10에서 Qwen 4의 입력 처리와 코드 생성 비교</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:28px;max-width:1400px;background:#f5f6f9;color:#15283e;font:15px/1.6 system-ui,sans-serif;word-break:keep-all}
+h1{font-size:clamp(1.5rem,3vw,2rem);line-height:1.3;margin:.3em 0}
+small,p{margin:.35em 0;color:#4c5c72}
+header strong,a{color:#006960}a{text-underline-offset:.22em;text-decoration-thickness:.08em}
+form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:20px 0}
+label{display:grid;gap:4px;min-width:0}label,button,#count{font-weight:650;font-size:14px}
+select,button,input{color:inherit;font:inherit;min-width:0;max-width:100%;padding:9px 10px;border:1px solid #a8b6c8;background:white;border-radius:6px;min-height:44px}
+input{font-weight:400;width:156px}
+button{cursor:pointer}
+button[type=reset]{background:#162e48;color:white;border-color:#162e48}
+:focus-visible{outline:3px solid #057970;outline-offset:2px}
+#count{color:#233851;margin-bottom:10px}
+section{overflow:auto;max-height:62vh;background:white;border:1px solid #d1dce5;border-radius:10px}
+table{border-collapse:separate;border-spacing:0;min-width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px;border-bottom:1px solid #e2e7ee;white-space:nowrap}
+thead th{position:sticky;top:0;background:#e9eef6;color:#324862;z-index:2;font-size:13px}
+th:first-child{text-align:left}
+tbody th{font-weight:600;max-width:280px;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+td small,th small{display:block;font-weight:400;font-size:12px}
+tr:last-child td,tr:last-child th{border-bottom:none}
+tbody tr:nth-child(even){background:#f8fafc}tbody tr:hover,tbody tr:focus-within{background:#edf4f7}
+.cold{color:#006960}.code{color:#3748a0}.flag{color:#955409}
+td.cold,td.code{font-weight:700;font-size:15px;min-width:122px}
+.bar{display:block;width:100%;height:5px;background:#e1e8f1;margin:4px 0 1px;overflow:hidden;border-radius:3px}
+.bar i{display:block;height:100%;background:currentColor}
+footer{margin:18px 0 0;max-width:92ch;font-size:14px}
+@media(max-width:720px){
+body{padding:14px}form{gap:10px}label,button{width:calc(50% - 5px)}input{width:100%}
+section{max-height:none;background:transparent;border:none}
+table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+tbody tr,tbody tr:nth-child(even){display:grid;grid-template-columns:1fr 1fr;background:white;border:1px solid #d1dce5;border-radius:8px;padding:6px 10px;margin-top:10px}
+tbody th{grid-column:span 2;max-width:none;padding:8px 4px}td{display:block;min-width:0;padding:6px 4px;white-space:normal;border:none;text-align:left}
+td::before{display:block;content:attr(data-label);font-size:12px;color:#4c5c72;font-weight:500}
+td.cold,td.code{min-width:0}td:last-child{grid-column:span 2;overflow-wrap:anywhere}
+}
+@media(max-width:365px){label,button{font-size:13px}select{padding:8px 4px}label:first-child{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<strong>GB10 · Qwen4-35B-A3B</strong>
+<h1>긴 입력을 읽는 속도와 코드를 생성하는 속도</h1>
+<p>두 가지 독립된 시험입니다. 초록색은 긴 입력의 첫 토큰까지, 파란색은 여러 요청에 각각 256토큰을 보낼 때까지의 속도입니다.</p>
+<small>SparkModelBench @REV@ · 공개 기록 @COUNT@건 · 실행 이름을 누르면 원자료가 열립니다.</small>
+</header>
+<form id="filters">
+<label>기록<select id="scope"><option value="main">1대 · 공통 조건</option><option value="added">새 기록 @EXTRA@건</option><option value="single">1대 · 전체</option><option value="two">2대 · 전체</option></select></label>
+<label>입력 길이<select id="size"><option value="32768">32,768토큰</option><option value="8192">8,192토큰</option></select></label>
+<label>캐시 재사용<select id="cache"><option value="zero">3회 모두 0</option><option value="any">미확인도 표시</option></select></label>
+<label>동시 요청<select id="clients"><option>8</option><option>4</option><option>2</option><option>1</option></select></label>
+<label>최소 통과 과제<select id="tasks"><option value="0">제한 없음</option><option value="9">9개</option><option value="10">10개</option><option value="11">11개</option><option value="12">12개</option></select></label>
+<label>정렬<select id="sort"><option value="cold">입력 처리 순</option><option value="code">코드 생성 순</option><option value="first">코드 첫 토큰 순</option><option value="tasks">통과 과제 순</option></select></label>
+<label>검색<input type="search" id="find" placeholder="실행 ID 또는 정밀도"></label>
+<button type="reset">초기화</button>
+</form>
+<p id="count" aria-live="polite"></p>
+<section tabindex="0" aria-label="공개 서버별 측정값">
+<table><thead><tr>
+<th scope="col">실행 ID · 대상 / KV</th>
+<th scope="col" class="cold">입력 토큰/초</th><th scope="col" class="code">코드 토큰/초</th>
+<th scope="col">입력 첫 토큰 (초)</th><th scope="col">코드 첫 토큰 (초)</th>
+<th scope="col">재요청 (초)</th><th scope="col">과제 / 12</th><th scope="col">검사 / 15</th><th scope="col">짧은 NLL</th><th scope="col">비교 ID</th>
+</tr></thead><tbody id="rows"></tbody></table>
+</section>
+<footer>
+<p>공통 조건은 같은 비교 ID로 장비 한 대에서 측정한 패키지별 대표 기록 중 코드 생성 시간 원자료가 있고 출력 검사 15개를 모두 통과한 경우입니다. 다른 범위에는 이전 제출 및 다른 프로토콜이 섞일 수 있습니다.</p>
+<p>막대 길이는 각 열에서 현재 보이는 최댓값을 기준으로 합니다. 코드 생성은 세 회차 처리량의 중앙값이고, 첫 토큰은 모든 스트림의 중앙값입니다. 재요청 아래 수치는 반복 입력에서 보고된 캐시 재사용 토큰 수입니다. 빈 항목은 — 로 표시합니다.</p>
+<p>과제는 별도의 12개 평가에서 통과한 수입니다. 짧은 문서 46개의 토큰당 평균 음의 로그 확률(NLL)은 낮을수록 좋습니다. 서비스가 생성과 확률 계산에 다른 가중치를 쓸 수 있습니다. native는 제출한 체크포인트의 원래 정밀도로 BF16과 FP8이 모두 포함됩니다. 어느 표기도 PyTorch와 비트 일치를 보증하지 않습니다.</p>
+</footer>
+<script type="application/json" id="source">@DATA@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), data=JSON.parse(el("source").textContent);
+const fmt=(v,d=3)=>v==null?"—":v.toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const labels=Array.from(document.querySelectorAll("thead th"),h=>h.textContent);
+function paint(){
+ const val=k=>el(k).value, size=val("size"), clients=val("clients"), scope=val("scope"), query=val("find").trim().toLowerCase();
+ const list=data.filter(r=>{
+  const show={main:r.primary,added:r.new,single:r.tp===1,two:r.tp===2}[scope];
+  return show && (val("cache")==="any"||r.reads[size]?.[2]) && r.tasks>=+val("tasks") &&
+    [r.id,r.vendor,r.precision].join(" ").toLowerCase().includes(query);
+ });
+ const speed=r=>r.reads[size]?.[0]??0;
+ const score=r=>({cold:-speed(r),code:-r.code[clients][0],first:r.code[clients][1],tasks:-r.tasks})[val("sort")];
+ list.sort((a,b)=>score(a)-score(b)||speed(b)-speed(a)||a.id.localeCompare(b.id));
+ const confirmed=list.filter(r=>r.reads[size]?.[2]).length;
+ el("count").textContent=list.length?list.length+"건 · 캐시 0 확인 "+confirmed+"건 · 입력 "+fmt(+size,0)+"토큰 · 코드 동시 요청 "+clients+"개":"조건에 맞는 기록이 없습니다. 필터를 조정해 보세요.";
+ const out=el("rows");
+ out.replaceChildren();
+ const max=Math.max(1,...list.map(speed)), top=Math.max(1,...list.map(r=>r.code[clients][0]));
+ for (const r of list){
+  const row=out.insertRow(), read=r.reads[size], code=r.code[clients];
+  function add(parent,tag,value,cls=""){
+   const node=document.createElement(tag);
+   node.textContent=value;node.className=cls;parent.appendChild(node);return node;
+  }
+  function cell(value,cls=""){
+   const td=add(row,"td",value,cls);
+   td.dataset.label=labels[td.cellIndex];
+   return td;
+  }
+  function bar(value,total,cls){
+   const td=cell(fmt(value,2),cls);
+   if(value) add(add(td,"span","","bar"),"i","").style.width=100*value/total+"%";
+  }
+  const info=add(row,"th","");info.scope="row";
+  add(info,"a",r.name).href="@URL@/leaderboard/runs/"+encodeURIComponent(r.id);
+  add(info,"small",r.precision+(r.new?" · 신규":"")+(r.selected?" · 대표":""));
+  bar(read?.[0],max,"cold");
+  bar(code[0],top,"code");
+  const input=cell(fmt(read?.[1]));
+  if(read&&!read[2])add(input,"small","캐시 미확인","flag");
+  cell(fmt(code[1]));
+  const again=cell(fmt(read?.[3]));
+  if(read){
+   const counts=read[4];
+   add(again,"small",counts.includes(null)?"재사용 미상":(new Set(counts).size===1?fmt(counts[0],0):counts.join(" / "))+"토큰 재사용");
+  }
+  cell(r.tasks);cell(r.gates,r.gates===15?"":"flag");cell(fmt(r.nll,4));cell(r.comparison);
+ }
+}
+el("filters").addEventListener("input",paint);
+el("filters").addEventListener("submit",e=>e.preventDefault());
+el("filters").addEventListener("reset",()=>queueMicrotask(paint));
+paint();
+</script>
+</body>
+</html>

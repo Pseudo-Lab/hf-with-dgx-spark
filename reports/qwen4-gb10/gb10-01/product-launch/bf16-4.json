@@ -1,0 +1,89 @@
+{
+  "engine": "33cc96cb58446b5dddbb2b39a71687fc4d17727e",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "profile": "bf16",
+  "cache_sha256": null,
+  "limit": 6144,
+  "flags": [
+    "--spark",
+    "bf16",
+    "--cycle-width",
+    "512",
+    "--qsa-fixed",
+    "8",
+    "--linked-rows",
+    "fused",
+    "--linked-shared",
+    "--linked-ple",
+    "--device-preflight",
+    "--linked-commit",
+    "--compact-draft-graphs",
+    "--count-hint",
+    "--graph-grams",
+    "recent",
+    "--ahead-grams",
+    "--code-lookup",
+    "--rust-choice"
+  ],
+  "cap": 512,
+  "inputs": [
+    {
+      "case": "bench",
+      "kind": "first",
+      "raw": "8f3a18d4ae73ed45c26f7ebb4398a6e05d7546afa9d77881c4e259edf3dadd0d",
+      "prompt": 673,
+      "tokens": 2318
+    },
+    {
+      "case": "bench",
+      "kind": "change",
+      "raw": "f84ba19a3f5cbc918efeeeb2a617126c5af4b10af34438e94b2b606d94f48f99",
+      "prompt": 3175,
+      "tokens": 2764
+    },
+    {
+      "case": "bench",
+      "kind": "repair",
+      "raw": "53977540a528700faf9b802b02cd8f63bba4376e393110d140ca43d46a4678db",
+      "prompt": 3650,
+      "tokens": 2781
+    }
+  ],
+  "commit": "5bb5494183220b6cf4ca5dd73e298d206a786fff",
+  "sources": {
+    "launch-plan.md": "5435fc5603cb9f654aa0fb39dffa7ddf0f253c7d52bd49544e87b68526411096",
+    "launch_plan.py": "cee7ce7748f1e53428bfdfa52c838407db74649dcd5965e8bee7b64efed434ed",
+    "run_launch.py": "3f135dc3afbacdfa2e06e170582a18a8a7a00929c21491d0e2b227ddd57c43e0",
+    "test_launch.py": "aa480907b8509350a375da5cb39e64db3f67bc0d18a0b33b4f0c6751fabbe2be"
+  },
+  "index": 4,
+  "stdout": "fb7030ea56ea9ee9991e8e047dee8f23ec55e22319580f16b21c7e53ed60310f",
+  "stamps": [
+    [
+      10242588495933,
+      10242524493840,
+      1797959316475891928
+    ],
+    [
+      10342230092416,
+      10342165277392,
+      1797959416117489371
+    ],
+    [
+      10358266988876,
+      10358202043248,
+      1797959432154385223
+    ],
+    [
+      10365209303102,
+      10365144301248,
+      1797959439096699529
+    ],
+    [
+      10367052173499,
+      10366987157936,
+      1797959440939571270
+    ]
+  ],
+  "gnu": "124.46 97.67 32.07 4265092 0\n"
+}

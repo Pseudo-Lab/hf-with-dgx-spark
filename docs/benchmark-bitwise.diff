@@ -1,0 +1,96 @@
+--- a/kernels/src/kernels/_internals/benchmark.py
++++ b/kernels/src/kernels/_internals/benchmark.py
+@@ -29,2 +29,3 @@
+
++    bitwise_verification: bool = False  # Compare stored bits instead of using a tolerance.
+     seed: int | None = None  # Optional: seed for reproducibility
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -438,2 +438,17 @@
+
++def _matches_reference(out: "torch.Tensor", ref: "torch.Tensor", *, bitwise: bool) -> bool:
++    if not bitwise:
++        return torch.allclose(out, ref, atol=1e-2)
++    if out.shape != ref.shape or out.dtype != ref.dtype or out.device != ref.device:
++        return False
++
++    def as_bytes(t: "torch.Tensor") -> "torch.Tensor":
++        if t.layout != torch.strided or t.is_quantized or t.is_nested:
++            raise TypeError("Bitwise verification requires dense, non-quantized tensors")
++        # One byte vector per logical element, including scalars and transposed views.
++        return t.resolve_conj().resolve_neg().unsqueeze(-1).view(torch.uint8)
++
++    return torch.equal(as_bytes(out), as_bytes(ref))
++
++
+ def run_benchmark_class(
+@@ -517,3 +532,3 @@
+
+-            verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            verified = _matches_reference(instance.out, verify_result, bitwise=instance.bitwise_verification)
+             if not verified:
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -45,6 +45,46 @@
+     info = machine_info(XPU(version=Version("2025.3")))
+     assert info.gpu == "Fake XPU GPU"
+     assert info.backend == "XPU"
++
++
++def test_bitwise_workload(monkeypatch):
++    import kernels
++
++    class OneUlp(benchmark.Benchmark):
++        def benchmark_one(self):
++            self.out = torch.tensor(1.0, dtype=torch.bfloat16)
++
++        def verify_one(self):
++            return torch.tensor(1.0078125, dtype=torch.bfloat16)
++
++    monkeypatch.setattr(kernels, "get_local_kernel", lambda path: SimpleNamespace(__name__="fake_abc1234"))
++    monkeypatch.setattr(benchmark, "_backend", lambda: CPU())
++
++    def run():
++        return benchmark.run_benchmark_class(OneUlp, 3, 1, ".", True, "local")
++
++    results, _ = run()
++    assert results["one"].verified is True
++    OneUlp.bitwise_verification = True
++    with pytest.raises(RuntimeError, match="Verification failed for one"):
++        run()
++
++
++def test_bitwise_reference():
++    same = benchmark._matches_reference
++    bits = torch.tensor([0x7FC1, 0x7FC2], dtype=torch.int16).view(torch.bfloat16)
++    assert same(bits, bits.clone(), bitwise=True)
++    assert not same(bits, bits.flip(0), bitwise=True)
++    assert not same(torch.tensor(0.0), torch.tensor(-0.0), bitwise=True)
++    assert not same(torch.zeros(2), torch.zeros(1, 2), bitwise=True)
++    assert not same(torch.zeros(2), torch.zeros(2, dtype=torch.int32), bitwise=True)
++    x = torch.arange(12).reshape(3, 4).T
++    assert same(x, x.contiguous(), bitwise=True)
++    assert same(x[:0], x[:0].clone(), bitwise=True)
++    z = torch.tensor([1 + 2j])
++    assert same(z.conj(), z.conj_physical(), bitwise=True)
++    with pytest.raises(TypeError, match="dense"):
++        same(x.to_sparse(), x, bitwise=True)
+
+
+ def test_machine_info_cpu(machine_info):
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -326,2 +326,13 @@
+
++## Bitwise verification
++
++Set `bitwise_verification = True` on a `Benchmark` subclass to use exact
++comparisons for workloads with a `verify_*` method. The default remains
++`torch.allclose`. The comparison runs outside the reference timer.
++
++The output and reference must be dense, non-quantized PyTorch tensors with
++the same shape, dtype, device and bits at every logical position. Strides
++may differ. Positive and negative zero differ. NaNs match only when their
++bit patterns match.
++
+ ## Troubleshooting

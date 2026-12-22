@@ -1,0 +1,81 @@
+{
+  "files": {
+    "adapter/adapter_config.json": {
+      "algorithm": "git-blob",
+      "digest": "5b1edc61e9b42ea013e3d8d5f45f08bf87b25f9d",
+      "size": 1319
+    },
+    "adapter/adapter_model.safetensors": {
+      "algorithm": "sha256",
+      "digest": "796386ace560ec5624bbfe83f5c505121e5c9f9654200a847f032cb333cd1f71",
+      "size": 160486456
+    },
+    "calibration.json": {
+      "algorithm": "git-blob",
+      "digest": "18c9e8df7e36870b059d069bff0defdd7a024384",
+      "size": 1007
+    },
+    "chat_template.jinja": {
+      "algorithm": "git-blob",
+      "digest": "a585dec894e63da457d9440ec6aa7caa16d20860",
+      "size": 7756
+    },
+    "config.json": {
+      "algorithm": "git-blob",
+      "digest": "6eb80e25cbc8a2e06bb2040246cca1b248660009",
+      "size": 2292
+    },
+    "head.safetensors": {
+      "algorithm": "sha256",
+      "digest": "d960a6f5989402c6d08d74d8d435a21a031cc7878f3c4ac274a126c900f627e7",
+      "size": 393464
+    },
+    "judge_config.json": {
+      "algorithm": "git-blob",
+      "digest": "0a04e9335e597f39336f4f1b749997ee9704a435",
+      "size": 1435
+    },
+    "model-00001-of-00005.safetensors": {
+      "algorithm": "sha256",
+      "digest": "fdce203bd6767c95690c4695699e9e796fa53caeb06c7f6d43a014f7c513b32c",
+      "size": 4234572344
+    },
+    "model-00002-of-00005.safetensors": {
+      "algorithm": "sha256",
+      "digest": "64003b88d6e6871f2315e39356188082063ff879994434d5ce8c209b3c736a01",
+      "size": 4199125880
+    },
+    "model-00003-of-00005.safetensors": {
+      "algorithm": "sha256",
+      "digest": "ef7cf4227fb3f391bb2bcd5d79a3c10cd90d823dbf964f41a0aa34591377ae82",
+      "size": 4215396752
+    },
+    "model-00004-of-00005.safetensors": {
+      "algorithm": "sha256",
+      "digest": "2265f2fcf900572fa0b7c645a9a64f662d4123daeeeda23e917411e907d66272",
+      "size": 3224330536
+    },
+    "model-00005-of-00005.safetensors": {
+      "algorithm": "sha256",
+      "digest": "dd63614f1dc80dce2d83be3f3e69af1f8a0ebc8add9b8e0abf3910f563e44344",
+      "size": 2034237568
+    },
+    "model.safetensors.index.json": {
+      "algorithm": "git-blob",
+      "digest": "9bc5e29ec8248fcf036a5946d29cd595ff5bc0f6",
+      "size": 35625
+    },
+    "tokenizer.json": {
+      "algorithm": "sha256",
+      "digest": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+      "size": 19989325
+    },
+    "tokenizer_config.json": {
+      "algorithm": "git-blob",
+      "digest": "d1a20cc3a8838d08eca9de8a7b84d510d60a0524",
+      "size": 1124
+    }
+  },
+  "model": "autotrust/AutoTrust-Decider-Mini-9B",
+  "revision": "7ac669b8fb476ba926491e3d1c39f9330d68dbed"
+}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재고 주문 계산기</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","맑은 고딕",sans-serif;background:#f3f4f6;color:#1f2937;line-height:1.6;padding:16px}
+.wrap{max-width:800px;margin:0 auto}
+h1{font-size:1.4rem;font-weight:700;margin-bottom:16px;color:#111827}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.card h2{font-size:1rem;font-weight:600;margin-bottom:12px;color:#374151}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{display:flex;flex-direction:column}
+.fg.full{grid-column:1/-1}
+label{font-size:.85rem;font-weight:600;color:#374151;margin-bottom:4px}
+input[type=text],input[type=number]{padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:.95rem;color:#1f2937;background:#fff;width:100%}
+input:focus{outline:2px solid #2563eb;outline-offset:-1px;border-color:#2563eb}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{opacity:1;height:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border:none;border-radius:6px;font-size:.95rem;font-weight:600;cursor:pointer}
+.btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.btn-primary{background:#2563eb;color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-remove{background:#fff;color:#dc2626;border:1px solid #fca5a5;padding:4px 10px;border-radius:5px;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.btn-remove:hover{background:#fef2f2}
+.btn-remove:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
+#error{color:#dc2626;font-size:.85rem;margin-top:10px;min-height:1.4em}
+.filter-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.filter-row input[type=checkbox]{width:18px;height:18px;accent-color:#2563eb;cursor:pointer}
+.filter-row label{margin-bottom:0;cursor:pointer;font-weight:500}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.stat-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px 16px;flex:1;min-width:120px}
+.stat-label{font-size:.78rem;color:#6b7280;font-weight:500}
+.stat-value{font-size:1.25rem;font-weight:700;color:#111827}
+.stat-unit{font-size:.82rem;font-weight:400;color:#6b7280;margin-left:2px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+thead th{text-align:left;padding:8px 6px;border-bottom:2px solid #e5e7eb;color:#6b7280;font-weight:600;font-size:.82rem;white-space:nowrap}
+#rows td{padding:8px 6px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+#rows td.num{text-align:right;font-variant-numeric:tabular-nums}
+#empty{color:#9ca3af;text-align:center;padding:32px 8px;font-size:.92rem}
+@media(max-width:480px){
+.form-grid{grid-template-columns:1fr}
+.stats{flex-direction:column;gap:8px}
+thead th,td{padding:6px 4px;font-size:.82rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>재고 주문 계산기</h1>
+
+<div class="card">
+<h2>품목 추가</h2>
+<div class="form-grid">
+<div class="fg full">
+<label for="name">품목명</label>
+<input type="text" id="name" autocomplete="off">
+</div>
+<div class="fg">
+<label for="stock">현재 수량 (개)</label>
+<input type="number" id="stock" min="0" step="1">
+</div>
+<div class="fg">
+<label for="target">목표 수량 (개)</label>
+<input type="number" id="target" min="1" step="1">
+</div>
+<div class="fg">
+<label for="unit">한 개당 원가 (원)</label>
+<input type="number" id="unit" min="1" step="1">
+</div>
+<div class="fg" style="justify-content:flex-end">
+<button type="button" id="add" class="btn btn-primary">추가</button>
+</div>
+</div>
+<div id="error" role="alert" aria-live="assertive"></div>
+</div>
+
+<div class="card">
+<h2>품목 목록</h2>
+<div class="filter-row">
+<input type="checkbox" id="only">
+<label for="only">주문할 품목만 보기</label>
+</div>
+<div class="stats">
+<div class="stat-box">
+<div class="stat-label">보이는 품목 수</div>
+<div class="stat-value"><span id="count">0</span><span class="stat-unit">개</span></div>
+</div>
+<div class="stat-box">
+<div class="stat-label">주문 금액 합계</div>
+<div class="stat-value"><span id="total">0</span><span class="stat-unit">원</span></div>
+</div>
+</div>
+<div class="tbl-wrap">
+<table>
+<thead>
+<tr>
+<th>품목명</th>
+<th>현재</th>
+<th>목표</th>
+<th>부족</th>
+<th>원가</th>
+<th>주문액</th>
+<th></th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<div id="empty">등록된 품목이 없습니다. 위에서 품목을 추가해 주세요.</div>
+</div>
+</div>
+
+<script>
+(function(){
+var KEY="stock_order_items";
+var items=[];
+try{var d=localStorage.getItem(KEY);if(d)items=JSON.parse(d);}catch(e){items=[];}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}
+
+function fmt(n){return n.toLocaleString("ko-KR");}
+
+function render(){
+var tbody=document.getElementById("rows");
+var empty=document.getElementById("empty");
+var only=document.getElementById("only").checked;
+tbody.innerHTML="";
+var visible=items.filter(function(it){return !only||it.need>0;});
+var totalCost=0;
+visible.forEach(function(it){
+totalCost+=it.cost;
+var tr=document.createElement("tr");
+var td0=document.createElement("td");
+td0.textContent=it.name;
+tr.appendChild(td0);
+var td1=document.createElement("td");td1.className="num";td1.textContent=fmt(it.stock);tr.appendChild(td1);
+var td2=document.createElement("td");td2.className="num";td2.textContent=fmt(it.target);tr.appendChild(td2);
+var td3=document.createElement("td");td3.className="num need";td3.textContent=fmt(it.need);tr.appendChild(td3);
+var td4=document.createElement("td");td4.className="num";td4.textContent=fmt(it.unit);tr.appendChild(td4);
+var td5=document.createElement("td");td5.className="num cost";td5.textContent=fmt(it.cost);tr.appendChild(td5);
+var td6=document.createElement("td");
+var btn=document.createElement("button");
+btn.type="button";btn.className="btn-remove remove";
+btn.textContent="삭제";
+btn.setAttribute("aria-label",it.name+" 삭제");
+btn.setAttribute("data-idx",items.indexOf(it));
+btn.addEventListener("click",function(){
+var idx=parseInt(this.getAttribute("data-idx"),10);
+items.splice(idx,1);save();render();
+});
+td6.appendChild(btn);
+tr.appendChild(td6);
+tbody.appendChild(tr);
+});
+document.getElementById("count").textContent=fmt(visible.length);
+document.getElementById("total").textContent=fmt(totalCost);
+empty.style.display=visible.length?"none":"block";
+}
+
+function showError(msg){document.getElementById("error").textContent=msg;}
+function clearError(){document.getElementById("error").textContent="";}
+
+document.getElementById("add").addEventListener("click",function(){
+var nameEl=document.getElementById("name");
+var stockEl=document.getElementById("stock");
+var targetEl=document.getElementById("target");
+var unitEl=document.getElementById("unit");
+
+var name=nameEl.value.trim();
+if(!name){showError("품목명을 입력해 주세요.");return;}
+
+for(var i=0;i<items.length;i++){if(items[i].name===name){showError("이미 등록된 품목명입니다: "+name);return;}}
+
+var stockRaw=stockEl.value.trim();
+if(stockRaw===""){showError("현재 수량을 입력해 주세요.");return;}
+var stock=parseInt(stockRaw,10);
+if(isNaN(stock)||stock<0){showError("현재 수량은 0 이상의 정수여야 합니다.");return;}
+
+var targetRaw=targetEl.value.trim();
+if(targetRaw===""){showError("목표 수량을 입력해 주세요.");return;}
+var target=parseInt(targetRaw,10);
+if(isNaN(target)||target<1){showError("목표 수량은 1 이상의 정수여야 합니다.");return;}
+
+var unitRaw=unitEl.value.trim();
+if(unitRaw===""){showError("한 개당 원가를 입력해 주세요.");return;}
+var unit=parseInt(unitRaw,10);
+if(isNaN(unit)||unit<1){showError("한 개당 원가는 1 이상의 정수여야 합니다.");return;}
+
+if(target<=stock){showError("목표 수량은 현재 수량보다 커야 합니다.");return;}
+
+var need=target-stock;
+var cost=need*unit;
+
+items.push({name:name,stock:stock,target:target,unit:unit,need:need,cost:cost});
+save();
+clearError();
+nameEl.value="";stockEl.value="";targetEl.value="";unitEl.value="";
+nameEl.focus();
+render();
+});
+
+document.getElementById("only").addEventListener("change",function(){render();});
+
+render();
+})();
+</script>
+</body>
+</html>

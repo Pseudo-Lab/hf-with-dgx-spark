@@ -1,0 +1,207 @@
+{
+  "tokens": 10234,
+  "logits": 2541306880,
+  "cache": 179047040,
+  "usage": {
+    "carry_quad": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24
+      }
+    },
+    "pair_quad": {
+      "struct": {
+        "linked": 55,
+        "linked_accepted": 6963,
+        "panels": 220,
+        "paired": 45,
+        "original": 10,
+        "pairs_calls": 3600
+      },
+      "csv": {
+        "linked": 6,
+        "linked_accepted": 734,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      },
+      "series": {
+        "linked": 13,
+        "linked_accepted": 1484,
+        "panels": 47,
+        "paired": 13,
+        "original": 0,
+        "pairs_calls": 940
+      },
+      "korean": {
+        "linked": 6,
+        "linked_accepted": 661,
+        "panels": 24,
+        "paired": 6,
+        "original": 0,
+        "pairs_calls": 480
+      }
+    }
+  },
+  "samples": {
+    "carry_quad": {
+      "struct": [
+        {
+          "first_ms": 98.591616,
+          "decode_tps": 897.5512686576969,
+          "wall_tps": 886.819764557686,
+          "ms": 8152.727633
+        },
+        {
+          "first_ms": 99.499237,
+          "decode_tps": 895.9497716929736,
+          "wall_tps": 885.1581489715443,
+          "ms": 8168.031903
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 100.445224,
+          "decode_tps": 815.1424140161109,
+          "wall_tps": 739.5280864287428,
+          "ms": 1069.601026
+        },
+        {
+          "first_ms": 98.695825,
+          "decode_tps": 818.8489840134858,
+          "wall_tps": 743.7952683344583,
+          "ms": 1063.464684
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 98.417087,
+          "decode_tps": 953.8934240868502,
+          "wall_tps": 898.8258660242062,
+          "ms": 1686.64483
+        },
+        {
+          "first_ms": 97.787837,
+          "decode_tps": 946.567738787546,
+          "wall_tps": 892.6535756570298,
+          "ms": 1698.307206
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 99.55498,
+          "decode_tps": 806.3939560717379,
+          "wall_tps": 724.0379767912005,
+          "ms": 962.656687
+        },
+        {
+          "first_ms": 99.995831,
+          "decode_tps": 805.0175764715459,
+          "wall_tps": 722.5993636250905,
+          "ms": 964.573227
+        }
+      ]
+    },
+    "pair_quad": {
+      "struct": [
+        {
+          "first_ms": 98.119646,
+          "decode_tps": 916.8033991935993,
+          "wall_tps": 905.6603416227344,
+          "ms": 7983.125315
+        },
+        {
+          "first_ms": 97.832109,
+          "decode_tps": 917.4797425492395,
+          "wall_tps": 906.3529156253267,
+          "ms": 7977.025147
+        }
+      ],
+      "csv": [
+        {
+          "first_ms": 99.11341,
+          "decode_tps": 856.1550233094816,
+          "wall_tps": 774.0911416945768,
+          "ms": 1021.843498
+        },
+        {
+          "first_ms": 99.479268,
+          "decode_tps": 852.8518740523898,
+          "wall_tps": 771.1181466981948,
+          "ms": 1025.783148
+        }
+      ],
+      "series": [
+        {
+          "first_ms": 97.555084,
+          "decode_tps": 1004.1671638177883,
+          "wall_tps": 943.8026354792107,
+          "ms": 1606.26803
+        },
+        {
+          "first_ms": 97.309595,
+          "decode_tps": 1003.2251795645765,
+          "wall_tps": 943.1150126841877,
+          "ms": 1607.439156
+        }
+      ],
+      "korean": [
+        {
+          "first_ms": 99.632789,
+          "decode_tps": 845.6698058986949,
+          "wall_tps": 755.4335004310328,
+          "ms": 922.649048
+        },
+        {
+          "first_ms": 98.56856,
+          "decode_tps": 845.2190675879148,
+          "wall_tps": 755.9458473235782,
+          "ms": 922.023717
+        }
+      ]
+    }
+  },
+  "totals": {
+    "carry_quad": {
+      "all": {
+        "ms": 11883.003598000001,
+        "wall_tps": 861.2300682735179,
+        "decode_tps": 890.6099586714759
+      },
+      "local": {
+        "ms": 3722.6238299999995,
+        "wall_tps": 806.9577097184166,
+        "decode_tps": 876.1595002422181
+      }
+    },
+    "pair_quad": {
+      "all": {
+        "ms": 11533.0785295,
+        "wall_tps": 887.360644759581,
+        "decode_tps": 918.3722964152762
+      },
+      "local": {
+        "ms": 3553.0032985,
+        "wall_tps": 845.4819057635615,
+        "decode_tps": 921.3508551319708
+      }
+    }
+  }
+}

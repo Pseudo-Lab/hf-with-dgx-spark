@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Qwen4-35B-A3B · SparkModelBench 공개 기록</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1480px;background:#f4f7fa;color:#182942;font:15px/1.58 system-ui,sans-serif;padding:28px}h1{font-size:clamp(24px,4vw,34px);margin:8px 0 10px;line-height:1.3}p{margin:6px 0}
+small,.muted{color:#526479}a{color:#026965;text-decoration-thickness:.075em;text-underline-offset:.2em}form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px 0 14px}
+label{display:grid;gap:4px;font-weight:600;font-size:13px}input,select,button{font:inherit;color:inherit;padding:9px 10px;border:1px solid #bbc7d4;border-radius:6px;background:white;min-height:42px}
+button{font-size:13px;background:#18314c;color:white;cursor:pointer}section{overflow:auto;background:white;border:1px solid #d1dce5;border-radius:9px;max-height:67vh;margin-top:12px}section:focus-visible{outline:3px solid #08796f}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px;text-align:right;white-space:nowrap}td,th{padding:12px;border-bottom:1px solid #e1e8ee}
+th{position:sticky;top:0;z-index:1;background:#ecf1f6;color:#45596f;text-align:right}tr:last-child td{border:none}
+th:first-child,td:first-child,td:nth-child(2),th:nth-child(2){text-align:left}td:first-child{font-weight:600}td small{display:block;font-weight:400;font-size:12px}
+tr:hover{background:#eff7f5}.bad{color:#a13911}.speed{color:#006c64;font-weight:700}.bar{display:inline-block;width:64px;height:7px;background:#e6edf1;vertical-align:middle;margin-right:12px}.bar i{display:block;height:100%;background:#159586}
+footer{margin:16px 0;color:#41546b;font-size:14px}#count{font-weight:700}#help{padding-top:8px;max-width:92ch}
+.mobile{display:none}@media(max-width:630px){.mobile{display:block;color:#006c64;font-size:14px;font-weight:700;margin-top:4px}td:first-child,th:first-child{min-width:228px;max-width:266px;white-space:normal;overflow-wrap:anywhere}body{padding:14px}label{width:calc(50% - 7px)}label:first-child{width:100%}td,th{padding:9px}table{font-size:13px}.bar{display:none}input,select{max-width:100%;min-width:0}}
+</style></head>
+<body><header><strong class="speed">GB10 · Qwen4-35B-A3B</strong>
+<h1>동시 요청과 답변 품질 비교</h1>
+<p>공개 서버의 실제 처리량을 살펴보세요. 세 차례에 걸쳐 한 요청당 코드 256토큰을 생성했습니다. 각 실행 ID를 누르면 원자료가 열립니다.</p>
+<small>SparkModelBench 839c1393 · 2026년 12월 4~17일 · 전체 75건</small></header>
+<form id="config">
+<label>비교할 기록<select id="cohort"><option value="primary">1대 · 공통 조건의 대표 16건</option><option value="selected">1대 · 패키지별 대표 38건</option><option value="one">1대 · 이전 기록 포함 67건</option><option value="two">2대 · 이전 기록 포함 8건</option></select></label>
+<label>동시 요청<select id="level"><option>8</option><option>4</option><option>2</option><option>1</option></select></label>
+<label>정밀도<select id="precision"><option value="all">전체</option><option value="full">native + BF16·exact KV</option><option value="native">native 전체</option><option value="reduced">reduced 전체</option></select></label>
+<label>최소 통과 과제<select id="quality"><option value="0">제한 없음</option><option value="9">9개</option><option value="10">10개</option><option value="11">11개</option><option value="12">12개</option></select></label>
+<label>정렬<select id="order"><option value="rate">전체 처리량 순</option><option value="ttft">첫 토큰이 빠른 순</option><option value="tasks">통과 과제가 많은 순</option><option value="short">짧은 NLL이 낮은 순</option><option value="long">긴 NLL이 낮은 순</option><option value="code">코드 디코딩 순</option></select></label>
+<label>검색<input type="search" id="query" placeholder="패키지 또는 실행 ID"></label><button type="reset">초기화</button>
+</form>
+<p id="count" aria-live="polite"></p>
+<section tabindex="0" aria-label="실행별 측정값. 가로로 스크롤하면 품질 지표를 볼 수 있습니다.">
+<table><thead><tr><th>실행 ID · 패키지</th><th>대상 / KV</th><th>전체 토큰/초</th><th>세 번의 범위</th><th>첫 토큰 초</th><th>과제</th><th>출력 검사</th><th>짧은 NLL</th><th>긴 NLL</th><th>코드 토큰/초</th><th>비교 ID</th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<footer><p>전체 처리량은 첫 토큰과 스케줄링을 포함한 중앙값입니다. 첫 토큰 시간은 모든 스트림의 중앙값입니다. 코드 디코딩은 별도의 단일 요청 시험입니다. 요약만 있는 기록에는 측정 범위를 표시하지 않습니다.</p>
+<p>과제는 별도 평가한 12개 중 통과한 수입니다. NLL은 짧은 문서 46개와 긴 문서 1개로 나눠 측정한 토큰당 평균 음의 로그 확률입니다. 낮을수록 좋으며 누락값은 — 로 표시합니다.</p>
+<p id="help">기본 화면은 한 대에서 같은 비교 ID로 측정했고 개별 실행 시간이 있으며 출력 검사 15개를 모두 통과한 패키지별 대표 기록입니다. 정밀도는 제출자가 보고한 것으로, PyTorch와의 비트 일치를 입증하지 않습니다.</p></footer>
+<script type="application/json" id="source">@DATA@</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id), all = JSON.parse(el("source").textContent);
+const fmt = (v,n=2) => v==null?"—":v.toFixed(n);
+function paint(){
+ const val=k=>el(k).value, c=val("cohort"), p=val("precision"), n=val("level"), q=val("query").trim().toLowerCase(), key=val("order");
+ const scope=r=>({primary:r.primary,selected:r.tp===1&&r.selected,one:r.tp===1,two:r.tp===2})[c];
+ const dtype=r=>p==="all"||r.target===p||(p==="full"&&r.target==="native"&&["bf16","exact"].includes(r.kv));
+ const set=all.filter(r=>scope(r)&&dtype(r)&&r.tasks>=+val("quality")&&[r.id,r.package,r.vendor].join(" ").toLowerCase().includes(q));
+ const score=r=>({rate:-r.c[n].rate,ttft:r.c[n].ttft,tasks:-r.tasks,code:-r.code,short:r.short??Infinity,long:r.long??Infinity})[key];
+ set.sort((a,b)=>score(a)-score(b)||b.c[n].rate-a.c[n].rate||a.id.localeCompare(b.id));
+ el("count").textContent=set.length?set.length+"건 · 동시 요청 "+n+"개 · 개별 시간 확인 "+set.filter(r=>r.source==="rounds").length+"건":"해당 조건의 기록이 없습니다. 필터를 조정해 보세요.";
+ const body=el("rows");body.replaceChildren();
+ const max=Math.max(1,...set.map(r=>r.c[n].rate));
+ for (const r of set){
+   const tr=body.insertRow(), y=r.c[n];
+   function cell(t,cls=""){const td=tr.insertCell();td.textContent=t;td.className=cls;return td}
+   function add(node,tag,t){const a=document.createElement(tag);a.textContent=t;node.appendChild(a);return a}
+   const id=cell("");
+   add(id,"a",r.label).href="@URL@/leaderboard/runs/"+encodeURIComponent(r.id);
+   add(id,"small",r.package+" · "+r.date.slice(5));
+   add(id,"small",fmt(y.rate)+" 토큰/초 · 과제 "+r.tasks+"/12").className="mobile";
+   cell(r.target+" / "+r.kv);
+   const rate=cell("","speed"), bar=add(rate,"span","");bar.className="bar";add(bar,"i","").style.width=(y.rate/max*100)+"%";rate.append(fmt(y.rate));
+   cell(y.rates?fmt(Math.min(...y.rates),1)+" ~ "+fmt(Math.max(...y.rates),1):(r.source==="separate"?"별도 실행":"요약만"));
+   cell(fmt(y.ttft,3));cell(r.tasks+"/12");cell(r.gates+"/15",r.gates===15?"":"bad");
+   cell(fmt(r.short,4));cell(fmt(r.long,4));cell(fmt(r.code));cell(r.comparison);
+ }
+}
+el("config").addEventListener("input",paint);
+el("config").addEventListener("submit",e=>e.preventDefault());
+el("config").addEventListener("reset",()=>queueMicrotask(paint));
+paint();
+</script>
+</body></html>

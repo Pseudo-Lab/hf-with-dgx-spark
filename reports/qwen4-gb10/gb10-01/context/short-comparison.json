@@ -1,0 +1,591 @@
+{
+  "comparison": [
+    {
+      "complete_length": true,
+      "index": 0,
+      "per_request_decode_ratio": 0.14949539909095522,
+      "profile": "reference",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.16284700053216267,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 1,
+      "per_request_decode_ratio": 0.17993254174437323,
+      "profile": "reference",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.19207518857532943,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 2,
+      "per_request_decode_ratio": 0.18807339945990167,
+      "profile": "reference",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.1993323225415898,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 3,
+      "per_request_decode_ratio": 0.17566778833584956,
+      "profile": "reference",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.18920109502866378,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 0,
+      "per_request_decode_ratio": 0.9197266375699245,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.8657500000912165,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 1,
+      "per_request_decode_ratio": 0.7741958489506507,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.7525333928609558,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 2,
+      "per_request_decode_ratio": 1.2610353770351472,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.100553671900185,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 3,
+      "per_request_decode_ratio": 0.8662315357432423,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.810547845363627,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 0,
+      "per_request_decode_ratio": 0.7087142243109328,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.6909056517060975,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 1,
+      "per_request_decode_ratio": 0.8327671128742933,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.78245605876388,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 2,
+      "per_request_decode_ratio": 0.8877070988993885,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.7864785666092043,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 3,
+      "per_request_decode_ratio": 0.8526931266805596,
+      "profile": "lossless-plus",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.7016384211089365,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 0,
+      "per_request_decode_ratio": 1.8145234454309762,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.6557210341016875,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 1,
+      "per_request_decode_ratio": 2.090187499340414,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.8760508297880079,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 2,
+      "per_request_decode_ratio": 1.9629164532583676,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.6944228649023372,
+      "width": 1
+    },
+    {
+      "complete_length": false,
+      "index": 3,
+      "per_request_decode_ratio": null,
+      "profile": "channel4",
+      "tokens": 11,
+      "upstream_thermal": 0,
+      "wall_ratio": null,
+      "width": 1
+    },
+    {
+      "complete_length": true,
+      "index": 0,
+      "per_request_decode_ratio": 1.0005984466459432,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 0.9835040133546517,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 1,
+      "per_request_decode_ratio": 1.165888779884898,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.1108418962252824,
+      "width": 4
+    },
+    {
+      "complete_length": true,
+      "index": 2,
+      "per_request_decode_ratio": 1.2452614632028605,
+      "profile": "channel4",
+      "tokens": 128,
+      "upstream_thermal": 0,
+      "wall_ratio": 1.075259583803869,
+      "width": 4
+    },
+    {
+      "complete_length": false,
+      "index": 3,
+      "per_request_decode_ratio": null,
+      "profile": "channel4",
+      "tokens": 11,
+      "upstream_thermal": 0,
+      "wall_ratio": null,
+      "width": 4
+    }
+  ],
+  "measurements": {
+    "channel4": {
+      "batch": [
+        {
+          "decode_tps": 51.6391653969443,
+          "eos": false,
+          "index": 0,
+          "range": [
+            160.09429443877616,
+            160.33344215276787
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.738127595,
+          "wall_s": 3.195108007,
+          "wall_tps": 160.24497415370158
+        },
+        {
+          "decode_tps": 51.36753883480076,
+          "eos": false,
+          "index": 1,
+          "range": [
+            157.07234274017668,
+            157.66468924701465
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.781304569,
+          "wall_s": 3.256971049,
+          "wall_tps": 157.20127452689556
+        },
+        {
+          "decode_tps": 50.998151932182765,
+          "eos": false,
+          "index": 2,
+          "range": [
+            140.2996538585855,
+            140.9055685726034
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 1.154852777,
+          "wall_s": 3.646298054,
+          "wall_tps": 140.41638736535387
+        },
+        {
+          "decode_tps": 50.42837670515802,
+          "eos": true,
+          "index": 3,
+          "range": [
+            25.66717465855392,
+            25.83964180684489
+          ],
+          "repetitions": 3,
+          "tokens": 11,
+          "ttft_s": 1.51184933,
+          "wall_s": 1.709756933,
+          "wall_tps": 25.734652189885285
+        }
+      ],
+      "proof": {
+        "cache": 103880320,
+        "logits": 98086400,
+        "tokens": 395
+      },
+      "single": [
+        {
+          "decisions": {
+            "blocks": 29,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 98,
+            "neural_steps": 138,
+            "proposals": 138
+          },
+          "decode_tps": 167.7144410676631,
+          "eos": false,
+          "index": 0,
+          "range": [
+            132.57844643629772,
+            132.8615442042232
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.206468319,
+          "wall_s": 0.964286192,
+          "wall_tps": 132.74067498002708
+        },
+        {
+          "decisions": {
+            "blocks": 32,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 95,
+            "neural_steps": 126,
+            "proposals": 126
+          },
+          "decode_tps": 160.12879095613772,
+          "eos": false,
+          "index": 1,
+          "range": [
+            126.55455424790283,
+            126.74417887800456
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.216557221,
+          "wall_s": 1.010233871,
+          "wall_tps": 126.70333442027307
+        },
+        {
+          "decisions": {
+            "blocks": 34,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 92,
+            "neural_steps": 149,
+            "proposals": 149
+          },
+          "decode_tps": 143.16652039332004,
+          "eos": false,
+          "index": 2,
+          "range": [
+            107.3538096853183,
+            107.98116402895087
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.300986844,
+          "wall_s": 1.189372853,
+          "wall_tps": 107.61974235172829
+        },
+        {
+          "decisions": {
+            "blocks": 4,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 6,
+            "neural_steps": 14,
+            "proposals": 14
+          },
+          "decode_tps": 98.54780739406564,
+          "eos": true,
+          "index": 3,
+          "range": [
+            22.91418811531886,
+            22.96820046590243
+          ],
+          "repetitions": 3,
+          "tokens": 11,
+          "ttft_s": 0.377593849,
+          "wall_s": 0.479022824,
+          "wall_tps": 22.963415204616638
+        }
+      ]
+    },
+    "lossless-plus": {
+      "batch": [
+        {
+          "decode_tps": 36.57552254956593,
+          "eos": false,
+          "index": 0,
+          "range": [
+            112.19140133546334,
+            112.83514865815192
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 1.082554813,
+          "wall_s": 4.548235407,
+          "wall_tps": 112.5711301600621
+        },
+        {
+          "decode_tps": 36.69063271638855,
+          "eos": false,
+          "index": 1,
+          "range": [
+            110.52589708969859,
+            110.8639410372243
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 1.170944191,
+          "wall_s": 4.623876134,
+          "wall_tps": 110.72960978240599
+        },
+        {
+          "decode_tps": 36.35495262537746,
+          "eos": false,
+          "index": 2,
+          "range": [
+            101.95276496817563,
+            103.05028433039699
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 1.49999345,
+          "wall_s": 4.985154198,
+          "wall_tps": 102.7049474628909
+        },
+        {
+          "decode_tps": 36.146235824426455,
+          "eos": false,
+          "index": 3,
+          "range": [
+            90.7854855999891,
+            90.98425844595516
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 2.120424973,
+          "wall_s": 5.632315036,
+          "wall_tps": 90.90400603081606
+        }
+      ],
+      "proof": {
+        "cache": 105115520,
+        "logits": 127139840,
+        "tokens": 512
+      },
+      "single": [
+        {
+          "decisions": {
+            "blocks": 38,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 88,
+            "neural_steps": 119,
+            "proposals": 119
+          },
+          "decode_tps": 85.00933914273234,
+          "eos": false,
+          "index": 0,
+          "range": [
+            69.22779962858625,
+            69.55655189242019
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.349195432,
+          "wall_s": 1.84416856,
+          "wall_tps": 69.40797212159391
+        },
+        {
+          "decisions": {
+            "blocks": 63,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 64,
+            "neural_steps": 126,
+            "proposals": 126
+          },
+          "decode_tps": 59.310968654653706,
+          "eos": false,
+          "index": 1,
+          "range": [
+            50.63649350368502,
+            50.969384757623565
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.374164007,
+          "wall_s": 2.518493013,
+          "wall_tps": 50.824044116575834
+        },
+        {
+          "decisions": {
+            "blocks": 35,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 92,
+            "neural_steps": 116,
+            "proposals": 116
+          },
+          "decode_tps": 91.97439184093345,
+          "eos": false,
+          "index": 2,
+          "range": [
+            69.24960168075448,
+            70.17321582910212
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.449707208,
+          "wall_s": 1.831169718,
+          "wall_tps": 69.9006753671098
+        },
+        {
+          "decisions": {
+            "blocks": 50,
+            "copied": 0,
+            "copied_matches": 0,
+            "copy_blocks": 0,
+            "matched": 77,
+            "neural_steps": 136,
+            "proposals": 136
+          },
+          "decode_tps": 67.74550743587065,
+          "eos": false,
+          "index": 3,
+          "range": [
+            52.980580548502864,
+            53.292865240675305
+          ],
+          "repetitions": 3,
+          "tokens": 128,
+          "ttft_s": 0.527913523,
+          "wall_s": 2.403654025,
+          "wall_tps": 53.25225621852962
+        }
+      ]
+    },
+    "reference": {
+      "batch": null,
+      "proof": {
+        "cache": 105115520,
+        "logits": 127139840,
+        "tokens": 512
+      },
+      "single": [
+        {
+          "decode_tps": 13.817698175165592,
+          "eos": false,
+          "index": 0,
+          "range": [
+            13.055593499082473,
+            13.055593499082473
+          ],
+          "repetitions": 1,
+          "tokens": 128,
+          "ttft_s": 0.611499994,
+          "wall_s": 9.804226825,
+          "wall_tps": 13.055593499082473
+        },
+        {
+          "decode_tps": 13.784591273406516,
+          "eos": false,
+          "index": 1,
+          "range": [
+            12.972232130110775,
+            12.972232130110775
+          ],
+          "repetitions": 1,
+          "tokens": 128,
+          "ttft_s": 0.653713033,
+          "wall_s": 9.867230151,
+          "wall_tps": 12.972232130110775
+        },
+        {
+          "decode_tps": 13.717249215839624,
+          "eos": false,
+          "index": 2,
+          "range": [
+            12.660412957502169,
+            12.660412957502169
+          ],
+          "repetitions": 1,
+          "tokens": 128,
+          "ttft_s": 0.851520894,
+          "wall_s": 10.110254731,
+          "wall_tps": 12.660412957502169
+        },
+        {
+          "decode_tps": 13.738478651366842,
+          "eos": false,
+          "index": 3,
+          "range": [
+            12.430339858312456,
+            12.430339858312456
+          ],
+          "repetitions": 1,
+          "tokens": 128,
+          "ttft_s": 1.052952488,
+          "wall_s": 10.297385386,
+          "wall_tps": 12.430339858312456
+        }
+      ]
+    }
+  },
+  "same_as_original": []
+}

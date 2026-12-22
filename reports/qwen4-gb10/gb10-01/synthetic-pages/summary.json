@@ -1,0 +1,160 @@
+{
+  "large": {
+    "kernel": "7.0.0-1027-nvidia",
+    "pages_per_arm_per_read": 8388608,
+    "per_arm": {
+      "F": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "P": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "S": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "T": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      }
+    },
+    "sha256": "a5090280137c5f358253c353c24c0cdd0e5622c020452b7b347329d161e79ba4"
+  },
+  "small": {
+    "kernel": "7.0.0-1027-nvidia",
+    "pages_per_arm_per_read": 16384,
+    "per_arm": {
+      "F": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "P": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "S": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      },
+      "T": {
+        "first": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        },
+        "repeat": {
+          "affected_runs": 0,
+          "complete": 0,
+          "pages": 0,
+          "pieces": 0,
+          "prior": 0,
+          "words": 0
+        }
+      }
+    },
+    "sha256": "98dbfd539724d646ef8a8849fbbb4146504614a74363fa26a218c4a83d82c883"
+  }
+}

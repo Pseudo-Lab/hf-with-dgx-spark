@@ -1,0 +1,16 @@
+{
+  "name": "verify-buffer",
+  "id": "_verify_buffer_agnostic_a9b1735",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "agnostic"
+  },
+  "python-depends": [],
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "__init__.py": "qbFzWVn17y3gjm22sCl7mYQQNsvXkmHrRcq5LCxagYE="
+    }
+  }
+}

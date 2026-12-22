@@ -1,0 +1,297 @@
+{
+  "volume": {
+    "tokens": 554,
+    "logits": 137569280,
+    "cache": 235120000
+  },
+  "methods": {
+    "series": {
+      "routes": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.234998484,
+            "decode_tps": 195.44997057330735,
+            "wall_tps": 71.58402128071208,
+            "decode_ns": 706063038.0,
+            "wall_ns": 1941774121.0,
+            "blocks": 23,
+            "matched": 115,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2290485935,
+            "decode_tps": 157.95919807573316,
+            "wall_tps": 35.978479839643136,
+            "decode_ns": 354521931.5,
+            "wall_ns": 1584280388.0,
+            "blocks": 13,
+            "matched": 43,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2507226965,
+            "decode_tps": 181.3656613399599,
+            "wall_tps": 80.16748720411243,
+            "decode_ns": 981442676.0,
+            "wall_ns": 2232825379.0,
+            "blocks": 34,
+            "matched": 144,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2619340795,
+            "decode_tps": 200.17000517257847,
+            "wall_tps": 83.18126067874577,
+            "decode_ns": 889244119.5,
+            "wall_ns": 2151926991.0,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 187.63186906349503,
+        "wall_tps": 70.030783012874,
+        "first_s": 1.2428605902499998,
+        "wall_s": 7.910806879,
+        "blocks": 98,
+        "matched": 452
+      },
+      "vectors": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.231399521,
+            "decode_tps": 198.02388151652596,
+            "wall_tps": 72.05780344073881,
+            "decode_ns": 696885643.0,
+            "wall_ns": 1929006899.5,
+            "blocks": 23,
+            "matched": 115,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.237910444,
+            "decode_tps": 160.39776560699582,
+            "wall_tps": 35.89890176602824,
+            "decode_ns": 349132045.5,
+            "wall_ns": 1587792305.5,
+            "blocks": 13,
+            "matched": 43,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.25186963,
+            "decode_tps": 183.28001063987827,
+            "wall_tps": 80.4944274059789,
+            "decode_ns": 971191563.0,
+            "wall_ns": 2223756423.5,
+            "blocks": 34,
+            "matched": 144,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2671856635,
+            "decode_tps": 201.7518960410835,
+            "wall_tps": 83.24746202602142,
+            "decode_ns": 882271758.0,
+            "wall_ns": 2150215702.0,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 189.68911960380268,
+        "wall_tps": 70.20859898177986,
+        "first_s": 1.244890037,
+        "wall_s": 7.8907713305,
+        "blocks": 98,
+        "matched": 452
+      },
+      "wall_tps": 1.0025391115343258,
+      "decode_tps": 1.0109642916769723,
+      "wall_pairs": [
+        1.0030354502008008,
+        1.0020436696350923
+      ],
+      "decode_pairs": [
+        1.01386014817471,
+        1.0080700025336988
+      ]
+    },
+    "draft-rust": {
+      "routes": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2241824745,
+            "decode_tps": 236.5401938443289,
+            "wall_tps": 76.86848228526853,
+            "decode_ns": 583410361.5,
+            "wall_ns": 1808283393.5,
+            "blocks": 21,
+            "matched": 117,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.230070616,
+            "decode_tps": 205.12852221332005,
+            "wall_tps": 37.903533763010586,
+            "decode_ns": 272999578.0,
+            "wall_ns": 1503817569.0,
+            "blocks": 10,
+            "matched": 46,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2459446255,
+            "decode_tps": 212.94286330669854,
+            "wall_tps": 85.95081922022223,
+            "decode_ns": 835904980.5,
+            "wall_ns": 2082586316.5,
+            "blocks": 31,
+            "matched": 147,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2563048985,
+            "decode_tps": 224.63665598261497,
+            "wall_tps": 87.34275988819968,
+            "decode_ns": 792390713.0,
+            "wall_ns": 2049397113.5,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 221.35418888069145,
+        "wall_tps": 74.42150985797008,
+        "first_s": 1.23800762075,
+        "wall_s": 7.4440843925,
+        "blocks": 90,
+        "matched": 460
+      },
+      "vectors": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2238524695,
+            "decode_tps": 239.76359080607435,
+            "wall_tps": 77.21725672363013,
+            "decode_ns": 575566955.5,
+            "wall_ns": 1800115750.0,
+            "blocks": 21,
+            "matched": 117,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.221842103,
+            "decode_tps": 208.647436213703,
+            "wall_tps": 38.22977902916424,
+            "decode_ns": 268395342.0,
+            "wall_ns": 1490984291.5,
+            "blocks": 10,
+            "matched": 46,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.245519949,
+            "decode_tps": 216.85375677832002,
+            "wall_tps": 86.59624113829551,
+            "decode_ns": 820829681.0,
+            "wall_ns": 2067064316.5,
+            "blocks": 31,
+            "matched": 147,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.252618514,
+            "decode_tps": 228.11453982699936,
+            "wall_tps": 88.01864064475576,
+            "decode_ns": 780309752.0,
+            "wall_ns": 2033660128.0,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 224.9395160697589,
+        "wall_tps": 74.94766698658326,
+        "first_s": 1.23468620925,
+        "wall_s": 7.391824486,
+        "blocks": 90,
+        "matched": 460
+      },
+      "wall_tps": 1.0070699604135596,
+      "decode_tps": 1.0161972412051343,
+      "wall_pairs": [
+        1.008175040330021,
+        1.0059671272796944
+      ],
+      "decode_pairs": [
+        1.0175533162806993,
+        1.0148457950712497
+      ]
+    }
+  }
+}

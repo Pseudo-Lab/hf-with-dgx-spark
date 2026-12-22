@@ -1,0 +1,254 @@
+{
+  "cases": 108,
+  "comparisons": {
+    "down_grid": {
+      "evaluation": {
+        "candidate_us": 1052.2292057052255,
+        "cases": 18,
+        "rate_ratio": 0.995844999039604,
+        "stock_us": 1047.8571923449636,
+        "wins": 8
+      },
+      "expert35": {
+        "candidate_us": 528.4654028713703,
+        "cases": 9,
+        "rate_ratio": 0.9948280382735426,
+        "stock_us": 525.7322000339627,
+        "wins": 3
+      },
+      "expert4": {
+        "candidate_us": 523.7638028338552,
+        "cases": 9,
+        "rate_ratio": 0.9968710886205052,
+        "stock_us": 522.1249923110008,
+        "wins": 5
+      },
+      "pick": "base8",
+      "selection": {
+        "candidate_us": 2123.412607051432,
+        "cases": 36,
+        "rate_ratio": 0.9993409588482349,
+        "stock_us": 2122.0131907612085,
+        "wins": 17
+      }
+    },
+    "down_overall": {
+      "evaluation": {
+        "candidate_us": 965.4266001656651,
+        "cases": 18,
+        "rate_ratio": 1.0853825574778584,
+        "stock_us": 1047.8571923449636,
+        "wins": 18
+      },
+      "expert35": {
+        "candidate_us": 489.69919960945845,
+        "cases": 9,
+        "rate_ratio": 1.0735819058990521,
+        "stock_us": 525.7322000339627,
+        "wins": 9
+      },
+      "expert4": {
+        "candidate_us": 475.7274005562067,
+        "cases": 9,
+        "rate_ratio": 1.0975297863872198,
+        "stock_us": 522.1249923110008,
+        "wins": 9
+      },
+      "pick": "h0022w4",
+      "selection": {
+        "candidate_us": 2002.6105983182788,
+        "cases": 36,
+        "rate_ratio": 1.0596234697565268,
+        "stock_us": 2122.0131907612085,
+        "wins": 36
+      }
+    },
+    "down_single": {
+      "evaluation": {
+        "candidate_us": 965.4266001656651,
+        "cases": 18,
+        "rate_ratio": 1.0853825574778584,
+        "stock_us": 1047.8571923449636,
+        "wins": 18
+      },
+      "expert35": {
+        "candidate_us": 489.69919960945845,
+        "cases": 9,
+        "rate_ratio": 1.0735819058990521,
+        "stock_us": 525.7322000339627,
+        "wins": 9
+      },
+      "expert4": {
+        "candidate_us": 475.7274005562067,
+        "cases": 9,
+        "rate_ratio": 1.0975297863872198,
+        "stock_us": 522.1249923110008,
+        "wins": 9
+      },
+      "pick": "h0022w4",
+      "selection": {
+        "candidate_us": 2002.6105983182788,
+        "cases": 36,
+        "rate_ratio": 1.0596234697565268,
+        "stock_us": 2122.0131907612085,
+        "wins": 36
+      }
+    },
+    "down_split": {
+      "evaluation": {
+        "candidate_us": 1145.603208243847,
+        "cases": 18,
+        "rate_ratio": 0.9146772502071435,
+        "stock_us": 1047.8571923449636,
+        "wins": 1
+      },
+      "expert35": {
+        "candidate_us": 580.4676063358784,
+        "cases": 9,
+        "rate_ratio": 0.905704632430007,
+        "stock_us": 525.7322000339627,
+        "wins": 0
+      },
+      "expert4": {
+        "candidate_us": 565.1356019079685,
+        "cases": 9,
+        "rate_ratio": 0.9238932931286606,
+        "stock_us": 522.1249923110008,
+        "wins": 1
+      },
+      "pick": "h0111h0214w88",
+      "selection": {
+        "candidate_us": 2306.2878092750907,
+        "cases": 36,
+        "rate_ratio": 0.9200990363072669,
+        "stock_us": 2122.0131907612085,
+        "wins": 1
+      }
+    },
+    "up_grid": {
+      "evaluation": {
+        "candidate_us": 2258.0033890902996,
+        "cases": 18,
+        "rate_ratio": 1.152638840051904,
+        "stock_us": 2602.662407234311,
+        "wins": 14
+      },
+      "expert35": {
+        "candidate_us": 1143.3003902435303,
+        "cases": 9,
+        "rate_ratio": 1.0763048957261592,
+        "stock_us": 1230.53980730474,
+        "wins": 7
+      },
+      "expert4": {
+        "candidate_us": 1114.7029988467693,
+        "cases": 9,
+        "rate_ratio": 1.2309311102142173,
+        "stock_us": 1372.1225999295712,
+        "wins": 7
+      },
+      "pick": "base4",
+      "selection": {
+        "candidate_us": 4662.258404865861,
+        "cases": 36,
+        "rate_ratio": 1.1319156359293203,
+        "stock_us": 5277.28318721056,
+        "wins": 27
+      }
+    },
+    "up_overall": {
+      "evaluation": {
+        "candidate_us": 1868.8432153314352,
+        "cases": 18,
+        "rate_ratio": 1.3926595799384567,
+        "stock_us": 2602.662407234311,
+        "wins": 18
+      },
+      "expert35": {
+        "candidate_us": 972.56620824337,
+        "cases": 9,
+        "rate_ratio": 1.2652504239555236,
+        "stock_us": 1230.53980730474,
+        "wins": 9
+      },
+      "expert4": {
+        "candidate_us": 896.2770070880651,
+        "cases": 9,
+        "rate_ratio": 1.530913533515148,
+        "stock_us": 1372.1225999295712,
+        "wins": 9
+      },
+      "pick": "h0014w8",
+      "selection": {
+        "candidate_us": 3856.5642330795527,
+        "cases": 36,
+        "rate_ratio": 1.3683898071617315,
+        "stock_us": 5277.28318721056,
+        "wins": 36
+      }
+    },
+    "up_single": {
+      "evaluation": {
+        "candidate_us": 1868.8432153314352,
+        "cases": 18,
+        "rate_ratio": 1.3926595799384567,
+        "stock_us": 2602.662407234311,
+        "wins": 18
+      },
+      "expert35": {
+        "candidate_us": 972.56620824337,
+        "cases": 9,
+        "rate_ratio": 1.2652504239555236,
+        "stock_us": 1230.53980730474,
+        "wins": 9
+      },
+      "expert4": {
+        "candidate_us": 896.2770070880651,
+        "cases": 9,
+        "rate_ratio": 1.530913533515148,
+        "stock_us": 1372.1225999295712,
+        "wins": 9
+      },
+      "pick": "h0014w8",
+      "selection": {
+        "candidate_us": 3856.5642330795527,
+        "cases": 36,
+        "rate_ratio": 1.3683898071617315,
+        "stock_us": 5277.28318721056,
+        "wins": 36
+      }
+    },
+    "up_split": {
+      "evaluation": {
+        "candidate_us": 2494.921586662531,
+        "cases": 18,
+        "rate_ratio": 1.0431840508125572,
+        "stock_us": 2602.662407234311,
+        "wins": 8
+      },
+      "expert35": {
+        "candidate_us": 1288.7648046016693,
+        "cases": 9,
+        "rate_ratio": 0.9548210836538746,
+        "stock_us": 1230.53980730474,
+        "wins": 3
+      },
+      "expert4": {
+        "candidate_us": 1206.1567820608616,
+        "cases": 9,
+        "rate_ratio": 1.13759887631286,
+        "stock_us": 1372.1225999295712,
+        "wins": 5
+      },
+      "pick": "h0111h0212w44",
+      "selection": {
+        "candidate_us": 5050.8324064314365,
+        "cases": 36,
+        "rate_ratio": 1.0448343485899025,
+        "stock_us": 5277.28318721056,
+        "wins": 12
+      }
+    }
+  },
+  "elements": 6800080896
+}

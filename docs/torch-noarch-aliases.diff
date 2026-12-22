@@ -1,0 +1,63 @@
+--- a/kernels-common/src/config/mod.rs
++++ b/kernels-common/src/config/mod.rs
+@@ -777,4 +777,38 @@
+
+     #[test]
++    fn v6_torch_noarch_arch_keys() {
++        let config = r#"
++            [general]
++            name = "torch-kernel"
++            version = 1
++            edition = 6
++            license = "Apache-2.0"
++            backends = ["cuda", "rocm"]
++
++            [torch-noarch]
++            cuda_capabilities = ["12.1"]
++            rocm_archs = ["gfx942"]
++        "#;
++        let canonical: v6::Build = toml::from_str(config).unwrap();
++        let serialized = toml::to_string(&canonical).unwrap();
++        for spelling in [config.to_string(), config.replace('_', "-")] {
++            let parsed: v6::Build = toml::from_str(&spelling).unwrap();
++            assert_eq!(toml::to_string(&parsed).unwrap(), serialized);
++            let build = Build::try_from(parsed).unwrap();
++            for (backend, arch) in [(Backend::Cuda, "12.1"), (Backend::Rocm, "gfx942")] {
++                assert_eq!(
++                    build.framework.precomputable_backend_archs(backend),
++                    Some(vec![arch.to_string()])
++                );
++            }
++        }
++
++        for key in ["cuda-capabilities", "rocm-archs", "cuda-capabilites"] {
++            let invalid = format!("{config}\n{key} = []");
++            assert!(toml::from_str::<v6::Build>(&invalid).is_err());
++        }
++    }
++
++    #[test]
+     fn v6_mlx_noarch_round_trip() {
+         let config = r#"
+--- a/kernels-common/src/config/v6.rs
++++ b/kernels-common/src/config/v6.rs
+@@ -138,8 +138,8 @@
+     pub pyext: Option<Vec<String>>,
+
+-    #[serde(default)]
++    #[serde(default, alias = "cuda-capabilities")]
+     pub cuda_capabilities: Option<Vec<String>>,
+
+-    #[serde(default)]
++    #[serde(default, alias = "rocm-archs")]
+     pub rocm_archs: Option<Vec<String>>,
+ }
+--- a/docs/source/builder/writing-kernels.md
++++ b/docs/source/builder/writing-kernels.md
+@@ -303,5 +303,5 @@
+ Normally, it is expected that this type of kernel runs on all CUDA capabilities
+ or ROCm architectures. However, for kernels that support only a limited range of
+-archs, the `cuda-capabilites` and `rocm-archs` options can be used to specify
++archs, the `cuda-capabilities` and `rocm-archs` options can be used to specify
+ the supported archs. These are then exported to `metadata.json` for consumption
+ by e.g. the Hugging Face Hub.

@@ -1,0 +1,474 @@
+{
+  "patch_sha256": "a2e8d5ff1c0a08fba59414d9f6f6de0bdb6aaba2e2733f564f9b7a7800b58973",
+  "runs": {
+    "hf-next": {
+      "bitwise_patch": true,
+      "cli_source": "0ff339e9ce37e9a02003ae7c2543e74c691fb80e",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0362434
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0376804
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0355492
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.040710800000000005
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0611878
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.035818
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3721444
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "3cd968072e2a029a31f7980b204075b2c83a216da0b177945c89e464a30184e4",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 4.2448664
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1051242
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1046506
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0791944
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.06900219999999999
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.068052
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.10811299999999999
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0427588
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.03836199999999999
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0342402
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0137346
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.019881799999999998
+            }
+          }
+        }
+      }
+    },
+    "hf-src": {
+      "bitwise_patch": true,
+      "cli_source": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0375
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0354
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0367
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0332
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0635
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0326
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.3799
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "3cd968072e2a029a31f7980b204075b2c83a216da0b177945c89e464a30184e4",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "FirstMaximum.screen4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 4.5557
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1083
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0914
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0868
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0707
+            },
+            "RoutedProjection.w3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0665
+            },
+            "RoutedProjection.w4": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0566
+            },
+            "SharedProjection.gate3": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0443
+            },
+            "SharedProjection.index8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0406
+            },
+            "SharedProjection.kv8": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0469
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.012
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 5,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0191
+            }
+          }
+        }
+      }
+    },
+    "stable": {
+      "bitwise_patch": false,
+      "cli_source": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "packages": {
+        "gb10-binary-draft": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "2eac80b55699632f75a979f1fa65226dc55e83018902c74e9398bf2fe0aec162",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "DraftSearch.binary": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0864
+            },
+            "DraftSearch.mtp_q": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.043
+            },
+            "DraftSearch.w4_gate_up": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0369
+            },
+            "DraftSearch.w8_down": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0343
+            }
+          }
+        },
+        "gb10-qwen4-attention": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "4ba80a27cc4a0eb77986f141ce55e96dc6e6f1babfa28bd7addf8b51a0194f3d",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4DecodeAttention.long": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0603
+            },
+            "Qwen4DecodeAttention.short": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0323
+            },
+            "Qwen4GroupSelection.prompt": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.4048
+            }
+          }
+        },
+        "gb10-qwen4-lowbit": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "3cd968072e2a029a31f7980b204075b2c83a216da0b177945c89e464a30184e4",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "FirstMaximum.screen4": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 4.4785
+            },
+            "LinearAttention.qkv16": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.1153
+            },
+            "LinearAttention.qkv3": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0869
+            },
+            "RoutedProjection.lossless": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0987
+            },
+            "RoutedProjection.rust_exponents": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0772
+            },
+            "RoutedProjection.w3": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0703
+            },
+            "RoutedProjection.w4": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.056
+            },
+            "SharedProjection.gate3": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0464
+            },
+            "SharedProjection.index8": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0411
+            },
+            "SharedProjection.kv8": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0473
+            }
+          }
+        },
+        "gb10-rmsnorm-gated": {
+          "backend": "CUDA 13.0",
+          "benchmark_sha256": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a",
+          "build": "ce78fa8",
+          "gpu": "NVIDIA GB10",
+          "torch": "2.14.1+cu130",
+          "workloads": {
+            "Qwen4GB10GatedNorm.decode": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0142
+            },
+            "Qwen4GB10GatedNorm.prefill": {
+              "iterations": 25,
+              "timing_mode": "eager",
+              "verified": true,
+              "wall_mean_ms": 0.0205
+            }
+          }
+        }
+      }
+    }
+  },
+  "source": "ce78fa87153ca2577fe4eee8e6b8589afabf6a58"
+}

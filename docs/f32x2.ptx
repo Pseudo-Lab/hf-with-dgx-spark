@@ -1,0 +1,67 @@
+.version 9.0
+.target sm_121
+.address_size 64
+
+.visible .entry scalar(
+    .param .u64 src,
+    .param .u64 dst
+)
+{
+    .reg .b64 input, output, x, y, z, p, q;
+    .reg .b32 a,b,c,d,e,f,g,h,i,j;
+    ld.param.b64 input,[src];
+    ld.param.b64 output,[dst];
+    ld.global.b64 x,[input];
+    ld.global.b64 y,[input+8];
+    ld.global.b64 z,[input+16];
+    mov.b64 {a,b},x;
+    mov.b64 {c,d},y;
+    mov.b64 {e,f},z;
+    mul.rn.f32 g,a,c;
+    mul.rn.f32 h,b,d;
+    add.rn.f32 i,g,e;
+    add.rn.f32 j,h,f;
+    mov.b64 q,{i,j};
+    st.global.b64 [output],q;
+    ret;
+}
+
+.visible .entry paired(
+    .param .u64 src,
+    .param .u64 dst
+)
+{
+    .reg .b64 input, output, x, y, z, p, q;
+    .reg .b32 a,b,c,d,e,f,g,h,i,j;
+    ld.param.b64 input,[src];
+    ld.param.b64 output,[dst];
+    ld.global.b64 x,[input];
+    ld.global.b64 y,[input+8];
+    ld.global.b64 z,[input+16];
+    mul.rn.f32x2 p,x,y;
+    add.rn.f32x2 q,p,z;
+    st.global.b64 [output],q;
+    ret;
+}
+
+.visible .entry fused(
+    .param .u64 src,
+    .param .u64 dst
+)
+{
+    .reg .b64 input, output, x, y, z, p, q;
+    .reg .b32 a,b,c,d,e,f,g,h,i,j;
+    ld.param.b64 input,[src];
+    ld.param.b64 output,[dst];
+    ld.global.b64 x,[input];
+    ld.global.b64 y,[input+8];
+    ld.global.b64 z,[input+16];
+    mov.b64 {a,b},x;
+    mov.b64 {c,d},y;
+    mov.b64 {e,f},z;
+    fma.rn.f32 i,a,c,e;
+    fma.rn.f32 j,b,d,f;
+    mov.b64 q,{i,j};
+    st.global.b64 [output],q;
+    ret;
+}

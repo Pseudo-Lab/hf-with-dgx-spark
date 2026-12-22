@@ -1,0 +1,197 @@
+{
+  "input": [
+    "3f800001",
+    "3f800800",
+    "3f7ffffe",
+    "3f800800",
+    "bf800000",
+    "bf801000"
+  ],
+  "expected": {
+    "separate": [
+      "00000000",
+      "00000000"
+    ],
+    "fused": [
+      "a8800000",
+      "33800000"
+    ]
+  },
+  "sources": {
+    "check_f32x2.py": "54eebc8632deaa0c03a1df0ae1827daec1860f1b2a7ea661b794147ebff85f18",
+    "f32x2.ptx": "0becd966266cba25ed8ac77e4f051d790a660a406c5126ba1c1a10d2a1f162ed"
+  },
+  "sm": [
+    12,
+    1
+  ],
+  "driver_api": 13000,
+  "gpu": "NVIDIA GB10",
+  "runs": [
+    {
+      "ptxas": "driver",
+      "fmad": null,
+      "sha256": "0becd966266cba25ed8ac77e4f051d790a660a406c5126ba1c1a10d2a1f162ed",
+      "instructions": null,
+      "output": {
+        "scalar": [
+          "00000000",
+          "00000000"
+        ],
+        "paired": [
+          "a8800000",
+          "33800000"
+        ],
+        "fused": [
+          "a8800000",
+          "33800000"
+        ]
+      }
+    },
+    {
+      "ptxas": "13.0.88",
+      "fmad": false,
+      "sha256": "1c3eea6b1035f38a70e459dd958c60c04eaefb298781c616b1cd616c440697c8",
+      "instructions": {
+        "scalar": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "paired": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        },
+        "fused": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        }
+      },
+      "output": {
+        "scalar": [
+          "00000000",
+          "00000000"
+        ],
+        "paired": [
+          "a8800000",
+          "33800000"
+        ],
+        "fused": [
+          "a8800000",
+          "33800000"
+        ]
+      }
+    },
+    {
+      "ptxas": "13.0.88",
+      "fmad": true,
+      "sha256": "e7c9202685d371dc6606fd10e04ca543cf7c566877d1470c46ac0a83be746e71",
+      "instructions": {
+        "scalar": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "paired": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        },
+        "fused": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        }
+      },
+      "output": {
+        "scalar": [
+          "00000000",
+          "00000000"
+        ],
+        "paired": [
+          "a8800000",
+          "33800000"
+        ],
+        "fused": [
+          "a8800000",
+          "33800000"
+        ]
+      }
+    },
+    {
+      "ptxas": "13.3.33",
+      "fmad": false,
+      "sha256": "b82b1243470db9205a0fe6233d350ba8c536444645eceb642b8f0ee4359f3e4f",
+      "instructions": {
+        "scalar": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "paired": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "fused": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        }
+      },
+      "output": {
+        "scalar": [
+          "00000000",
+          "00000000"
+        ],
+        "paired": [
+          "00000000",
+          "00000000"
+        ],
+        "fused": [
+          "a8800000",
+          "33800000"
+        ]
+      }
+    },
+    {
+      "ptxas": "13.3.33",
+      "fmad": true,
+      "sha256": "36204834736fb9285f7c139c9707eb9eae02e1b4b7c492e2631d83c10d4f0903",
+      "instructions": {
+        "scalar": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "paired": {
+          "FMUL": 2,
+          "FADD": 2,
+          "FFMA": 0
+        },
+        "fused": {
+          "FMUL": 0,
+          "FADD": 0,
+          "FFMA": 2
+        }
+      },
+      "output": {
+        "scalar": [
+          "00000000",
+          "00000000"
+        ],
+        "paired": [
+          "00000000",
+          "00000000"
+        ],
+        "fused": [
+          "a8800000",
+          "33800000"
+        ]
+      }
+    }
+  ],
+  "verified": "28ccda220e26fd694360ea248543436f1403bed85b84043fe44df39b2c9c8809"
+}

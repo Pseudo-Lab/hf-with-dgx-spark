@@ -1,0 +1,821 @@
+{
+  "baseline": {
+    "exam": [
+      {
+        "subject": "Computer-Science",
+        "row": 250,
+        "token_id": 35,
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          18.25,
+          14.5,
+          11.8125,
+          19.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 20,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          21.0,
+          20.125,
+          17.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 23,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 88,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.375,
+          19.125,
+          17.875,
+          15.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 33,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 47,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 49,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          16.875,
+          18.5,
+          18.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 59,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          21.25,
+          20.75,
+          16.375,
+          15.4375
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 82,
+        "token_id": 35,
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          18.75,
+          20.375,
+          20.625,
+          20.875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 10,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          10.3125,
+          9.3125,
+          10.6875,
+          7.6875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 34,
+        "token_id": 69,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          7.46875,
+          6.34375,
+          7.5,
+          4.4375
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 109,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          13.5625,
+          13.6875,
+          11.0,
+          11.0625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 126,
+        "token_id": 2,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 204,
+        "token_id": 152031,
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          7.8125,
+          8.1875,
+          7.3125,
+          8.625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 224,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          22.25,
+          21.375,
+          14.0
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 264,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 270,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          6.0625,
+          8.875,
+          8.5625,
+          4.0625
+        ]
+      }
+    ],
+    "json": [
+      {
+        "case": 24,
+        "task": "ranking",
+        "expected": [
+          1,
+          3,
+          6,
+          7
+        ],
+        "text": "[1, 3, 6, 7]",
+        "hash": "305af8c91dfce46611d914b5fc4fbc044e6b933a4545ed744292a977623d3c43"
+      }
+    ]
+  },
+  "ordered": {
+    "exam": [
+      {
+        "subject": "Computer-Science",
+        "row": 250,
+        "token_id": 35,
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          18.25,
+          14.5,
+          11.8125,
+          19.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 20,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          21.0,
+          20.125,
+          17.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 23,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 88,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.375,
+          19.125,
+          17.875,
+          15.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 33,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 47,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 49,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          16.875,
+          18.5,
+          18.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 59,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          21.25,
+          20.75,
+          16.375,
+          15.4375
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 82,
+        "token_id": 35,
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          18.75,
+          20.375,
+          20.625,
+          20.875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 10,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          10.3125,
+          9.3125,
+          10.6875,
+          7.6875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 34,
+        "token_id": 69,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          7.46875,
+          6.34375,
+          7.5,
+          4.4375
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 109,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          13.5625,
+          13.6875,
+          11.0,
+          11.0625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 126,
+        "token_id": 2,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 204,
+        "token_id": 152031,
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          7.8125,
+          8.1875,
+          7.3125,
+          8.625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 224,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          22.25,
+          21.375,
+          14.0
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 264,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 270,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          6.0625,
+          8.875,
+          8.5625,
+          4.0625
+        ]
+      }
+    ],
+    "json": [
+      {
+        "case": 24,
+        "task": "ranking",
+        "expected": [
+          1,
+          3,
+          6,
+          7
+        ],
+        "text": "[1, 3, 6, 7]",
+        "hash": "305af8c91dfce46611d914b5fc4fbc044e6b933a4545ed744292a977623d3c43"
+      }
+    ]
+  },
+  "checked": {
+    "exam": [
+      {
+        "subject": "Computer-Science",
+        "row": 250,
+        "token_id": 35,
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          18.25,
+          14.5,
+          11.8125,
+          19.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 20,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          21.0,
+          20.125,
+          17.125
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 23,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      {
+        "subject": "Education",
+        "row": 88,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.375,
+          19.125,
+          17.875,
+          15.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 33,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 47,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 49,
+        "token_id": 34,
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          16.875,
+          18.5,
+          18.5
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 59,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          21.25,
+          20.75,
+          16.375,
+          15.4375
+        ]
+      },
+      {
+        "subject": "korean-history",
+        "row": 82,
+        "token_id": 35,
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          18.75,
+          20.375,
+          20.625,
+          20.875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 10,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          10.3125,
+          9.3125,
+          10.6875,
+          7.6875
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 34,
+        "token_id": 69,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          7.46875,
+          6.34375,
+          7.5,
+          4.4375
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 109,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          13.5625,
+          13.6875,
+          11.0,
+          11.0625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 126,
+        "token_id": 2,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 204,
+        "token_id": 152031,
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          7.8125,
+          8.1875,
+          7.3125,
+          8.625
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 224,
+        "token_id": 33,
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          22.25,
+          21.375,
+          14.0
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 264,
+        "token_id": 13962,
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      {
+        "subject": "math",
+        "row": 270,
+        "token_id": 332,
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          6.0625,
+          8.875,
+          8.5625,
+          4.0625
+        ]
+      }
+    ],
+    "json": [
+      {
+        "case": 24,
+        "task": "ranking",
+        "expected": [
+          1,
+          3,
+          6,
+          7
+        ],
+        "text": "[1, 3, 6, 7]",
+        "hash": "305af8c91dfce46611d914b5fc4fbc044e6b933a4545ed744292a977623d3c43"
+      }
+    ]
+  }
+}

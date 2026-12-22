@@ -1,0 +1,455 @@
+{
+  "cli": {
+    "development": {
+      "cases": {
+        "broken": {
+          "failed": [],
+          "rows": [
+            1,
+            1
+          ],
+          "script": "bf4144f3346eff1d9e6b7ffb1471aff059ac1cd9199628073ccd8e71cbe7ce39",
+          "status": 0,
+          "verified": [
+            "Probe.decode"
+          ]
+        },
+        "clean": {
+          "failed": [],
+          "rows": [
+            1,
+            1
+          ],
+          "script": "57759e65bd923a1ed14b660c76a81aaae8a5f7e883f34a1f64d450e4e78a952a",
+          "status": 0,
+          "verified": [
+            "Probe.decode"
+          ]
+        },
+        "control": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a90c511592b99a52f2e90cf752a0cfa33a85fa5e67c40c7e81f8e08d1bd03dde",
+          "status": 0,
+          "verified": [
+            "Probe.decode",
+            "Probe.wide_decode"
+          ]
+        },
+        "control-broken": {
+          "failed": [
+            "wide_decode"
+          ],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a1ea885021a23b6273b47de6e02f90743790136e86c62227cae0b9d7701280f2",
+          "status": 1,
+          "verified": []
+        }
+      },
+      "runner": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+      "tests": "1 failed, 55 passed, 5 skipped"
+    },
+    "development-patched": {
+      "cases": {
+        "broken": {
+          "failed": [
+            "benchmark_decode"
+          ],
+          "rows": [
+            8
+          ],
+          "script": "bf4144f3346eff1d9e6b7ffb1471aff059ac1cd9199628073ccd8e71cbe7ce39",
+          "status": 1,
+          "verified": []
+        },
+        "clean": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "57759e65bd923a1ed14b660c76a81aaae8a5f7e883f34a1f64d450e4e78a952a",
+          "status": 0,
+          "verified": [
+            "Probe.benchmark_decode",
+            "Probe.decode"
+          ]
+        },
+        "control": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a90c511592b99a52f2e90cf752a0cfa33a85fa5e67c40c7e81f8e08d1bd03dde",
+          "status": 0,
+          "verified": [
+            "Probe.decode",
+            "Probe.wide_decode"
+          ]
+        },
+        "control-broken": {
+          "failed": [
+            "wide_decode"
+          ],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a1ea885021a23b6273b47de6e02f90743790136e86c62227cae0b9d7701280f2",
+          "status": 1,
+          "verified": []
+        }
+      },
+      "runner": "71aeb607b42a3d6b08a8c1f3205358a2c7903c38083e8c0700a9190d20ce64d6",
+      "tests": "56 passed, 5 skipped"
+    },
+    "release": {
+      "cases": {
+        "broken": {
+          "failed": [],
+          "rows": [
+            1,
+            1
+          ],
+          "script": "bf4144f3346eff1d9e6b7ffb1471aff059ac1cd9199628073ccd8e71cbe7ce39",
+          "status": 0,
+          "verified": [
+            "Probe.decode"
+          ]
+        },
+        "clean": {
+          "failed": [],
+          "rows": [
+            1,
+            1
+          ],
+          "script": "57759e65bd923a1ed14b660c76a81aaae8a5f7e883f34a1f64d450e4e78a952a",
+          "status": 0,
+          "verified": [
+            "Probe.decode"
+          ]
+        },
+        "control": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a90c511592b99a52f2e90cf752a0cfa33a85fa5e67c40c7e81f8e08d1bd03dde",
+          "status": 0,
+          "verified": [
+            "Probe.decode",
+            "Probe.wide_decode"
+          ]
+        },
+        "control-broken": {
+          "failed": [
+            "wide_decode"
+          ],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a1ea885021a23b6273b47de6e02f90743790136e86c62227cae0b9d7701280f2",
+          "status": 1,
+          "verified": []
+        }
+      },
+      "runner": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+      "tests": "1 failed, 4 passed"
+    },
+    "release-patched": {
+      "cases": {
+        "broken": {
+          "failed": [
+            "benchmark_decode"
+          ],
+          "rows": [
+            8
+          ],
+          "script": "bf4144f3346eff1d9e6b7ffb1471aff059ac1cd9199628073ccd8e71cbe7ce39",
+          "status": 1,
+          "verified": []
+        },
+        "clean": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "57759e65bd923a1ed14b660c76a81aaae8a5f7e883f34a1f64d450e4e78a952a",
+          "status": 0,
+          "verified": [
+            "Probe.benchmark_decode",
+            "Probe.decode"
+          ]
+        },
+        "control": {
+          "failed": [],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a90c511592b99a52f2e90cf752a0cfa33a85fa5e67c40c7e81f8e08d1bd03dde",
+          "status": 0,
+          "verified": [
+            "Probe.decode",
+            "Probe.wide_decode"
+          ]
+        },
+        "control-broken": {
+          "failed": [
+            "wide_decode"
+          ],
+          "rows": [
+            1,
+            8
+          ],
+          "script": "a1ea885021a23b6273b47de6e02f90743790136e86c62227cae0b9d7701280f2",
+          "status": 1,
+          "verified": []
+        }
+      },
+      "runner": "42e16a927d8e7927efdadae919e18c1523846a65e4cb41bfa8c361683cd8818a",
+      "tests": "5 passed"
+    }
+  },
+  "development": "4bba8ae1dcd4aa65b15bd0e154690f50476e1b01",
+  "fixture": "179a4d48c0155ffe5288672ac844560ab184b406ee57c692172aee9906dc6e9f",
+  "packages": {
+    "gb10-binary-draft": {
+      "names": [
+        "DFluxOutput.w4",
+        "DFluxOutput.w8",
+        "DraftSearch.binary",
+        "DraftSearch.mtp_q",
+        "DraftSearch.w4_gate_up",
+        "DraftSearch.w8_down",
+        "Shortlist.nan_248320",
+        "Shortlist.path_15296",
+        "Shortlist.path_23488",
+        "Shortlist.path_248320",
+        "Shortlist.path_39840",
+        "Shortlist.path_72480",
+        "Shortlist.projection_15296",
+        "Shortlist.projection_23488",
+        "Shortlist.projection_248320",
+        "Shortlist.projection_39840",
+        "Shortlist.projection_72480",
+        "Shortlist.select_15296",
+        "Shortlist.select_23488",
+        "Shortlist.select_248320",
+        "Shortlist.select_39840",
+        "Shortlist.select_72480",
+        "Shortlist.tie_248320",
+        "Shortlist.zero_248320"
+      ],
+      "scripts": {
+        "benchmark.py": "dfb4e9879f18bc71cb507dcde5522cc87676cef97b69e4ffb2f062bb4850f0cd"
+      }
+    },
+    "gb10-qwen4-attention": {
+      "names": [
+        "Qwen4DecodeAttention.long",
+        "Qwen4DecodeAttention.short",
+        "Qwen4DeltaRestore.all_bits",
+        "Qwen4DeltaRestore.dense",
+        "Qwen4DeltaRestore.exceptions",
+        "Qwen4DeltaRestore.limit",
+        "Qwen4DeltaRestore.medium",
+        "Qwen4DeltaScan.long",
+        "Qwen4DeltaScan.partial",
+        "Qwen4DeltaScan.short",
+        "Qwen4GroupSelection.prompt",
+        "Qwen4RankedAttention.joint16",
+        "Qwen4RankedAttention.joint32",
+        "Qwen4RankedAttention.joint4",
+        "Qwen4RankedAttention.joint8",
+        "Qwen4RankedAttention.rust16",
+        "Qwen4RankedAttention.rust32",
+        "Qwen4RankedAttention.rust4",
+        "Qwen4RankedAttention.rust8",
+        "Qwen4RankedAttention.split16",
+        "Qwen4RankedAttention.split32",
+        "Qwen4RankedAttention.split4",
+        "Qwen4RankedAttention.split8",
+        "Qwen4RankedAttention.striped16",
+        "Qwen4RankedAttention.striped32",
+        "Qwen4RankedAttention.striped4",
+        "Qwen4RankedAttention.striped8",
+        "Qwen4SparsePrefill.blocks_plain",
+        "Qwen4SparsePrefill.blocks_prefetch",
+        "Qwen4SparsePrefill.blocks_sparse",
+        "Qwen4SparsePrefill.random_plain",
+        "Qwen4SparsePrefill.random_prefetch",
+        "Qwen4SparsePrefill.random_sparse",
+        "Qwen4SparsePrefill.tiny_plain",
+        "Qwen4SparsePrefill.tiny_prefetch",
+        "Qwen4SparsePrefill.tiny_sparse"
+      ],
+      "scripts": {
+        "benchmark.py": "cbd191956b24841acee9fbb7c538ee105be69758b2d8e38394c65642fbe25321"
+      }
+    },
+    "gb10-qwen4-lowbit": {
+      "names": [
+        "AffineMaximum.grouped2",
+        "AffineMaximum.grouped4",
+        "AffineMaximum.grouped8",
+        "AffineMaximum.native2",
+        "AffineMaximum.native4",
+        "AffineMaximum.native8",
+        "AttentionProjection.joint16",
+        "AttentionProjection.joint3",
+        "AttentionProjection.joint7",
+        "AttentionProjection.output1",
+        "AttentionProjection.output8",
+        "AttentionProjection.panel_joint17",
+        "AttentionProjection.panel_joint32",
+        "AttentionProjection.panel_query17",
+        "AttentionProjection.panel_query32",
+        "AttentionProjection.query3",
+        "AttentionProjection.vector_joint16",
+        "AttentionProjection.vector_joint2",
+        "AttentionProjection.vector_joint7",
+        "AttentionProjection.vector_output1",
+        "AttentionProjection.vector_output8",
+        "AttentionProjection.vector_query3",
+        "CyclicExperts.down1",
+        "CyclicExperts.down4",
+        "CyclicExperts.down8",
+        "CyclicExperts.triton_down1",
+        "CyclicExperts.triton_down4",
+        "CyclicExperts.triton_down8",
+        "CyclicExperts.triton_up1",
+        "CyclicExperts.triton_up4",
+        "CyclicExperts.triton_up8",
+        "CyclicExperts.up1",
+        "CyclicExperts.up4",
+        "CyclicExperts.up8",
+        "CyclicPaths.w2",
+        "CyclicPaths.w3",
+        "EmbeddingRows.gram1",
+        "EmbeddingRows.gram128",
+        "EmbeddingRows.gram2048",
+        "EmbeddingRows.gram8",
+        "EmbeddingRows.gram_edge",
+        "EmbeddingRows.token1",
+        "EmbeddingRows.token128",
+        "EmbeddingRows.token2048",
+        "EmbeddingRows.token8",
+        "EmbeddingRows.token_edge",
+        "ExpertScale.fit_w2_cyclic",
+        "ExpertScale.fit_w2_open",
+        "ExpertScale.fit_w3_cyclic",
+        "ExpertScale.fit_w3_open",
+        "ExpertScale.rank_w2_cyclic",
+        "ExpertScale.rank_w2_open",
+        "ExpertScale.rank_w3_cyclic",
+        "ExpertScale.rank_w3_open",
+        "FirstMaximum.panel16",
+        "FirstMaximum.panel32",
+        "FirstMaximum.screen4",
+        "H16Experts.down1",
+        "H16Experts.down8",
+        "H16Experts.table_down1",
+        "H16Experts.table_down8",
+        "H16Experts.table_up1",
+        "H16Experts.table_up8",
+        "H16Experts.triton_down1",
+        "H16Experts.triton_down8",
+        "H16Experts.triton_up1",
+        "H16Experts.triton_up8",
+        "H16Experts.up1",
+        "H16Experts.up8",
+        "InjectAndNormalize.long",
+        "InjectAndNormalize.partial",
+        "InjectAndNormalize.prompt",
+        "LinearAttention.qkv16",
+        "LinearAttention.qkv3",
+        "LiveRows.last64",
+        "LiveRows.mixed64",
+        "LiveRows.tile_all128",
+        "LiveRows.tile_mask64",
+        "MixedExperts.down_direct",
+        "MixedExperts.down_eight",
+        "MixedExperts.down_grouped",
+        "MixedExperts.down_shared",
+        "MixedExperts.down_unique",
+        "MixedExperts.down_wide",
+        "MixedExperts.up_direct",
+        "MixedExperts.up_eight",
+        "MixedExperts.up_grouped",
+        "MixedExperts.up_shared",
+        "MixedExperts.up_unique",
+        "MixedExperts.up_wide",
+        "PairedExperts.down7",
+        "PairedExperts.up7",
+        "PairedExperts.vector_down7",
+        "PairedExperts.vector_up7",
+        "ResidualMixer.rows128",
+        "ResidualMixer.rows17",
+        "ResidualMixer.rows32",
+        "ResidualMixer.rows33",
+        "ResidualMixer.rows64",
+        "ResidualMixer.rows65",
+        "RoutedProjection.lossless",
+        "RoutedProjection.rust_exponents",
+        "RoutedProjection.w3",
+        "RoutedProjection.w4",
+        "SharedProjection.gate3",
+        "SharedProjection.index8",
+        "SharedProjection.kv8",
+        "TiledExperts.down33",
+        "TiledExperts.up33",
+        "UnrolledMixed.down_eight",
+        "UnrolledMixed.down_four",
+        "UnrolledMixed.down_one",
+        "UnrolledMixed.down_seven",
+        "UnrolledMixed.down_shared",
+        "UnrolledMixed.down_three",
+        "UnrolledMixed.up_eight",
+        "UnrolledMixed.up_four",
+        "UnrolledMixed.up_one",
+        "UnrolledMixed.up_seven",
+        "UnrolledMixed.up_shared",
+        "UnrolledMixed.up_three",
+        "W3Routes.down_1",
+        "W3Routes.down_3",
+        "W3Routes.down_32",
+        "W3Routes.down_4",
+        "W3Routes.down_5",
+        "W3Routes.eight_shared",
+        "W3Routes.eight_unique",
+        "W3Routes.up_1",
+        "W3Routes.up_3",
+        "W3Routes.up_32",
+        "W3Routes.up_4",
+        "W3Routes.up_5"
+      ],
+      "scripts": {
+        "benchmark.py": "388ad4a4600a389a68dffe2eb76e4de0cf7abd55a67d43d49921ad17c80b7ae1"
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "names": [
+        "Qwen4GB10GatedNorm.decode",
+        "Qwen4GB10GatedNorm.prefill"
+      ],
+      "scripts": {
+        "benchmark.py": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a"
+      }
+    }
+  },
+  "patch": "43cf82a7d8a04903ad5cb1c1fffb5572aafcc8c32c8cb801b0ac67d146f12d32",
+  "release": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+  "revision": "cf290356e672e35d9bc59c151e9ef8dd535c4fc1",
+  "torch": "2.14.1+cpu"
+}

@@ -1,0 +1,1744 @@
+{
+  "models": {
+    "cross3": "97632ce90bf2d65c0c2c9649732fe49793ce33e1d338da557552697ea4ccaa36",
+    "mix2": "f2d5f5fd98cb860349340f64a5e8383604597e3e1c1837e8f0097b1f4cc99bad",
+    "mix3": "25d5115f4b380875a4b1587c6b9cd90e623c17a6656180da140ca58dc60a5405",
+    "cross2": "215d6c1372080d2235fec9344ae82f0085e40a4cc7f301a649d8dfd435c138e1"
+  },
+  "exploratory_tests": 28,
+  "strata": {
+    "ple_mix": {
+      "Computer-Science": {
+        "n": 54,
+        "correct": [
+          38,
+          41
+        ],
+        "same": 48,
+        "gained": [
+          206,
+          564,
+          652,
+          686
+        ],
+        "lost": [
+          387
+        ],
+        "p": 0.375,
+        "first": [
+          38,
+          41
+        ],
+        "choice": [
+          38,
+          41
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 14,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 8,
+            "B": 13,
+            "C": 19,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          4.5,
+          5.5625
+        ],
+        "margin": {
+          "under_1": {
+            "n": 7,
+            "rank_changes": 3,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 15,
+            "rank_changes": 3,
+            "certified": 5,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 32,
+            "rank_changes": 0,
+            "certified": 28,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Information-Technology": {
+        "n": 54,
+        "correct": [
+          46,
+          48
+        ],
+        "same": 48,
+        "gained": [
+          45,
+          517,
+          552
+        ],
+        "lost": [
+          110
+        ],
+        "p": 0.625,
+        "first": [
+          46,
+          48
+        ],
+        "choice": [
+          47,
+          48
+        ],
+        "letters": [
+          {
+            "A": 8,
+            "B": 19,
+            "C": 12,
+            "D": 15,
+            "other": 0
+          },
+          {
+            "A": 4,
+            "B": 19,
+            "C": 14,
+            "D": 17,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          7.125,
+          6.625
+        ],
+        "margin": {
+          "under_1": {
+            "n": 4,
+            "rank_changes": 3,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 7,
+            "rank_changes": 1,
+            "certified": 1,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 43,
+            "rank_changes": 2,
+            "certified": 40,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Education": {
+        "n": 50,
+        "correct": [
+          37,
+          37
+        ],
+        "same": 41,
+        "gained": [
+          36,
+          45,
+          92,
+          99
+        ],
+        "lost": [
+          22,
+          43,
+          62,
+          90
+        ],
+        "p": 1.0,
+        "first": [
+          37,
+          37
+        ],
+        "choice": [
+          37,
+          37
+        ],
+        "letters": [
+          {
+            "A": 18,
+            "B": 11,
+            "C": 8,
+            "D": 13,
+            "other": 0
+          },
+          {
+            "A": 12,
+            "B": 10,
+            "C": 14,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          3.6875,
+          5.1875
+        ],
+        "margin": {
+          "under_1": {
+            "n": 10,
+            "rank_changes": 6,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 16,
+            "rank_changes": 3,
+            "certified": 3,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 24,
+            "rank_changes": 0,
+            "certified": 19,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "korean-history": {
+        "n": 38,
+        "correct": [
+          13,
+          12
+        ],
+        "same": 15,
+        "gained": [
+          2,
+          11,
+          21,
+          42,
+          72,
+          88
+        ],
+        "lost": [
+          5,
+          24,
+          36,
+          46,
+          50,
+          79,
+          81
+        ],
+        "p": 1.0,
+        "first": [
+          13,
+          12
+        ],
+        "choice": [
+          13,
+          12
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 8,
+            "C": 6,
+            "D": 15,
+            "other": 0
+          },
+          {
+            "A": 10,
+            "B": 10,
+            "C": 4,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          1.375,
+          1.5
+        ],
+        "margin": {
+          "under_1": {
+            "n": 15,
+            "rank_changes": 14,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 18,
+            "rank_changes": 8,
+            "certified": 2,
+            "certified_but_changed_output": 0,
+            "lost": 4,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 5,
+            "rank_changes": 0,
+            "certified": 4,
+            "certified_but_changed_output": 1,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "math": {
+        "n": 54,
+        "correct": [
+          20,
+          12
+        ],
+        "same": 15,
+        "gained": [
+          125,
+          201
+        ],
+        "lost": [
+          59,
+          68,
+          75,
+          134,
+          165,
+          180,
+          211,
+          253,
+          271,
+          299
+        ],
+        "p": 0.03857421875,
+        "first": [
+          17,
+          11
+        ],
+        "choice": [
+          21,
+          14
+        ],
+        "letters": [
+          {
+            "A": 20,
+            "B": 18,
+            "C": 6,
+            "D": 3,
+            "other": 7
+          },
+          {
+            "A": 26,
+            "B": 14,
+            "C": 7,
+            "D": 1,
+            "other": 6
+          }
+        ],
+        "score_gap": [
+          1.25,
+          1.375
+        ],
+        "margin": {
+          "under_1": {
+            "n": 22,
+            "rank_changes": 16,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 5,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 29,
+            "rank_changes": 8,
+            "certified": 5,
+            "certified_but_changed_output": 4,
+            "lost": 5,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 1
+          },
+          "at_least_4": {
+            "n": 3,
+            "rank_changes": 0,
+            "certified": 3,
+            "certified_but_changed_output": 2,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "ko": {
+        "n": 100,
+        "correct": [
+          78,
+          77
+        ],
+        "same": 21,
+        "gained": [
+          279,
+          942
+        ],
+        "lost": [
+          496,
+          641,
+          921
+        ],
+        "p": 1.0,
+        "holm": 1.0
+      },
+      "en": {
+        "n": 100,
+        "correct": [
+          97,
+          98
+        ],
+        "same": 20,
+        "gained": [
+          209
+        ],
+        "lost": [],
+        "p": 1.0,
+        "holm": 1.0
+      }
+    },
+    "ple_cross": {
+      "Computer-Science": {
+        "n": 54,
+        "correct": [
+          38,
+          39
+        ],
+        "same": 43,
+        "gained": [
+          206,
+          568,
+          581,
+          652
+        ],
+        "lost": [
+          341,
+          499,
+          564
+        ],
+        "p": 1.0,
+        "first": [
+          38,
+          39
+        ],
+        "choice": [
+          38,
+          39
+        ],
+        "letters": [
+          {
+            "A": 10,
+            "B": 13,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 9,
+            "B": 14,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          5.0625,
+          3.6875
+        ],
+        "margin": {
+          "under_1": {
+            "n": 7,
+            "rank_changes": 5,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 17,
+            "rank_changes": 4,
+            "certified": 5,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 30,
+            "rank_changes": 1,
+            "certified": 27,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Information-Technology": {
+        "n": 54,
+        "correct": [
+          43,
+          47
+        ],
+        "same": 48,
+        "gained": [
+          110,
+          171,
+          285,
+          349
+        ],
+        "lost": [],
+        "p": 0.125,
+        "first": [
+          43,
+          47
+        ],
+        "choice": [
+          44,
+          47
+        ],
+        "letters": [
+          {
+            "A": 8,
+            "B": 18,
+            "C": 12,
+            "D": 15,
+            "other": 1
+          },
+          {
+            "A": 8,
+            "B": 19,
+            "C": 13,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          5.3125,
+          6.0
+        ],
+        "margin": {
+          "under_1": {
+            "n": 5,
+            "rank_changes": 2,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 16,
+            "rank_changes": 1,
+            "certified": 6,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 33,
+            "rank_changes": 1,
+            "certified": 29,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Education": {
+        "n": 50,
+        "correct": [
+          37,
+          35
+        ],
+        "same": 42,
+        "gained": [
+          30
+        ],
+        "lost": [
+          46,
+          86,
+          90
+        ],
+        "p": 0.625,
+        "first": [
+          37,
+          35
+        ],
+        "choice": [
+          37,
+          35
+        ],
+        "letters": [
+          {
+            "A": 10,
+            "B": 14,
+            "C": 11,
+            "D": 15,
+            "other": 0
+          },
+          {
+            "A": 13,
+            "B": 12,
+            "C": 11,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          3.75,
+          4.5
+        ],
+        "margin": {
+          "under_1": {
+            "n": 8,
+            "rank_changes": 3,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 18,
+            "rank_changes": 3,
+            "certified": 2,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 24,
+            "rank_changes": 0,
+            "certified": 23,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "korean-history": {
+        "n": 38,
+        "correct": [
+          14,
+          16
+        ],
+        "same": 24,
+        "gained": [
+          2,
+          11,
+          62,
+          63,
+          78,
+          97
+        ],
+        "lost": [
+          16,
+          36,
+          40,
+          72
+        ],
+        "p": 0.75390625,
+        "first": [
+          14,
+          16
+        ],
+        "choice": [
+          15,
+          17
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 14,
+            "C": 4,
+            "D": 10,
+            "other": 1
+          },
+          {
+            "A": 9,
+            "B": 11,
+            "C": 4,
+            "D": 13,
+            "other": 1
+          }
+        ],
+        "score_gap": [
+          1.625,
+          1.125
+        ],
+        "margin": {
+          "under_1": {
+            "n": 11,
+            "rank_changes": 5,
+            "certified": 1,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 23,
+            "rank_changes": 8,
+            "certified": 2,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 4,
+            "rank_changes": 0,
+            "certified": 4,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "math": {
+        "n": 54,
+        "correct": [
+          10,
+          12
+        ],
+        "same": 20,
+        "gained": [
+          74,
+          145,
+          165,
+          217,
+          253,
+          299
+        ],
+        "lost": [
+          8,
+          81,
+          179,
+          252
+        ],
+        "p": 0.75390625,
+        "first": [
+          10,
+          11
+        ],
+        "choice": [
+          15,
+          16
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 27,
+            "C": 3,
+            "D": 1,
+            "other": 14
+          },
+          {
+            "A": 18,
+            "B": 16,
+            "C": 5,
+            "D": 2,
+            "other": 13
+          }
+        ],
+        "score_gap": [
+          1.625,
+          2.0
+        ],
+        "margin": {
+          "under_1": {
+            "n": 19,
+            "rank_changes": 7,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 29,
+            "rank_changes": 14,
+            "certified": 4,
+            "certified_but_changed_output": 1,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 6,
+            "rank_changes": 0,
+            "certified": 3,
+            "certified_but_changed_output": 2,
+            "lost": 1,
+            "lost_with_same_rank": 1,
+            "lost_with_restricted_correct": 1
+          }
+        },
+        "holm": 1.0
+      },
+      "ko": {
+        "n": 100,
+        "correct": [
+          77,
+          75
+        ],
+        "same": 18,
+        "gained": [
+          279,
+          439,
+          639,
+          692,
+          877
+        ],
+        "lost": [
+          92,
+          341,
+          641,
+          942,
+          943,
+          1153,
+          1158
+        ],
+        "p": 0.7744140625,
+        "holm": 1.0
+      },
+      "en": {
+        "n": 100,
+        "correct": [
+          98,
+          97
+        ],
+        "same": 15,
+        "gained": [],
+        "lost": [
+          209
+        ],
+        "p": 1.0,
+        "holm": 1.0
+      }
+    },
+    "experts_w2": {
+      "Computer-Science": {
+        "n": 54,
+        "correct": [
+          38,
+          38
+        ],
+        "same": 45,
+        "gained": [
+          564,
+          686
+        ],
+        "lost": [
+          387,
+          615
+        ],
+        "p": 1.0,
+        "first": [
+          38,
+          38
+        ],
+        "choice": [
+          38,
+          38
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 14,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 10,
+            "B": 13,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          4.5,
+          5.0625
+        ],
+        "margin": {
+          "under_1": {
+            "n": 7,
+            "rank_changes": 2,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 15,
+            "rank_changes": 4,
+            "certified": 3,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 32,
+            "rank_changes": 0,
+            "certified": 26,
+            "certified_but_changed_output": 1,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Information-Technology": {
+        "n": 54,
+        "correct": [
+          46,
+          43
+        ],
+        "same": 45,
+        "gained": [
+          517,
+          919
+        ],
+        "lost": [
+          110,
+          171,
+          285,
+          349,
+          998
+        ],
+        "p": 0.453125,
+        "first": [
+          46,
+          43
+        ],
+        "choice": [
+          47,
+          44
+        ],
+        "letters": [
+          {
+            "A": 8,
+            "B": 19,
+            "C": 12,
+            "D": 15,
+            "other": 0
+          },
+          {
+            "A": 8,
+            "B": 18,
+            "C": 12,
+            "D": 15,
+            "other": 1
+          }
+        ],
+        "score_gap": [
+          7.125,
+          5.3125
+        ],
+        "margin": {
+          "under_1": {
+            "n": 4,
+            "rank_changes": 2,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 7,
+            "rank_changes": 2,
+            "certified": 3,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 1,
+            "lost_with_restricted_correct": 1
+          },
+          "at_least_4": {
+            "n": 43,
+            "rank_changes": 2,
+            "certified": 37,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Education": {
+        "n": 50,
+        "correct": [
+          37,
+          37
+        ],
+        "same": 34,
+        "gained": [
+          45,
+          70,
+          86,
+          92
+        ],
+        "lost": [
+          22,
+          43,
+          44,
+          62
+        ],
+        "p": 1.0,
+        "first": [
+          37,
+          37
+        ],
+        "choice": [
+          37,
+          37
+        ],
+        "letters": [
+          {
+            "A": 18,
+            "B": 11,
+            "C": 8,
+            "D": 13,
+            "other": 0
+          },
+          {
+            "A": 10,
+            "B": 14,
+            "C": 11,
+            "D": 15,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          3.6875,
+          3.75
+        ],
+        "margin": {
+          "under_1": {
+            "n": 10,
+            "rank_changes": 7,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 16,
+            "rank_changes": 7,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 24,
+            "rank_changes": 0,
+            "certified": 18,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "korean-history": {
+        "n": 38,
+        "correct": [
+          13,
+          14
+        ],
+        "same": 18,
+        "gained": [
+          9,
+          16,
+          21,
+          40,
+          42,
+          72
+        ],
+        "lost": [
+          24,
+          46,
+          74,
+          78,
+          81
+        ],
+        "p": 1.0,
+        "first": [
+          13,
+          14
+        ],
+        "choice": [
+          13,
+          15
+        ],
+        "letters": [
+          {
+            "A": 9,
+            "B": 8,
+            "C": 6,
+            "D": 15,
+            "other": 0
+          },
+          {
+            "A": 9,
+            "B": 14,
+            "C": 4,
+            "D": 10,
+            "other": 1
+          }
+        ],
+        "score_gap": [
+          1.375,
+          1.625
+        ],
+        "margin": {
+          "under_1": {
+            "n": 15,
+            "rank_changes": 11,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 18,
+            "rank_changes": 7,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 1,
+            "lost_with_restricted_correct": 1
+          },
+          "at_least_4": {
+            "n": 5,
+            "rank_changes": 0,
+            "certified": 4,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "math": {
+        "n": 54,
+        "correct": [
+          20,
+          10
+        ],
+        "same": 12,
+        "gained": [
+          119,
+          252
+        ],
+        "lost": [
+          23,
+          59,
+          68,
+          74,
+          75,
+          145,
+          165,
+          180,
+          217,
+          253,
+          271,
+          299
+        ],
+        "p": 0.012939453125,
+        "first": [
+          17,
+          10
+        ],
+        "choice": [
+          21,
+          15
+        ],
+        "letters": [
+          {
+            "A": 20,
+            "B": 18,
+            "C": 6,
+            "D": 3,
+            "other": 7
+          },
+          {
+            "A": 9,
+            "B": 27,
+            "C": 3,
+            "D": 1,
+            "other": 14
+          }
+        ],
+        "score_gap": [
+          1.25,
+          1.625
+        ],
+        "margin": {
+          "under_1": {
+            "n": 22,
+            "rank_changes": 12,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 5,
+            "lost_with_same_rank": 1,
+            "lost_with_restricted_correct": 1
+          },
+          "1_to_4": {
+            "n": 29,
+            "rank_changes": 11,
+            "certified": 3,
+            "certified_but_changed_output": 2,
+            "lost": 7,
+            "lost_with_same_rank": 2,
+            "lost_with_restricted_correct": 1
+          },
+          "at_least_4": {
+            "n": 3,
+            "rank_changes": 1,
+            "certified": 2,
+            "certified_but_changed_output": 2,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 0.3623046875
+      },
+      "ko": {
+        "n": 100,
+        "correct": [
+          78,
+          77
+        ],
+        "same": 10,
+        "gained": [
+          942,
+          953,
+          1153,
+          1158
+        ],
+        "lost": [
+          439,
+          496,
+          639,
+          692,
+          1300
+        ],
+        "p": 1.0,
+        "holm": 1.0
+      },
+      "en": {
+        "n": 100,
+        "correct": [
+          97,
+          98
+        ],
+        "same": 13,
+        "gained": [
+          209
+        ],
+        "lost": [],
+        "p": 1.0,
+        "holm": 1.0
+      }
+    },
+    "experts_w3": {
+      "Computer-Science": {
+        "n": 54,
+        "correct": [
+          41,
+          39
+        ],
+        "same": 47,
+        "gained": [
+          568,
+          581
+        ],
+        "lost": [
+          341,
+          499,
+          564,
+          615
+        ],
+        "p": 0.6875,
+        "first": [
+          41,
+          39
+        ],
+        "choice": [
+          41,
+          39
+        ],
+        "letters": [
+          {
+            "A": 8,
+            "B": 13,
+            "C": 19,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 9,
+            "B": 14,
+            "C": 17,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          5.5625,
+          3.6875
+        ],
+        "margin": {
+          "under_1": {
+            "n": 6,
+            "rank_changes": 3,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 15,
+            "rank_changes": 2,
+            "certified": 2,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 33,
+            "rank_changes": 1,
+            "certified": 27,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Information-Technology": {
+        "n": 54,
+        "correct": [
+          48,
+          47
+        ],
+        "same": 48,
+        "gained": [
+          110,
+          919
+        ],
+        "lost": [
+          45,
+          552,
+          998
+        ],
+        "p": 1.0,
+        "first": [
+          48,
+          47
+        ],
+        "choice": [
+          48,
+          47
+        ],
+        "letters": [
+          {
+            "A": 4,
+            "B": 19,
+            "C": 14,
+            "D": 17,
+            "other": 0
+          },
+          {
+            "A": 8,
+            "B": 19,
+            "C": 13,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          6.625,
+          6.0
+        ],
+        "margin": {
+          "under_1": {
+            "n": 1,
+            "rank_changes": 1,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 12,
+            "rank_changes": 5,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 41,
+            "rank_changes": 0,
+            "certified": 35,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "Education": {
+        "n": 50,
+        "correct": [
+          37,
+          35
+        ],
+        "same": 39,
+        "gained": [
+          30,
+          70
+        ],
+        "lost": [
+          36,
+          44,
+          46,
+          99
+        ],
+        "p": 0.6875,
+        "first": [
+          37,
+          35
+        ],
+        "choice": [
+          37,
+          35
+        ],
+        "letters": [
+          {
+            "A": 12,
+            "B": 10,
+            "C": 14,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 13,
+            "B": 12,
+            "C": 11,
+            "D": 14,
+            "other": 0
+          }
+        ],
+        "score_gap": [
+          5.1875,
+          4.5
+        ],
+        "margin": {
+          "under_1": {
+            "n": 8,
+            "rank_changes": 5,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 3,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 13,
+            "rank_changes": 4,
+            "certified": 1,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 29,
+            "rank_changes": 0,
+            "certified": 26,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "korean-history": {
+        "n": 38,
+        "correct": [
+          12,
+          16
+        ],
+        "same": 18,
+        "gained": [
+          5,
+          9,
+          50,
+          62,
+          63,
+          79,
+          97
+        ],
+        "lost": [
+          72,
+          74,
+          88
+        ],
+        "p": 0.34375,
+        "first": [
+          12,
+          16
+        ],
+        "choice": [
+          12,
+          17
+        ],
+        "letters": [
+          {
+            "A": 10,
+            "B": 10,
+            "C": 4,
+            "D": 14,
+            "other": 0
+          },
+          {
+            "A": 9,
+            "B": 11,
+            "C": 4,
+            "D": 13,
+            "other": 1
+          }
+        ],
+        "score_gap": [
+          1.5,
+          1.125
+        ],
+        "margin": {
+          "under_1": {
+            "n": 13,
+            "rank_changes": 7,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "1_to_4": {
+            "n": 17,
+            "rank_changes": 10,
+            "certified": 1,
+            "certified_but_changed_output": 0,
+            "lost": 2,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          },
+          "at_least_4": {
+            "n": 8,
+            "rank_changes": 2,
+            "certified": 4,
+            "certified_but_changed_output": 0,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "math": {
+        "n": 54,
+        "correct": [
+          12,
+          12
+        ],
+        "same": 17,
+        "gained": [
+          119,
+          134,
+          165,
+          211,
+          253,
+          299
+        ],
+        "lost": [
+          8,
+          23,
+          81,
+          125,
+          179,
+          201
+        ],
+        "p": 1.0,
+        "first": [
+          11,
+          11
+        ],
+        "choice": [
+          14,
+          16
+        ],
+        "letters": [
+          {
+            "A": 26,
+            "B": 14,
+            "C": 7,
+            "D": 1,
+            "other": 6
+          },
+          {
+            "A": 18,
+            "B": 16,
+            "C": 5,
+            "D": 2,
+            "other": 13
+          }
+        ],
+        "score_gap": [
+          1.375,
+          2.0
+        ],
+        "margin": {
+          "under_1": {
+            "n": 20,
+            "rank_changes": 13,
+            "certified": 0,
+            "certified_but_changed_output": 0,
+            "lost": 1,
+            "lost_with_same_rank": 1,
+            "lost_with_restricted_correct": 1
+          },
+          "1_to_4": {
+            "n": 29,
+            "rank_changes": 10,
+            "certified": 1,
+            "certified_but_changed_output": 1,
+            "lost": 5,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 1
+          },
+          "at_least_4": {
+            "n": 5,
+            "rank_changes": 0,
+            "certified": 5,
+            "certified_but_changed_output": 1,
+            "lost": 0,
+            "lost_with_same_rank": 0,
+            "lost_with_restricted_correct": 0
+          }
+        },
+        "holm": 1.0
+      },
+      "ko": {
+        "n": 100,
+        "correct": [
+          77,
+          75
+        ],
+        "same": 11,
+        "gained": [
+          877,
+          921,
+          953
+        ],
+        "lost": [
+          92,
+          341,
+          942,
+          943,
+          1300
+        ],
+        "p": 0.7265625,
+        "holm": 1.0
+      },
+      "en": {
+        "n": 100,
+        "correct": [
+          98,
+          97
+        ],
+        "same": 14,
+        "gained": [],
+        "lost": [
+          209
+        ],
+        "p": 1.0,
+        "holm": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "case": "bench",
+  "turn": 2,
+  "chrome": "159.0.8154.58",
+  "source": "db483f566d60ad38d01a952011c0db00eaba28b26b5c524a09f00ee566aa0e55",
+  "document": "db483f566d60ad38d01a952011c0db00eaba28b26b5c524a09f00ee566aa0e55",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "choose": true,
+    "hold": false,
+    "fallback": true,
+    "label": false,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "domain": "row-list",
+    "hold": "base",
+    "label": "unlabelled-only"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "b22f8d255fe5f2d08f6ecc69b0482e3f716af676d05e33e5abcbe02ff771a9a8"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 988,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "fc1564e3b6c9174ca98e8e72b4d4ec2461f151568d40f702a4d2c69795bf1cf1"
+    }
+  },
+  "feedback": [
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제",
+    "필터로 숨겨도 기준 유지 및 새로고침 복원",
+    "모든 입력에 보이는 label for가 연결됨"
+  ],
+  "eval_ns": 9685711133
+}

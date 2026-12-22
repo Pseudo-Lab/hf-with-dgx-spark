@@ -1,0 +1,280 @@
+{
+  "gain_pct": {
+    "decode_s": -0.3494317087969545,
+    "wall_seconds": -0.36306072582810156
+  },
+  "paired": {
+    "both_faster": 110,
+    "both_slower": 215,
+    "faster": 151,
+    "gain_pct": -0.36306072582811266,
+    "groups": 350,
+    "order_pct": [
+      -0.6614289279526231,
+      -0.0640419689754701
+    ],
+    "question_ci95_pct": [
+      -0.7085211608695324,
+      -0.015811602550934722
+    ],
+    "questions": 450,
+    "repeats": 8192,
+    "seed": 74119,
+    "slower": 299,
+    "versus": "A"
+  },
+  "summary": {
+    "A": {
+      "logits": 6955691520,
+      "peak": 34347619840,
+      "pooled": {
+        "all": {
+          "correct": 626,
+          "correct_per_minute": 75.40826017028749,
+          "decode_s": 390.692917882,
+          "decode_tok_s": 141.0877890974424,
+          "first_ms": 114.31794,
+          "ms_p50": 362.4165425,
+          "ms_p95": 1654.59173,
+          "questions": 900,
+          "seconds_per_correct": 0.7956688015942492,
+          "tokens": 56022,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 498.088669798,
+          "wall_tok_s": 112.47394971405339
+        },
+        "en": {
+          "correct": 194,
+          "correct_per_minute": 63.58685000400361,
+          "decode_s": 159.752562886,
+          "decode_tok_s": 160.43561077821118,
+          "first_ms": 112.95567,
+          "ms_p50": 775.3298895,
+          "ms_p95": 1832.932496,
+          "questions": 200,
+          "seconds_per_correct": 0.9435913242474228,
+          "tokens": 25830,
+          "tokens_per_correct": 133.1443298969072,
+          "wall_seconds": 183.056716904,
+          "wall_tok_s": 141.10380890063686
+        },
+        "kmmlu": {
+          "correct": 278,
+          "correct_per_minute": 171.08267718570752,
+          "decode_s": 37.451324932,
+          "decode_tok_s": 98.0472655284483,
+          "first_ms": 116.7414705,
+          "ms_p50": 149.5294705,
+          "ms_p95": 415.260839,
+          "questions": 500,
+          "seconds_per_correct": 0.3507076285395684,
+          "tokens": 4172,
+          "tokens_per_correct": 15.007194244604317,
+          "wall_seconds": 97.49672073400001,
+          "wall_tok_s": 42.7911828068808
+        },
+        "ko": {
+          "correct": 154,
+          "correct_per_minute": 42.475878083067755,
+          "decode_s": 193.489030064,
+          "decode_tok_s": 133.444257751768,
+          "first_ms": 119.9478605,
+          "ms_p50": 889.6242480000001,
+          "ms_p95": 2349.783135,
+          "questions": 200,
+          "seconds_per_correct": 1.4125664425974027,
+          "tokens": 26020,
+          "tokens_per_correct": 168.96103896103895,
+          "wall_seconds": 217.53523216000002,
+          "wall_tok_s": 119.61280819495919
+        }
+      },
+      "positions": 28011,
+      "proposals": {
+        "accepted": 20352,
+        "blocks": 7188,
+        "by_depth": [
+          1756,
+          1005,
+          774,
+          603,
+          541,
+          402,
+          2107
+        ],
+        "histogram": [
+          1501,
+          1456,
+          943,
+          765,
+          563,
+          448,
+          361,
+          1151
+        ],
+        "mean_committed": 3.8313856427378963,
+        "proposals": 29407,
+        "single_steps": 21,
+        "verified_proposals": 28366
+      },
+      "timing": [
+        {
+          "correct": 313,
+          "correct_per_minute": 75.55247583847493,
+          "decode_s": 194.943673266,
+          "decode_tok_s": 141.37929966259077,
+          "first_ms": 113.842623,
+          "ms_p50": 364.112214,
+          "ms_p95": 1649.97836,
+          "questions": 450,
+          "seconds_per_correct": 0.7941500173769969,
+          "tokens": 28011,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 248.568955439,
+          "wall_tok_s": 112.68905222106078
+        },
+        {
+          "correct": 313,
+          "correct_per_minute": 75.26459401512463,
+          "decode_s": 195.749244616,
+          "decode_tok_s": 140.79747819239984,
+          "first_ms": 114.5590755,
+          "ms_p50": 362.141277,
+          "ms_p95": 1657.154702,
+          "questions": 450,
+          "seconds_per_correct": 0.7971875858115016,
+          "tokens": 28011,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 249.519714359,
+          "wall_tok_s": 112.25966682415634
+        }
+      ]
+    },
+    "C": {
+      "logits": 6955691520,
+      "peak": 34348511744,
+      "pooled": {
+        "all": {
+          "correct": 626,
+          "correct_per_minute": 75.13448239357889,
+          "decode_s": 392.062910008,
+          "decode_tok_s": 140.59478362509537,
+          "first_ms": 114.8681545,
+          "ms_p50": 366.538988,
+          "ms_p95": 1632.419224,
+          "questions": 900,
+          "seconds_per_correct": 0.7985680886932907,
+          "tokens": 56022,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 499.903623522,
+          "wall_tok_s": 112.06560097585401
+        },
+        "en": {
+          "correct": 194,
+          "correct_per_minute": 63.6355396153677,
+          "decode_s": 159.375660161,
+          "decode_tok_s": 160.81502014867755,
+          "first_ms": 113.6456335,
+          "ms_p50": 767.781295,
+          "ms_p95": 1883.014599,
+          "questions": 200,
+          "seconds_per_correct": 0.9428693519793815,
+          "tokens": 25830,
+          "tokens_per_correct": 133.1443298969072,
+          "wall_seconds": 182.916654284,
+          "wall_tok_s": 141.21185466193708
+        },
+        "kmmlu": {
+          "correct": 278,
+          "correct_per_minute": 169.92932790660618,
+          "decode_s": 38.056456253,
+          "decode_tok_s": 96.48822726920443,
+          "first_ms": 117.403307,
+          "ms_p50": 151.283423,
+          "ms_p95": 422.861499,
+          "questions": 500,
+          "seconds_per_correct": 0.3530879615611511,
+          "tokens": 4172,
+          "tokens_per_correct": 15.007194244604317,
+          "wall_seconds": 98.158453314,
+          "wall_tok_s": 42.502707195824996
+        },
+        "ko": {
+          "correct": 154,
+          "correct_per_minute": 42.22484423926308,
+          "decode_s": 194.630793594,
+          "decode_tok_s": 132.66143308165584,
+          "first_ms": 121.1096885,
+          "ms_p50": 896.3151495,
+          "ms_p95": 2428.641848,
+          "questions": 200,
+          "seconds_per_correct": 1.4209643891168833,
+          "tokens": 26020,
+          "tokens_per_correct": 168.96103896103895,
+          "wall_seconds": 218.82851592400002,
+          "wall_tok_s": 118.90589254389883
+        }
+      },
+      "positions": 28011,
+      "proposals": {
+        "accepted": 20701,
+        "blocks": 6838,
+        "by_depth": [
+          1041,
+          840,
+          709,
+          584,
+          529,
+          437,
+          2698
+        ],
+        "histogram": [
+          1453,
+          1164,
+          862,
+          700,
+          552,
+          442,
+          360,
+          1305
+        ],
+        "mean_committed": 4.027347177537292,
+        "proposals": 32049,
+        "single_steps": 22,
+        "verified_proposals": 31337
+      },
+      "timing": [
+        {
+          "correct": 313,
+          "correct_per_minute": 75.05274990749484,
+          "decode_s": 196.276868717,
+          "decode_tok_s": 140.41899170369675,
+          "first_ms": 114.415592,
+          "ms_p50": 365.628017,
+          "ms_p95": 1652.121587,
+          "questions": 450,
+          "seconds_per_correct": 0.7994377297827476,
+          "tokens": 28011,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 250.224009422,
+          "wall_tok_s": 111.94369423103505
+        },
+        {
+          "correct": 313,
+          "correct_per_minute": 75.21639308717594,
+          "decode_s": 195.786041291,
+          "decode_tok_s": 140.77101624949674,
+          "first_ms": 115.025519,
+          "ms_p50": 367.4103045,
+          "ms_p95": 1632.419224,
+          "questions": 450,
+          "seconds_per_correct": 0.7976984476038339,
+          "tokens": 28011,
+          "tokens_per_correct": 89.49201277955271,
+          "wall_seconds": 249.6796141,
+          "wall_tok_s": 112.18777352315685
+        }
+      ]
+    }
+  }
+}

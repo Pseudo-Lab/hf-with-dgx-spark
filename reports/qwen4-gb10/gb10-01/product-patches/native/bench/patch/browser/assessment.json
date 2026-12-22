@@ -1,0 +1,53 @@
+{
+  "case": "bench",
+  "turn": 3,
+  "chrome": "159.0.8154.112",
+  "source": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8",
+  "document": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "choose": true,
+    "hold": true,
+    "fallback": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {},
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "4f4f5cb4018061543cc47130902a175be9a80e3fa8464743154675c28b93f2ac"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "2d62081445222e18ceb5639944fafbbed653da125852fa389c4f9b8ae0591396"
+    }
+  },
+  "feedback": [],
+  "eval_ns": 9190410274
+}

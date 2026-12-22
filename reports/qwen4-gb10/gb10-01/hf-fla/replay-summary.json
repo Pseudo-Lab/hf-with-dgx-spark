@@ -1,0 +1,339 @@
+{
+  "code": {
+    "forced": {
+      "fla": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "tail",
+          "values"
+        ],
+        "changed_ids": [
+          15,
+          16,
+          20,
+          25,
+          120,
+          126
+        ],
+        "changed_logits": 31231111,
+        "changed_steps": 128,
+        "max_abs": 6.375,
+        "max_tv": 0.42637035075731355,
+        "mean_kl": 0.022921317299221228,
+        "mean_tv": 0.04184952479651611
+      },
+      "krew": {
+        "changed_cache": [],
+        "changed_ids": [],
+        "changed_logits": 0,
+        "changed_steps": 0,
+        "max_abs": 0.0,
+        "max_tv": 0.0,
+        "mean_kl": 0.0,
+        "mean_tv": 0.0
+      },
+      "late": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "tail",
+          "values"
+        ],
+        "changed_ids": [
+          16,
+          20,
+          25,
+          55,
+          126
+        ],
+        "changed_logits": 31234121,
+        "changed_steps": 128,
+        "max_abs": 4.9375,
+        "max_tv": 0.35823698655834724,
+        "mean_kl": 0.01763127240411953,
+        "mean_tv": 0.03641212676429014
+      },
+      "late_vs_fla": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "tail",
+          "values"
+        ],
+        "changed_ids": [
+          15,
+          55,
+          120
+        ],
+        "changed_logits": 31239998,
+        "changed_steps": 128,
+        "max_abs": 6.28125,
+        "max_tv": 0.40295343353690916,
+        "mean_kl": 0.020220365108042274,
+        "mean_tv": 0.035307023653124305
+      },
+      "norm_only": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "tail",
+          "values"
+        ],
+        "changed_ids": [
+          15,
+          16,
+          20,
+          21,
+          25,
+          55,
+          74,
+          114,
+          126
+        ],
+        "changed_logits": 31242385,
+        "changed_steps": 128,
+        "max_abs": 7.431640625,
+        "max_tv": 0.41018464384970055,
+        "mean_kl": 0.024838783352129346,
+        "mean_tv": 0.04371745696821209
+      },
+      "weight_only": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "tail",
+          "values"
+        ],
+        "changed_ids": [
+          16,
+          20,
+          21,
+          25,
+          55,
+          73,
+          95,
+          126
+        ],
+        "changed_logits": 31267105,
+        "changed_steps": 128,
+        "max_abs": 6.609375,
+        "max_tv": 0.4593526746473025,
+        "mean_kl": 0.036806851917849645,
+        "mean_tv": 0.05152287426664006
+      }
+    },
+    "free": {
+      "fla": {
+        "decode_range": [
+          13.080264173994196,
+          13.172314518746273
+        ],
+        "decode_tok_s": 13.127192277104191,
+        "trials": 6,
+        "ttft_median_ms": 871.5509165000001,
+        "wall_tok_s": 9.899801333091645
+      },
+      "krew": {
+        "decode_range": [
+          13.115761194615583,
+          13.189444077415308
+        ],
+        "decode_tok_s": 13.147986188992252,
+        "trials": 6,
+        "ttft_median_ms": 868.5932945,
+        "wall_tok_s": 9.919503086758255
+      },
+      "torch": {
+        "decode_range": [
+          12.94450160601805,
+          13.01385716140249
+        ],
+        "decode_tok_s": 12.978245264381133,
+        "trials": 6,
+        "ttft_median_ms": 890.320653,
+        "wall_tok_s": 9.759970557820681
+      }
+    },
+    "matched_steps_of_free_generation": 16
+  },
+  "short": {
+    "forced": {
+      "fla": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "values"
+        ],
+        "changed_ids": [
+          2,
+          25,
+          26,
+          44,
+          53,
+          69,
+          88,
+          103
+        ],
+        "changed_logits": 31379258,
+        "changed_steps": 128,
+        "max_abs": 6.6953125,
+        "max_tv": 0.42976918242849005,
+        "mean_kl": 0.032196478013529435,
+        "mean_tv": 0.04806076019642375
+      },
+      "krew": {
+        "changed_cache": [],
+        "changed_ids": [],
+        "changed_logits": 0,
+        "changed_steps": 0,
+        "max_abs": 0.0,
+        "max_tv": 0.0,
+        "mean_kl": 0.0,
+        "mean_tv": 0.0
+      },
+      "late": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "values"
+        ],
+        "changed_ids": [
+          25,
+          26,
+          30,
+          44,
+          48,
+          69
+        ],
+        "changed_logits": 31354183,
+        "changed_steps": 128,
+        "max_abs": 5.25,
+        "max_tv": 0.36963945393159914,
+        "mean_kl": 0.018707045675319143,
+        "mean_tv": 0.03704149186610779
+      },
+      "late_vs_fla": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "values"
+        ],
+        "changed_ids": [
+          2,
+          30,
+          48,
+          53,
+          88,
+          103
+        ],
+        "changed_logits": 31279893,
+        "changed_steps": 128,
+        "max_abs": 6.5703125,
+        "max_tv": 0.2614732428566559,
+        "mean_kl": 0.015559080690415568,
+        "mean_tv": 0.0335231428417637
+      },
+      "norm_only": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "values"
+        ],
+        "changed_ids": [
+          25,
+          26,
+          33,
+          44,
+          48,
+          62,
+          69,
+          88
+        ],
+        "changed_logits": 31359073,
+        "changed_steps": 128,
+        "max_abs": 5.28125,
+        "max_tv": 0.32606418619141997,
+        "mean_kl": 0.02118210774936654,
+        "mean_tv": 0.03808914034192911
+      },
+      "weight_only": {
+        "changed_cache": [
+          "conv",
+          "groups",
+          "keys",
+          "recurrent",
+          "values"
+        ],
+        "changed_ids": [
+          2,
+          25,
+          26,
+          33,
+          36,
+          44,
+          53,
+          69,
+          103
+        ],
+        "changed_logits": 31362753,
+        "changed_steps": 128,
+        "max_abs": 6.4420166015625,
+        "max_tv": 0.37987993308173384,
+        "mean_kl": 0.026871865413086903,
+        "mean_tv": 0.04530129787658748
+      }
+    },
+    "free": {
+      "fla": {
+        "decode_range": [
+          13.309052446881656,
+          13.360475544526135
+        ],
+        "decode_tok_s": 13.341890496719236,
+        "trials": 6,
+        "ttft_median_ms": 240.953856,
+        "wall_tok_s": 12.477372834311682
+      },
+      "krew": {
+        "decode_range": [
+          13.295816724574367,
+          13.373655727904694
+        ],
+        "decode_tok_s": 13.35065040742576,
+        "trials": 6,
+        "ttft_median_ms": 238.91513350000002,
+        "wall_tok_s": 12.491201172683855
+      },
+      "torch": {
+        "decode_range": [
+          13.169505886600689,
+          13.18803009651239
+        ],
+        "decode_tok_s": 13.178550251688778,
+        "trials": 6,
+        "ttft_median_ms": 239.82199350000002,
+        "wall_tok_s": 12.342625854479417
+      }
+    },
+    "matched_steps_of_free_generation": 3
+  }
+}

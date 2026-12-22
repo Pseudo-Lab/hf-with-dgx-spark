@@ -1,0 +1,509 @@
+{
+  "models": {
+    "ring-mid": {
+      "record": "2549edf3bc0100716e2a0b61c8340c6c9b1e54346ca2e4b618e62bccfc79eadf",
+      "tokens": 29752,
+      "fp32_logits": 7388016640,
+      "cache_values": 8517505600,
+      "correct": 310,
+      "eos": 381
+    },
+    "joint": {
+      "record": "c49d09153e840e8ceee8e203efd81fb58120a574f72ff30313ec82cadff21f08",
+      "tokens": 29848,
+      "fp32_logits": 7411855360,
+      "cache_values": 8518504000,
+      "correct": 310,
+      "eos": 386,
+      "comparisons": {
+        "reference": {
+          "tasks": {
+            "kmmlu": {
+              "task": "kmmlu",
+              "n": 250,
+              "same_output": 127,
+              "changed_both_right": 14,
+              "changed_both_wrong": 72,
+              "gained": 18,
+              "lost": 19,
+              "lost_other_letter": 8,
+              "lost_unreadable": 11,
+              "lost_limit": 0,
+              "lost_number": 0,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 2413,
+              "incorrect_tokens": 2016,
+              "lost_tokens": 279,
+              "before": 134,
+              "after": 133,
+              "margin": {
+                "under_1": {
+                  "n": 46,
+                  "rank_changes": 21,
+                  "certified": 0,
+                  "certified_but_changed_output": 0,
+                  "lost": 4,
+                  "lost_with_same_rank": 1,
+                  "lost_with_restricted_correct": 1
+                },
+                "1_to_4": {
+                  "n": 80,
+                  "rank_changes": 40,
+                  "certified": 5,
+                  "certified_but_changed_output": 3,
+                  "lost": 9,
+                  "lost_with_same_rank": 3,
+                  "lost_with_restricted_correct": 3
+                },
+                "at_least_4": {
+                  "n": 124,
+                  "rank_changes": 12,
+                  "certified": 96,
+                  "certified_but_changed_output": 15,
+                  "lost": 6,
+                  "lost_with_same_rank": 3,
+                  "lost_with_restricted_correct": 3
+                }
+              }
+            },
+            "ko": {
+              "task": "ko",
+              "n": 100,
+              "same_output": 3,
+              "changed_both_right": 70,
+              "changed_both_wrong": 18,
+              "gained": 7,
+              "lost": 2,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 0,
+              "lost_number": 2,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 13407,
+              "incorrect_tokens": 3359,
+              "lost_tokens": 177,
+              "before": 75,
+              "after": 80
+            },
+            "en": {
+              "task": "en",
+              "n": 100,
+              "same_output": 7,
+              "changed_both_right": 88,
+              "changed_both_wrong": 1,
+              "gained": 2,
+              "lost": 2,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 1,
+              "lost_number": 1,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 14028,
+              "incorrect_tokens": 853,
+              "lost_tokens": 587,
+              "before": 97,
+              "after": 97
+            }
+          },
+          "delta_pp": 0.8888888888888888,
+          "interval_pp": [
+            -2.0,
+            3.7777777777777777
+          ],
+          "correct": 310,
+          "baseline": 306,
+          "gained": 27,
+          "lost": 23,
+          "same_output": 137,
+          "changed_both_right": 172,
+          "changed_both_wrong": 91
+        },
+        "ring-mid": {
+          "tasks": {
+            "kmmlu": {
+              "task": "kmmlu",
+              "n": 250,
+              "same_output": 173,
+              "changed_both_right": 3,
+              "changed_both_wrong": 49,
+              "gained": 13,
+              "lost": 12,
+              "lost_other_letter": 4,
+              "lost_unreadable": 8,
+              "lost_limit": 0,
+              "lost_number": 0,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 2413,
+              "incorrect_tokens": 2016,
+              "lost_tokens": 117,
+              "before": 132,
+              "after": 133,
+              "margin": {
+                "under_1": {
+                  "n": 45,
+                  "rank_changes": 18,
+                  "certified": 0,
+                  "certified_but_changed_output": 0,
+                  "lost": 5,
+                  "lost_with_same_rank": 1,
+                  "lost_with_restricted_correct": 1
+                },
+                "1_to_4": {
+                  "n": 82,
+                  "rank_changes": 12,
+                  "certified": 35,
+                  "certified_but_changed_output": 14,
+                  "lost": 2,
+                  "lost_with_same_rank": 1,
+                  "lost_with_restricted_correct": 1
+                },
+                "at_least_4": {
+                  "n": 123,
+                  "rank_changes": 0,
+                  "certified": 115,
+                  "certified_but_changed_output": 17,
+                  "lost": 5,
+                  "lost_with_same_rank": 5,
+                  "lost_with_restricted_correct": 5
+                }
+              }
+            },
+            "ko": {
+              "task": "ko",
+              "n": 100,
+              "same_output": 12,
+              "changed_both_right": 67,
+              "changed_both_wrong": 16,
+              "gained": 2,
+              "lost": 3,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 1,
+              "lost_number": 2,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 13407,
+              "incorrect_tokens": 3359,
+              "lost_tokens": 765,
+              "before": 81,
+              "after": 80
+            },
+            "en": {
+              "task": "en",
+              "n": 100,
+              "same_output": 19,
+              "changed_both_right": 76,
+              "changed_both_wrong": 1,
+              "gained": 2,
+              "lost": 2,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 0,
+              "lost_number": 2,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 14028,
+              "incorrect_tokens": 853,
+              "lost_tokens": 469,
+              "before": 97,
+              "after": 97
+            }
+          },
+          "delta_pp": 0.0,
+          "interval_pp": [
+            -2.6666666666666665,
+            2.6666666666666665
+          ],
+          "correct": 310,
+          "baseline": 310,
+          "gained": 17,
+          "lost": 17,
+          "same_output": 204,
+          "changed_both_right": 146,
+          "changed_both_wrong": 66
+        }
+      }
+    },
+    "joint_power": {
+      "record": "dccd0f4300c2767c4a0b3275db64a0cb66adaa146050a324ccaf514f021be93b",
+      "tokens": 30820,
+      "fp32_logits": 7653222400,
+      "cache_values": 8528783680,
+      "correct": 303,
+      "eos": 372,
+      "comparisons": {
+        "reference": {
+          "tasks": {
+            "kmmlu": {
+              "task": "kmmlu",
+              "n": 250,
+              "same_output": 126,
+              "changed_both_right": 13,
+              "changed_both_wrong": 74,
+              "gained": 18,
+              "lost": 19,
+              "lost_other_letter": 8,
+              "lost_unreadable": 11,
+              "lost_limit": 0,
+              "lost_number": 0,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 2643,
+              "incorrect_tokens": 2197,
+              "lost_tokens": 311,
+              "before": 134,
+              "after": 133,
+              "margin": {
+                "under_1": {
+                  "n": 46,
+                  "rank_changes": 21,
+                  "certified": 0,
+                  "certified_but_changed_output": 0,
+                  "lost": 5,
+                  "lost_with_same_rank": 1,
+                  "lost_with_restricted_correct": 1
+                },
+                "1_to_4": {
+                  "n": 80,
+                  "rank_changes": 41,
+                  "certified": 4,
+                  "certified_but_changed_output": 4,
+                  "lost": 10,
+                  "lost_with_same_rank": 3,
+                  "lost_with_restricted_correct": 3
+                },
+                "at_least_4": {
+                  "n": 124,
+                  "rank_changes": 8,
+                  "certified": 94,
+                  "certified_but_changed_output": 16,
+                  "lost": 4,
+                  "lost_with_same_rank": 2,
+                  "lost_with_restricted_correct": 2
+                }
+              }
+            },
+            "ko": {
+              "task": "ko",
+              "n": 100,
+              "same_output": 3,
+              "changed_both_right": 70,
+              "changed_both_wrong": 22,
+              "gained": 3,
+              "lost": 2,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 1,
+              "lost_number": 1,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 13851,
+              "incorrect_tokens": 4428,
+              "lost_tokens": 473,
+              "before": 75,
+              "after": 76
+            },
+            "en": {
+              "task": "en",
+              "n": 100,
+              "same_output": 8,
+              "changed_both_right": 85,
+              "changed_both_wrong": 2,
+              "gained": 1,
+              "lost": 4,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 2,
+              "lost_number": 1,
+              "lost_format_only": 0,
+              "lost_format_and_value": 1,
+              "tokens": 14326,
+              "incorrect_tokens": 1859,
+              "lost_tokens": 1169,
+              "before": 97,
+              "after": 94
+            }
+          },
+          "delta_pp": -0.6666666666666666,
+          "interval_pp": [
+            -3.5555555555555554,
+            2.2222222222222223
+          ],
+          "correct": 303,
+          "baseline": 306,
+          "gained": 22,
+          "lost": 25,
+          "same_output": 137,
+          "changed_both_right": 168,
+          "changed_both_wrong": 98
+        },
+        "ring-mid": {
+          "tasks": {
+            "kmmlu": {
+              "task": "kmmlu",
+              "n": 250,
+              "same_output": 168,
+              "changed_both_right": 4,
+              "changed_both_wrong": 51,
+              "gained": 14,
+              "lost": 13,
+              "lost_other_letter": 5,
+              "lost_unreadable": 8,
+              "lost_limit": 0,
+              "lost_number": 0,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 2643,
+              "incorrect_tokens": 2197,
+              "lost_tokens": 238,
+              "before": 132,
+              "after": 133,
+              "margin": {
+                "under_1": {
+                  "n": 45,
+                  "rank_changes": 15,
+                  "certified": 0,
+                  "certified_but_changed_output": 0,
+                  "lost": 2,
+                  "lost_with_same_rank": 0,
+                  "lost_with_restricted_correct": 0
+                },
+                "1_to_4": {
+                  "n": 82,
+                  "rank_changes": 15,
+                  "certified": 34,
+                  "certified_but_changed_output": 12,
+                  "lost": 3,
+                  "lost_with_same_rank": 0,
+                  "lost_with_restricted_correct": 0
+                },
+                "at_least_4": {
+                  "n": 123,
+                  "rank_changes": 3,
+                  "certified": 114,
+                  "certified_but_changed_output": 15,
+                  "lost": 8,
+                  "lost_with_same_rank": 5,
+                  "lost_with_restricted_correct": 5
+                }
+              }
+            },
+            "ko": {
+              "task": "ko",
+              "n": 100,
+              "same_output": 12,
+              "changed_both_right": 63,
+              "changed_both_wrong": 18,
+              "gained": 1,
+              "lost": 6,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 1,
+              "lost_number": 5,
+              "lost_format_only": 0,
+              "lost_format_and_value": 0,
+              "tokens": 13851,
+              "incorrect_tokens": 4428,
+              "lost_tokens": 1423,
+              "before": 81,
+              "after": 76
+            },
+            "en": {
+              "task": "en",
+              "n": 100,
+              "same_output": 23,
+              "changed_both_right": 69,
+              "changed_both_wrong": 1,
+              "gained": 2,
+              "lost": 5,
+              "lost_other_letter": 0,
+              "lost_unreadable": 0,
+              "lost_limit": 2,
+              "lost_number": 2,
+              "lost_format_only": 0,
+              "lost_format_and_value": 1,
+              "tokens": 14326,
+              "incorrect_tokens": 1859,
+              "lost_tokens": 1475,
+              "before": 97,
+              "after": 94
+            }
+          },
+          "delta_pp": -1.5555555555555556,
+          "interval_pp": [
+            -4.222222222222222,
+            1.1611111111111112
+          ],
+          "correct": 303,
+          "baseline": 310,
+          "gained": 17,
+          "lost": 24,
+          "same_output": 203,
+          "changed_both_right": 136,
+          "changed_both_wrong": 70
+        }
+      }
+    }
+  },
+  "order": [
+    "ring-mid",
+    "joint",
+    "joint_power"
+  ],
+  "draws": 8192,
+  "seed": 74119,
+  "overlap": {
+    "all": {
+      "patterns": {
+        "000": 117,
+        "001": 6,
+        "010": 6,
+        "011": 11,
+        "100": 8,
+        "101": 9,
+        "110": 16,
+        "111": 277
+      },
+      "same_output": 168
+    },
+    "kmmlu": {
+      "patterns": {
+        "000": 99,
+        "001": 6,
+        "010": 5,
+        "011": 8,
+        "100": 4,
+        "101": 8,
+        "110": 9,
+        "111": 111
+      },
+      "same_output": 149
+    },
+    "ko": {
+      "patterns": {
+        "000": 17,
+        "010": 1,
+        "011": 1,
+        "100": 2,
+        "101": 1,
+        "110": 4,
+        "111": 74
+      },
+      "same_output": 7
+    },
+    "en": {
+      "patterns": {
+        "000": 1,
+        "011": 2,
+        "100": 2,
+        "110": 3,
+        "111": 92
+      },
+      "same_output": 12
+    }
+  }
+}

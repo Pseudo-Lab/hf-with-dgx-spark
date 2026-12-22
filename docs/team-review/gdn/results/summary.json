@@ -1,0 +1,123 @@
+{
+  "correct": {
+    "atlas-1": 11,
+    "atlas-2": 11,
+    "fla-1": 11,
+    "fla-2": 11
+  },
+  "logits": "fec77cc543ccce0c1869cb6856add4eb5da9e876cb16ddc5a266804340dc305e",
+  "order": [
+    "fla-1",
+    "atlas-1",
+    "atlas-2",
+    "fla-2"
+  ],
+  "pairs": [
+    {
+      "changed_choices": [],
+      "greedy_equal": true,
+      "max_probability_change": 0.0105552077293396,
+      "median_probability_change": 0.0007429718971252441
+    },
+    {
+      "changed_choices": [],
+      "greedy_equal": true,
+      "max_probability_change": 0.0105552077293396,
+      "median_probability_change": 0.0007429718971252441
+    }
+  ],
+  "records": {
+    "atlas-1": "687e8011505489ce2b786932c362526dcdba511c0631d47669def23a7cf2b773",
+    "atlas-2": "04a8f2f0d804fc207128061704120998321652fbd3032b0e169f7e77c725e506",
+    "fla-1": "2d4c913cef407c596351ca561bfe2d477cbcdcd23ba84fa13c495853138935b6",
+    "fla-2": "f2b56285ddab9a59511a1bbc26ca1e78abf14fd95a8fa0d79109a947cd20e0bb"
+  },
+  "repeated_logits": {
+    "atlas": 14,
+    "fla": 14
+  },
+  "timings": {
+    "2048": {
+      "atlas_ms": 678.365183,
+      "fla_ms": 561.362281,
+      "medians": [
+        552534317,
+        679901416,
+        676828950,
+        570190245
+      ],
+      "paired_pct": [
+        18.733171604396247,
+        15.755635895893638
+      ],
+      "reduction_pct": 17.247775229643526
+    },
+    "512": {
+      "atlas_ms": 183.202807,
+      "fla_ms": 152.822685,
+      "medians": [
+        150838430,
+        184737074,
+        181668540,
+        154806940
+      ],
+      "paired_pct": [
+        18.349670299530672,
+        14.786049362206576
+      ],
+      "reduction_pct": 16.582781943946955
+    },
+    "8192": {
+      "atlas_ms": 2673.996621,
+      "fla_ms": 2213.963426,
+      "medians": [
+        2172722259,
+        2627398531,
+        2720594711,
+        2255204593
+      ],
+      "paired_pct": [
+        17.30518863565582,
+        17.106190647152218
+      ],
+      "reduction_pct": 17.203955733794473
+    },
+    "forced16": {
+      "atlas_ms": 1485.9595415,
+      "fla_ms": 1444.3171455,
+      "medians": [
+        1448522677,
+        1463904220,
+        1508014863,
+        1440111614
+      ],
+      "paired_pct": [
+        1.0507205860776914,
+        4.502823590539107
+      ],
+      "reduction_pct": 2.802390969404467
+    }
+  },
+  "trace_matches": {
+    "atlas-1": {
+      "all_prefills": 15,
+      "forced": 5,
+      "prefills": 3
+    },
+    "atlas-2": {
+      "all_prefills": 15,
+      "forced": 5,
+      "prefills": 3
+    },
+    "fla-1": {
+      "all_prefills": 15,
+      "forced": 5,
+      "prefills": 3
+    },
+    "fla-2": {
+      "all_prefills": 15,
+      "forced": 5,
+      "prefills": 3
+    }
+  }
+}

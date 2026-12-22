@@ -1,0 +1,1106 @@
+{
+  "aggregate": {
+    "first": {
+      "all": {
+        "major": [
+          50409,
+          2130,
+          1956,
+          1956,
+          1956,
+          50420
+        ],
+        "ms": [
+          57394.573563,
+          44919.164065,
+          44239.639622,
+          44052.083434,
+          44895.99196,
+          58176.610216
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.2973562635998093,
+              1.32063243508475
+            ],
+            "pooled": 1.308969626809726
+          },
+          "off_recent": {
+            "pairs": [
+              1.2777302240074535,
+              1.2958085494097635
+            ],
+            "pooled": 1.2867670546252885
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0153600808868721,
+              1.0191570627360762
+            ],
+            "pooled": 1.0172545388884726
+          }
+        },
+        "tokens": 9736,
+        "tps": {
+          "ahead": 220.54162412992744,
+          "off": 168.4849056944434,
+          "recent": 216.80082584925844
+        }
+      },
+      "conv": {
+        "major": [
+          16651,
+          550,
+          506,
+          506,
+          506,
+          16652
+        ],
+        "ms": [
+          17929.764056,
+          13737.214625,
+          13663.481025,
+          13474.516824,
+          13714.58677,
+          17912.78005
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.3122398328210803,
+              1.3293819944693552
+            ],
+            "pooled": 1.3207512324760817
+          },
+          "off_recent": {
+            "pairs": [
+              1.3051964714426232,
+              1.3061115402458459
+            ],
+            "pooled": 1.305653628709709
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0053963993410677,
+              1.0178165903190237
+            ],
+            "pooled": 1.0115632534038088
+          }
+        },
+        "tokens": 906,
+        "tps": {
+          "ahead": 66.76984831682304,
+          "off": 50.55444710178018,
+          "recent": 66.00659730585231
+        }
+      },
+      "prose": {
+        "major": [
+          24516,
+          122,
+          116,
+          116,
+          116,
+          24525
+        ],
+        "ms": [
+          26728.014479,
+          20295.194405,
+          19925.19672,
+          19959.736234,
+          20344.251207,
+          27315.55618
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.3414178466891444,
+              1.368532923469694
+            ],
+            "pooled": 1.3549871256228363
+          },
+          "off_recent": {
+            "pairs": [
+              1.3169627225849676,
+              1.3426670710102777
+            ],
+            "pooled": 1.3298304109503416
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0185693366143087,
+              1.0192645317799844
+            ],
+            "pooled": 1.0189172352093505
+          }
+        },
+        "tokens": 1200,
+        "tps": {
+          "ahead": 60.17309851737653,
+          "off": 44.40861273107465,
+          "recent": 59.05592371789957
+        }
+      },
+      "struct": {
+        "major": [
+          9242,
+          1458,
+          1334,
+          1334,
+          1334,
+          9243
+        ],
+        "ms": [
+          12736.795028,
+          10886.755035,
+          10650.961877,
+          10617.830376,
+          10837.153983,
+          12948.273986
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.195835190763776,
+              1.2194839743595467
+            ],
+            "pooled": 1.2076411630931736
+          },
+          "off_recent": {
+            "pairs": [
+              1.1699349335088627,
+              1.1948039131225474
+            ],
+            "pooled": 1.1823410323030659
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0221382031710375,
+              1.0206561603673523
+            ],
+            "pooled": 1.0213983360966725
+          }
+        },
+        "tokens": 7630,
+        "tps": {
+          "ahead": 717.4831470671567,
+          "off": 594.1194859816155,
+          "recent": 702.4518463668702
+        }
+      }
+    },
+    "repeat": {
+      "all": {
+        "major": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ms": [
+          44183.488457,
+          44279.183702,
+          43620.023374,
+          43680.39679,
+          44177.188460000005,
+          44042.214035
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.0129175786580586,
+              1.0082832865905382
+            ],
+            "pooled": 1.010598830180448
+          },
+          "off_recent": {
+            "pairs": [
+              0.997838820931207,
+              0.996944703144198
+            ],
+            "pooled": 0.9973922775221037
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.01511141620325,
+              1.0113733323529182
+            ],
+            "pooled": 1.0132410817247899
+          }
+        },
+        "tokens": 9736,
+        "tps": {
+          "ahead": 223.0458909982389,
+          "off": 220.70665860400095,
+          "recent": 220.1311168893379
+        }
+      },
+      "conv": {
+        "major": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ms": [
+          13606.084186,
+          13569.8862,
+          13368.665207,
+          13396.785344,
+          13564.584199,
+          13484.400678
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.017759363057105,
+              1.00654002671165
+            ],
+            "pooled": 1.0121438012926651
+          },
+          "off_recent": {
+            "pairs": [
+              1.0026675231808502,
+              0.994088759388149
+            ],
+            "pooled": 0.9983789794179428
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0150516891465453,
+              1.0125253074294538
+            ],
+            "pooled": 1.0137871711629458
+          }
+        },
+        "tokens": 906,
+        "tps": {
+          "ahead": 67.6992153204124,
+          "off": 66.88695344866014,
+          "recent": 66.77852832044876
+        }
+      },
+      "prose": {
+        "major": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ms": [
+          19926.979267,
+          20061.931127,
+          19742.753178,
+          19755.556429,
+          19951.444058,
+          19927.439361
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.0093313271628848,
+              1.008700485487095
+            ],
+            "pooled": 1.0090158040823318
+          },
+          "off_recent": {
+            "pairs": [
+              0.9932732368012979,
+              0.998796844131672
+            ],
+            "pooled": 0.9960274144266743
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0161668408718025,
+              1.0099155713332604
+            ],
+            "pooled": 1.0130401929379964
+          }
+        },
+        "tokens": 1200,
+        "tps": {
+          "ahead": 60.76209397008385,
+          "off": 60.21916973376356,
+          "recent": 59.97994392884156
+        }
+      },
+      "struct": {
+        "major": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ms": [
+          10650.425004,
+          10647.366375,
+          10508.604989,
+          10528.055017,
+          10661.160203,
+          10630.373996
+        ],
+        "ratios": {
+          "off_ahead": {
+            "pairs": [
+              1.013495608137184,
+              1.0097186972175565
+            ],
+            "pooled": 1.0116054066534503
+          },
+          "off_recent": {
+            "pairs": [
+              1.0002872662489743,
+              0.9971123023748075
+            ],
+            "pooled": 0.9986987566738367
+          },
+          "recent_ahead": {
+            "pairs": [
+              1.0132045486670447,
+              1.0126429037258136
+            ],
+            "pooled": 1.0129234665542182
+          }
+        },
+        "tokens": 7630,
+        "tps": {
+          "ahead": 725.4003247496323,
+          "off": 717.078339022891,
+          "recent": 716.1452456199012
+        }
+      }
+    }
+  },
+  "workers": [
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 51.03124742404448,
+          "first_ms": 195.531685,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 16651,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 68202496,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 17929.764056,
+          "steps": 342,
+          "to_first_tps": 194.34190422897444,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 50.53050319961221
+        },
+        "prose": {
+          "decode_tps": 45.13116466415252,
+          "first_ms": 161.00676,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 24516,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 100417536,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 26728.014479,
+          "steps": 548,
+          "to_first_tps": 118.0074675125442,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 44.896713182448735
+        },
+        "struct": {
+          "decode_tps": 610.5298376887844,
+          "first_ms": 241.091249,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 9242,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 37945344,
+            "requests": 0
+          },
+          "long": 15,
+          "ms": 12736.795028,
+          "steps": 55,
+          "to_first_tps": 406.4850980966132,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 599.051800961431
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.38871237544205,
+          "first_ms": 176.535407,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 13606.084186,
+          "steps": 342,
+          "to_first_tps": 215.2542690770243,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 66.58785787407004
+        },
+        "prose": {
+          "decode_tps": 60.50258130433155,
+          "first_ms": 109.642979,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 19926.979267,
+          "steps": 548,
+          "to_first_tps": 173.28970968583405,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.21986493393184
+        },
+        "struct": {
+          "decode_tps": 731.4861896041664,
+          "first_ms": 220.973145,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 15,
+          "ms": 10650.425004,
+          "steps": 55,
+          "to_first_tps": 443.49280542665036,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 716.4033357480464
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 66.88161373326878,
+          "first_ms": 205.842556,
+          "io": {
+            "accepted": 16381,
+            "lookups": 342,
+            "major": 550,
+            "pages": 16381,
+            "partial_or_failed": 0,
+            "read_bytes": 68726784,
+            "requests": 340
+          },
+          "long": 0,
+          "ms": 13737.214625,
+          "steps": 342,
+          "to_first_tps": 184.60711302088572,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 65.95223447635405
+        },
+        "prose": {
+          "decode_tps": 59.504324746530735,
+          "first_ms": 145.398485,
+          "io": {
+            "accepted": 24662,
+            "lookups": 549,
+            "major": 122,
+            "pages": 24662,
+            "partial_or_failed": 0,
+            "read_bytes": 100491264,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 20295.194405,
+          "steps": 548,
+          "to_first_tps": 130.67536432721428,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 59.12729762787409
+        },
+        "struct": {
+          "decode_tps": 717.4035218749059,
+          "first_ms": 252.572504,
+          "io": {
+            "accepted": 10181,
+            "lookups": 520,
+            "major": 1458,
+            "pages": 10181,
+            "partial_or_failed": 0,
+            "read_bytes": 39010304,
+            "requests": 519
+          },
+          "long": 15,
+          "ms": 10886.755035,
+          "steps": 55,
+          "to_first_tps": 388.0073976698588,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 700.8516289261762
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.62482239053075,
+          "first_ms": 187.226283,
+          "io": {
+            "accepted": 5379,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5379,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 340
+          },
+          "long": 0,
+          "ms": 13569.8862,
+          "steps": 342,
+          "to_first_tps": 202.9629568622051,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 66.7654825285123
+        },
+        "prose": {
+          "decode_tps": 60.10495027330081,
+          "first_ms": 113.491031,
+          "io": {
+            "accepted": 8248,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8248,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 20061.931127,
+          "steps": 548,
+          "to_first_tps": 167.4141104595305,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 59.81478016266345
+        },
+        "struct": {
+          "decode_tps": 732.5350456321813,
+          "first_ms": 232.847581,
+          "io": {
+            "accepted": 4661,
+            "lookups": 520,
+            "major": 1,
+            "pages": 4661,
+            "partial_or_failed": 0,
+            "read_bytes": 16384,
+            "requests": 519
+          },
+          "long": 15,
+          "ms": 10647.366375,
+          "steps": 55,
+          "to_first_tps": 420.87617822407185,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 716.6091342470593
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 67.19284610808097,
+          "first_ms": 194.785287,
+          "io": {
+            "accepted": 16377,
+            "lookups": 342,
+            "major": 506,
+            "pages": 16377,
+            "partial_or_failed": 0,
+            "read_bytes": 68202496,
+            "requests": 342
+          },
+          "long": 0,
+          "ms": 13663.481025,
+          "steps": 342,
+          "to_first_tps": 195.08660322994518,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 66.30813907102419
+        },
+        "prose": {
+          "decode_tps": 60.639274066892746,
+          "first_ms": 152.532577,
+          "io": {
+            "accepted": 24667,
+            "lookups": 549,
+            "major": 116,
+            "pages": 24667,
+            "partial_or_failed": 0,
+            "read_bytes": 100417536,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 19925.19672,
+          "steps": 548,
+          "to_first_tps": 124.56355470870986,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.2252523206205
+        },
+        "struct": {
+          "decode_tps": 733.2821016967774,
+          "first_ms": 247.053228,
+          "io": {
+            "accepted": 9817,
+            "lookups": 520,
+            "major": 1334,
+            "pages": 9817,
+            "partial_or_failed": 0,
+            "read_bytes": 37941248,
+            "requests": 516
+          },
+          "long": 15,
+          "ms": 10650.961877,
+          "steps": 55,
+          "to_first_tps": 396.6756508034779,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 716.3672246800963
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 68.63888026929078,
+          "first_ms": 183.718185,
+          "io": {
+            "accepted": 5356,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5356,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 342
+          },
+          "long": 0,
+          "ms": 13368.665207,
+          "steps": 342,
+          "to_first_tps": 206.83853370312798,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 67.77041581725055
+        },
+        "prose": {
+          "decode_tps": 61.07001517117769,
+          "first_ms": 109.550261,
+          "io": {
+            "accepted": 8163,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8163,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 19742.753178,
+          "steps": 548,
+          "to_first_tps": 173.43637364770862,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.78179619533508
+        },
+        "struct": {
+          "decode_tps": 741.6245788885473,
+          "first_ms": 221.729099,
+          "io": {
+            "accepted": 4379,
+            "lookups": 520,
+            "major": 0,
+            "pages": 4379,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 516
+          },
+          "long": 15,
+          "ms": 10508.604989,
+          "steps": 55,
+          "to_first_tps": 441.98077943752435,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 726.0716344354734
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 68.10796694641915,
+          "first_ms": 186.790871,
+          "io": {
+            "accepted": 16400,
+            "lookups": 342,
+            "major": 506,
+            "pages": 16400,
+            "partial_or_failed": 0,
+            "read_bytes": 68206592,
+            "requests": 342
+          },
+          "long": 0,
+          "ms": 13474.516824,
+          "steps": 342,
+          "to_first_tps": 203.43606620903867,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 67.23803249006207
+        },
+        "prose": {
+          "decode_tps": 60.515113232030934,
+          "first_ms": 146.50387,
+          "io": {
+            "accepted": 24694,
+            "lookups": 549,
+            "major": 116,
+            "pages": 24694,
+            "partial_or_failed": 0,
+            "read_bytes": 100454400,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 19959.736234,
+          "steps": 548,
+          "to_first_tps": 129.68940683955995,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.12103496417377
+        },
+        "struct": {
+          "decode_tps": 735.2684838376741,
+          "first_ms": 242.028655,
+          "io": {
+            "accepted": 8718,
+            "lookups": 520,
+            "major": 1334,
+            "pages": 8718,
+            "partial_or_failed": 0,
+            "read_bytes": 37953536,
+            "requests": 479
+          },
+          "long": 15,
+          "ms": 10617.830376,
+          "steps": 55,
+          "to_first_tps": 404.910732574207,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 718.6025515388211
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 68.49365614768968,
+          "first_ms": 183.882852,
+          "io": {
+            "accepted": 5467,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5467,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 342
+          },
+          "long": 0,
+          "ms": 13396.785344,
+          "steps": 342,
+          "to_first_tps": 206.6533099018934,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 67.6281642749295
+        },
+        "prose": {
+          "decode_tps": 61.034227588717435,
+          "first_ms": 110.841531,
+          "io": {
+            "accepted": 8288,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8288,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 19755.556429,
+          "steps": 548,
+          "to_first_tps": 171.41589283893958,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.742404513520576
+        },
+        "struct": {
+          "decode_tps": 740.2125851559456,
+          "first_ms": 221.55638,
+          "io": {
+            "accepted": 3251,
+            "lookups": 520,
+            "major": 0,
+            "pages": 3251,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 476
+          },
+          "long": 15,
+          "ms": 10528.055017,
+          "steps": 55,
+          "to_first_tps": 442.32533497794105,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 724.7302552731331
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 66.92183472720475,
+          "first_ms": 191.347252,
+          "io": {
+            "accepted": 16375,
+            "lookups": 342,
+            "major": 506,
+            "pages": 16375,
+            "partial_or_failed": 0,
+            "read_bytes": 68202496,
+            "requests": 339
+          },
+          "long": 0,
+          "ms": 13714.58677,
+          "steps": 342,
+          "to_first_tps": 198.5918250866754,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 66.06104982921042
+        },
+        "prose": {
+          "decode_tps": 59.40343246036113,
+          "first_ms": 160.232366,
+          "io": {
+            "accepted": 24685,
+            "lookups": 549,
+            "major": 116,
+            "pages": 24685,
+            "partial_or_failed": 0,
+            "read_bytes": 100417536,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 20344.251207,
+          "steps": 548,
+          "to_first_tps": 118.57779095641638,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 58.98472191432177
+        },
+        "struct": {
+          "decode_tps": 720.2672778350942,
+          "first_ms": 245.252567,
+          "io": {
+            "accepted": 9484,
+            "lookups": 520,
+            "major": 1334,
+            "pages": 9484,
+            "partial_or_failed": 0,
+            "read_bytes": 37941248,
+            "requests": 488
+          },
+          "long": 15,
+          "ms": 10837.153983,
+          "steps": 55,
+          "to_first_tps": 399.58807036666,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 704.059387913931
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.61392570738782,
+          "first_ms": 179.767528,
+          "io": {
+            "accepted": 5450,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5450,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 339
+          },
+          "long": 0,
+          "ms": 13564.584199,
+          "steps": 342,
+          "to_first_tps": 211.38411604569652,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 66.79157921160544
+        },
+        "prose": {
+          "decode_tps": 60.41800482248825,
+          "first_ms": 106.366361,
+          "io": {
+            "accepted": 8283,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8283,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 549
+          },
+          "long": 0,
+          "ms": 19951.444058,
+          "steps": 548,
+          "to_first_tps": 178.6279028573705,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.146022338610216
+        },
+        "struct": {
+          "decode_tps": 730.612430687071,
+          "first_ms": 219.235484,
+          "io": {
+            "accepted": 4025,
+            "lookups": 520,
+            "major": 0,
+            "pages": 4025,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 487
+          },
+          "long": 15,
+          "ms": 10661.160203,
+          "steps": 55,
+          "to_first_tps": 447.0079305227798,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 715.6819571900771
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 51.0785040757307,
+          "first_ms": 194.954981,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 16652,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 68206592,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 17912.78005,
+          "steps": 342,
+          "to_first_tps": 194.91679466245594,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 50.5784137063638
+        },
+        "prose": {
+          "decode_tps": 44.13758686493733,
+          "first_ms": 150.500608,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 24525,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 100454400,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 27315.55618,
+          "steps": 548,
+          "to_first_tps": 126.2453371616944,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 43.9310110360711
+        },
+        "struct": {
+          "decode_tps": 600.0879099291,
+          "first_ms": 235.136671,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 9243,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 37953536,
+            "requests": 0
+          },
+          "long": 15,
+          "ms": 12948.273986,
+          "steps": 55,
+          "to_first_tps": 416.7788868627812,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 589.2677285211719
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 68.02354309438405,
+          "first_ms": 180.183361,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 13484.400678,
+          "steps": 342,
+          "to_first_tps": 210.89627693203036,
+          "trace": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289",
+          "wall_tps": 67.18874806784349
+        },
+        "prose": {
+          "decode_tps": 60.4962328671112,
+          "first_ms": 108.023454,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 0,
+          "ms": 19927.439361,
+          "steps": 548,
+          "to_first_tps": 175.88772897411704,
+          "trace": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097",
+          "wall_tps": 60.21847454964638
+        },
+        "struct": {
+          "decode_tps": 732.8423486840514,
+          "first_ms": 220.222326,
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "long": 15,
+          "ms": 10630.373996,
+          "steps": 55,
+          "to_first_tps": 445.00483570407846,
+          "trace": "58ea706ebc9912d6be16e86c5c0dbe37837c0fe915617495b6c52a132b09f4ca",
+          "wall_tps": 717.7546154886948
+        }
+      }
+    }
+  ]
+}

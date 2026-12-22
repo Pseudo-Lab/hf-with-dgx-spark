@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공동 지출 정산</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans KR",sans-serif;background:#f5f6fa;color:#2d3436;line-height:1.6;padding:16px;max-width:100%;overflow-x:hidden}
+h1{font-size:1.35rem;text-align:center;margin-bottom:4px;color:#2d3436}
+.subtitle{text-align:center;font-size:.85rem;color:#636e72;margin-bottom:20px}
+.container{max-width:600px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card h2{font-size:1rem;margin-bottom:12px;color:#2d3436}
+label{display:block;font-size:.85rem;font-weight:600;color:#636e72;margin-bottom:4px}
+input[type=text],input[type=number],select{width:100%;padding:10px 12px;font-size:1rem;border:1px solid #b2bec3;border-radius:8px;background:#fff;color:#2d3436;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:#0984e3;box-shadow:0 0 0 2px rgba(9,132,227,.15)}
+.field{margin-bottom:14px}
+.check-group{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.check-item{display:flex;align-items:center;gap:4px}
+.check-item label{margin-bottom:0;font-weight:400;font-size:.9rem;color:#2d3436;cursor:pointer}
+.check-item input[type=checkbox]{width:18px;height:18px;accent-color:#0984e3;cursor:pointer}
+#error{color:#d63031;font-size:.85rem;min-height:1.4em;margin-bottom:8px}
+#add{display:block;width:100%;padding:12px;font-size:1rem;font-weight:700;color:#fff;background:#0984e3;border:none;border-radius:8px;cursor:pointer;transition:background .2s}
+#add:hover,#add:focus{background:#0652a8}
+#add:focus-visible{outline:3px solid #74b9ff;outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #dfe6e9}
+th{font-size:.8rem;color:#636e72;font-weight:600}
+button.remove{background:#d63031;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer}
+button.remove:hover,button.remove:focus{background:#b71515}
+button.remove:focus-visible{outline:2px solid #ff7675;outline-offset:2px}
+#empty{text-align:center;color:#b2bec3;padding:24px 0;font-size:.9rem}
+.summary-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.summary-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #dfe6e9}
+.summary-item:last-child{border-bottom:none}
+.summary-label{font-size:.9rem;color:#636e72}
+.summary-value{font-size:1.05rem;font-weight:700;color:#2d3436}
+.net-pos{color:#00b894}
+.net-neg{color:#d63031}
+.net-zero{color:#636e72}
+.participants{font-size:.8rem;color:#636e72}
+@media(min-width:500px){.summary-grid{grid-template-columns:1fr 1fr 1fr;gap:12px}.summary-item{flex-direction:column;align-items:center;text-align:center;border-bottom:none;padding:12px 0}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💸 공동 지출 정산</h1>
+<p class="subtitle">지우(A) · 민수(B) · 수아(C) — 지출 추가 후 자동 정산</p>
+
+<div class="card">
+<h2>지출 추가</h2>
+<div class="field">
+<label for="name">사용처</label>
+<input type="text" id="name" autocomplete="off" placeholder="예: 점심값">
+</div>
+<div class="field">
+<label for="payer">결제자</label>
+<select id="payer">
+<option value="A">지우 (A)</option>
+<option value="B">민수 (B)</option>
+<option value="C">수아 (C)</option>
+</select>
+</div>
+<div class="field">
+<label for="amount">금액 (원)</label>
+<input type="number" id="amount" min="1" step="1" placeholder="예: 15000">
+</div>
+<fieldset style="border:none;padding:0;margin:0 0 14px 0">
+<legend style="font-size:.85rem;font-weight:600;color:#636e72;margin-bottom:6px">부담 인원</legend>
+<div class="check-group">
+<div class="check-item">
+<input type="checkbox" id="incA" checked>
+<label for="incA">지우 (A)</label>
+</div>
+<div class="check-item">
+<input type="checkbox" id="incB" checked>
+<label for="incB">민수 (B)</label>
+</div>
+<div class="check-item">
+<input type="checkbox" id="incC" checked>
+<label for="incC">수아 (C)</label>
+</div>
+</div>
+</fieldset>
+<div id="error" role="alert" aria-live="polite"></div>
+<button type="button" id="add">추가</button>
+</div>
+
+<div class="card">
+<h2>지출 내역</h2>
+<div id="empty">아직 기록된 지출이 없습니다.</div>
+<table id="table" style="display:none">
+<thead><tr><th>사용처</th><th>결제자</th><th>금액</th><th>참여자</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>정산 요약</h2>
+<div class="summary-item">
+<span class="summary-label">총 지출</span>
+<span class="summary-value"><span id="sum">0</span> 원</span>
+</div>
+<div class="summary-grid">
+<div class="summary-item">
+<span class="summary-label">지우 (A)</span>
+<span class="summary-value"><span id="netA">0</span> 원</span>
+</div>
+<div class="summary-item">
+<span class="summary-label">민수 (B)</span>
+<span class="summary-value"><span id="netB">0</span> 원</span>
+</div>
+<div class="summary-item">
+<span class="summary-label">수아 (C)</span>
+<span class="summary-value"><span id="netC">0</span> 원</span>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+var KEY='split_expense_v2';
+var NAMES={A:'지우',B:'민수',C:'수아'};
+var data=[];
+try{var s=localStorage.getItem(KEY);if(s)data=JSON.parse(s);}catch(e){}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+
+function fmt(n){
+var neg=n<0;var abs=Math.abs(n);
+var s=abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+return(neg?'-':'')+s;
+}
+
+function render(){
+var rows=document.getElementById('rows');
+var table=document.getElementById('table');
+var empty=document.getElementById('empty');
+rows.innerHTML='';
+if(data.length===0){table.style.display='none';empty.style.display='block';}
+else{table.style.display='';empty.style.display='none';}
+data.forEach(function(item,i){
+var tr=document.createElement('tr');
+var td1=document.createElement('td');td1.textContent=item.name;
+var td2=document.createElement('td');td2.textContent=NAMES[item.payer]+' ('+item.payer+')';
+var td3=document.createElement('td');td3.textContent=fmt(item.amount)+' 원';
+var td4=document.createElement('td');
+var ptxt=[];
+if(item.incA)ptxt.push('A');
+if(item.incB)ptxt.push('B');
+if(item.incC)ptxt.push('C');
+td4.textContent=ptxt.join(', ');
+td4.className='participants';
+var td5=document.createElement('td');
+var btn=document.createElement('button');btn.className='remove';btn.textContent='삭제';
+btn.setAttribute('aria-label',item.name+' 삭제');
+btn.addEventListener('click',function(){data.splice(i,1);save();render();});
+td5.appendChild(btn);
+tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);tr.appendChild(td5);
+rows.appendChild(tr);
+});
+updateSummary();
+}
+
+function updateSummary(){
+var total=0;
+var paid={A:0,B:0,C:0};
+data.forEach(function(item){
+total+=item.amount;
+paid[item.payer]+=item.amount;
+});
+var share={A:0,B:0,C:0};
+data.forEach(function(item){
+var inc=[];
+if(item.incA)inc.push('A');
+if(item.incB)inc.push('B');
+if(item.incC)inc.push('C');
+var n=inc.length;
+if(n===0)return;
+var base=Math.floor(item.amount/n);
+var rem=item.amount-base*n;
+for(var j=0;j<n;j++){
+share[inc[j]]+=base;
+if(j<rem)share[inc[j]]+=1;
+}
+});
+var netA=paid.A-share.A;
+var netB=paid.B-share.B;
+var netC=paid.C-share.C;
+document.getElementById('sum').textContent=fmt(total);
+var elA=document.getElementById('netA');
+var elB=document.getElementById('netB');
+var elC=document.getElementById('netC');
+elA.textContent=fmt(netA);
+elB.textContent=fmt(netB);
+elC.textContent=fmt(netC);
+elA.className=netA>0?'net-pos':netA<0?'net-neg':'net-zero';
+elB.className=netB>0?'net-pos':netB<0?'net-neg':'net-zero';
+elC.className=netC>0?'net-pos':netC<0?'net-neg':'net-zero';
+}
+
+function resetChecks(){
+document.getElementById('incA').checked=true;
+document.getElementById('incB').checked=true;
+document.getElementById('incC').checked=true;
+}
+
+document.getElementById('add').addEventListener('click',function(){
+var errEl=document.getElementById('error');
+var nameVal=document.getElementById('name').value.trim();
+var payerVal=document.getElementById('payer').value;
+var amountRaw=document.getElementById('amount').value;
+var incA=document.getElementById('incA').checked;
+var incB=document.getElementById('incB').checked;
+var incC=document.getElementById('incC').checked;
+if(!nameVal){errEl.textContent='사용처를 입력해 주세요.';return;}
+if(amountRaw===''){errEl.textContent='금액을 입력해 주세요.';return;}
+var amount=parseInt(amountRaw,10);
+if(isNaN(amount)||amount<=0){errEl.textContent='금액은 1원 이상의 양의 정수여야 합니다.';return;}
+if(!incA&&!incB&&!incC){errEl.textContent='부담 인원을 최소 한 명 이상 선택해 주세요.';return;}
+errEl.textContent='';
+data.push({name:nameVal,payer:payerVal,amount:amount,incA:incA,incB:incB,incC:incC});
+save();render();
+document.getElementById('name').value='';
+document.getElementById('amount').value='';
+resetChecks();
+document.getElementById('name').focus();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

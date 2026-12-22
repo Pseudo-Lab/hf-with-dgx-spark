@@ -1,0 +1,3825 @@
+{
+  "jobs": 6,
+  "compiler": "rustc 1.102.0-nightly (995a63205 2026-12-14)",
+  "rust": "56e3b1f54cb06d03cfffe1c29d26d95e35170047f466dec2fab0d2b6fc3a59df",
+  "driver": "d10f922df9465de616b391f7f453a6222e9ad448b86fb4cf6412a7718554cd34",
+  "sample": {
+    "input": "dc0aaf649f780ae7cab54a3f8738e7b15bb07fbe7ed11ee71017b65cf7a96f17",
+    "bits": {
+      "2": {
+        "first": "f34b1c4274fd6958d376ad158de65d9642f6a3edbd7201beec7c1110c0396015",
+        "last": "642c693d5f717f9cfad9c9118048ae8b7ada397c0c220d4b987f91b478359e12",
+        "tree": "f34b1c4274fd6958d376ad158de65d9642f6a3edbd7201beec7c1110c0396015",
+        "locations": [],
+        "counts": {
+          "tag": 6,
+          "reduction": 0,
+          "words": 1430,
+          "digits": 1430,
+          "level_groups": 1424,
+          "level_values": 1426,
+          "table_groups": 6,
+          "table_values": 48,
+          "last_groups": 1430,
+          "last_values": 1474,
+          "tree_groups": 0,
+          "tree_values": 0
+        }
+      },
+      "3": {
+        "first": "198fa6770ccfa35695d40ef9a32b9b22dfadad3c818438c98432da0defe74832",
+        "last": "cfbed9808871c86b7b46aa6d948a2b6e3bf868f7bf2e85007682e4b9c77c0ab2",
+        "tree": "198fa6770ccfa35695d40ef9a32b9b22dfadad3c818438c98432da0defe74832",
+        "locations": [],
+        "counts": {
+          "tag": 16,
+          "reduction": 0,
+          "words": 6407,
+          "digits": 6404,
+          "level_groups": 6391,
+          "level_values": 6412,
+          "table_groups": 16,
+          "table_values": 122,
+          "last_groups": 6407,
+          "last_values": 6534,
+          "tree_groups": 0,
+          "tree_values": 0
+        }
+      }
+    }
+  },
+  "model": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "fit": "a63e00527e1342a754e39d5a81d249f399ecb21e3f4840a37f2a91a704782a48",
+  "order": "08311a20cfdd52ed3853d3098d3f7586894879010a95157eab18c360cb82792a",
+  "matrices": [
+    {
+      "layer": 0,
+      "side": "gate_up_proj",
+      "input": "c0f92d89ccfe2c1198fe065dae697754e7ad9b4210fcaafb41bc3d181222df1a",
+      "bits": {
+        "2": {
+          "first": "287c00ae9c65461cb0926174eb575bfa1b2b9e93cf537344e25feeb16af5d95a",
+          "last": "790ff555d4f39b7e53e88dbb72904397b3c5e2c1af0883eac5fe00b9a8198ead",
+          "tree": "287c00ae9c65461cb0926174eb575bfa1b2b9e93cf537344e25feeb16af5d95a",
+          "locations": [],
+          "counts": {
+            "tag": 500,
+            "reduction": 0,
+            "words": 111004,
+            "digits": 110938,
+            "level_groups": 110506,
+            "level_values": 110583,
+            "table_groups": 500,
+            "table_values": 4000,
+            "last_groups": 111004,
+            "last_values": 114581,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "183acab7cd6ef35fe7c85bab181d206ae7e9bba9c61019819a176ed2a69e0bfe",
+          "last": "9b37b463a9d5ba3fcb2d092a004482134f60c1c62f203e894fc518c01b7c56e2",
+          "tree": "183acab7cd6ef35fe7c85bab181d206ae7e9bba9c61019819a176ed2a69e0bfe",
+          "locations": [],
+          "counts": {
+            "tag": 1429,
+            "reduction": 0,
+            "words": 513125,
+            "digits": 512994,
+            "level_groups": 511721,
+            "level_values": 513319,
+            "table_groups": 1428,
+            "table_values": 11308,
+            "last_groups": 513124,
+            "last_values": 524602,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 0,
+      "side": "down_proj",
+      "input": "5d1ada7afaea5a7f78758719c8f3b784af03d15e716221b71dc7d0cde6493b0f",
+      "bits": {
+        "2": {
+          "first": "3852698badec4dc91319e4331140f3f9526a82a128314ea079b04d0b96c96c92",
+          "last": "a610e3c5776b98e8e81216fd096f369c326deb729ec40ac4b15e90e3953bc6a4",
+          "tree": "3852698badec4dc91319e4331140f3f9526a82a128314ea079b04d0b96c96c92",
+          "locations": [],
+          "counts": {
+            "tag": 284,
+            "reduction": 0,
+            "words": 51446,
+            "digits": 51414,
+            "level_groups": 51163,
+            "level_values": 51196,
+            "table_groups": 284,
+            "table_values": 2272,
+            "last_groups": 51446,
+            "last_values": 53467,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "8dcc4b51e3fd2b2d31e33be58e5fdb9b15e2e45a7be5352df67649144301e9d4",
+          "last": "7c9b456b340ca496dd2f44fd226380a06a04cf7073f4520ae9322b2b5a7cdf00",
+          "tree": "8dcc4b51e3fd2b2d31e33be58e5fdb9b15e2e45a7be5352df67649144301e9d4",
+          "locations": [],
+          "counts": {
+            "tag": 703,
+            "reduction": 0,
+            "words": 242212,
+            "digits": 242147,
+            "level_groups": 241519,
+            "level_values": 242267,
+            "table_groups": 703,
+            "table_values": 5577,
+            "last_groups": 242212,
+            "last_values": 247834,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 1,
+      "side": "gate_up_proj",
+      "input": "4a29b2c11ad610f16f29804f5b211aa0a05a39eb357d29f80bc8fd2939aec9a1",
+      "bits": {
+        "2": {
+          "first": "34a256d9054e560811afc882c50c13728d3dea24063adde8f6e16937931a85b7",
+          "last": "f9206aca3046ffb45c6f61919ee4f82919ffbdbe4d6680303a41787f11f01bc6",
+          "tree": "34a256d9054e560811afc882c50c13728d3dea24063adde8f6e16937931a85b7",
+          "locations": [],
+          "counts": {
+            "tag": 479,
+            "reduction": 0,
+            "words": 105344,
+            "digits": 105282,
+            "level_groups": 104865,
+            "level_values": 104919,
+            "table_groups": 479,
+            "table_values": 3832,
+            "last_groups": 105344,
+            "last_values": 108751,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "58c2f077fbf819f91c164d3b93c665136599c6386c559a77ba55827e9ce67c6d",
+          "last": "18e876af23e0eab6c16bf64e1053b95de5c92cb4a4b85babc7a56e0f5e6208dd",
+          "tree": "58c2f077fbf819f91c164d3b93c665136599c6386c559a77ba55827e9ce67c6d",
+          "locations": [],
+          "counts": {
+            "tag": 1396,
+            "reduction": 0,
+            "words": 501055,
+            "digits": 500917,
+            "level_groups": 499683,
+            "level_values": 501256,
+            "table_groups": 1396,
+            "table_values": 11063,
+            "last_groups": 501055,
+            "last_values": 512295,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 1,
+      "side": "down_proj",
+      "input": "0915f696c355ef834d1aa2e6619ed6466d97c1d34a2caa8fcc43ec4592bf73f7",
+      "bits": {
+        "2": {
+          "first": "ffa03dee14d68569472136a07aefe1a9bab0f5fa78b772aec1e525013a5608e2",
+          "last": "1333cb1e6b687daa68ca9ec26cae121c11371acfe1a9dd2ffcd71b76fbd26456",
+          "tree": "ffa03dee14d68569472136a07aefe1a9bab0f5fa78b772aec1e525013a5608e2",
+          "locations": [],
+          "counts": {
+            "tag": 283,
+            "reduction": 0,
+            "words": 54172,
+            "digits": 54139,
+            "level_groups": 53890,
+            "level_values": 53917,
+            "table_groups": 283,
+            "table_values": 2264,
+            "last_groups": 54172,
+            "last_values": 56180,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "d4049f07688cb339363fb422e7b88e84ad14dbf989b36661c046db2cddd15340",
+          "last": "e6083f97201514e9de5031491d1ac60674bbc965fc8654343910461643682340",
+          "tree": "d4049f07688cb339363fb422e7b88e84ad14dbf989b36661c046db2cddd15340",
+          "locations": [],
+          "counts": {
+            "tag": 743,
+            "reduction": 0,
+            "words": 250054,
+            "digits": 249989,
+            "level_groups": 249321,
+            "level_values": 250170,
+            "table_groups": 743,
+            "table_values": 5882,
+            "last_groups": 250054,
+            "last_values": 256042,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 2,
+      "side": "gate_up_proj",
+      "input": "dfd83ccd873f5fba4faf1c8c8a717c88f3b7c6352a1c0ec4f9d9d173fbccbecb",
+      "bits": {
+        "2": {
+          "first": "7eb21055c19eb38912fc1d2c1dc573172670546d00e0b250854c626a13a5a2e2",
+          "last": "b3ea4bbbb88a3459e7106793e6126297f2932fa7260f3dcd6976805b51a20b2f",
+          "tree": "7eb21055c19eb38912fc1d2c1dc573172670546d00e0b250854c626a13a5a2e2",
+          "locations": [],
+          "counts": {
+            "tag": 470,
+            "reduction": 0,
+            "words": 106857,
+            "digits": 106803,
+            "level_groups": 106389,
+            "level_values": 106459,
+            "table_groups": 470,
+            "table_values": 3760,
+            "last_groups": 106857,
+            "last_values": 110217,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3bf99fafea25c9321f6db33ae7278845a6de3814d80679e99cad6560bfb2fcc0",
+          "last": "169dbe276f8cb519edae0c4ed3fc90dcfefb8fdeff3bcbc8f9fb8ec8403bff85",
+          "tree": "3bf99fafea25c9321f6db33ae7278845a6de3814d80679e99cad6560bfb2fcc0",
+          "locations": [],
+          "counts": {
+            "tag": 1441,
+            "reduction": 0,
+            "words": 501005,
+            "digits": 500881,
+            "level_groups": 499595,
+            "level_values": 501188,
+            "table_groups": 1441,
+            "table_values": 11434,
+            "last_groups": 501005,
+            "last_values": 512591,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 2,
+      "side": "down_proj",
+      "input": "67ed48a59a3c17a2ae34641fa13b5a4533e7cfdc2a5cd1c92649fe39388d636f",
+      "bits": {
+        "2": {
+          "first": "3f3bb36436cccc8f8de3e8abd1063aa6c018ff5bca9ef98201bfd1423d2a1e1c",
+          "last": "dd838835786ed2ee3955f5d9cbf78eda9ea687cdc668a6f189ca7aee69d4cf02",
+          "tree": "3f3bb36436cccc8f8de3e8abd1063aa6c018ff5bca9ef98201bfd1423d2a1e1c",
+          "locations": [],
+          "counts": {
+            "tag": 264,
+            "reduction": 0,
+            "words": 53690,
+            "digits": 53672,
+            "level_groups": 53426,
+            "level_values": 53466,
+            "table_groups": 264,
+            "table_values": 2112,
+            "last_groups": 53690,
+            "last_values": 55578,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "302f73e862db1029662d35fcfb9a9ccab9330177b6c8f33c3bd7130eeb6f7a72",
+          "last": "3b96629165d5e24956422fcbaf50192a5d07056bdf88ac1b9919c596a2c2bb10",
+          "tree": "302f73e862db1029662d35fcfb9a9ccab9330177b6c8f33c3bd7130eeb6f7a72",
+          "locations": [],
+          "counts": {
+            "tag": 749,
+            "reduction": 0,
+            "words": 249535,
+            "digits": 249464,
+            "level_groups": 248801,
+            "level_values": 249584,
+            "table_groups": 747,
+            "table_values": 5925,
+            "last_groups": 249533,
+            "last_values": 255494,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 3,
+      "side": "gate_up_proj",
+      "input": "94984416caf73599eca8ba69c40283cdbf93757098d8f3ccd7b61e4a1923b01f",
+      "bits": {
+        "2": {
+          "first": "f505907264b4eb60975a14ba86bf8d18c56bcb5635ce0189c74aab1d67d6df65",
+          "last": "c2f85b20df4210f2dc0663fbc4ffc2babdf74be41556ae502c33463e0eb74509",
+          "tree": "f505907264b4eb60975a14ba86bf8d18c56bcb5635ce0189c74aab1d67d6df65",
+          "locations": [],
+          "counts": {
+            "tag": 512,
+            "reduction": 0,
+            "words": 111675,
+            "digits": 111599,
+            "level_groups": 111164,
+            "level_values": 111229,
+            "table_groups": 512,
+            "table_values": 4096,
+            "last_groups": 111675,
+            "last_values": 115324,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "f769d12fcd8c1472962b09ba51b988a7c20218bf0deff39e628b18687fb3d437",
+          "last": "ae1ae8dd5c1d73c58ed93fc4c030d0a9d01e77e57adbc760911fd0c7b4b91f80",
+          "tree": "f769d12fcd8c1472962b09ba51b988a7c20218bf0deff39e628b18687fb3d437",
+          "locations": [],
+          "counts": {
+            "tag": 1473,
+            "reduction": 0,
+            "words": 511677,
+            "digits": 511540,
+            "level_groups": 510231,
+            "level_values": 511838,
+            "table_groups": 1473,
+            "table_values": 11664,
+            "last_groups": 511677,
+            "last_values": 523475,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 3,
+      "side": "down_proj",
+      "input": "78f19bbdfeae5d02b81c234caa45c7d0e634d2c9460b455f787de11c9049e5d9",
+      "bits": {
+        "2": {
+          "first": "54e07a315a7f1eeb656843facf7417d416b4446ae585785b14642fa2cc1045ee",
+          "last": "8b4bdb74882392bf4673c28a008616e62fb06573834208e7193119b67afa62c0",
+          "tree": "54e07a315a7f1eeb656843facf7417d416b4446ae585785b14642fa2cc1045ee",
+          "locations": [],
+          "counts": {
+            "tag": 277,
+            "reduction": 0,
+            "words": 54465,
+            "digits": 54427,
+            "level_groups": 54191,
+            "level_values": 54232,
+            "table_groups": 277,
+            "table_values": 2216,
+            "last_groups": 54465,
+            "last_values": 56445,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "73a207267aea67c136be89123a496d07f6319cbd3975ba51fb5ba81761265c40",
+          "last": "01efec181c2bd3f166720431f33a44b51c60938fead532c7ecaf7efcaa676b25",
+          "tree": "73a207267aea67c136be89123a496d07f6319cbd3975ba51fb5ba81761265c40",
+          "locations": [],
+          "counts": {
+            "tag": 721,
+            "reduction": 0,
+            "words": 250867,
+            "digits": 250805,
+            "level_groups": 250158,
+            "level_values": 250925,
+            "table_groups": 720,
+            "table_values": 5723,
+            "last_groups": 250866,
+            "last_values": 256636,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 4,
+      "side": "gate_up_proj",
+      "input": "6d5f7984d844380d111e6f3b3c274d0db1c1b3e470203d628e7d8ce6cda6f331",
+      "bits": {
+        "2": {
+          "first": "0bce0973240d730441b6273845c92014751daea511fc3367d5254ff43624675c",
+          "last": "2566ad3e42334eec0bddb4f3c544b2ca476fc965c152c891dd9edd4113978677",
+          "tree": "0bce0973240d730441b6273845c92014751daea511fc3367d5254ff43624675c",
+          "locations": [],
+          "counts": {
+            "tag": 476,
+            "reduction": 0,
+            "words": 112867,
+            "digits": 112820,
+            "level_groups": 112394,
+            "level_values": 112469,
+            "table_groups": 476,
+            "table_values": 3808,
+            "last_groups": 112867,
+            "last_values": 116274,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "33d6726d76508a7739707492d830a42c8ef04783722c28c8877d51e13469a3b0",
+          "last": "291ea2009f658ab68fb19448a9a8ae1b2dc91d9a292de888c5e98c261b65e169",
+          "tree": "33d6726d76508a7739707492d830a42c8ef04783722c28c8877d51e13469a3b0",
+          "locations": [],
+          "counts": {
+            "tag": 1498,
+            "reduction": 0,
+            "words": 513745,
+            "digits": 513607,
+            "level_groups": 512276,
+            "level_values": 513915,
+            "table_groups": 1497,
+            "table_values": 11911,
+            "last_groups": 513744,
+            "last_values": 525797,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 4,
+      "side": "down_proj",
+      "input": "5b71a6fbf3bfb11fa97d4a925121a4a358a46367f0c718050b31bd904a226e1d",
+      "bits": {
+        "2": {
+          "first": "6c505a4346de1c2363d81f73c48da2add2b64897005c2a4f97a5b183afef4762",
+          "last": "b29718a51fc79cb06cb704f68e1997c96b95f4520d10767cee54a5d02f105a91",
+          "tree": "6c505a4346de1c2363d81f73c48da2add2b64897005c2a4f97a5b183afef4762",
+          "locations": [],
+          "counts": {
+            "tag": 268,
+            "reduction": 0,
+            "words": 53207,
+            "digits": 53185,
+            "level_groups": 52942,
+            "level_values": 52970,
+            "table_groups": 268,
+            "table_values": 2144,
+            "last_groups": 53207,
+            "last_values": 55111,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "68a975409f74d696c1a2f7d65dd79e033e70c03ab9ceafbc0050bdab7f116d36",
+          "last": "9e646a2cb04d40bf138fcbce7207ae54050b119b7f7cd372d553ce7c06f1ce5e",
+          "tree": "68a975409f74d696c1a2f7d65dd79e033e70c03ab9ceafbc0050bdab7f116d36",
+          "locations": [],
+          "counts": {
+            "tag": 721,
+            "reduction": 0,
+            "words": 248426,
+            "digits": 248360,
+            "level_groups": 247717,
+            "level_values": 248443,
+            "table_groups": 721,
+            "table_values": 5713,
+            "last_groups": 248426,
+            "last_values": 254144,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 5,
+      "side": "gate_up_proj",
+      "input": "dd956a4ee2725b927d76fccc7de4acd56ced9b70c4156f1780bd11ff7eccd486",
+      "bits": {
+        "2": {
+          "first": "09e244289ec993d5f79b2bed033eceff8cd2a09d4515389b4433b4a03fa8bc3b",
+          "last": "efaf88067eddec28314af61955017d2b193f7894510d2344d1474624947c6cef",
+          "tree": "09e244289ec993d5f79b2bed033eceff8cd2a09d4515389b4433b4a03fa8bc3b",
+          "locations": [],
+          "counts": {
+            "tag": 521,
+            "reduction": 0,
+            "words": 110866,
+            "digits": 110806,
+            "level_groups": 110345,
+            "level_values": 110424,
+            "table_groups": 521,
+            "table_values": 4168,
+            "last_groups": 110866,
+            "last_values": 114592,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "05f4dd9b967785a95876b705afc823ec4d90828c75999e2de05632d76e308150",
+          "last": "205f88727a8d3aef6f799d373ea6dee0693ac0bc610a3a19285dd7d8e0c40af5",
+          "tree": "05f4dd9b967785a95876b705afc823ec4d90828c75999e2de05632d76e308150",
+          "locations": [],
+          "counts": {
+            "tag": 1524,
+            "reduction": 0,
+            "words": 509818,
+            "digits": 509680,
+            "level_groups": 508325,
+            "level_values": 509942,
+            "table_groups": 1524,
+            "table_values": 12084,
+            "last_groups": 509818,
+            "last_values": 521995,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 5,
+      "side": "down_proj",
+      "input": "161337ff0a43adbed6ffeb9cd571c52047d44751d62994217af0ce3f0fc5414a",
+      "bits": {
+        "2": {
+          "first": "9fe820573ea1a29e22634f2b4dcae824dbfde6f6867917bf889f6f427745e1a6",
+          "last": "7e1a4ea9207698db62d2de373ed7522b5849442c634f5fc8e853a389d009a69e",
+          "tree": "9fe820573ea1a29e22634f2b4dcae824dbfde6f6867917bf889f6f427745e1a6",
+          "locations": [],
+          "counts": {
+            "tag": 242,
+            "reduction": 0,
+            "words": 54281,
+            "digits": 54259,
+            "level_groups": 54039,
+            "level_values": 54072,
+            "table_groups": 242,
+            "table_values": 1936,
+            "last_groups": 54281,
+            "last_values": 56008,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "681a686b6dde5c8fe695eeda9721fa3b6ca308d48d4f574ee832f969b161ad29",
+          "last": "69a857dd2782789cdb58c3a36d184f1b4d94c2aa7a2483bb25c332d5fba9d026",
+          "tree": "681a686b6dde5c8fe695eeda9721fa3b6ca308d48d4f574ee832f969b161ad29",
+          "locations": [],
+          "counts": {
+            "tag": 720,
+            "reduction": 0,
+            "words": 249415,
+            "digits": 249333,
+            "level_groups": 248708,
+            "level_values": 249478,
+            "table_groups": 720,
+            "table_values": 5726,
+            "last_groups": 249415,
+            "last_values": 255191,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 6,
+      "side": "gate_up_proj",
+      "input": "160c27f48e0858672ec4062a94dd2dd61f2e129ca822fdc62092f0fc05dda321",
+      "bits": {
+        "2": {
+          "first": "71ca2ab4f45ccf976608e6a34914cbdd6119f2872443439616b0ff452db1cb1d",
+          "last": "9057331cc5a10905c8efb9007a876b9a0019126a2f74507e9bb52f897bed20dd",
+          "tree": "71ca2ab4f45ccf976608e6a34914cbdd6119f2872443439616b0ff452db1cb1d",
+          "locations": [],
+          "counts": {
+            "tag": 505,
+            "reduction": 0,
+            "words": 111384,
+            "digits": 111307,
+            "level_groups": 110879,
+            "level_values": 110951,
+            "table_groups": 505,
+            "table_values": 4040,
+            "last_groups": 111384,
+            "last_values": 114991,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "16866637915ad536225b557fcb73028558030671a5b7f0a81aec82dfc092b140",
+          "last": "f56a7749d49d5e9f409d5ce09118d1f02286ce26087a0754849a8074b8e1196c",
+          "tree": "16866637915ad536225b557fcb73028558030671a5b7f0a81aec82dfc092b140",
+          "locations": [],
+          "counts": {
+            "tag": 1468,
+            "reduction": 0,
+            "words": 510905,
+            "digits": 510778,
+            "level_groups": 509474,
+            "level_values": 511110,
+            "table_groups": 1467,
+            "table_values": 11629,
+            "last_groups": 510904,
+            "last_values": 522702,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 6,
+      "side": "down_proj",
+      "input": "c317b647023a7da49e4d04541b74d1d8ccc299221f59aff0afac34de5e13a50d",
+      "bits": {
+        "2": {
+          "first": "a5951aaf62f99823ef85f38822422cb845f6f5711948140cb0b2d23eda555575",
+          "last": "3c4f4b920e4b566e805b0de8eb25776a16bdb2f081ba347e1a544b953bb15bab",
+          "tree": "a5951aaf62f99823ef85f38822422cb845f6f5711948140cb0b2d23eda555575",
+          "locations": [],
+          "counts": {
+            "tag": 269,
+            "reduction": 0,
+            "words": 55138,
+            "digits": 55098,
+            "level_groups": 54869,
+            "level_values": 54901,
+            "table_groups": 269,
+            "table_values": 2152,
+            "last_groups": 55138,
+            "last_values": 57053,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "54c118fbb2bed5b335e0e344c1ca913f6a610c1fabb86fae278b7e7ed500e22c",
+          "last": "fe8043c64bb1f3fb9c967ca287ccfb51dd94875a71c171159e84c559eec06c94",
+          "tree": "54c118fbb2bed5b335e0e344c1ca913f6a610c1fabb86fae278b7e7ed500e22c",
+          "locations": [],
+          "counts": {
+            "tag": 766,
+            "reduction": 0,
+            "words": 250500,
+            "digits": 250438,
+            "level_groups": 249748,
+            "level_values": 250545,
+            "table_groups": 766,
+            "table_values": 6076,
+            "last_groups": 250500,
+            "last_values": 256607,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 7,
+      "side": "gate_up_proj",
+      "input": "bd0098ba091dfac06f07ba9887ff1984a3e3c06d789492d094b41037b32e81ce",
+      "bits": {
+        "2": {
+          "first": "101328a0f95fafb6048bfc7450cbfd79b6b43a30ee2c97ae22a59b8ff6e9ab5d",
+          "last": "31873e0b288dacef16bd42f3378b850e9896f281e6f9a87c0c71756d53d14c7b",
+          "tree": "101328a0f95fafb6048bfc7450cbfd79b6b43a30ee2c97ae22a59b8ff6e9ab5d",
+          "locations": [],
+          "counts": {
+            "tag": 500,
+            "reduction": 0,
+            "words": 114039,
+            "digits": 113965,
+            "level_groups": 113539,
+            "level_values": 113618,
+            "table_groups": 500,
+            "table_values": 4000,
+            "last_groups": 114039,
+            "last_values": 117618,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "9f05179e2f3304e2a6b3548efd00c51da92ddd4ef91a9f961ff36d11d22243a9",
+          "last": "e11fde0891978163963ad1d88c4962a0f0a4d9a011b1062a41d8dc51cf035b70",
+          "tree": "9f05179e2f3304e2a6b3548efd00c51da92ddd4ef91a9f961ff36d11d22243a9",
+          "locations": [],
+          "counts": {
+            "tag": 1549,
+            "reduction": 0,
+            "words": 516181,
+            "digits": 516055,
+            "level_groups": 514655,
+            "level_values": 516285,
+            "table_groups": 1549,
+            "table_values": 12268,
+            "last_groups": 516181,
+            "last_values": 528530,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 7,
+      "side": "down_proj",
+      "input": "4b64eaa712baa7108b98fa1d1051fe2f6e221675747cb3ea094f0125192302cd",
+      "bits": {
+        "2": {
+          "first": "bc8b8fe6e7d778d919a29e4e31965314053ceff5beb11ee8430529b4fdedfc9f",
+          "last": "d1904ac04ca46e01e5d3ad71efc3222252e934040835c87dadb19947124b7e93",
+          "tree": "bc8b8fe6e7d778d919a29e4e31965314053ceff5beb11ee8430529b4fdedfc9f",
+          "locations": [],
+          "counts": {
+            "tag": 290,
+            "reduction": 0,
+            "words": 54705,
+            "digits": 54664,
+            "level_groups": 54417,
+            "level_values": 54446,
+            "table_groups": 290,
+            "table_values": 2320,
+            "last_groups": 54705,
+            "last_values": 56764,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "484d6b2aa915424d05d8d9e0baee45d51f9dae39778c450d49b7614d7fabc91b",
+          "last": "3a7bb0d77ee0029d08d9ff06c3ea869d981d1b72adc21c5c0c2b90704bfcd183",
+          "tree": "484d6b2aa915424d05d8d9e0baee45d51f9dae39778c450d49b7614d7fabc91b",
+          "locations": [],
+          "counts": {
+            "tag": 763,
+            "reduction": 0,
+            "words": 250966,
+            "digits": 250903,
+            "level_groups": 250224,
+            "level_values": 251009,
+            "table_groups": 762,
+            "table_values": 6055,
+            "last_groups": 250965,
+            "last_values": 257043,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "side": "gate_up_proj",
+      "input": "73ee56c07013850b4dfca48c21b6fcae5ddd2c261e2d386ac601ded904facff9",
+      "bits": {
+        "2": {
+          "first": "0b7a1180fe6d290083588582a78870123731fac246afae701dc684fc7d3289c1",
+          "last": "65cb88a1af0bc2a8a001336b82451da7aac023877c2b6db68ae4a49326592dea",
+          "tree": "0b7a1180fe6d290083588582a78870123731fac246afae701dc684fc7d3289c1",
+          "locations": [],
+          "counts": {
+            "tag": 491,
+            "reduction": 0,
+            "words": 113354,
+            "digits": 113285,
+            "level_groups": 112865,
+            "level_values": 112944,
+            "table_groups": 491,
+            "table_values": 3928,
+            "last_groups": 113354,
+            "last_values": 116870,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "99b4d1373bb6c7b0aa157d83751c19250ec4ec949c713edaf61a3c27bf4b5339",
+          "last": "7d1ed8cacc26988080728f17002f89a42d9bb69df54152ec5ed775b2338c69ba",
+          "tree": "99b4d1373bb6c7b0aa157d83751c19250ec4ec949c713edaf61a3c27bf4b5339",
+          "locations": [],
+          "counts": {
+            "tag": 1437,
+            "reduction": 0,
+            "words": 511388,
+            "digits": 511262,
+            "level_groups": 509982,
+            "level_values": 511616,
+            "table_groups": 1437,
+            "table_values": 11409,
+            "last_groups": 511388,
+            "last_values": 522994,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 8,
+      "side": "down_proj",
+      "input": "90b981ae58f489e4a2720128a82baa584ca36ca1ee1de86dfb907112e14cd372",
+      "bits": {
+        "2": {
+          "first": "da6b7b884d86709bdabc03e23522bfbb4853b766c3465fbf90a15cf4eec5f176",
+          "last": "0030319863b4181b8277507eef234833fe5f63c40fb21bfcec0a1b0a13e63a95",
+          "tree": "da6b7b884d86709bdabc03e23522bfbb4853b766c3465fbf90a15cf4eec5f176",
+          "locations": [],
+          "counts": {
+            "tag": 283,
+            "reduction": 0,
+            "words": 54016,
+            "digits": 53980,
+            "level_groups": 53734,
+            "level_values": 53766,
+            "table_groups": 283,
+            "table_values": 2264,
+            "last_groups": 54016,
+            "last_values": 56029,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "6efdac47cb28bc667ba42be235e01c2cfd6afb4daee1e43d46d28688d7ec67a7",
+          "last": "6909829b9fdd8f6ada70db472eac344e420feff0d2a029ed2e338571f8ca129f",
+          "tree": "6efdac47cb28bc667ba42be235e01c2cfd6afb4daee1e43d46d28688d7ec67a7",
+          "locations": [],
+          "counts": {
+            "tag": 709,
+            "reduction": 0,
+            "words": 248499,
+            "digits": 248439,
+            "level_groups": 247801,
+            "level_values": 248562,
+            "table_groups": 709,
+            "table_values": 5635,
+            "last_groups": 248499,
+            "last_values": 254186,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 9,
+      "side": "gate_up_proj",
+      "input": "43d5edefcc6963bc4abe564727ee5656f0879e8adf8d22f3009abfe6acb0d3bf",
+      "bits": {
+        "2": {
+          "first": "ab075163bce483cf7716e95b24607170bf34eebdbbbb3e6621f4952e865cad59",
+          "last": "2aae66f8d6fa84f6554a986894b18dd21cacc20de4c7c26fb8190a59fb6facd6",
+          "tree": "ab075163bce483cf7716e95b24607170bf34eebdbbbb3e6621f4952e865cad59",
+          "locations": [],
+          "counts": {
+            "tag": 555,
+            "reduction": 0,
+            "words": 111454,
+            "digits": 111373,
+            "level_groups": 110899,
+            "level_values": 110969,
+            "table_groups": 555,
+            "table_values": 4440,
+            "last_groups": 111454,
+            "last_values": 115409,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "8663283fb27515f3ce82549877fb1780f2f5cc99e0e0e45838b7d063b2720fd6",
+          "last": "890d3f09a95296fc19423c45fd643464ad51fcde429bc4de18023088e4afe67d",
+          "tree": "8663283fb27515f3ce82549877fb1780f2f5cc99e0e0e45838b7d063b2720fd6",
+          "locations": [],
+          "counts": {
+            "tag": 1494,
+            "reduction": 0,
+            "words": 508132,
+            "digits": 508014,
+            "level_groups": 506673,
+            "level_values": 508242,
+            "table_groups": 1494,
+            "table_values": 11845,
+            "last_groups": 508132,
+            "last_values": 520052,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 9,
+      "side": "down_proj",
+      "input": "feb22e6b172093fa196ec804ea08a847a210d176daae0ce9531130f39cda0579",
+      "bits": {
+        "2": {
+          "first": "0fbbe03e1cb8fb7f6a1234373884e3022fa362d8abb69fafee6ae1e7dc6cc009",
+          "last": "fee6c198d59e5d54f76d1509af2bf123b6d2b1f226b3ce63f3be47dfc971a65d",
+          "tree": "0fbbe03e1cb8fb7f6a1234373884e3022fa362d8abb69fafee6ae1e7dc6cc009",
+          "locations": [],
+          "counts": {
+            "tag": 249,
+            "reduction": 0,
+            "words": 53886,
+            "digits": 53855,
+            "level_groups": 53637,
+            "level_values": 53664,
+            "table_groups": 249,
+            "table_values": 1992,
+            "last_groups": 53886,
+            "last_values": 55656,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "ff78caf4bf71b586619bdc5f98959196eb2a6804ed29662e24aad4467a3e74e3",
+          "last": "474511e64a1302d8c55b72f43736d7628584ce56a1c99ee032f86e02af75282e",
+          "tree": "ff78caf4bf71b586619bdc5f98959196eb2a6804ed29662e24aad4467a3e74e3",
+          "locations": [],
+          "counts": {
+            "tag": 731,
+            "reduction": 0,
+            "words": 249340,
+            "digits": 249286,
+            "level_groups": 248623,
+            "level_values": 249468,
+            "table_groups": 731,
+            "table_values": 5810,
+            "last_groups": 249340,
+            "last_values": 255264,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 10,
+      "side": "gate_up_proj",
+      "input": "510decc78a87babb05ff5efe68297bd16de019b3be700bb129ddb600f6b5c064",
+      "bits": {
+        "2": {
+          "first": "4e39914843d5fd993f48d84aa9efa6826e0a57a10c910967fa832cd9fe7163a2",
+          "last": "e79547890657971791d759dc6003b1f7f3dabdb8d222458ed55bb9bdcd309afd",
+          "tree": "4e39914843d5fd993f48d84aa9efa6826e0a57a10c910967fa832cd9fe7163a2",
+          "locations": [],
+          "counts": {
+            "tag": 472,
+            "reduction": 0,
+            "words": 110865,
+            "digits": 110809,
+            "level_groups": 110393,
+            "level_values": 110453,
+            "table_groups": 472,
+            "table_values": 3776,
+            "last_groups": 110865,
+            "last_values": 114229,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "982803006a7adde06847dd7af029461cf8193d75438c71c48a0242a690e7af47",
+          "last": "e7f8d805dadd408f08ddd9825140c8eee6c2dfe808894056363667231f27da05",
+          "tree": "982803006a7adde06847dd7af029461cf8193d75438c71c48a0242a690e7af47",
+          "locations": [],
+          "counts": {
+            "tag": 1480,
+            "reduction": 0,
+            "words": 508483,
+            "digits": 508351,
+            "level_groups": 507026,
+            "level_values": 508576,
+            "table_groups": 1480,
+            "table_values": 11728,
+            "last_groups": 508483,
+            "last_values": 520281,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 10,
+      "side": "down_proj",
+      "input": "c2a1d0771c2a14691b684c534c5d9d6feb58cff6f105b466d7762a2f27a8eca1",
+      "bits": {
+        "2": {
+          "first": "9095a8b5fca675bf22b6cc07ab60f8d86391b7b70478d5f76952d2363b71cc87",
+          "last": "87500200b20696dc1afff6508e8f980334d72cf9050ce1f6de7fb793b7eb6b8d",
+          "tree": "9095a8b5fca675bf22b6cc07ab60f8d86391b7b70478d5f76952d2363b71cc87",
+          "locations": [],
+          "counts": {
+            "tag": 260,
+            "reduction": 0,
+            "words": 52403,
+            "digits": 52376,
+            "level_groups": 52143,
+            "level_values": 52181,
+            "table_groups": 260,
+            "table_values": 2080,
+            "last_groups": 52403,
+            "last_values": 54261,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "22e8d6ce7aaeb6a96e9be067cc348b64ff713cb48552da50ec5095139edc919a",
+          "last": "9ed8cdee83768a851a370e50b07a732d1024ffb1a93729a474e7e201f227eec8",
+          "tree": "22e8d6ce7aaeb6a96e9be067cc348b64ff713cb48552da50ec5095139edc919a",
+          "locations": [],
+          "counts": {
+            "tag": 716,
+            "reduction": 0,
+            "words": 247323,
+            "digits": 247258,
+            "level_groups": 246628,
+            "level_values": 247389,
+            "table_groups": 716,
+            "table_values": 5693,
+            "last_groups": 247323,
+            "last_values": 253060,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 11,
+      "side": "gate_up_proj",
+      "input": "2f976b3a68f2cc11b8a4292849e6a27557c45c0cf89846133de36c9c9b34faa0",
+      "bits": {
+        "2": {
+          "first": "3d14d6dda703a8d34fae08dc9995249645c4b6cf5cd672d7edbac6929574fba9",
+          "last": "13baa8fe411bf6666a746f4d410360529c3ed8265014b683d9d8a12011a8a374",
+          "tree": "3d14d6dda703a8d34fae08dc9995249645c4b6cf5cd672d7edbac6929574fba9",
+          "locations": [],
+          "counts": {
+            "tag": 484,
+            "reduction": 0,
+            "words": 111438,
+            "digits": 111382,
+            "level_groups": 110955,
+            "level_values": 111014,
+            "table_groups": 484,
+            "table_values": 3872,
+            "last_groups": 111438,
+            "last_values": 114885,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "eeb4024b2c1f9837df7794541bcb23e6e8bf07d24a4eb1c3a986bc450d6e6af5",
+          "last": "f747921c8bb3a6cf2940cfdcacc4bedf0e182cb623f22c1dca300344698f06d6",
+          "tree": "eeb4024b2c1f9837df7794541bcb23e6e8bf07d24a4eb1c3a986bc450d6e6af5",
+          "locations": [],
+          "counts": {
+            "tag": 1494,
+            "reduction": 0,
+            "words": 506399,
+            "digits": 506267,
+            "level_groups": 504945,
+            "level_values": 506526,
+            "table_groups": 1494,
+            "table_values": 11849,
+            "last_groups": 506399,
+            "last_values": 518335,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 11,
+      "side": "down_proj",
+      "input": "3e0730cd8a15604c9eef23495721d474bd402dd2ff46c5d1c960759056751078",
+      "bits": {
+        "2": {
+          "first": "0919a1a06e82e7deaf520a6f92428bfb29b760d64a6dddcd6d257bdc5ef618dd",
+          "last": "c68512bb25aa86f06188d0d26eeaf094c4fc076ba703360b24f37e613d4ca227",
+          "tree": "0919a1a06e82e7deaf520a6f92428bfb29b760d64a6dddcd6d257bdc5ef618dd",
+          "locations": [],
+          "counts": {
+            "tag": 266,
+            "reduction": 0,
+            "words": 54506,
+            "digits": 54485,
+            "level_groups": 54240,
+            "level_values": 54277,
+            "table_groups": 266,
+            "table_values": 2128,
+            "last_groups": 54506,
+            "last_values": 56405,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "c32e1de5e9a8daa866a4a93acb14d8c8bf56a838ca849a56821bee870db7da02",
+          "last": "6f73c29190f8f28b0b82c9fda83d50e02824d8553cf9addd20068f5cdceff64f",
+          "tree": "c32e1de5e9a8daa866a4a93acb14d8c8bf56a838ca849a56821bee870db7da02",
+          "locations": [],
+          "counts": {
+            "tag": 781,
+            "reduction": 0,
+            "words": 249277,
+            "digits": 249205,
+            "level_groups": 248511,
+            "level_values": 249280,
+            "table_groups": 781,
+            "table_values": 6197,
+            "last_groups": 249277,
+            "last_values": 255462,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 12,
+      "side": "gate_up_proj",
+      "input": "2db27986d246ddc89566fe03d0da7c603b68837c19324d0a85245b006c40607d",
+      "bits": {
+        "2": {
+          "first": "d187c5b3dd212dda39eb675b21beb12e3ef39fbd0f2649e0177019a4308369b1",
+          "last": "8a1d6c8d30ee334830c80452f45f780c2d3f03d989f174b1b59a2c6f27075285",
+          "tree": "d187c5b3dd212dda39eb675b21beb12e3ef39fbd0f2649e0177019a4308369b1",
+          "locations": [],
+          "counts": {
+            "tag": 473,
+            "reduction": 0,
+            "words": 110693,
+            "digits": 110621,
+            "level_groups": 110221,
+            "level_values": 110307,
+            "table_groups": 473,
+            "table_values": 3784,
+            "last_groups": 110693,
+            "last_values": 114090,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "b3b5ee238becd2bf524bbdac52ae54648fa672cef0cf0ec491ccd38681cd9837",
+          "last": "84afc93d698a4161d0e70009a1938c9e69deacfca0792f38ea167582433f8937",
+          "tree": "b3b5ee238becd2bf524bbdac52ae54648fa672cef0cf0ec491ccd38681cd9837",
+          "locations": [],
+          "counts": {
+            "tag": 1531,
+            "reduction": 0,
+            "words": 505749,
+            "digits": 505616,
+            "level_groups": 504249,
+            "level_values": 505851,
+            "table_groups": 1530,
+            "table_values": 12148,
+            "last_groups": 505748,
+            "last_values": 517968,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 12,
+      "side": "down_proj",
+      "input": "1daf058dde6599012d674f2d00e323a60f3e5d919010ebaf9afac9bc887621a5",
+      "bits": {
+        "2": {
+          "first": "eaf4e9824eb9f9c7dff9742b5f40188ee8e29b830ec36e3b9c657a185f76a134",
+          "last": "5baea69d73de2b8d621968b3866f84eb96fb69c37977a35970182bd1d340e051",
+          "tree": "eaf4e9824eb9f9c7dff9742b5f40188ee8e29b830ec36e3b9c657a185f76a134",
+          "locations": [],
+          "counts": {
+            "tag": 292,
+            "reduction": 0,
+            "words": 55774,
+            "digits": 55738,
+            "level_groups": 55483,
+            "level_values": 55521,
+            "table_groups": 292,
+            "table_values": 2336,
+            "last_groups": 55774,
+            "last_values": 57856,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "6dbd8a11722d79b03be9e2080661d6bf194df9602b7e98eb01cd52c583e80091",
+          "last": "54533ea1479e0ac9bccc6f6613da4319a9784ed42b80f98c96beb3cb170cc25b",
+          "tree": "6dbd8a11722d79b03be9e2080661d6bf194df9602b7e98eb01cd52c583e80091",
+          "locations": [],
+          "counts": {
+            "tag": 700,
+            "reduction": 0,
+            "words": 250440,
+            "digits": 250390,
+            "level_groups": 249754,
+            "level_values": 250564,
+            "table_groups": 700,
+            "table_values": 5543,
+            "last_groups": 250440,
+            "last_values": 256093,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 13,
+      "side": "gate_up_proj",
+      "input": "ed66f789248c047023a5dea28fd48b9eeab29a7bf7949b36d440552ee50c942d",
+      "bits": {
+        "2": {
+          "first": "b8abf081cdb0280fa56889d8d571e386ad38a53530b618047da306b1e3e596df",
+          "last": "b7765f2119f7c955c2be7a122ea7eb8f595bff52955f53ed75046591f70debcb",
+          "tree": "b8abf081cdb0280fa56889d8d571e386ad38a53530b618047da306b1e3e596df",
+          "locations": [],
+          "counts": {
+            "tag": 477,
+            "reduction": 0,
+            "words": 109331,
+            "digits": 109265,
+            "level_groups": 108855,
+            "level_values": 108920,
+            "table_groups": 477,
+            "table_values": 3816,
+            "last_groups": 109331,
+            "last_values": 112735,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "f09acac8f199ae00a66f05cb9e8ac12ef93c9d139e802bb8649d13c5f80bfc2d",
+          "last": "e17698320242e19dfc97cee705e13107f5b18561fc10bcf23c50cbc79255aca1",
+          "tree": "f09acac8f199ae00a66f05cb9e8ac12ef93c9d139e802bb8649d13c5f80bfc2d",
+          "locations": [],
+          "counts": {
+            "tag": 1506,
+            "reduction": 0,
+            "words": 504837,
+            "digits": 504704,
+            "level_groups": 503350,
+            "level_values": 504927,
+            "table_groups": 1506,
+            "table_values": 11943,
+            "last_groups": 504837,
+            "last_values": 516850,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 13,
+      "side": "down_proj",
+      "input": "2293f1261dc1989bed162497bc65a0e0157e918fbe0c76c3ab8b30574615db10",
+      "bits": {
+        "2": {
+          "first": "1ea0c76a03da4bd13e3a315e3a7d0267a250f1a95a0c578abb7961f64fbeaaee",
+          "last": "0c4bb8727cd7bd65f7c02a63201e625d361176fa5d839d21785c4380a8a9573e",
+          "tree": "1ea0c76a03da4bd13e3a315e3a7d0267a250f1a95a0c578abb7961f64fbeaaee",
+          "locations": [],
+          "counts": {
+            "tag": 266,
+            "reduction": 0,
+            "words": 54664,
+            "digits": 54637,
+            "level_groups": 54398,
+            "level_values": 54424,
+            "table_groups": 266,
+            "table_values": 2128,
+            "last_groups": 54664,
+            "last_values": 56552,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "5d78920cd938aa47f8790377dd16acd159c076007ab729c903104b9fd3bf4c74",
+          "last": "0fe749f7f45641fad6c39b45c98048f5d3f99f56e1be6157cdf6d6830ede26af",
+          "tree": "5d78920cd938aa47f8790377dd16acd159c076007ab729c903104b9fd3bf4c74",
+          "locations": [],
+          "counts": {
+            "tag": 758,
+            "reduction": 0,
+            "words": 250860,
+            "digits": 250786,
+            "level_groups": 250112,
+            "level_values": 250902,
+            "table_groups": 758,
+            "table_values": 5993,
+            "last_groups": 250860,
+            "last_values": 256884,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 14,
+      "side": "gate_up_proj",
+      "input": "46f94208b6d39dd8141d9ed6c8226787168675bcdbf40c75fd574463caa50b32",
+      "bits": {
+        "2": {
+          "first": "d9aa450568943a2546ff91cc81587262f3b16414644fc462ead3c320c710c9d7",
+          "last": "e7122554d1d08a7293e21ce0fc96628fa456ddc369b0777cc4b39ab0337dcb1c",
+          "tree": "d9aa450568943a2546ff91cc81587262f3b16414644fc462ead3c320c710c9d7",
+          "locations": [],
+          "counts": {
+            "tag": 502,
+            "reduction": 0,
+            "words": 114281,
+            "digits": 114212,
+            "level_groups": 113779,
+            "level_values": 113861,
+            "table_groups": 502,
+            "table_values": 4016,
+            "last_groups": 114281,
+            "last_values": 117877,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "2f959d9c2640cc19b87d3a093cca20bd4ad0d539a802ef8c1dcd70e5f14862be",
+          "last": "f50c9448fbea4cda769fbc2dad1a5d32209dc4c691d26a8dee1df5a86e99b3d0",
+          "tree": "2f959d9c2640cc19b87d3a093cca20bd4ad0d539a802ef8c1dcd70e5f14862be",
+          "locations": [],
+          "counts": {
+            "tag": 1489,
+            "reduction": 0,
+            "words": 520459,
+            "digits": 520320,
+            "level_groups": 519001,
+            "level_values": 520720,
+            "table_groups": 1489,
+            "table_values": 11803,
+            "last_groups": 520459,
+            "last_values": 532492,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 14,
+      "side": "down_proj",
+      "input": "21b3ec6f52ff981698e202556ddd64959176a96ddb7332a8117c1bd2ce1c6e7a",
+      "bits": {
+        "2": {
+          "first": "81472a005231f66c4049995b5da7f4ee8c1172f05041c8a3a9c907060d169044",
+          "last": "cad4e182e2f889f5b4a91a648f78a1a93aaa95169b330a3734651bdb6a442673",
+          "tree": "81472a005231f66c4049995b5da7f4ee8c1172f05041c8a3a9c907060d169044",
+          "locations": [],
+          "counts": {
+            "tag": 265,
+            "reduction": 0,
+            "words": 50625,
+            "digits": 50598,
+            "level_groups": 50361,
+            "level_values": 50392,
+            "table_groups": 265,
+            "table_values": 2120,
+            "last_groups": 50625,
+            "last_values": 52511,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "10cdda457e6088af9bb2d430f4f0963da9fa6c3c5f428c74077f1b9ef73a2d8c",
+          "last": "7779aec64dc5893e4dee9037f36e20b79dcac1a025a10b40b224a6aef18f3a27",
+          "tree": "10cdda457e6088af9bb2d430f4f0963da9fa6c3c5f428c74077f1b9ef73a2d8c",
+          "locations": [],
+          "counts": {
+            "tag": 666,
+            "reduction": 0,
+            "words": 241241,
+            "digits": 241179,
+            "level_groups": 240587,
+            "level_values": 241340,
+            "table_groups": 666,
+            "table_values": 5280,
+            "last_groups": 241241,
+            "last_values": 246608,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "side": "gate_up_proj",
+      "input": "3267a2e59a5af2ac8f4fd83e09928056453792e926d2df0f423afc343072b8bf",
+      "bits": {
+        "2": {
+          "first": "47ed1154a0e4d49b6c0157c41fdc912e8be9b64f3ead4cdf8be7d3c5a96b4a5a",
+          "last": "8a65f33ccbb1ceedcb4339805212b82ebe52c93d7acfa728e7e3dc71c972f9ba",
+          "tree": "47ed1154a0e4d49b6c0157c41fdc912e8be9b64f3ead4cdf8be7d3c5a96b4a5a",
+          "locations": [],
+          "counts": {
+            "tag": 518,
+            "reduction": 0,
+            "words": 109861,
+            "digits": 109805,
+            "level_groups": 109345,
+            "level_values": 109427,
+            "table_groups": 518,
+            "table_values": 4144,
+            "last_groups": 109861,
+            "last_values": 113569,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "39c564ecd0d04dda8138e4f6dac7ad6e0eb3de63c4bdf29e4282fd3b8f3eb6fa",
+          "last": "6492b2fb9d2c4f6534c00a3246fcbee553142aa6d574dd59d234515e21c3603d",
+          "tree": "39c564ecd0d04dda8138e4f6dac7ad6e0eb3de63c4bdf29e4282fd3b8f3eb6fa",
+          "locations": [],
+          "counts": {
+            "tag": 1423,
+            "reduction": 0,
+            "words": 506521,
+            "digits": 506382,
+            "level_groups": 505123,
+            "level_values": 506697,
+            "table_groups": 1423,
+            "table_values": 11294,
+            "last_groups": 506521,
+            "last_values": 517966,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 15,
+      "side": "down_proj",
+      "input": "e1442d6e17ee40d90dd4a9962cae9c551ca3b52b7c7ebe460ae5f87cb1a86ca2",
+      "bits": {
+        "2": {
+          "first": "b08853180f46f19e462d72e48b16a2bb5c18b41fa50a0d74ddd82279ffdba3ba",
+          "last": "042d0841ccf4e82ba2d7c3b657cfae9a24235f6e04a2bf62d0ad3b170c30b165",
+          "tree": "b08853180f46f19e462d72e48b16a2bb5c18b41fa50a0d74ddd82279ffdba3ba",
+          "locations": [],
+          "counts": {
+            "tag": 264,
+            "reduction": 0,
+            "words": 51679,
+            "digits": 51647,
+            "level_groups": 51415,
+            "level_values": 51441,
+            "table_groups": 264,
+            "table_values": 2112,
+            "last_groups": 51679,
+            "last_values": 53553,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "9f93005612463fcb13f08a580836ef9f1737304185b291310de42cf0b720d36a",
+          "last": "d6fa8643f96b3b8c95b57aeb3efaa7512959c409998359231968d91c48e241da",
+          "tree": "9f93005612463fcb13f08a580836ef9f1737304185b291310de42cf0b720d36a",
+          "locations": [],
+          "counts": {
+            "tag": 677,
+            "reduction": 0,
+            "words": 244655,
+            "digits": 244586,
+            "level_groups": 243989,
+            "level_values": 244743,
+            "table_groups": 675,
+            "table_values": 5316,
+            "last_groups": 244653,
+            "last_values": 250048,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 16,
+      "side": "gate_up_proj",
+      "input": "e2532b48ffe6ace588e9e1be8c732516eab08c869d4ef9d4905dca6ac7a4f7de",
+      "bits": {
+        "2": {
+          "first": "cf9aaac9ec964692850ab2dac39fa5b41c5ff9a0dd1b24bdc944ea77cfa78d9d",
+          "last": "11aaea7446d3d229495ffa2075e9b1f353286c75354072c0afc3e1118188dc8a",
+          "tree": "cf9aaac9ec964692850ab2dac39fa5b41c5ff9a0dd1b24bdc944ea77cfa78d9d",
+          "locations": [],
+          "counts": {
+            "tag": 511,
+            "reduction": 0,
+            "words": 110275,
+            "digits": 110216,
+            "level_groups": 109764,
+            "level_values": 109829,
+            "table_groups": 511,
+            "table_values": 4088,
+            "last_groups": 110275,
+            "last_values": 113917,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e5b1008c971ce1da2fa04c5fc69e65b7cdfdffe62e745c9d87aa536f4c17aaef",
+          "last": "8aae05637171fc8985ae0c968fe6c00562895833d4089738299c0089bf66537a",
+          "tree": "e5b1008c971ce1da2fa04c5fc69e65b7cdfdffe62e745c9d87aa536f4c17aaef",
+          "locations": [],
+          "counts": {
+            "tag": 1444,
+            "reduction": 0,
+            "words": 505602,
+            "digits": 505469,
+            "level_groups": 504184,
+            "level_values": 505793,
+            "table_groups": 1443,
+            "table_values": 11429,
+            "last_groups": 505601,
+            "last_values": 517196,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 16,
+      "side": "down_proj",
+      "input": "e4021d5ba89c32c12a3c0bf37d473bb5e74f57af3bb800ce0f62fe3a1c15eb7d",
+      "bits": {
+        "2": {
+          "first": "23884773e46001a250474a2ae62f19692379d956ad117e948050ceeae2da1f2f",
+          "last": "be5578bbd09dbc3eef1efd8fc906837eb6b600eebccc3def9e6e598b9508d334",
+          "tree": "23884773e46001a250474a2ae62f19692379d956ad117e948050ceeae2da1f2f",
+          "locations": [],
+          "counts": {
+            "tag": 249,
+            "reduction": 0,
+            "words": 53194,
+            "digits": 53161,
+            "level_groups": 52945,
+            "level_values": 52974,
+            "table_groups": 249,
+            "table_values": 1992,
+            "last_groups": 53194,
+            "last_values": 54966,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e41c47de5dad24a9e77d0c937f30f0800af5250b0a843a2a65b5c205eb199f48",
+          "last": "f2ab49602f91ea4516638620ad5c1a5b529cc51189d3f3bfd1c517950126c2f1",
+          "tree": "e41c47de5dad24a9e77d0c937f30f0800af5250b0a843a2a65b5c205eb199f48",
+          "locations": [],
+          "counts": {
+            "tag": 663,
+            "reduction": 0,
+            "words": 247722,
+            "digits": 247661,
+            "level_groups": 247076,
+            "level_values": 247767,
+            "table_groups": 663,
+            "table_values": 5252,
+            "last_groups": 247722,
+            "last_values": 253002,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 17,
+      "side": "gate_up_proj",
+      "input": "305916236a8ffe83a3e4380e9f4e1ce1ce8cfe70dc6fab8386bcaf405f3314ac",
+      "bits": {
+        "2": {
+          "first": "f5cba9ad8240df366fad3d119bf15abcc44c09efb78a7edf41186bee6650d802",
+          "last": "840c74bfbf4610c3db0bcca97b86cdb5f67c1dbccb84093e0e59577e1b1fdcb1",
+          "tree": "f5cba9ad8240df366fad3d119bf15abcc44c09efb78a7edf41186bee6650d802",
+          "locations": [],
+          "counts": {
+            "tag": 519,
+            "reduction": 0,
+            "words": 111265,
+            "digits": 111197,
+            "level_groups": 110748,
+            "level_values": 110808,
+            "table_groups": 519,
+            "table_values": 4152,
+            "last_groups": 111265,
+            "last_values": 114958,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e791de95f5977456c212c59c37c0d9d8c36db7b8d15a59e2cc3258669850e937",
+          "last": "3b0f09f5028a6eb1678bbee0bd470995ecaef887b3748d36b141db4900d59efa",
+          "tree": "e791de95f5977456c212c59c37c0d9d8c36db7b8d15a59e2cc3258669850e937",
+          "locations": [],
+          "counts": {
+            "tag": 1448,
+            "reduction": 0,
+            "words": 510576,
+            "digits": 510444,
+            "level_groups": 509155,
+            "level_values": 510832,
+            "table_groups": 1448,
+            "table_values": 11522,
+            "last_groups": 510576,
+            "last_values": 522327,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 17,
+      "side": "down_proj",
+      "input": "3e4e952ae90c1cdcbf41a6a3eb3ef89b0199306e56b7306c2f4cb45f0129aa64",
+      "bits": {
+        "2": {
+          "first": "5342e46ceabb59c2c24657cf572962f5e1a0dbe025df818303282c0dcee30946",
+          "last": "602753a787904eaa48879135524d2598009dd091ac26e891c25555a852e212d8",
+          "tree": "5342e46ceabb59c2c24657cf572962f5e1a0dbe025df818303282c0dcee30946",
+          "locations": [],
+          "counts": {
+            "tag": 239,
+            "reduction": 0,
+            "words": 58843,
+            "digits": 58812,
+            "level_groups": 58604,
+            "level_values": 58638,
+            "table_groups": 239,
+            "table_values": 1912,
+            "last_groups": 58843,
+            "last_values": 60550,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "2bb1472426398482cf766738ead786bcaf3dc7e474e40a0ed956d5708a9ef45f",
+          "last": "8b9b6eb7401188d8a1d374cb0790c8abdd6ae9e16ee11df06265c54aed92697c",
+          "tree": "2bb1472426398482cf766738ead786bcaf3dc7e474e40a0ed956d5708a9ef45f",
+          "locations": [],
+          "counts": {
+            "tag": 724,
+            "reduction": 0,
+            "words": 260631,
+            "digits": 260570,
+            "level_groups": 259915,
+            "level_values": 260756,
+            "table_groups": 724,
+            "table_values": 5749,
+            "last_groups": 260631,
+            "last_values": 266497,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 18,
+      "side": "gate_up_proj",
+      "input": "59153312af46e55b5923edea50f3d440a100085a767991896702947bce6e3c90",
+      "bits": {
+        "2": {
+          "first": "ee08fd4ab782ddfbc5ea17704a2f3486d891465b1753dc4c5f37c37688413959",
+          "last": "b0a36342cc8783281dcc1124d991a037766879f9eb043e0e6436778499b43d21",
+          "tree": "ee08fd4ab782ddfbc5ea17704a2f3486d891465b1753dc4c5f37c37688413959",
+          "locations": [],
+          "counts": {
+            "tag": 488,
+            "reduction": 0,
+            "words": 113470,
+            "digits": 113404,
+            "level_groups": 112982,
+            "level_values": 113064,
+            "table_groups": 488,
+            "table_values": 3904,
+            "last_groups": 113470,
+            "last_values": 116968,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3dace8b53d38f3d5511c0e8af25f198ea905c75331b15964c53ae3c48ba31bc8",
+          "last": "808eaeaab5578962272012be64abf001d4a6a52e1e3796f3522f6d4cbb17c8a6",
+          "tree": "3dace8b53d38f3d5511c0e8af25f198ea905c75331b15964c53ae3c48ba31bc8",
+          "locations": [],
+          "counts": {
+            "tag": 1501,
+            "reduction": 0,
+            "words": 517723,
+            "digits": 517591,
+            "level_groups": 516243,
+            "level_values": 517890,
+            "table_groups": 1501,
+            "table_values": 11909,
+            "last_groups": 517723,
+            "last_values": 529777,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 18,
+      "side": "down_proj",
+      "input": "3b4164c49d67257dc175956840a420e8d974c14ca13750698bda2db5aefed3db",
+      "bits": {
+        "2": {
+          "first": "25c24d7fc5de24492706eb01799f68e9a2b70a1dafaf42a4ec72552e33fbbda2",
+          "last": "d00a425a5e031a7c2c1e3fe51a63ff9113f8675b550befb01a101892962e35d5",
+          "tree": "25c24d7fc5de24492706eb01799f68e9a2b70a1dafaf42a4ec72552e33fbbda2",
+          "locations": [],
+          "counts": {
+            "tag": 254,
+            "reduction": 0,
+            "words": 54307,
+            "digits": 54280,
+            "level_groups": 54054,
+            "level_values": 54080,
+            "table_groups": 254,
+            "table_values": 2032,
+            "last_groups": 54307,
+            "last_values": 56111,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "df9937bcbb36bd8f3872e8e4dfc4f68ef03c435bc1596ffd3952ed75b49eafb1",
+          "last": "9e82c5156ffaf24adeca072d349cc1250322c9847fb92918043b83ed454e40f4",
+          "tree": "df9937bcbb36bd8f3872e8e4dfc4f68ef03c435bc1596ffd3952ed75b49eafb1",
+          "locations": [],
+          "counts": {
+            "tag": 726,
+            "reduction": 0,
+            "words": 250655,
+            "digits": 250588,
+            "level_groups": 249941,
+            "level_values": 250722,
+            "table_groups": 725,
+            "table_values": 5750,
+            "last_groups": 250654,
+            "last_values": 256460,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 19,
+      "side": "gate_up_proj",
+      "input": "b91c6507a74c4927967e8e997ddd54c6462dc5455927e083cb207e0e2cacc5b7",
+      "bits": {
+        "2": {
+          "first": "af915daaf19bb001ac63d4fbd9fa4ee2eff98fee6b20bba24be122edda6eaf7b",
+          "last": "4f53bd518e79dd564968717a14920d30be37e7704d0e3d30f55c797ad1807b88",
+          "tree": "af915daaf19bb001ac63d4fbd9fa4ee2eff98fee6b20bba24be122edda6eaf7b",
+          "locations": [],
+          "counts": {
+            "tag": 476,
+            "reduction": 0,
+            "words": 113008,
+            "digits": 112953,
+            "level_groups": 112533,
+            "level_values": 112609,
+            "table_groups": 476,
+            "table_values": 3808,
+            "last_groups": 113008,
+            "last_values": 116416,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "160e1a0b622ac04dacdaf150d6df681b273dae3b67cab5f5bde0a7e4e3d139ad",
+          "last": "f53d78e740b47f8002da9da0357d76127520463d17e3c72d4d68c4680ecf4cbf",
+          "tree": "160e1a0b622ac04dacdaf150d6df681b273dae3b67cab5f5bde0a7e4e3d139ad",
+          "locations": [],
+          "counts": {
+            "tag": 1526,
+            "reduction": 0,
+            "words": 508776,
+            "digits": 508633,
+            "level_groups": 507281,
+            "level_values": 508861,
+            "table_groups": 1525,
+            "table_values": 12092,
+            "last_groups": 508775,
+            "last_values": 520922,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 19,
+      "side": "down_proj",
+      "input": "bc7a0970c37989bd4a4b3d4d7829f37fca7acbe55679cb804f9ab1b83b5ad9c4",
+      "bits": {
+        "2": {
+          "first": "aa2dafc0a2f9a7390114fe20e4f00cdab00db2284165341691458ae6bd4aa74f",
+          "last": "e6145eb76594f0a0fffbc8faa6dc1979435586c8fe1c687254de109772763ebf",
+          "tree": "aa2dafc0a2f9a7390114fe20e4f00cdab00db2284165341691458ae6bd4aa74f",
+          "locations": [],
+          "counts": {
+            "tag": 247,
+            "reduction": 0,
+            "words": 54664,
+            "digits": 54633,
+            "level_groups": 54418,
+            "level_values": 54449,
+            "table_groups": 247,
+            "table_values": 1976,
+            "last_groups": 54664,
+            "last_values": 56424,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "fa0873a17abde46e7c2869cb783b247c9d3f7106970473552142898a6bf7f522",
+          "last": "909e14be754d3b151b49b66fbba852a49e34646ec90a0693bfb80ff6320b71a8",
+          "tree": "fa0873a17abde46e7c2869cb783b247c9d3f7106970473552142898a6bf7f522",
+          "locations": [],
+          "counts": {
+            "tag": 782,
+            "reduction": 0,
+            "words": 250483,
+            "digits": 250419,
+            "level_groups": 249719,
+            "level_values": 250550,
+            "table_groups": 782,
+            "table_values": 6196,
+            "last_groups": 250483,
+            "last_values": 256728,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 20,
+      "side": "gate_up_proj",
+      "input": "004689eea2cd44e0a521975e5fb262c98197311d53f111d1e9131d6251757104",
+      "bits": {
+        "2": {
+          "first": "9842fdd8c48e540f20d92d5b9d707755058b0b7bfb86425f588bf33df436d04a",
+          "last": "f375a5925137cbc77d66b7c9cf8d11a364e30151a2287b71e2d9fd4ba5566301",
+          "tree": "9842fdd8c48e540f20d92d5b9d707755058b0b7bfb86425f588bf33df436d04a",
+          "locations": [],
+          "counts": {
+            "tag": 555,
+            "reduction": 0,
+            "words": 115718,
+            "digits": 115650,
+            "level_groups": 115164,
+            "level_values": 115262,
+            "table_groups": 555,
+            "table_values": 4440,
+            "last_groups": 115718,
+            "last_values": 119701,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "16b3fd40dc9e72d129aeeba5919a71fbd1fc9104c3dff060ba6ec06f5280ebe4",
+          "last": "653aef9ca15ab2b266895973422a0d1b18b964dd69ee7957c30f017f95c5523f",
+          "tree": "16b3fd40dc9e72d129aeeba5919a71fbd1fc9104c3dff060ba6ec06f5280ebe4",
+          "locations": [],
+          "counts": {
+            "tag": 1521,
+            "reduction": 0,
+            "words": 514513,
+            "digits": 514373,
+            "level_groups": 513016,
+            "level_values": 514688,
+            "table_groups": 1521,
+            "table_values": 12065,
+            "last_groups": 514513,
+            "last_values": 526729,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 20,
+      "side": "down_proj",
+      "input": "8b32e078962b7ac2cb345d170b301007b3a90c460420a2fff3c0c2c00d0f73d1",
+      "bits": {
+        "2": {
+          "first": "65bd25d42cb3d9080721b116e8d6b46b425b65f61816c94f883c0d5832870b97",
+          "last": "c6009c53ae9d1c471370157ea01e5e068a06da44325f1c103da0a0e2c7d2c830",
+          "tree": "65bd25d42cb3d9080721b116e8d6b46b425b65f61816c94f883c0d5832870b97",
+          "locations": [],
+          "counts": {
+            "tag": 290,
+            "reduction": 0,
+            "words": 54454,
+            "digits": 54435,
+            "level_groups": 54166,
+            "level_values": 54188,
+            "table_groups": 290,
+            "table_values": 2320,
+            "last_groups": 54454,
+            "last_values": 56506,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "fb388963dba93b652549279ad504aee02ea457965796821cc765d29c999e3a34",
+          "last": "3c4d0adb688ce1412d7f41145adc624fbe17d3d85a6fa11c34cdbf06120f2c62",
+          "tree": "fb388963dba93b652549279ad504aee02ea457965796821cc765d29c999e3a34",
+          "locations": [],
+          "counts": {
+            "tag": 728,
+            "reduction": 0,
+            "words": 249647,
+            "digits": 249573,
+            "level_groups": 248933,
+            "level_values": 249730,
+            "table_groups": 728,
+            "table_values": 5778,
+            "last_groups": 249647,
+            "last_values": 255494,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 21,
+      "side": "gate_up_proj",
+      "input": "9e2916b9b0bef56a27f26ef30505222c3a466baa038d79ac6390a75626206eef",
+      "bits": {
+        "2": {
+          "first": "d6ec2f798cce045e3a50d3a6677974d17ce5146ee1378eaa63e534b84e315b38",
+          "last": "252a7bfc2f210e8e34abc2a88438aa321a8c7ee096c8b3045628a0ba38143a49",
+          "tree": "d6ec2f798cce045e3a50d3a6677974d17ce5146ee1378eaa63e534b84e315b38",
+          "locations": [],
+          "counts": {
+            "tag": 510,
+            "reduction": 0,
+            "words": 114252,
+            "digits": 114182,
+            "level_groups": 113743,
+            "level_values": 113809,
+            "table_groups": 510,
+            "table_values": 4080,
+            "last_groups": 114252,
+            "last_values": 117888,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "ff4267d9a326c4b076f669bb301a9124ce0b4f9a5cbbc8da770e4a5962ab448e",
+          "last": "55f9b0826e39b7db770a5ba48a6d72da3bd780f31d5aee14f1326087d41be83b",
+          "tree": "ff4267d9a326c4b076f669bb301a9124ce0b4f9a5cbbc8da770e4a5962ab448e",
+          "locations": [],
+          "counts": {
+            "tag": 1509,
+            "reduction": 0,
+            "words": 513185,
+            "digits": 513032,
+            "level_groups": 511704,
+            "level_values": 513302,
+            "table_groups": 1509,
+            "table_values": 11960,
+            "last_groups": 513185,
+            "last_values": 525234,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 21,
+      "side": "down_proj",
+      "input": "4be577aa17e5822ba22c7e1eaf46eb47d36203a3c86a402ba135a968b9652929",
+      "bits": {
+        "2": {
+          "first": "ccfae948fc0501b6bfe735bce8aabf23e968dde5feac25913f400cfdcea61ed9",
+          "last": "2342b2fab175f89b36113fd8918f08ce6fa99a8d5b54f22919798b61c862f725",
+          "tree": "ccfae948fc0501b6bfe735bce8aabf23e968dde5feac25913f400cfdcea61ed9",
+          "locations": [],
+          "counts": {
+            "tag": 282,
+            "reduction": 0,
+            "words": 55475,
+            "digits": 55451,
+            "level_groups": 55196,
+            "level_values": 55239,
+            "table_groups": 282,
+            "table_values": 2256,
+            "last_groups": 55475,
+            "last_values": 57492,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e4b528fe83b0a872e2f361ff48304c14e5cd380db1d6d1c34b518a14ea6c76f0",
+          "last": "f5a96b3adbe844c485ef3052e96a34480d682f5bfc075506b2da0e49d503295e",
+          "tree": "e4b528fe83b0a872e2f361ff48304c14e5cd380db1d6d1c34b518a14ea6c76f0",
+          "locations": [],
+          "counts": {
+            "tag": 724,
+            "reduction": 0,
+            "words": 251847,
+            "digits": 251792,
+            "level_groups": 251140,
+            "level_values": 251950,
+            "table_groups": 724,
+            "table_values": 5746,
+            "last_groups": 251847,
+            "last_values": 257679,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 22,
+      "side": "gate_up_proj",
+      "input": "c0fdd4f6313e84e2ef12d04f294ae83295180e349cd127129c2484876b1df6b6",
+      "bits": {
+        "2": {
+          "first": "291ce98819e4f7054e766533fe2f10d8ea6acf95b55ca3151b5edd290a00a977",
+          "last": "9c3fcae461e9d1fd15d3a850a30f0912f3e4a2347785cfafa195341b73b4084b",
+          "tree": "291ce98819e4f7054e766533fe2f10d8ea6acf95b55ca3151b5edd290a00a977",
+          "locations": [],
+          "counts": {
+            "tag": 474,
+            "reduction": 0,
+            "words": 115707,
+            "digits": 115642,
+            "level_groups": 115234,
+            "level_values": 115318,
+            "table_groups": 474,
+            "table_values": 3792,
+            "last_groups": 115707,
+            "last_values": 119109,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "7433aa9ee0241b936ddc7ba06b0534ae55c0269606a51f61c3b03141b40902ff",
+          "last": "0b1b8f77c240de897fd93d365d662484c13da8db062e28de2c862fb7a3595112",
+          "tree": "7433aa9ee0241b936ddc7ba06b0534ae55c0269606a51f61c3b03141b40902ff",
+          "locations": [],
+          "counts": {
+            "tag": 1472,
+            "reduction": 0,
+            "words": 520582,
+            "digits": 520460,
+            "level_groups": 519134,
+            "level_values": 520818,
+            "table_groups": 1472,
+            "table_values": 11662,
+            "last_groups": 520582,
+            "last_values": 532456,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 22,
+      "side": "down_proj",
+      "input": "bcd47673459b79fce34f3855c854294dddb98ca828b91ec833602e5356757c75",
+      "bits": {
+        "2": {
+          "first": "8e3d55c3d76cda86ab03fdc97263dd50f7b317f82c571100ff8430cfe6d18d07",
+          "last": "a7eb3ed140b39664f8f62b953da15d2d6517081d11888a3cd42c9722e22c0f88",
+          "tree": "8e3d55c3d76cda86ab03fdc97263dd50f7b317f82c571100ff8430cfe6d18d07",
+          "locations": [],
+          "counts": {
+            "tag": 271,
+            "reduction": 0,
+            "words": 60509,
+            "digits": 60474,
+            "level_groups": 60238,
+            "level_values": 60285,
+            "table_groups": 271,
+            "table_values": 2168,
+            "last_groups": 60509,
+            "last_values": 62453,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "38676d8cbfffbf0d37e099f46401af9430e9f18c84f26ad5646c71002ca91e46",
+          "last": "76e4d21592b5c665238c6520deaa914cce95aa6d9aedfe1b34790fa739eec05e",
+          "tree": "38676d8cbfffbf0d37e099f46401af9430e9f18c84f26ad5646c71002ca91e46",
+          "locations": [],
+          "counts": {
+            "tag": 729,
+            "reduction": 0,
+            "words": 261737,
+            "digits": 261675,
+            "level_groups": 261020,
+            "level_values": 261940,
+            "table_groups": 729,
+            "table_values": 5778,
+            "last_groups": 261737,
+            "last_values": 267706,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 23,
+      "side": "gate_up_proj",
+      "input": "f5170e063d8eacada3429b87c3db2eab3d0a52153952da1297f1c3b44180b216",
+      "bits": {
+        "2": {
+          "first": "a332e501e40a58d954700c4ce7a6e33f609de8d52390368383b7f4a24525d647",
+          "last": "adb8933794342d3a3820e7f4b21de216b15f24028861891e8a19324d6bed8f9f",
+          "tree": "a332e501e40a58d954700c4ce7a6e33f609de8d52390368383b7f4a24525d647",
+          "locations": [],
+          "counts": {
+            "tag": 487,
+            "reduction": 0,
+            "words": 119779,
+            "digits": 119729,
+            "level_groups": 119293,
+            "level_values": 119374,
+            "table_groups": 487,
+            "table_values": 3896,
+            "last_groups": 119779,
+            "last_values": 123269,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3695c8a6eb016a50578fb7d6d5319897f7db8b9174977216cf2a2135049e7f25",
+          "last": "87291f0360ee87948f3790e7c97945e6873758b065b3a07c2a38dcead8655989",
+          "tree": "3695c8a6eb016a50578fb7d6d5319897f7db8b9174977216cf2a2135049e7f25",
+          "locations": [],
+          "counts": {
+            "tag": 1558,
+            "reduction": 0,
+            "words": 528762,
+            "digits": 528611,
+            "level_groups": 527225,
+            "level_values": 529009,
+            "table_groups": 1558,
+            "table_values": 12342,
+            "last_groups": 528762,
+            "last_values": 541330,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 23,
+      "side": "down_proj",
+      "input": "392a0e52ee400a7be854afbc2a69def528d4879c82b55beb9f7355890e4ef4ed",
+      "bits": {
+        "2": {
+          "first": "49150fa59378661f433b67dbe2fd32b69bed06c1cbe7b56eb30a7ea1a935d5c2",
+          "last": "95fcc6683c7c9de43976dc25a2efc2d88a0483b369a303e5c7b0bf252e72b6d9",
+          "tree": "49150fa59378661f433b67dbe2fd32b69bed06c1cbe7b56eb30a7ea1a935d5c2",
+          "locations": [],
+          "counts": {
+            "tag": 266,
+            "reduction": 0,
+            "words": 60940,
+            "digits": 60898,
+            "level_groups": 60675,
+            "level_values": 60727,
+            "table_groups": 266,
+            "table_values": 2128,
+            "last_groups": 60940,
+            "last_values": 62854,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "eb7b8a75941ed7edf000ddf7acdeb2a62767f12aca0d4988afafd06375e5bf37",
+          "last": "4bfe3032eb19c6a1abb028706bb3fd45e602151e2c82a7d38731b81f6a85f35f",
+          "tree": "eb7b8a75941ed7edf000ddf7acdeb2a62767f12aca0d4988afafd06375e5bf37",
+          "locations": [],
+          "counts": {
+            "tag": 758,
+            "reduction": 0,
+            "words": 264432,
+            "digits": 264355,
+            "level_groups": 263695,
+            "level_values": 264546,
+            "table_groups": 758,
+            "table_values": 6026,
+            "last_groups": 264432,
+            "last_values": 270551,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 24,
+      "side": "gate_up_proj",
+      "input": "a33bd795b0ed34d7e9e35e4b611ff2dd0e89a34a8b4058146d83360572be3ead",
+      "bits": {
+        "2": {
+          "first": "fb5edecd6b7765c862e05ca185c88b9bfb1d7b6c836888177f169d01b4673b85",
+          "last": "985b80dd6d72675eb248fc291fe181f76eca631b3f77015e75445fc5e1156e24",
+          "tree": "fb5edecd6b7765c862e05ca185c88b9bfb1d7b6c836888177f169d01b4673b85",
+          "locations": [],
+          "counts": {
+            "tag": 523,
+            "reduction": 0,
+            "words": 115283,
+            "digits": 115224,
+            "level_groups": 114761,
+            "level_values": 114816,
+            "table_groups": 523,
+            "table_values": 4184,
+            "last_groups": 115283,
+            "last_values": 118999,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e0043c5e2cd580b34ddfeb9694d9c3517d8f011a1ff96af36e86606e8758f526",
+          "last": "d2136007d6ae8cd58d6cccbd5ddcb3078bc57807cf17006a2fe30bfa159f733c",
+          "tree": "e0043c5e2cd580b34ddfeb9694d9c3517d8f011a1ff96af36e86606e8758f526",
+          "locations": [],
+          "counts": {
+            "tag": 1510,
+            "reduction": 0,
+            "words": 513927,
+            "digits": 513788,
+            "level_groups": 512445,
+            "level_values": 514163,
+            "table_groups": 1509,
+            "table_values": 11986,
+            "last_groups": 513926,
+            "last_values": 526121,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 24,
+      "side": "down_proj",
+      "input": "74f035084473f98b5d9613e3e48e4c8d346152381c598100d0b04ae947fb69bc",
+      "bits": {
+        "2": {
+          "first": "555c08289f579d7dc8794182e6c7ee90f2ba35d4d3170a428d744ea9b2bac486",
+          "last": "0063a06ce321cdf1ba65531ba7b6a423065055c2cd3d7e160928b2f222b521db",
+          "tree": "555c08289f579d7dc8794182e6c7ee90f2ba35d4d3170a428d744ea9b2bac486",
+          "locations": [],
+          "counts": {
+            "tag": 264,
+            "reduction": 0,
+            "words": 56978,
+            "digits": 56951,
+            "level_groups": 56714,
+            "level_values": 56742,
+            "table_groups": 264,
+            "table_values": 2112,
+            "last_groups": 56978,
+            "last_values": 58854,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3f9f841fd0517a9343cd435449965439c665dc223774df910958769faf8df14b",
+          "last": "4eb06bd28a62ddb188855336b086ba68cece203f81f8d5095bfafb49721fde45",
+          "tree": "3f9f841fd0517a9343cd435449965439c665dc223774df910958769faf8df14b",
+          "locations": [],
+          "counts": {
+            "tag": 776,
+            "reduction": 0,
+            "words": 255809,
+            "digits": 255735,
+            "level_groups": 255043,
+            "level_values": 255866,
+            "table_groups": 776,
+            "table_values": 6151,
+            "last_groups": 255809,
+            "last_values": 262007,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 25,
+      "side": "gate_up_proj",
+      "input": "0a8c3eabecb5083dcdcd2920b057c2ff8d64beab833c1e4eab202570e522d708",
+      "bits": {
+        "2": {
+          "first": "d19925334619b6f9a724fd213534c9ad5b7ad31ac241d0a4f10b9e09e01d02c4",
+          "last": "0a721d9f6939bfc25c19ee07dcbe01100a957d279d578bd35a0b2674a1730a69",
+          "tree": "d19925334619b6f9a724fd213534c9ad5b7ad31ac241d0a4f10b9e09e01d02c4",
+          "locations": [],
+          "counts": {
+            "tag": 501,
+            "reduction": 0,
+            "words": 118032,
+            "digits": 117965,
+            "level_groups": 117531,
+            "level_values": 117596,
+            "table_groups": 501,
+            "table_values": 4008,
+            "last_groups": 118032,
+            "last_values": 121604,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "6a9748c7d5e9899d589872c873f11967414cecde4194b5bcd8d9364e8ab28715",
+          "last": "410d4b1f01e6464d1624290d0a8f117381288a1c8cdac0214b057af98ed956b5",
+          "tree": "6a9748c7d5e9899d589872c873f11967414cecde4194b5bcd8d9364e8ab28715",
+          "locations": [],
+          "counts": {
+            "tag": 1524,
+            "reduction": 0,
+            "words": 519722,
+            "digits": 519570,
+            "level_groups": 518225,
+            "level_values": 519902,
+            "table_groups": 1522,
+            "table_values": 12062,
+            "last_groups": 519720,
+            "last_values": 531937,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 25,
+      "side": "down_proj",
+      "input": "529e91ac862be2efeda86acc174ab61412f3bc0c2a69ba00cc0b039bb415f039",
+      "bits": {
+        "2": {
+          "first": "f19f01a4eb9137b7d950dabe72e6fe3e424fce5bc166c8f45d642df7c4869c2c",
+          "last": "7fef6f44676faba836a90b0fc53a3de054c9d71f9aa292acf5726b9e7e13116a",
+          "tree": "f19f01a4eb9137b7d950dabe72e6fe3e424fce5bc166c8f45d642df7c4869c2c",
+          "locations": [],
+          "counts": {
+            "tag": 260,
+            "reduction": 0,
+            "words": 58051,
+            "digits": 58019,
+            "level_groups": 57792,
+            "level_values": 57820,
+            "table_groups": 260,
+            "table_values": 2080,
+            "last_groups": 58051,
+            "last_values": 59899,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "053ea9a4765de326e65473c17b76b50d195a4d9542e3b7e76c7dc3cb9411a7f4",
+          "last": "705faf6ea37dbcff95cfe7f8938a9f83309c9a35e7fa9634042bfc951268bfed",
+          "tree": "053ea9a4765de326e65473c17b76b50d195a4d9542e3b7e76c7dc3cb9411a7f4",
+          "locations": [],
+          "counts": {
+            "tag": 759,
+            "reduction": 0,
+            "words": 257344,
+            "digits": 257267,
+            "level_groups": 256600,
+            "level_values": 257454,
+            "table_groups": 759,
+            "table_values": 6012,
+            "last_groups": 257344,
+            "last_values": 263451,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 26,
+      "side": "gate_up_proj",
+      "input": "44234340bc8132a2c9062508ca43369656f1e19ef6eddc5b690294f1a6839218",
+      "bits": {
+        "2": {
+          "first": "d613b9bbf0e885addb5212f6d349e1ebd48425ee1b7d0c77c6b566b6a640a038",
+          "last": "47e5618aad7821a6d12a823d43c019ae0d7e2c195168ddf3d900783999f798b9",
+          "tree": "d613b9bbf0e885addb5212f6d349e1ebd48425ee1b7d0c77c6b566b6a640a038",
+          "locations": [],
+          "counts": {
+            "tag": 495,
+            "reduction": 0,
+            "words": 122347,
+            "digits": 122286,
+            "level_groups": 121854,
+            "level_values": 121933,
+            "table_groups": 495,
+            "table_values": 3960,
+            "last_groups": 122347,
+            "last_values": 125891,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "de29e812729ac5bb119bda9ce736aa6265e48566e924a28aed2c72652b967c00",
+          "last": "e4269d853baa6e99ebab1ddd07b27190c2456558ba503e4a65013bf3889251a2",
+          "tree": "de29e812729ac5bb119bda9ce736aa6265e48566e924a28aed2c72652b967c00",
+          "locations": [],
+          "counts": {
+            "tag": 1566,
+            "reduction": 0,
+            "words": 535890,
+            "digits": 535732,
+            "level_groups": 534349,
+            "level_values": 536126,
+            "table_groups": 1565,
+            "table_values": 12421,
+            "last_groups": 535889,
+            "last_values": 548522,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 26,
+      "side": "down_proj",
+      "input": "7d75403429ffdf264483b60bf3d751f5bc619ee803e4a64322bcf3ff2ff7999d",
+      "bits": {
+        "2": {
+          "first": "559a9c12f1b0a5d39d375a8b55391728692095182ed11b116c58c492090d69e1",
+          "last": "1b0af957de97b1cf16beb8109bc1300d4a52f2091c94a66789461ec345cd2c35",
+          "tree": "559a9c12f1b0a5d39d375a8b55391728692095182ed11b116c58c492090d69e1",
+          "locations": [],
+          "counts": {
+            "tag": 247,
+            "reduction": 0,
+            "words": 60850,
+            "digits": 60818,
+            "level_groups": 60604,
+            "level_values": 60640,
+            "table_groups": 247,
+            "table_values": 1976,
+            "last_groups": 60850,
+            "last_values": 62615,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "9034180b176ea200697a4e74e178846031311d5cdfe05a38d013ecf96cb4ac93",
+          "last": "39e27f5d7f84bf4ac5be713d12b63cfcb06c367fcb5426efd224e1f007a6cb1a",
+          "tree": "9034180b176ea200697a4e74e178846031311d5cdfe05a38d013ecf96cb4ac93",
+          "locations": [],
+          "counts": {
+            "tag": 738,
+            "reduction": 0,
+            "words": 267462,
+            "digits": 267388,
+            "level_groups": 266740,
+            "level_values": 267634,
+            "table_groups": 738,
+            "table_values": 5839,
+            "last_groups": 267461,
+            "last_values": 273456,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 27,
+      "side": "gate_up_proj",
+      "input": "7f40266f31c496fe9ba0a6ebcc07c1831bd2d4af27f232e62c43784916b09ff2",
+      "bits": {
+        "2": {
+          "first": "3cef66330cbd70d27045db33f57e92b6496ce46b0bd47a8c6f09b1bd5bff9e7c",
+          "last": "e53f4e82daded3a0bbc311c74c9ce124426072fc9326af8f4caf003c3dd1a8c7",
+          "tree": "3cef66330cbd70d27045db33f57e92b6496ce46b0bd47a8c6f09b1bd5bff9e7c",
+          "locations": [],
+          "counts": {
+            "tag": 529,
+            "reduction": 0,
+            "words": 120285,
+            "digits": 120210,
+            "level_groups": 119758,
+            "level_values": 119825,
+            "table_groups": 529,
+            "table_values": 4232,
+            "last_groups": 120285,
+            "last_values": 124055,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "a4328c1a7c9a91a1f5688f483677c0fedeb9efb40e7a88489dac87241653e579",
+          "last": "66c15180de2a8080f0b23af11617ab8b55f8681b3b368b9dabc1b11c3e13dd28",
+          "tree": "a4328c1a7c9a91a1f5688f483677c0fedeb9efb40e7a88489dac87241653e579",
+          "locations": [],
+          "counts": {
+            "tag": 1635,
+            "reduction": 0,
+            "words": 524339,
+            "digits": 524211,
+            "level_groups": 522740,
+            "level_values": 524546,
+            "table_groups": 1634,
+            "table_values": 12938,
+            "last_groups": 524338,
+            "last_values": 537448,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 27,
+      "side": "down_proj",
+      "input": "92923ad5c6c135af575a9f783ce86e99c7a2da2a44bcaad9cc6e0a93b69d9ac8",
+      "bits": {
+        "2": {
+          "first": "061f404e69a21f1d406c8884335468688e18cc5c90b16149e197442c46400d7c",
+          "last": "903e1892ef0065149a3edb6c45691786f1674b41fb8bce940c4f630091ebf141",
+          "tree": "061f404e69a21f1d406c8884335468688e18cc5c90b16149e197442c46400d7c",
+          "locations": [],
+          "counts": {
+            "tag": 235,
+            "reduction": 0,
+            "words": 59168,
+            "digits": 59142,
+            "level_groups": 58933,
+            "level_values": 58969,
+            "table_groups": 235,
+            "table_values": 1880,
+            "last_groups": 59168,
+            "last_values": 60849,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "7117270b78a3542c385e0726754201297421ab3e73be820ef99208e94ed1c83f",
+          "last": "61eed19b4e7a1ba259fd888f277be1e1c6d49a66ca0b96b4551e11775003f8bd",
+          "tree": "7117270b78a3542c385e0726754201297421ab3e73be820ef99208e94ed1c83f",
+          "locations": [],
+          "counts": {
+            "tag": 779,
+            "reduction": 0,
+            "words": 260318,
+            "digits": 260233,
+            "level_groups": 259552,
+            "level_values": 260330,
+            "table_groups": 779,
+            "table_values": 6193,
+            "last_groups": 260318,
+            "last_values": 266510,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 28,
+      "side": "gate_up_proj",
+      "input": "dd1656e6d40f74569bb7627c5a6fb8675e39f08b55ede450c10a0646ea3c84d4",
+      "bits": {
+        "2": {
+          "first": "1d701bd5dc64077b19dd153f598038a6982fa363d546fe621f4696571f17e110",
+          "last": "c76c0b1fde6ec9eaa6ea8b43f903e06697a33b8a32fff1223bf3497fa9d0be2c",
+          "tree": "eeb99ced8868ea1aa90a1915e42c63fde11c987c5deca0f147829a8835f5eeaa",
+          "locations": [
+            30897374
+          ],
+          "counts": {
+            "tag": 555,
+            "reduction": 1,
+            "words": 120010,
+            "digits": 119949,
+            "level_groups": 119456,
+            "level_values": 119530,
+            "table_groups": 555,
+            "table_values": 4440,
+            "last_groups": 120010,
+            "last_values": 123969,
+            "tree_groups": 1,
+            "tree_values": 8
+          }
+        },
+        "3": {
+          "first": "867842c3aec9e6f384b151ab6cba6c00927b712c260a39a8b106b4dd85ea80e3",
+          "last": "cee0f32513b86bf929dde3d8f5a83a2d479894a735c79f0affbcd818d642f820",
+          "tree": "867842c3aec9e6f384b151ab6cba6c00927b712c260a39a8b106b4dd85ea80e3",
+          "locations": [],
+          "counts": {
+            "tag": 1557,
+            "reduction": 0,
+            "words": 522957,
+            "digits": 522808,
+            "level_groups": 521433,
+            "level_values": 523109,
+            "table_groups": 1557,
+            "table_values": 12377,
+            "last_groups": 522957,
+            "last_values": 535453,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 28,
+      "side": "down_proj",
+      "input": "df0db57499ebf7e03ee66c82a12f9ee72b0a974601da870759ad5a44a24695a8",
+      "bits": {
+        "2": {
+          "first": "c0ab970c29084a10c173365a8a139744ad26bd9829e8b9c4984632cc874486fd",
+          "last": "5e86e65223de37b38696c56146a95d2522c26f9f05bd1fccd63faa9c81ce7dfb",
+          "tree": "c0ab970c29084a10c173365a8a139744ad26bd9829e8b9c4984632cc874486fd",
+          "locations": [],
+          "counts": {
+            "tag": 246,
+            "reduction": 0,
+            "words": 59269,
+            "digits": 59229,
+            "level_groups": 59023,
+            "level_values": 59075,
+            "table_groups": 246,
+            "table_values": 1968,
+            "last_groups": 59269,
+            "last_values": 61043,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "89e4a9f1bffca8fcf098bca07b31e9ac8b7c6647b04ffe7ebc2e487c33ff8c13",
+          "last": "c9ebcec5eeec8f0f1f5b1f8a1367e7c0675567b738199da910ff71d5e9701970",
+          "tree": "89e4a9f1bffca8fcf098bca07b31e9ac8b7c6647b04ffe7ebc2e487c33ff8c13",
+          "locations": [],
+          "counts": {
+            "tag": 732,
+            "reduction": 0,
+            "words": 261081,
+            "digits": 261010,
+            "level_groups": 260359,
+            "level_values": 261229,
+            "table_groups": 732,
+            "table_values": 5825,
+            "last_groups": 261081,
+            "last_values": 267044,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 29,
+      "side": "gate_up_proj",
+      "input": "d01f660dc090431cfe4df70c3bfc0c845c0ca6265f051110a44c28ebc1208b87",
+      "bits": {
+        "2": {
+          "first": "d0681d5d8b9f448cf4678d1344158ce4f852441caff08c2cd50a91389f7f2fad",
+          "last": "ea9e1fff1f5fc75bc31b1e2bdc8e17ced0fe4dd750f67e06de964878d169ced3",
+          "tree": "d0681d5d8b9f448cf4678d1344158ce4f852441caff08c2cd50a91389f7f2fad",
+          "locations": [],
+          "counts": {
+            "tag": 541,
+            "reduction": 0,
+            "words": 121548,
+            "digits": 121465,
+            "level_groups": 121009,
+            "level_values": 121095,
+            "table_groups": 541,
+            "table_values": 4328,
+            "last_groups": 121548,
+            "last_values": 125421,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "cd27c1510acc25b735bf8550c3dd4979b29962b104a87e777b86da2019087b8f",
+          "last": "77b8e652a16579f84f22c8b054dbc98eb98f612efb072054889c8f1f1296b9bd",
+          "tree": "cd27c1510acc25b735bf8550c3dd4979b29962b104a87e777b86da2019087b8f",
+          "locations": [],
+          "counts": {
+            "tag": 1574,
+            "reduction": 0,
+            "words": 528796,
+            "digits": 528655,
+            "level_groups": 527245,
+            "level_values": 528958,
+            "table_groups": 1574,
+            "table_values": 12468,
+            "last_groups": 528796,
+            "last_values": 541402,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 29,
+      "side": "down_proj",
+      "input": "918afe72653c99f0267ae971313b53efac59685604f5a19787524d05ba88c296",
+      "bits": {
+        "2": {
+          "first": "a78695fc06a0da7de43800b037439fe54da17c372b1fb473b8730881e0b647e3",
+          "last": "ae17e05c2a6aa060567518a899d7ee43f911c314b92e2a5d8249f1ec8bbf57b1",
+          "tree": "a78695fc06a0da7de43800b037439fe54da17c372b1fb473b8730881e0b647e3",
+          "locations": [],
+          "counts": {
+            "tag": 231,
+            "reduction": 0,
+            "words": 60077,
+            "digits": 60048,
+            "level_groups": 59846,
+            "level_values": 59873,
+            "table_groups": 231,
+            "table_values": 1848,
+            "last_groups": 60077,
+            "last_values": 61721,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "f0f42d6da8daf5e8b61118285032822c8d1089be0392d45cbb0ea965b42b76b4",
+          "last": "9e92dce0e860bcd0e01d9e33d44eb061547594b0b7dfd8ba4fa0b6accfe670f8",
+          "tree": "f0f42d6da8daf5e8b61118285032822c8d1089be0392d45cbb0ea965b42b76b4",
+          "locations": [],
+          "counts": {
+            "tag": 773,
+            "reduction": 0,
+            "words": 261846,
+            "digits": 261773,
+            "level_groups": 261085,
+            "level_values": 261981,
+            "table_groups": 773,
+            "table_values": 6126,
+            "last_groups": 261846,
+            "last_values": 268095,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 30,
+      "side": "gate_up_proj",
+      "input": "d3a8d347d256c3f9a1c3ab00313db2f399ea5142a6a6fae63591aecb89f72a6d",
+      "bits": {
+        "2": {
+          "first": "b886fca6f05ebb0a0a9355ebc83cc6b309d87602cb24020274b07b879a9a0851",
+          "last": "a89e2678207b06891796640c3ada831ef1a3c4bb548fc3010c3e6ba397ea30a2",
+          "tree": "b886fca6f05ebb0a0a9355ebc83cc6b309d87602cb24020274b07b879a9a0851",
+          "locations": [],
+          "counts": {
+            "tag": 515,
+            "reduction": 0,
+            "words": 121075,
+            "digits": 121015,
+            "level_groups": 120562,
+            "level_values": 120634,
+            "table_groups": 515,
+            "table_values": 4120,
+            "last_groups": 121075,
+            "last_values": 124752,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "846cb97db1cbbe342f86cf6aae84dcbe162989010058773b97640c6e4b466f9c",
+          "last": "828276b538a7ac58d9aa2eecd795c14f0e1d4b69d55d5e9430938a014b1c12cf",
+          "tree": "846cb97db1cbbe342f86cf6aae84dcbe162989010058773b97640c6e4b466f9c",
+          "locations": [],
+          "counts": {
+            "tag": 1567,
+            "reduction": 0,
+            "words": 527326,
+            "digits": 527168,
+            "level_groups": 525782,
+            "level_values": 527472,
+            "table_groups": 1567,
+            "table_values": 12433,
+            "last_groups": 527326,
+            "last_values": 539882,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 30,
+      "side": "down_proj",
+      "input": "d5fb5598fc27a7e95c9943cfbfe8789952d858933f01eec12b76e4853996a035",
+      "bits": {
+        "2": {
+          "first": "55a29eba35d674a187afc7b654a70d5370bdeb6b00364e8be17f589eb6f7b698",
+          "last": "d97409f3956aecb032b626227194db402bb64cbe14dc2e7a30b8f0ff48577943",
+          "tree": "55a29eba35d674a187afc7b654a70d5370bdeb6b00364e8be17f589eb6f7b698",
+          "locations": [],
+          "counts": {
+            "tag": 268,
+            "reduction": 0,
+            "words": 59536,
+            "digits": 59509,
+            "level_groups": 59268,
+            "level_values": 59302,
+            "table_groups": 268,
+            "table_values": 2144,
+            "last_groups": 59536,
+            "last_values": 61446,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "d6e91336bfc2ab7e64565bed7d2407a0819c1d72d38a1372b90ae40218e806dd",
+          "last": "d3f0d79f18633b82903b10c42c85347cb8cdeca78132d9c7b1c2d1a05a006c17",
+          "tree": "d6e91336bfc2ab7e64565bed7d2407a0819c1d72d38a1372b90ae40218e806dd",
+          "locations": [],
+          "counts": {
+            "tag": 791,
+            "reduction": 0,
+            "words": 260198,
+            "digits": 260123,
+            "level_groups": 259424,
+            "level_values": 260305,
+            "table_groups": 791,
+            "table_values": 6292,
+            "last_groups": 260198,
+            "last_values": 266580,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 31,
+      "side": "gate_up_proj",
+      "input": "ca82edf7c90f5aa17ac5a3e97439fbd7edcc66e66c756cbc2d9828a896d4c0bd",
+      "bits": {
+        "2": {
+          "first": "51c42766fce1c832dc1f226df1df0a2cdaf0411875938b954ccd27d7373c7ae0",
+          "last": "c4a1f030d9bcee1df7a5144d26d9a7b0f562980fd3ac12059ef93caee45f93f1",
+          "tree": "51c42766fce1c832dc1f226df1df0a2cdaf0411875938b954ccd27d7373c7ae0",
+          "locations": [],
+          "counts": {
+            "tag": 483,
+            "reduction": 0,
+            "words": 122061,
+            "digits": 121994,
+            "level_groups": 121584,
+            "level_values": 121658,
+            "table_groups": 483,
+            "table_values": 3864,
+            "last_groups": 122061,
+            "last_values": 125516,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "1b73d6ad85f2be79e0fb8c7ff69c4e60b16955de053e9d7a30f57b7709717e88",
+          "last": "9828e5aed6ba47cbcaca56b587e278e544a5d8b27d87658d6c53fe29364acfa8",
+          "tree": "1b73d6ad85f2be79e0fb8c7ff69c4e60b16955de053e9d7a30f57b7709717e88",
+          "locations": [],
+          "counts": {
+            "tag": 1569,
+            "reduction": 0,
+            "words": 528366,
+            "digits": 528211,
+            "level_groups": 526833,
+            "level_values": 528561,
+            "table_groups": 1569,
+            "table_values": 12444,
+            "last_groups": 528366,
+            "last_values": 540968,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 31,
+      "side": "down_proj",
+      "input": "9d43065d0068226a8749a3f28cf3b05ccc37a45153b1bfa421ba13c1112c67e9",
+      "bits": {
+        "2": {
+          "first": "3fd102cedf74dac0d0e57a34eb93e3ff68e051e46b4238400a175f2b2ae7af69",
+          "last": "cf5c67c06887624cf83108b90cc29ff7d1355cb2e1fa3f88a6701433b6c58d80",
+          "tree": "3fd102cedf74dac0d0e57a34eb93e3ff68e051e46b4238400a175f2b2ae7af69",
+          "locations": [],
+          "counts": {
+            "tag": 237,
+            "reduction": 0,
+            "words": 61437,
+            "digits": 61410,
+            "level_groups": 61201,
+            "level_values": 61242,
+            "table_groups": 237,
+            "table_values": 1896,
+            "last_groups": 61437,
+            "last_values": 63137,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3d2e2c3238ebb83f1a2139174eb0e995167d049ddaa83987fa7303c21ee918f9",
+          "last": "302b0a85bdf9adadb12a5d65d96133739bde7ab3641e55af8e0def18db5645cb",
+          "tree": "3d2e2c3238ebb83f1a2139174eb0e995167d049ddaa83987fa7303c21ee918f9",
+          "locations": [],
+          "counts": {
+            "tag": 802,
+            "reduction": 0,
+            "words": 264294,
+            "digits": 264225,
+            "level_groups": 263506,
+            "level_values": 264408,
+            "table_groups": 801,
+            "table_values": 6366,
+            "last_groups": 264293,
+            "last_values": 270760,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 32,
+      "side": "gate_up_proj",
+      "input": "94723c9cf7f7d5191d9dfa531ea5829be01725f0406563b1d9c745b4ebe921a1",
+      "bits": {
+        "2": {
+          "first": "621b66c75f450c07e9918aa9ae8ff9fdf1dc3427823b656e18ffb2a89d2218f0",
+          "last": "6a96004cba7e83bdf94f8769ee66c76e3fc45b4b219cea22c805ae227efb930b",
+          "tree": "621b66c75f450c07e9918aa9ae8ff9fdf1dc3427823b656e18ffb2a89d2218f0",
+          "locations": [],
+          "counts": {
+            "tag": 517,
+            "reduction": 0,
+            "words": 120529,
+            "digits": 120469,
+            "level_groups": 120014,
+            "level_values": 120100,
+            "table_groups": 517,
+            "table_values": 4136,
+            "last_groups": 120529,
+            "last_values": 124234,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "0bb6422ba79596a2c6f78c7632f60d684c88671c40c3cde10b90803d5dfdfb23",
+          "last": "46051ce23406622c3b12af58700be704f5ceea55b9d97f040a3d759c1a23e41b",
+          "tree": "0bb6422ba79596a2c6f78c7632f60d684c88671c40c3cde10b90803d5dfdfb23",
+          "locations": [],
+          "counts": {
+            "tag": 1576,
+            "reduction": 0,
+            "words": 524576,
+            "digits": 524427,
+            "level_groups": 523029,
+            "level_values": 524727,
+            "table_groups": 1576,
+            "table_values": 12527,
+            "last_groups": 524576,
+            "last_values": 537224,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 32,
+      "side": "down_proj",
+      "input": "da2a1101a8285de078f676233314cd9a0d6fb5b69b75ab35f5e378535048b4d5",
+      "bits": {
+        "2": {
+          "first": "84365c6974b02b74c2005b3822a0912ef353958fb3b9773504a9f8094b532ae6",
+          "last": "4209af12993187e8afd2d303556b610a2de21a15e347f724b661fcece363cd01",
+          "tree": "84365c6974b02b74c2005b3822a0912ef353958fb3b9773504a9f8094b532ae6",
+          "locations": [],
+          "counts": {
+            "tag": 254,
+            "reduction": 0,
+            "words": 60329,
+            "digits": 60299,
+            "level_groups": 60075,
+            "level_values": 60112,
+            "table_groups": 254,
+            "table_values": 2032,
+            "last_groups": 60329,
+            "last_values": 62144,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "4cb0f6813895d239e4209377ba23bfaa381fe5bd92350c4c5c1496f51206af81",
+          "last": "1b04330ceb6cf0addafc5e57ae78f4ae535aa4068fd7a478a4a7c7e1b5a4bf00",
+          "tree": "4cb0f6813895d239e4209377ba23bfaa381fe5bd92350c4c5c1496f51206af81",
+          "locations": [],
+          "counts": {
+            "tag": 774,
+            "reduction": 0,
+            "words": 262278,
+            "digits": 262194,
+            "level_groups": 261517,
+            "level_values": 262381,
+            "table_groups": 774,
+            "table_values": 6149,
+            "last_groups": 262278,
+            "last_values": 268517,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 33,
+      "side": "gate_up_proj",
+      "input": "b2f3c6bcd6dc8b5dbf226cf5400e6bf8e73c5456d37990ddb012ba77038074cb",
+      "bits": {
+        "2": {
+          "first": "8be5b1b1d604882d373a9bbdeea9a9e877fd11f83def705ee8edd0fc9b334742",
+          "last": "f4e3d459cc5957e2df3aa1d10b873231eaaceb822bb24648b09661cf88f52ca3",
+          "tree": "8be5b1b1d604882d373a9bbdeea9a9e877fd11f83def705ee8edd0fc9b334742",
+          "locations": [],
+          "counts": {
+            "tag": 523,
+            "reduction": 0,
+            "words": 118763,
+            "digits": 118700,
+            "level_groups": 118240,
+            "level_values": 118313,
+            "table_groups": 523,
+            "table_values": 4184,
+            "last_groups": 118763,
+            "last_values": 122497,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "7ad7c26018fcb2f57f9bae4b78d181bbe1a34b98a2d5ad0fba3b677f7ac5a88f",
+          "last": "9d4de579390dd382a3d081da252f1bb8b1a9c192c30d511542b4137db8f978c0",
+          "tree": "7ad7c26018fcb2f57f9bae4b78d181bbe1a34b98a2d5ad0fba3b677f7ac5a88f",
+          "locations": [],
+          "counts": {
+            "tag": 1563,
+            "reduction": 0,
+            "words": 522549,
+            "digits": 522400,
+            "level_groups": 521017,
+            "level_values": 522703,
+            "table_groups": 1562,
+            "table_values": 12405,
+            "last_groups": 522548,
+            "last_values": 535077,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 33,
+      "side": "down_proj",
+      "input": "446e6dbcd3a14e0297b3042b60ac1fa2b87aa2edcfaa8eb53b74c13f5223e889",
+      "bits": {
+        "2": {
+          "first": "ac368ae28f055f35d0dc619f44ec62f03ba62a882595fca912ef36a66d937d3c",
+          "last": "7e53499a120f5c0fc12012fbb1045064bfdd0cd3241203d40f66ee2087514426",
+          "tree": "ac368ae28f055f35d0dc619f44ec62f03ba62a882595fca912ef36a66d937d3c",
+          "locations": [],
+          "counts": {
+            "tag": 239,
+            "reduction": 0,
+            "words": 59037,
+            "digits": 59010,
+            "level_groups": 58798,
+            "level_values": 58841,
+            "table_groups": 239,
+            "table_values": 1912,
+            "last_groups": 59037,
+            "last_values": 60753,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "9c9684d83beabb9399130d337ee464fb18380ce7c4de897ed544cc56492cfb9c",
+          "last": "e0ad3ac77b3621577d8d75d001a04395d80f7d10688ecaee3c79bb5bde69288e",
+          "tree": "bc823d2227c8c4552b67960f6a3b8fd954026e0646dc1616eb6fc39133c4cfc7",
+          "locations": [
+            29054325
+          ],
+          "counts": {
+            "tag": 779,
+            "reduction": 1,
+            "words": 260271,
+            "digits": 260196,
+            "level_groups": 259508,
+            "level_values": 260355,
+            "table_groups": 779,
+            "table_values": 6175,
+            "last_groups": 260271,
+            "last_values": 266514,
+            "tree_groups": 1,
+            "tree_values": 8
+          }
+        }
+      }
+    },
+    {
+      "layer": 34,
+      "side": "gate_up_proj",
+      "input": "872d3347f81f26e3d98a689c2bf8328c8be572fd0d9d678e758e5969da2e8a4d",
+      "bits": {
+        "2": {
+          "first": "2c90f3f3574ca18d760f315833b9993506a25f0130afaf207bd44fac2b90a450",
+          "last": "93b2afd9606d55d174a8bbfa460bb6d53d55f46d4b776a62acc5e1bc23c017f4",
+          "tree": "2c90f3f3574ca18d760f315833b9993506a25f0130afaf207bd44fac2b90a450",
+          "locations": [],
+          "counts": {
+            "tag": 538,
+            "reduction": 0,
+            "words": 117606,
+            "digits": 117539,
+            "level_groups": 117069,
+            "level_values": 117141,
+            "table_groups": 538,
+            "table_values": 4304,
+            "last_groups": 117606,
+            "last_values": 121444,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "a26dd1000b955ef3e2aefc2609e337d9cc9f0a9ef096738e6f1fc922ac1be5b3",
+          "last": "e2d5a76ffdfc28f4d02807e9e092ed6ef2d85a4683fbc61dc462ff6141692bb4",
+          "tree": "a26dd1000b955ef3e2aefc2609e337d9cc9f0a9ef096738e6f1fc922ac1be5b3",
+          "locations": [],
+          "counts": {
+            "tag": 1549,
+            "reduction": 0,
+            "words": 519395,
+            "digits": 519257,
+            "level_groups": 517884,
+            "level_values": 519655,
+            "table_groups": 1549,
+            "table_values": 12283,
+            "last_groups": 519395,
+            "last_values": 531900,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 34,
+      "side": "down_proj",
+      "input": "d4929061e1e06785b9ecb6fc4c67e3016c3d7226a7a3da9ed039ed4030ba90f7",
+      "bits": {
+        "2": {
+          "first": "8f2969da8b87a8d36865cea93c04e9075ffd25d2efd1b5667ac4d2e46f275317",
+          "last": "4c442b7268993cbfa4b3899fdd2f7437343be747bd7b58bada157fbb1bbb7766",
+          "tree": "8f2969da8b87a8d36865cea93c04e9075ffd25d2efd1b5667ac4d2e46f275317",
+          "locations": [],
+          "counts": {
+            "tag": 259,
+            "reduction": 0,
+            "words": 60053,
+            "digits": 60027,
+            "level_groups": 59796,
+            "level_values": 59844,
+            "table_groups": 259,
+            "table_values": 2072,
+            "last_groups": 60053,
+            "last_values": 61914,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "40b94c9c9f1d76ab982c86ae796970755d3d908dd6b0fdbb83db49045256d7de",
+          "last": "29dd4ce95a5384d50fa7088da8830bc72e9def3022f8672836ea4a9d241361b8",
+          "tree": "40b94c9c9f1d76ab982c86ae796970755d3d908dd6b0fdbb83db49045256d7de",
+          "locations": [],
+          "counts": {
+            "tag": 788,
+            "reduction": 0,
+            "words": 262225,
+            "digits": 262159,
+            "level_groups": 261455,
+            "level_values": 262376,
+            "table_groups": 788,
+            "table_values": 6259,
+            "last_groups": 262225,
+            "last_values": 268615,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 35,
+      "side": "gate_up_proj",
+      "input": "ea96e1a4e44886714acfb6aa46ffd8d22346fddc3f61c03f407cfc525576111e",
+      "bits": {
+        "2": {
+          "first": "769c4984cd889657834319049a8e8f6aa6888033feea7443c937e8a1b7506a86",
+          "last": "2dc8979ec0b01a2ccbb946d61f1b8c41cd52ceddaa44eb5c0f62dd0ea1a1f80b",
+          "tree": "769c4984cd889657834319049a8e8f6aa6888033feea7443c937e8a1b7506a86",
+          "locations": [],
+          "counts": {
+            "tag": 490,
+            "reduction": 0,
+            "words": 119961,
+            "digits": 119907,
+            "level_groups": 119473,
+            "level_values": 119556,
+            "table_groups": 490,
+            "table_values": 3920,
+            "last_groups": 119961,
+            "last_values": 123474,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "3ae420a8dd1512b48c181a248eb34167d080dd1088f39acd6b49cad954f9d1ca",
+          "last": "50902c0f52d863d35d267a31b3d5c66e43cadae91ef6ece00743a989f3618484",
+          "tree": "3ae420a8dd1512b48c181a248eb34167d080dd1088f39acd6b49cad954f9d1ca",
+          "locations": [],
+          "counts": {
+            "tag": 1461,
+            "reduction": 0,
+            "words": 528429,
+            "digits": 528301,
+            "level_groups": 526991,
+            "level_values": 528695,
+            "table_groups": 1461,
+            "table_values": 11595,
+            "last_groups": 528429,
+            "last_values": 540267,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 35,
+      "side": "down_proj",
+      "input": "84b870d3702e7d5925d1e11c81de1ddc9001a750e523b0882569ea0c995ae477",
+      "bits": {
+        "2": {
+          "first": "df047bb0a1e6267da2408c34d18fc0e24b9f2bab0fea6910265d95feb7e8cbc5",
+          "last": "2135454fb3bf34730b77e8c6f45ca31087b36f5d76ecb0b42c196afd30e122c8",
+          "tree": "df047bb0a1e6267da2408c34d18fc0e24b9f2bab0fea6910265d95feb7e8cbc5",
+          "locations": [],
+          "counts": {
+            "tag": 237,
+            "reduction": 0,
+            "words": 60914,
+            "digits": 60880,
+            "level_groups": 60679,
+            "level_values": 60713,
+            "table_groups": 237,
+            "table_values": 1896,
+            "last_groups": 60914,
+            "last_values": 62607,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "20afbf5e27bc55e82a9954f369687d70c3c07dd167f7cf070bac1994dd5d22b8",
+          "last": "dec8560e9d3597a3707b29e697806c228977c97c521f1feef953d5f65503fe73",
+          "tree": "20afbf5e27bc55e82a9954f369687d70c3c07dd167f7cf070bac1994dd5d22b8",
+          "locations": [],
+          "counts": {
+            "tag": 781,
+            "reduction": 0,
+            "words": 264502,
+            "digits": 264419,
+            "level_groups": 263735,
+            "level_values": 264647,
+            "table_groups": 781,
+            "table_values": 6189,
+            "last_groups": 264502,
+            "last_values": 270822,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 36,
+      "side": "gate_up_proj",
+      "input": "0e347248cc04ed81bdd93ce42f874647f4264cfa2309ef577e34a3c408a52a16",
+      "bits": {
+        "2": {
+          "first": "d06e5ba25bcc55d4a51bb4db4b67d1d6d34a510351115c1d5db03ccbdc551700",
+          "last": "4944277bf2e1b53e0e0c9e4370f6bc0347f197e6c6af4f3db31728a56b19a49c",
+          "tree": "08bf452b724653a89c818a50c24ebcf5dfdb35a71cca08738846ad563658fa9b",
+          "locations": [
+            48018073
+          ],
+          "counts": {
+            "tag": 523,
+            "reduction": 1,
+            "words": 121811,
+            "digits": 121744,
+            "level_groups": 121289,
+            "level_values": 121351,
+            "table_groups": 523,
+            "table_values": 4184,
+            "last_groups": 121811,
+            "last_values": 125534,
+            "tree_groups": 1,
+            "tree_values": 8
+          }
+        },
+        "3": {
+          "first": "11b0a898512ace8d7ef4b4bd83f5619d4d6dd68f93292461d7fa83283e08f3f1",
+          "last": "84ef584b040ed90d4e4174a5ce49331d6e6102b5a7bf265d427cb73f5a8620ea",
+          "tree": "11b0a898512ace8d7ef4b4bd83f5619d4d6dd68f93292461d7fa83283e08f3f1",
+          "locations": [],
+          "counts": {
+            "tag": 1561,
+            "reduction": 0,
+            "words": 532435,
+            "digits": 532301,
+            "level_groups": 530907,
+            "level_values": 532727,
+            "table_groups": 1561,
+            "table_values": 12378,
+            "last_groups": 532435,
+            "last_values": 545071,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 36,
+      "side": "down_proj",
+      "input": "20784a8cbd34114cc57f229677671e4226900b9d2e66aab30ab14646fb9b2465",
+      "bits": {
+        "2": {
+          "first": "428ea914c9d65722c1bafa9b90ed700dad5a50df7b0c10a7ac372718c2f24f9c",
+          "last": "39e106c4307d254855fad2f24ccb39968d444a6d77efc470115920a2e29d946e",
+          "tree": "428ea914c9d65722c1bafa9b90ed700dad5a50df7b0c10a7ac372718c2f24f9c",
+          "locations": [],
+          "counts": {
+            "tag": 242,
+            "reduction": 0,
+            "words": 61555,
+            "digits": 61529,
+            "level_groups": 61313,
+            "level_values": 61360,
+            "table_groups": 242,
+            "table_values": 1936,
+            "last_groups": 61555,
+            "last_values": 63296,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "e776f72954874049afe8509841310eed9837b74c54376fc4075acce0ffbb51cb",
+          "last": "542604f3ef8c149c6ff93fbf5f66ba1c8ceb3139bb10f2220b244628681b14df",
+          "tree": "e776f72954874049afe8509841310eed9837b74c54376fc4075acce0ffbb51cb",
+          "locations": [],
+          "counts": {
+            "tag": 759,
+            "reduction": 0,
+            "words": 269424,
+            "digits": 269336,
+            "level_groups": 268677,
+            "level_values": 269559,
+            "table_groups": 759,
+            "table_values": 6043,
+            "last_groups": 269424,
+            "last_values": 275590,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 37,
+      "side": "gate_up_proj",
+      "input": "52b592c3f95347db83e83ebe70ed7fe4433f2bf4ce0ba807b73c19765f9fd817",
+      "bits": {
+        "2": {
+          "first": "1126410a7a3ab267cd8d8acef515a6ca4666ae6bf4d327074aae0a31c31420e8",
+          "last": "6b26b1597e4775f0bd31281b029829c4ef6467948b1ab7ff9f251d52836a49cb",
+          "tree": "1126410a7a3ab267cd8d8acef515a6ca4666ae6bf4d327074aae0a31c31420e8",
+          "locations": [],
+          "counts": {
+            "tag": 488,
+            "reduction": 0,
+            "words": 123456,
+            "digits": 123391,
+            "level_groups": 122968,
+            "level_values": 123044,
+            "table_groups": 488,
+            "table_values": 3904,
+            "last_groups": 123456,
+            "last_values": 126948,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "eb0a68d425c9f49137d6f82c391406fb583df393dbf735ce299ab77f082670ce",
+          "last": "6cef59913e70f711120362be2b62fdf5b2ae4540c6e1ac5ca06bf0b6fa4455b4",
+          "tree": "eb0a68d425c9f49137d6f82c391406fb583df393dbf735ce299ab77f082670ce",
+          "locations": [],
+          "counts": {
+            "tag": 1546,
+            "reduction": 0,
+            "words": 534600,
+            "digits": 534451,
+            "level_groups": 533076,
+            "level_values": 534915,
+            "table_groups": 1545,
+            "table_values": 12263,
+            "last_groups": 534599,
+            "last_values": 547156,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 37,
+      "side": "down_proj",
+      "input": "27ef03ecc83c7b2523d33c3c8ac0e0bf33700afb2f0ce744dbb927baad85e687",
+      "bits": {
+        "2": {
+          "first": "ab24ca02c9a267cd8c395634131e5f71aa21b03dae71fb10912f1f9b0dd6d200",
+          "last": "34344c8707443eceed78685b3374288d64737f21c83b8e794727490fee07bc39",
+          "tree": "ab24ca02c9a267cd8c395634131e5f71aa21b03dae71fb10912f1f9b0dd6d200",
+          "locations": [],
+          "counts": {
+            "tag": 229,
+            "reduction": 0,
+            "words": 63347,
+            "digits": 63307,
+            "level_groups": 63118,
+            "level_values": 63147,
+            "table_groups": 229,
+            "table_values": 1832,
+            "last_groups": 63347,
+            "last_values": 64979,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "5d3e0abc1897b1d9db1d484dbdc689bb1625c97dbe816938f2630bad7c8ebb5a",
+          "last": "4ccc0e873e679ee1fb73ee1ea97f105f3017d038e0d17816247618fbbbec3efe",
+          "tree": "5d3e0abc1897b1d9db1d484dbdc689bb1625c97dbe816938f2630bad7c8ebb5a",
+          "locations": [],
+          "counts": {
+            "tag": 751,
+            "reduction": 0,
+            "words": 272404,
+            "digits": 272324,
+            "level_groups": 271662,
+            "level_values": 272619,
+            "table_groups": 751,
+            "table_values": 5961,
+            "last_groups": 272404,
+            "last_values": 278571,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 38,
+      "side": "gate_up_proj",
+      "input": "3948ceb910115b47c3823b22c27f1626c8eaa88206f1343686c63dc94cc3ba2f",
+      "bits": {
+        "2": {
+          "first": "5d8e9f76c89f917157806e75d73393afc5060467f4eadc2c156a3983ae4b9a47",
+          "last": "df288f730a4f0b26dcf72b89197c56264fb84df768ee72bce66e94ebac440ce7",
+          "tree": "5d8e9f76c89f917157806e75d73393afc5060467f4eadc2c156a3983ae4b9a47",
+          "locations": [],
+          "counts": {
+            "tag": 492,
+            "reduction": 0,
+            "words": 118726,
+            "digits": 118671,
+            "level_groups": 118235,
+            "level_values": 118311,
+            "table_groups": 492,
+            "table_values": 3936,
+            "last_groups": 118726,
+            "last_values": 122246,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "75cbeeb2ab0bcb0eeea261d86083ae90018668dd0837b831636b50699abb3ce5",
+          "last": "476a233de8a310b41a3a31bae90556f25734eba62e0f0abbe0963e1a84d44ea7",
+          "tree": "75cbeeb2ab0bcb0eeea261d86083ae90018668dd0837b831636b50699abb3ce5",
+          "locations": [],
+          "counts": {
+            "tag": 1473,
+            "reduction": 0,
+            "words": 527073,
+            "digits": 526937,
+            "level_groups": 525626,
+            "level_values": 527330,
+            "table_groups": 1473,
+            "table_values": 11662,
+            "last_groups": 527073,
+            "last_values": 538966,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 38,
+      "side": "down_proj",
+      "input": "3ee45b8494bc1e8058a5dfbd909259d96a7b59b0c92dee56b47e2e2729d67a7e",
+      "bits": {
+        "2": {
+          "first": "8387edbb418cc03d54c3deece971ef8fe3ac9b46b5d8c538f02e7c70c85851a7",
+          "last": "c5774189346f80fa57d8a6255f26e02a27bd0350ec4f1b7ae18a5406240b6b85",
+          "tree": "a1d57907a5d690c7816dc9d855382625baf36cc678de7ead6f3df31b6b1c844e",
+          "locations": [
+            25373702
+          ],
+          "counts": {
+            "tag": 256,
+            "reduction": 1,
+            "words": 62703,
+            "digits": 62670,
+            "level_groups": 62448,
+            "level_values": 62492,
+            "table_groups": 256,
+            "table_values": 2048,
+            "last_groups": 62703,
+            "last_values": 64539,
+            "tree_groups": 1,
+            "tree_values": 8
+          }
+        },
+        "3": {
+          "first": "3ce787a10f8ff1ff3fee327f0cd7f98f9e628dd7f1f1ba79306e4bcd8d20cfbe",
+          "last": "061015e3e5c86313fa2e11f973108fec2464b452bfd0a3047f9e636376346539",
+          "tree": "3ce787a10f8ff1ff3fee327f0cd7f98f9e628dd7f1f1ba79306e4bcd8d20cfbe",
+          "locations": [],
+          "counts": {
+            "tag": 716,
+            "reduction": 0,
+            "words": 269984,
+            "digits": 269920,
+            "level_groups": 269278,
+            "level_values": 270312,
+            "table_groups": 716,
+            "table_values": 5694,
+            "last_groups": 269984,
+            "last_values": 275996,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 39,
+      "side": "gate_up_proj",
+      "input": "27e979d1abe8b7acc4dc53533853304e814760618aaec22f79fc3caadc6eb23d",
+      "bits": {
+        "2": {
+          "first": "c03bd7e9524140397d76c92b6502c57dfabe75affa4f3e4e6b987929c2194271",
+          "last": "e37b2362cfb27b1f76e5a07d81c53259211619dc6b43990206a4e09ce326b0c3",
+          "tree": "c03bd7e9524140397d76c92b6502c57dfabe75affa4f3e4e6b987929c2194271",
+          "locations": [],
+          "counts": {
+            "tag": 497,
+            "reduction": 0,
+            "words": 119404,
+            "digits": 119345,
+            "level_groups": 118909,
+            "level_values": 118981,
+            "table_groups": 497,
+            "table_values": 3976,
+            "last_groups": 119404,
+            "last_values": 122955,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "7b82124b3cbd473bfce36581181b5c915d19b7a6adaa722f042a609dd61f5be2",
+          "last": "ebe42a3c3054305f382e3f3f21e43e626128085f94a7412f758f8ff2f8007472",
+          "tree": "7b82124b3cbd473bfce36581181b5c915d19b7a6adaa722f042a609dd61f5be2",
+          "locations": [],
+          "counts": {
+            "tag": 1482,
+            "reduction": 0,
+            "words": 534453,
+            "digits": 534321,
+            "level_groups": 532997,
+            "level_values": 534773,
+            "table_groups": 1482,
+            "table_values": 11771,
+            "last_groups": 534453,
+            "last_values": 546518,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    },
+    {
+      "layer": 39,
+      "side": "down_proj",
+      "input": "cf471965a725ecb487119080a1e9c904485d73b711e9b5331c27dd0c0666b013",
+      "bits": {
+        "2": {
+          "first": "ca70cebdc8645a36e6f0ece14ef35ca41aeebb665fdb5c5e8c15bd551f13c35d",
+          "last": "d35a319f5bf0296d2947df01fd31bcfc171374cc43cc657bfd1ecf81bfa17fc8",
+          "tree": "ca70cebdc8645a36e6f0ece14ef35ca41aeebb665fdb5c5e8c15bd551f13c35d",
+          "locations": [],
+          "counts": {
+            "tag": 285,
+            "reduction": 0,
+            "words": 61067,
+            "digits": 61027,
+            "level_groups": 60784,
+            "level_values": 60831,
+            "table_groups": 285,
+            "table_values": 2280,
+            "last_groups": 61067,
+            "last_values": 63109,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        },
+        "3": {
+          "first": "36e2803d9633adef05444e5b696815d0d58dd649e78a21860e82616e7be1e3dc",
+          "last": "e6cd88b48128d0b3decb4f61f0bbf566c51c6561079b96b9d2df75f0baedca8f",
+          "tree": "36e2803d9633adef05444e5b696815d0d58dd649e78a21860e82616e7be1e3dc",
+          "locations": [],
+          "counts": {
+            "tag": 732,
+            "reduction": 0,
+            "words": 265692,
+            "digits": 265622,
+            "level_groups": 264974,
+            "level_values": 265962,
+            "table_groups": 732,
+            "table_values": 5821,
+            "last_groups": 265692,
+            "last_values": 271769,
+            "tree_groups": 0,
+            "tree_values": 0
+          }
+        }
+      }
+    }
+  ],
+  "verified": "6507bf10499ed5497eb1c9d5f4aafb61d02ce8c48c067b64cf1fdbea5bf772f6"
+}

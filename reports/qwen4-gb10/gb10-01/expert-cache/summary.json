@@ -1,0 +1,158 @@
+{
+  "expert35": {
+    "file_bytes": 26365149176,
+    "portable_bytes": 26364871928,
+    "proof": "6e8afdd06b4e33a950bcb7c7281133c864ca46671493f7176986bd0a3044881e",
+    "resident": 26364945144,
+    "same_bf16": 0,
+    "source": "cfee854d71d5ec37fb9b5db71452053055dd322318c0d43d5f65ca9ea4da019e",
+    "timing": {
+      "direct": {
+        "build_peak": 29296348160,
+        "checks": {
+          "cache": 549784320,
+          "logits": 3051356160,
+          "positions": 12288
+        },
+        "counts": {
+          "blocks": 4739,
+          "copied": 0,
+          "copied_matches": 0,
+          "copy_blocks": 0,
+          "matched": 7514,
+          "neural_steps": 13682,
+          "proposals": 13682
+        },
+        "load_ns": 460387969268,
+        "peak": 33372523008,
+        "performance": {
+          "decode_s": 109.211336858,
+          "decode_tok_s": 112.29603402754823,
+          "decode_tokens": 12264,
+          "e2e_tok_s": 110.13518280016658,
+          "output_tokens": 12288,
+          "total_s": 111.571976253
+        },
+        "save_ns": 65021923107,
+        "setup_ns": 8760960213,
+        "ttft_ms": 95.5034235
+      },
+      "reload": {
+        "build_peak": 29345243136,
+        "checks": {
+          "cache": 549784320,
+          "logits": 3051356160,
+          "positions": 12288
+        },
+        "counts": {
+          "blocks": 4739,
+          "copied": 0,
+          "copied_matches": 0,
+          "copy_blocks": 0,
+          "matched": 7514,
+          "neural_steps": 13682,
+          "proposals": 13682
+        },
+        "load_ns": 6834715435,
+        "peak": 33417363968,
+        "performance": {
+          "decode_s": 106.985839548,
+          "decode_tok_s": 114.63199290498314,
+          "decode_tokens": 12264,
+          "e2e_tok_s": 112.33692181596153,
+          "output_tokens": 12288,
+          "total_s": 109.38522972999999
+        },
+        "save_ns": 0,
+        "setup_ns": 6631149324,
+        "ttft_ms": 96.530643
+      }
+    },
+    "total": {
+      "decode_s": 216.197176406,
+      "decode_tok_s": 113.45199048269941,
+      "decode_tokens": 24528,
+      "e2e_tok_s": 111.22515733608085,
+      "output_tokens": 24576,
+      "total_s": 220.957205983
+    }
+  },
+  "expert4": {
+    "file_bytes": 27744063424,
+    "portable_bytes": 27743784184,
+    "proof": "7ee4ee76f19e01026ad1464e95c727e9eecfc218d546b1d883d4792d5a95ce4c",
+    "resident": 27743863544,
+    "same_bf16": 0,
+    "source": "eb55c1aa7c6bfcc6428f2c3e15a1a67f2be18ce2d223263a0fa8f3f4ce54f26d",
+    "timing": {
+      "direct": {
+        "build_peak": 30669827072,
+        "checks": {
+          "cache": 549784320,
+          "logits": 3051356160,
+          "positions": 12288
+        },
+        "counts": {
+          "blocks": 4602,
+          "copied": 0,
+          "copied_matches": 0,
+          "copy_blocks": 0,
+          "matched": 7656,
+          "neural_steps": 13783,
+          "proposals": 13783
+        },
+        "load_ns": 188206271607,
+        "peak": 34741083648,
+        "performance": {
+          "decode_s": 105.583036977,
+          "decode_tok_s": 116.15502216205019,
+          "decode_tokens": 12264,
+          "e2e_tok_s": 113.73794480858884,
+          "output_tokens": 12288,
+          "total_s": 108.03782344300001
+        },
+        "save_ns": 16178728111,
+        "setup_ns": 15457189981,
+        "ttft_ms": 99.272667
+      },
+      "reload": {
+        "build_peak": 30705164288,
+        "checks": {
+          "cache": 549784320,
+          "logits": 3051356160,
+          "positions": 12288
+        },
+        "counts": {
+          "blocks": 4602,
+          "copied": 0,
+          "copied_matches": 0,
+          "copy_blocks": 0,
+          "matched": 7656,
+          "neural_steps": 13783,
+          "proposals": 13783
+        },
+        "load_ns": 6860777316,
+        "peak": 34782184960,
+        "performance": {
+          "decode_s": 105.372055747,
+          "decode_tok_s": 116.38759358976597,
+          "decode_tokens": 12264,
+          "e2e_tok_s": 114.00149387552008,
+          "output_tokens": 12288,
+          "total_s": 107.788061211
+        },
+        "save_ns": 0,
+        "setup_ns": 6744210130,
+        "ttft_ms": 97.218929
+      }
+    },
+    "total": {
+      "decode_s": 210.955092724,
+      "decode_tok_s": 116.27119157578646,
+      "decode_tokens": 24528,
+      "e2e_tok_s": 113.86956684736343,
+      "output_tokens": 24576,
+      "total_s": 215.825884654
+    }
+  }
+}

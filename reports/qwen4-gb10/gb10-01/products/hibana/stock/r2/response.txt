@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재고 주문 계산기</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f5f6fa;color:#222;line-height:1.6;padding:16px}
+h1{font-size:1.25rem;margin-bottom:12px}
+.card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:16px}
+label{display:block;font-size:.875rem;font-weight:600;margin-bottom:4px}
+input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:4px;font-size:1rem}
+input:focus{outline:2px solid #3b82f6;outline-offset:1px}
+.field{margin-bottom:12px}
+.row-inline{display:flex;gap:12px;flex-wrap:wrap}
+.row-inline .field{flex:1;min-width:120px}
+button{cursor:pointer;border:none;border-radius:4px;font-size:.875rem;padding:8px 16px}
+button:focus{outline:2px solid #3b82f6;outline-offset:2px}
+.btn-add{background:#3b82f6;color:#fff;font-weight:700}
+.btn-add:hover{background:#2563eb}
+.btn-remove{background:#ef4444;color:#fff;font-size:.75rem;padding:4px 10px}
+.btn-remove:hover{background:#dc2626}
+.btn-receive{background:#10b981;color:#fff;font-size:.75rem;padding:4px 10px;margin-right:4px}
+.btn-receive:hover{background:#059669}
+.btn-receive:disabled{background:#9ca3af;cursor:not-allowed}
+#error{color:#b91c1c;font-size:.875rem;min-height:1.4em;margin-top:8px}
+.filter-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.filter-row label{margin:0;font-weight:400;font-size:.875rem}
+.filter-row input[type=checkbox]{width:18px;height:18px}
+.summary{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px;font-size:.9rem}
+.summary span{font-weight:700}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+th{background:#f0f1f5;font-weight:700}
+.empty{color:#888;text-align:center;padding:24px 0;font-size:.9rem}
+@media(max-width:420px){
+  .row-inline{flex-direction:column}
+  .row-inline .field{min-width:0}
+  th,td{padding:6px 4px;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+<h1>재고 주문 계산기</h1>
+
+<div class="card" id="form-card">
+  <div class="row-inline">
+    <div class="field">
+      <label for="name">품목명</label>
+      <input type="text" id="name" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="stock">현재 수량</label>
+      <input type="number" id="stock" min="0" step="1">
+    </div>
+    <div class="field">
+      <label for="target">목표 수량</label>
+      <input type="number" id="target" min="1" step="1">
+    </div>
+    <div class="field">
+      <label for="unit">한 개당 원가(원)</label>
+      <input type="number" id="unit" min="1" step="1">
+    </div>
+    <div class="field">
+      <label for="pack">묶음당 개수</label>
+      <input type="number" id="pack" min="1" step="1" value="1">
+    </div>
+  </div>
+  <button type="button" class="btn-add" id="add">추가</button>
+  <div id="error" role="alert" aria-live="polite"></div>
+</div>
+
+<div class="card" id="list-card">
+  <div class="filter-row">
+    <input type="checkbox" id="only">
+    <label for="only">주문할 품목만 보기</label>
+  </div>
+  <div class="summary">
+    <div>보이는 품목 수: <span id="count">0</span>개</div>
+    <div>총 주문 금액: <span id="total">0</span>원</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>품목명</th><th>현재</th><th>목표</th><th>부족</th><th>원가</th><th>주문액</th><th></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="empty-msg">등록된 품목이 없습니다.</div>
+</div>
+
+<script>
+(function(){
+  var KEY="reorder_items";
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+  function save(d){localStorage.setItem(KEY,JSON.stringify(d))}
+  var data=load();
+
+  var $name=document.getElementById("name"),
+      $stock=document.getElementById("stock"),
+      $target=document.getElementById("target"),
+      $unit=document.getElementById("unit"),
+      $pack=document.getElementById("pack"),
+      $add=document.getElementById("add"),
+      $error=document.getElementById("error"),
+      $only=document.getElementById("only"),
+      $rows=document.getElementById("rows"),
+      $count=document.getElementById("count"),
+      $total=document.getElementById("total"),
+      $empty=document.getElementById("empty-msg");
+
+  function fmt(n){return n.toLocaleString("ko-KR")}
+
+  function calcNeed(item){
+    var raw=item.target-item.stock;
+    if(raw<=0) return 0;
+    var p=item.pack||1;
+    return Math.ceil(raw/p)*p;
+  }
+
+  function render(){
+    $rows.innerHTML="";
+    var filtered=$only.checked?data.filter(function(d){return calcNeed(d)>0}):data;
+    var totalCost=0;
+    filtered.forEach(function(item){
+      var idx=data.indexOf(item);
+      var need=calcNeed(item);
+      var cost=need*item.unit;
+      totalCost+=cost;
+      var tr=document.createElement("tr");
+      tr.setAttribute("data-idx",idx);
+      var td0=document.createElement("td");td0.textContent=item.name;
+      var td1=document.createElement("td");td1.className="now";td1.textContent=item.stock;
+      var td2=document.createElement("td");td2.textContent=item.target;
+      var td3=document.createElement("td");td3.className="need";td3.textContent=need;
+      var td4=document.createElement("td");td4.textContent=item.unit;
+      var td5=document.createElement("td");td5.className="cost";td5.textContent=fmt(cost);
+      var td6=document.createElement("td");
+      var btnR=document.createElement("button");
+      btnR.className="receive";btnR.type="button";btnR.textContent="입고";
+      btnR.setAttribute("aria-label",item.name+" 입고");
+      btnR.disabled=(need<=0);
+      btnR.addEventListener("click",function(){
+        var n=calcNeed(item);
+        if(n<=0) return;
+        item.stock+=n;
+        save(data);render();
+      });
+      var btnD=document.createElement("button");
+      btnD.className="remove";btnD.type="button";btnD.textContent="삭제";
+      btnD.setAttribute("aria-label",item.name+" 삭제");
+      btnD.addEventListener("click",function(){
+        data.splice(data.indexOf(item),1);save(data);render();
+      });
+      td6.appendChild(btnR);
+      td6.appendChild(btnD);
+      tr.appendChild(td0);tr.appendChild(td1);tr.appendChild(td2);
+      tr.appendChild(td3);tr.appendChild(td4);tr.appendChild(td5);tr.appendChild(td6);
+      $rows.appendChild(tr);
+    });
+    $count.textContent=filtered.length;
+    $total.textContent=fmt(totalCost);
+    $empty.style.display=filtered.length===0?"block":"none";
+  }
+
+  $add.addEventListener("click",function(){
+    var name=$name.value.trim();
+    var stock=$stock.value.trim();
+    var target=$target.value.trim();
+    var unit=$unit.value.trim();
+    var pack=$pack.value.trim();
+
+    if(!name){$error.textContent="품목명을 입력하세요.";return}
+    if(data.some(function(d){return d.name===name})){$error.textContent="이미 존재하는 품목명입니다.";return}
+    if(stock===""){$error.textContent="현재 수량을 입력하세요.";return}
+    if(target===""){$error.textContent="목표 수량을 입력하세요.";return}
+    if(unit===""){$error.textContent="한 개당 원가를 입력하세요.";return}
+    if(pack===""){$error.textContent="묶음당 개수를 입력하세요.";return}
+
+    var s=parseInt(stock,10),t=parseInt(target,10),u=parseInt(unit,10),p=parseInt(pack,10);
+    if(isNaN(s)||s<0||s!==Number(stock)){$error.textContent="현재 수량은 0 이상의 정수여야 합니다.";return}
+    if(isNaN(t)||t<1||t!==Number(target)){$error.textContent="목표 수량은 1 이상의 정수여야 합니다.";return}
+    if(isNaN(u)||u<1||u!==Number(unit)){$error.textContent="한 개당 원가는 1 이상의 정수여야 합니다.";return}
+    if(isNaN(p)||p<1||p!==Number(pack)){$error.textContent="묶음당 개수는 1 이상의 정수여야 합니다.";return}
+    if(t<s){$error.textContent="목표 수량은 현재 수량 이상이어야 합니다.";return}
+
+    $error.textContent="";
+    data.push({name:name,stock:s,target:t,unit:u,pack:p});
+    save(data);render();
+    $name.value="";$stock.value="";$target.value="";$unit.value="";$pack.value="1";
+    $name.focus();
+  });
+
+  $only.addEventListener("change",render);
+  render();
+})();
+</script>
+</body>
+</html>

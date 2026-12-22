@@ -1,0 +1,178 @@
+{
+  "Vector": {
+    "pooled": {
+      "count": 128,
+      "first": 1503.4515365,
+      "second": 2460.215668,
+      "pause": 943.643493,
+      "sixteenth": 3272.7313815,
+      "over_1s": 64
+    },
+    "slots": [
+      {
+        "count": 32,
+        "first": 616.173431,
+        "second": 2469.131473,
+        "pause": 1846.5660545,
+        "sixteenth": 3281.8006185,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 1210.939735,
+        "second": 2456.376213,
+        "pause": 1244.9034995,
+        "sixteenth": 3267.4365805,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 1796.010088,
+        "second": 2451.290521,
+        "pause": 657.4096465,
+        "sixteenth": 3262.904874,
+        "over_1s": 0
+      },
+      {
+        "count": 32,
+        "first": 2394.0944175,
+        "second": 2447.538568,
+        "pause": 53.765918,
+        "sixteenth": 3258.1818385,
+        "over_1s": 0
+      }
+    ]
+  },
+  "Fused": {
+    "pooled": {
+      "count": 128,
+      "first": 1468.942062,
+      "second": 2386.754623,
+      "pause": 914.7778355,
+      "sixteenth": 3105.3490105,
+      "over_1s": 64
+    },
+    "slots": [
+      {
+        "count": 32,
+        "first": 608.7956705,
+        "second": 2392.406016,
+        "pause": 1784.0248035,
+        "sixteenth": 3112.915448,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 1186.4554515,
+        "second": 2388.182637,
+        "pause": 1201.561557,
+        "sixteenth": 3105.417585,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 1756.153752,
+        "second": 2385.3265255,
+        "pause": 629.19492,
+        "sixteenth": 3102.3417665,
+        "over_1s": 0
+      },
+      {
+        "count": 32,
+        "first": 2334.5249375,
+        "second": 2381.555284,
+        "pause": 46.242556,
+        "sixteenth": 3098.493092,
+        "over_1s": 0
+      }
+    ]
+  },
+  "Joined": {
+    "pooled": {
+      "count": 128,
+      "first": 1233.269177,
+      "second": 2008.134311,
+      "pause": 772.9022565,
+      "sixteenth": 2697.1311455,
+      "over_1s": 64
+    },
+    "slots": [
+      {
+        "count": 32,
+        "first": 514.2667195,
+        "second": 2014.1931375,
+        "pause": 1500.4095255,
+        "sixteenth": 2707.3437495,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 998.549659,
+        "second": 2009.6947705,
+        "pause": 1011.284736,
+        "sixteenth": 2698.6283165,
+        "over_1s": 32
+      },
+      {
+        "count": 32,
+        "first": 1468.4867605,
+        "second": 2006.3299295,
+        "pause": 537.4936445,
+        "sixteenth": 2695.1101705,
+        "over_1s": 0
+      },
+      {
+        "count": 32,
+        "first": 1956.5265645,
+        "second": 2002.4889165,
+        "pause": 45.78933,
+        "sixteenth": 2692.4129825,
+        "over_1s": 0
+      }
+    ]
+  },
+  "joined_vs_vector": {
+    "first": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -264.842878
+    },
+    "second": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -453.207309
+    },
+    "pause": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -169.7357895
+    },
+    "sixteenth": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -569.3556515
+    }
+  },
+  "joined_vs_fused": {
+    "first": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -235.4435485
+    },
+    "second": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -379.9262395
+    },
+    "pause": {
+      "wins": 115,
+      "ties": 0,
+      "median_change_ms": -140.9245265
+    },
+    "sixteenth": {
+      "wins": 128,
+      "ties": 0,
+      "median_change_ms": -407.314371
+    }
+  }
+}

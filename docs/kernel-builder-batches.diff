@@ -1,0 +1,195 @@
+diff --git a/kernel-builder/src/upload.rs b/kernel-builder/src/upload.rs
+index 8e379f5..72beff6 100644
+--- a/kernel-builder/src/upload.rs
++++ b/kernel-builder/src/upload.rs
+@@ -324,18 +324,29 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+                 },
+             );
+     }
++    // Validate all branches before sending the first commit. An oversized
++    // variant on a version branch must not leave main partially updated.
++    let total_ops: usize = operations_by_branch.values().map(Vec::len).sum();
++    let batches_by_branch = operations_by_branch
++        .into_iter()
++        .map(|(branch, ops)| {
++            let batches = commit_batches(ops)
++                .wrap_err_with(|| format!("Cannot plan upload to branch `{branch}`"))?;
++            Ok((branch, batches))
++        })
++        .collect::<Result<BTreeMap<_, _>>>()?;
+     let mut pull_requests: Vec<PullRequest> = Vec::new();
+
+-    for (branch, operations) in &operations_by_branch {
+-        if operations.is_empty() {
++    for (branch, batches) in batches_by_branch {
++        if batches.is_empty() {
+             continue;
+         }
+
+-        let batch_count = operations.len().div_ceil(BUILD_COMMIT_BATCH_SIZE);
++        let batch_count = batches.len();
+         let progress = if args.quiet {
+             ProgressBar::hidden()
+         } else {
+-            let pb = ProgressBar::new(operations.len() as u64);
++            let pb = ProgressBar::new(batches.iter().map(|b| b.len() as u64).sum());
+             pb.set_style(
+                 ProgressStyle::with_template(
+                     "Uploading to `{msg}` [{bar:40.cyan/blue}] {pos}/{len} files",
+@@ -358,7 +369,7 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+         // branch (unless an open upload pull request is updated instead);
+         // follow-up batches are pushed to the pull request ref so that one
+         // upload always results in a single pull request per branch.
+-        let open_pr = open_prs.get(branch);
++        let open_pr = open_prs.get(&branch);
+         let mut pr_revision: Option<String> = open_pr.map(|pr| pr.git_ref.clone());
+         if let Some(pr) = open_pr {
+             pull_requests.push(PullRequest {
+@@ -368,7 +379,7 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+             });
+         }
+
+-        for (batch_index, chunk) in operations.chunks(BUILD_COMMIT_BATCH_SIZE).enumerate() {
++        for (batch_index, chunk) in batches.into_iter().enumerate() {
+             let commit_message = if batch_count > 1 {
+                 format!(
+                     "{UPLOAD_COMMIT_MESSAGE} (batch {}/{batch_count}).",
+@@ -383,7 +394,7 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+
+             let commit_info = repo
+                 .create_commit()
+-                .operations(chunk.to_vec())
++                .operations(chunk)
+                 .commit_message(&commit_message)
+                 .revision(revision)
+                 .create_pr(open_pr)
+@@ -414,7 +425,6 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+         });
+     }
+
+-    let total_ops: usize = operations_by_branch.values().map(|v| v.len()).sum();
+     let outcome = if total_ops == 0 {
+         UploadOutcome {
+             status: UploadStatus::NoChanges,
+@@ -696,6 +706,49 @@ fn list_repo_files<T: RepoType>(repo: &HFRepositorySync<T>, revision: &str) -> B
+         .collect()
+ }
+
++/// Keep a variant's stale-file deletions and all its additions in one
++/// commit. Discovery returns immediate children of the build directory.
++/// Group the branch's non-build files first, preserving their order
++/// (in particular, .gitattributes precedes the first build).
++fn commit_batches(operations: Vec<CommitOperation>) -> Result<Vec<Vec<CommitOperation>>> {
++    let mut groups: BTreeMap<String, Vec<CommitOperation>> = BTreeMap::new();
++    for op in operations {
++        let path = match &op {
++            CommitOperation::Add { path_in_repo, .. }
++            | CommitOperation::Delete { path_in_repo } => path_in_repo,
++        };
++        let group = path
++            .strip_prefix("build/")
++            .and_then(|p| p.split_once('/'))
++            .map_or("", |(variant, _)| variant);
++        groups.entry(group.to_owned()).or_default().push(op);
++    }
++
++    let mut batches = Vec::new();
++    let mut batch = Vec::new();
++    for (variant, group) in groups {
++        if group.len() > BUILD_COMMIT_BATCH_SIZE {
++            let unit = if variant.is_empty() {
++                "Non-build files".to_owned()
++            } else {
++                format!("Build variant `{variant}`")
++            };
++            bail!(
++                "{unit} requires {} operations, exceeding the commit limit of {BUILD_COMMIT_BATCH_SIZE}",
++                group.len()
++            );
++        }
++        if batch.len() + group.len() > BUILD_COMMIT_BATCH_SIZE {
++            batches.push(std::mem::take(&mut batch));
++        }
++        batch.extend(group);
++    }
++    if !batch.is_empty() {
++        batches.push(batch);
++    }
++    Ok(batches)
++}
++
+ /// Collect all commit operations, grouped by target branch.
+ fn collect_commit_ops(
+     kernel_dir: &Path,
+@@ -939,6 +992,71 @@ fn walk_files(dir: &Path) -> impl Iterator<Item = PathBuf> {
+ mod tests {
+     use super::*;
+
++    #[test]
++    fn variant_deletions_travel_with_the_replacement() {
++        let mut ops = vec![
++            CommitOperation::delete("build/x/old.py"),
++            CommitOperation::delete("build/x-large/stale"),
++        ];
++        for i in 0..BUILD_COMMIT_BATCH_SIZE - 1 {
++            ops.push(CommitOperation::add_bytes(format!("build/x/sub/{i}"), "x"));
++        }
++        ops.push(CommitOperation::add_bytes(
++            "build/x-large/metadata.json",
++            "{}",
++        ));
++
++        let batches = commit_batches(ops).unwrap();
++        assert_eq!(batches.len(), 2);
++        assert_eq!(batches[0].len(), BUILD_COMMIT_BATCH_SIZE);
++        assert_eq!(batches[1].len(), 2);
++        assert!(matches!(
++            &batches[1][0],
++            CommitOperation::Delete { path_in_repo } if path_in_repo == "build/x-large/stale"
++        ));
++        assert!(matches!(
++            &batches[1][1],
++            CommitOperation::Add { path_in_repo, .. } if path_in_repo == "build/x-large/metadata.json"
++        ));
++    }
++
++    #[test]
++    fn batch_metadata_and_several_variants_greedily() {
++        let mut ops = vec![
++            CommitOperation::add_bytes(".gitattributes", ""),
++            CommitOperation::add_bytes("README.md", ""),
++        ];
++        for variant in ["b", "a", "c"] {
++            for i in 0..BUILD_COMMIT_BATCH_SIZE / 2 {
++                ops.push(CommitOperation::delete(format!("build/{variant}/{i}")));
++            }
++        }
++        let batches = commit_batches(ops).unwrap();
++        assert_eq!(batches.len(), 2);
++        assert_eq!(batches[0].len(), 2 + BUILD_COMMIT_BATCH_SIZE / 2);
++        assert_eq!(batches[1].len(), BUILD_COMMIT_BATCH_SIZE);
++        assert!(matches!(
++            &batches[0][0],
++            CommitOperation::Add { path_in_repo, .. } if path_in_repo == ".gitattributes"
++        ));
++        assert!(matches!(
++            &batches[0][2],
++            CommitOperation::Delete { path_in_repo } if path_in_repo == "build/a/0"
++        ));
++        assert!(commit_batches(Vec::new()).unwrap().is_empty());
++    }
++
++    #[test]
++    fn oversized_variant_cannot_be_split() {
++        let mut ops = vec![CommitOperation::add_bytes("README.md", "new")];
++        for i in 0..BUILD_COMMIT_BATCH_SIZE {
++            ops.push(CommitOperation::delete(format!("build/cuda/{i}")));
++        }
++        ops.push(CommitOperation::add_bytes("build/cuda/metadata.json", "{}"));
++        let error = commit_batches(ops).unwrap_err().to_string();
++        assert!(error.contains("cuda") && error.contains("1001") && error.contains("1000"));
++    }
++
+     #[test]
+     fn test_kernel_publishing_guidance() {
+         let guidance = kernel_publishing_guidance("my-user/my-kernel");

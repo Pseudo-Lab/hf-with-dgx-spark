@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="796" viewBox="0 0 1180 796" role="img" aria-labelledby="title desc">
+<title id="title">Waiting for the second text fragment on GB10</title>
+<desc id="desc">HTTP client measurements by admission slot. Bars show the median times of the first, second and sixteenth nonempty text fragments. The pause column shows the median individual wait between the first two fragments.</desc>
+<rect width="1180" height="796" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="38" y="39" font-size="14" fill="#006F62" font-weight="700" text-anchor="start">QWEN4-35B-A3B    /    W3    /    DGX SPARK    /    32 HTTP CLIENTS</text>
+<text x="36" y="82" font-size="32" fill="#122942" font-weight="700" text-anchor="start">How long until the second fragment?</text>
+<text x="38" y="116" font-size="17" fill="#465e74" font-weight="400" text-anchor="start">Each row pools 32 responses across four cohorts. Time starts when each client sends its request.</text>
+<rect x="38.00" y="146" width="22.00" height="12" fill="#667F99"/>
+<text x="69" y="158" font-size="15" fill="#122942" font-weight="400" text-anchor="start">To first text</text>
+<rect x="225.00" y="146" width="22.00" height="12" fill="#CF6228"/>
+<text x="256" y="158" font-size="15" fill="#122942" font-weight="400" text-anchor="start">First to second</text>
+<rect x="426.00" y="146" width="22.00" height="12" fill="#008577"/>
+<text x="457" y="158" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Second to 16th</text>
+<text x="1140" y="158" font-size="15" fill="#465e74" font-weight="700" text-anchor="end">Medians in seconds</text>
+<text x="38" y="201" font-size="14" fill="#465e74" font-weight="700" text-anchor="start">Slot</text>
+<text x="117" y="201" font-size="14" fill="#465e74" font-weight="700" text-anchor="start">Profile</text>
+<text x="847" y="201" font-size="14" fill="#465e74" font-weight="700" text-anchor="end">1st</text>
+<text x="942" y="201" font-size="14" fill="#B54B0B" font-weight="700" text-anchor="end">Pause</text>
+<text x="1040" y="201" font-size="14" fill="#465e74" font-weight="700" text-anchor="end">2nd</text>
+<text x="1140" y="201" font-size="14" fill="#465e74" font-weight="700" text-anchor="end">16th</text>
+<rect x="25.00" y="215" width="1131.00" height="115" fill="#F1F5F8"/>
+<text x="38" y="276" font-size="15" fill="#122942" font-weight="700" text-anchor="start">1–8</text>
+<text x="38" y="395" font-size="15" fill="#122942" font-weight="700" text-anchor="start">9–16</text>
+<rect x="25.00" y="453" width="1131.00" height="115" fill="#F1F5F8"/>
+<text x="38" y="514" font-size="15" fill="#122942" font-weight="700" text-anchor="start">17–24</text>
+<text x="38" y="633" font-size="15" fill="#122942" font-weight="700" text-anchor="start">25–32</text>
+<rect x="216.00" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="216.0" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">0</text>
+<rect x="294.43" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="294.4" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">0.5</text>
+<rect x="372.86" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="372.9" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">1</text>
+<rect x="451.29" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="451.3" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">1.5</text>
+<rect x="529.71" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="529.7" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">2</text>
+<rect x="608.14" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="608.1" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">2.5</text>
+<rect x="686.57" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="686.6" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">3</text>
+<rect x="765.00" y="215" width="1.00" height="469" fill="#d8e1e7"/>
+<text x="765.0" y="201" font-size="14" fill="#465e74" font-weight="400" text-anchor="middle">3.5</text>
+<text x="117" y="240" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Vector</text>
+<rect x="216.00" y="228" width="96.65" height="14" fill="#667F99"/>
+<rect x="312.65" y="228" width="290.65" height="14" fill="#CF6228"/>
+<rect x="603.30" y="228" width="127.47" height="14" fill="#008577"/>
+<text x="847" y="240" font-size="15" fill="#122942" font-weight="400" text-anchor="end">0.616</text>
+<text x="942" y="240" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">1.847</text>
+<text x="1040" y="240" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.469</text>
+<text x="1140" y="240" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.282</text>
+<text x="117" y="276" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Fused</text>
+<rect x="216.00" y="264" width="95.49" height="14" fill="#667F99"/>
+<rect x="311.49" y="264" width="279.77" height="14" fill="#CF6228"/>
+<rect x="591.27" y="264" width="113.02" height="14" fill="#008577"/>
+<text x="847" y="276" font-size="15" fill="#122942" font-weight="400" text-anchor="end">0.609</text>
+<text x="942" y="276" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">1.784</text>
+<text x="1040" y="276" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.392</text>
+<text x="1140" y="276" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.113</text>
+<text x="117" y="312" font-size="15" fill="#122942" font-weight="700" text-anchor="start">Joined</text>
+<rect x="216.00" y="300" width="80.67" height="14" fill="#667F99"/>
+<rect x="296.67" y="300" width="235.27" height="14" fill="#CF6228"/>
+<rect x="531.94" y="300" width="108.73" height="14" fill="#008577"/>
+<text x="847" y="312" font-size="15" fill="#122942" font-weight="700" text-anchor="end">0.514</text>
+<text x="942" y="312" font-size="15" fill="#B54B0B" font-weight="700" text-anchor="end">1.500</text>
+<text x="1040" y="312" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.014</text>
+<text x="1140" y="312" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.707</text>
+<text x="117" y="359" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Vector</text>
+<rect x="216.00" y="347" width="189.94" height="14" fill="#667F99"/>
+<rect x="405.94" y="347" width="195.36" height="14" fill="#CF6228"/>
+<rect x="601.30" y="347" width="127.22" height="14" fill="#008577"/>
+<text x="847" y="359" font-size="15" fill="#122942" font-weight="400" text-anchor="end">1.211</text>
+<text x="942" y="359" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">1.245</text>
+<text x="1040" y="359" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.456</text>
+<text x="1140" y="359" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.267</text>
+<text x="117" y="395" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Fused</text>
+<rect x="216.00" y="383" width="186.10" height="14" fill="#667F99"/>
+<rect x="402.10" y="383" width="188.50" height="14" fill="#CF6228"/>
+<rect x="590.60" y="383" width="112.50" height="14" fill="#008577"/>
+<text x="847" y="395" font-size="15" fill="#122942" font-weight="400" text-anchor="end">1.186</text>
+<text x="942" y="395" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">1.202</text>
+<text x="1040" y="395" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.388</text>
+<text x="1140" y="395" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.105</text>
+<text x="117" y="431" font-size="15" fill="#122942" font-weight="700" text-anchor="start">Joined</text>
+<rect x="216.00" y="419" width="156.63" height="14" fill="#667F99"/>
+<rect x="372.63" y="419" width="158.61" height="14" fill="#CF6228"/>
+<rect x="531.23" y="419" width="108.06" height="14" fill="#008577"/>
+<text x="847" y="431" font-size="15" fill="#122942" font-weight="700" text-anchor="end">0.999</text>
+<text x="942" y="431" font-size="15" fill="#B54B0B" font-weight="700" text-anchor="end">1.011</text>
+<text x="1040" y="431" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.010</text>
+<text x="1140" y="431" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.699</text>
+<text x="117" y="478" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Vector</text>
+<rect x="216.00" y="466" width="281.72" height="14" fill="#667F99"/>
+<rect x="497.72" y="466" width="102.79" height="14" fill="#CF6228"/>
+<rect x="600.50" y="466" width="127.31" height="14" fill="#008577"/>
+<text x="847" y="478" font-size="15" fill="#122942" font-weight="400" text-anchor="end">1.796</text>
+<text x="942" y="478" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">0.657</text>
+<text x="1040" y="478" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.451</text>
+<text x="1140" y="478" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.263</text>
+<text x="117" y="514" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Fused</text>
+<rect x="216.00" y="502" width="275.47" height="14" fill="#667F99"/>
+<rect x="491.47" y="502" width="98.69" height="14" fill="#CF6228"/>
+<rect x="590.16" y="502" width="112.47" height="14" fill="#008577"/>
+<text x="847" y="514" font-size="15" fill="#122942" font-weight="400" text-anchor="end">1.756</text>
+<text x="942" y="514" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">0.629</text>
+<text x="1040" y="514" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.385</text>
+<text x="1140" y="514" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.102</text>
+<text x="117" y="550" font-size="15" fill="#122942" font-weight="700" text-anchor="start">Joined</text>
+<rect x="216.00" y="538" width="230.34" height="14" fill="#667F99"/>
+<rect x="446.34" y="538" width="84.36" height="14" fill="#CF6228"/>
+<rect x="530.71" y="538" width="108.04" height="14" fill="#008577"/>
+<text x="847" y="550" font-size="15" fill="#122942" font-weight="700" text-anchor="end">1.468</text>
+<text x="942" y="550" font-size="15" fill="#B54B0B" font-weight="700" text-anchor="end">0.537</text>
+<text x="1040" y="550" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.006</text>
+<text x="1140" y="550" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.695</text>
+<text x="117" y="597" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Vector</text>
+<rect x="216.00" y="585" width="375.53" height="14" fill="#667F99"/>
+<rect x="591.53" y="585" width="8.38" height="14" fill="#CF6228"/>
+<rect x="599.91" y="585" width="127.16" height="14" fill="#008577"/>
+<text x="847" y="597" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.394</text>
+<text x="942" y="597" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">0.054</text>
+<text x="1040" y="597" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.448</text>
+<text x="1140" y="597" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.258</text>
+<text x="117" y="633" font-size="15" fill="#122942" font-weight="400" text-anchor="start">Fused</text>
+<rect x="216.00" y="621" width="366.19" height="14" fill="#667F99"/>
+<rect x="582.19" y="621" width="7.38" height="14" fill="#CF6228"/>
+<rect x="589.56" y="621" width="112.46" height="14" fill="#008577"/>
+<text x="847" y="633" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.335</text>
+<text x="942" y="633" font-size="15" fill="#B54B0B" font-weight="400" text-anchor="end">0.046</text>
+<text x="1040" y="633" font-size="15" fill="#122942" font-weight="400" text-anchor="end">2.382</text>
+<text x="1140" y="633" font-size="15" fill="#122942" font-weight="400" text-anchor="end">3.098</text>
+<text x="117" y="669" font-size="15" fill="#122942" font-weight="700" text-anchor="start">Joined</text>
+<rect x="216.00" y="657" width="306.90" height="14" fill="#667F99"/>
+<rect x="522.90" y="657" width="7.21" height="14" fill="#CF6228"/>
+<rect x="530.10" y="657" width="108.22" height="14" fill="#008577"/>
+<text x="847" y="669" font-size="15" fill="#122942" font-weight="700" text-anchor="end">1.957</text>
+<text x="942" y="669" font-size="15" fill="#B54B0B" font-weight="700" text-anchor="end">0.046</text>
+<text x="1040" y="669" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.002</text>
+<text x="1140" y="669" font-size="15" fill="#122942" font-weight="700" text-anchor="end">2.692</text>
+<rect x="38.00" y="711" width="1102.00" height="1" fill="#ccd8e1"/>
+<text x="38" y="742" font-size="14" fill="#465e74" font-weight="400" text-anchor="start">Bars join median arrival times. Pause is the median of the individual gaps, so subtracting columns can give a different value.</text>
+<text x="38" y="768" font-size="14" fill="#465e74" font-weight="400" text-anchor="start">Only nonempty text events count. One event can contain text from more than one token. All runs use the same 128 requests.</text>
+</g></svg>

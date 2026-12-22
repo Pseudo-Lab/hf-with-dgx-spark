@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="740" viewBox="0 0 1040 740" role="img" aria-labelledby="title desc">
+<title id="title">64번째 토큰을 고를 때 40개 층에서 줄어든 작업</title>
+<desc id="desc">128개 요청의 마지막 디코딩 단계에서 같은 입력으로 측정한 전문가별 작업 수와 CUDA 실행 시간이다. 색상별 막대 왼쪽은 8개, 오른쪽은 32개 공유다.</desc>
+<rect width="1040" height="740" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32.00" y="46.00" text-anchor="start" font-size="25" fill="#10324a" font-weight="700">64번째 토큰을 고를 때 40개 층에서 줄어든 작업</text>
+<text x="32.00" y="79.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">Qwen4-35B-A3B   /   GB10 한 대   /   층마다 128개 위치에서 전문가 1,024회 선택</text>
+<rect x="32.00" y="105.00" width="18.00" height="15.00" fill="#6583a6"/>
+<text x="59.00" y="118.00" text-anchor="start" font-size="16" fill="#10324a" font-weight="400">최대 8개 공유</text>
+<rect x="214.00" y="105.00" width="18.00" height="15.00" fill="#006b60"/>
+<text x="241.00" y="118.00" text-anchor="start" font-size="16" fill="#10324a" font-weight="400">최대 32개 공유</text>
+<text x="1000.00" y="118.00" text-anchor="end" font-size="17" fill="#006b60" font-weight="700">새 커널이 더 빨랐던 층    40 / 40</text>
+<text x="32.00" y="173.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">전문가 작업 수</text>
+<text x="999.00" y="173.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="700">40층 합계    9,626 → 7,571개    (-21.3%)</text>
+<text x="65.00" y="356.00" text-anchor="end" font-size="14" fill="#426073" font-weight="400">0</text>
+<rect x="75.00" y="351.00" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="304.33" text-anchor="end" font-size="14" fill="#426073" font-weight="400">100</text>
+<rect x="75.00" y="299.33" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="252.67" text-anchor="end" font-size="14" fill="#426073" font-weight="400">200</text>
+<rect x="75.00" y="247.67" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="201.00" text-anchor="end" font-size="14" fill="#426073" font-weight="400">300</text>
+<rect x="75.00" y="196.00" width="925.00" height="1.00" fill="#d6e2e8"/>
+<rect x="78.00" y="219.77" width="7.00" height="131.23" fill="#6583a6"/>
+<rect x="87.00" y="247.15" width="7.00" height="103.85" fill="#006b60"/>
+<text x="86.00" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">0층</text>
+<rect x="101.10" y="222.35" width="7.00" height="128.65" fill="#6583a6"/>
+<rect x="110.10" y="247.15" width="7.00" height="103.85" fill="#006b60"/>
+<rect x="124.20" y="227.00" width="7.00" height="124.00" fill="#6583a6"/>
+<rect x="133.20" y="248.70" width="7.00" height="102.30" fill="#006b60"/>
+<rect x="147.30" y="227.00" width="7.00" height="124.00" fill="#6583a6"/>
+<rect x="156.30" y="252.83" width="7.00" height="98.17" fill="#006b60"/>
+<rect x="170.40" y="223.90" width="7.00" height="127.10" fill="#6583a6"/>
+<rect x="179.40" y="245.08" width="7.00" height="105.92" fill="#006b60"/>
+<text x="178.40" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">4층</text>
+<rect x="193.50" y="222.87" width="7.00" height="128.13" fill="#6583a6"/>
+<rect x="202.50" y="246.63" width="7.00" height="104.37" fill="#006b60"/>
+<rect x="216.60" y="225.97" width="7.00" height="125.03" fill="#6583a6"/>
+<rect x="225.60" y="253.35" width="7.00" height="97.65" fill="#006b60"/>
+<rect x="239.70" y="221.83" width="7.00" height="129.17" fill="#6583a6"/>
+<rect x="248.70" y="244.05" width="7.00" height="106.95" fill="#006b60"/>
+<rect x="262.80" y="227.52" width="7.00" height="123.48" fill="#6583a6"/>
+<rect x="271.80" y="248.18" width="7.00" height="102.82" fill="#006b60"/>
+<text x="270.80" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">8층</text>
+<rect x="285.90" y="225.45" width="7.00" height="125.55" fill="#6583a6"/>
+<rect x="294.90" y="250.77" width="7.00" height="100.23" fill="#006b60"/>
+<rect x="309.00" y="223.90" width="7.00" height="127.10" fill="#6583a6"/>
+<rect x="318.00" y="247.15" width="7.00" height="103.85" fill="#006b60"/>
+<rect x="332.10" y="232.68" width="7.00" height="118.32" fill="#6583a6"/>
+<rect x="341.10" y="258.00" width="7.00" height="93.00" fill="#006b60"/>
+<rect x="355.20" y="235.78" width="7.00" height="115.22" fill="#6583a6"/>
+<rect x="364.20" y="265.23" width="7.00" height="85.77" fill="#006b60"/>
+<text x="363.20" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">12층</text>
+<rect x="378.30" y="225.97" width="7.00" height="125.03" fill="#6583a6"/>
+<rect x="387.30" y="251.80" width="7.00" height="99.20" fill="#006b60"/>
+<rect x="401.40" y="218.22" width="7.00" height="132.78" fill="#6583a6"/>
+<rect x="410.40" y="240.95" width="7.00" height="110.05" fill="#006b60"/>
+<rect x="424.50" y="223.90" width="7.00" height="127.10" fill="#6583a6"/>
+<rect x="433.50" y="249.73" width="7.00" height="101.27" fill="#006b60"/>
+<rect x="447.60" y="229.07" width="7.00" height="121.93" fill="#6583a6"/>
+<rect x="456.60" y="254.38" width="7.00" height="96.62" fill="#006b60"/>
+<text x="455.60" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">16층</text>
+<rect x="470.70" y="227.52" width="7.00" height="123.48" fill="#6583a6"/>
+<rect x="479.70" y="254.90" width="7.00" height="96.10" fill="#006b60"/>
+<rect x="493.80" y="225.45" width="7.00" height="125.55" fill="#6583a6"/>
+<rect x="502.80" y="253.87" width="7.00" height="97.13" fill="#006b60"/>
+<rect x="516.90" y="225.97" width="7.00" height="125.03" fill="#6583a6"/>
+<rect x="525.90" y="251.80" width="7.00" height="99.20" fill="#006b60"/>
+<rect x="540.00" y="227.52" width="7.00" height="123.48" fill="#6583a6"/>
+<rect x="549.00" y="254.90" width="7.00" height="96.10" fill="#006b60"/>
+<text x="548.00" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">20층</text>
+<rect x="563.10" y="226.48" width="7.00" height="124.52" fill="#6583a6"/>
+<rect x="572.10" y="253.35" width="7.00" height="97.65" fill="#006b60"/>
+<rect x="586.20" y="230.10" width="7.00" height="120.90" fill="#6583a6"/>
+<rect x="595.20" y="259.03" width="7.00" height="91.97" fill="#006b60"/>
+<rect x="609.30" y="229.58" width="7.00" height="121.42" fill="#6583a6"/>
+<rect x="618.30" y="257.48" width="7.00" height="93.52" fill="#006b60"/>
+<rect x="632.40" y="233.20" width="7.00" height="117.80" fill="#6583a6"/>
+<rect x="641.40" y="263.17" width="7.00" height="87.83" fill="#006b60"/>
+<text x="640.40" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">24층</text>
+<rect x="655.50" y="229.58" width="7.00" height="121.42" fill="#6583a6"/>
+<rect x="664.50" y="253.35" width="7.00" height="97.65" fill="#006b60"/>
+<rect x="678.60" y="227.52" width="7.00" height="123.48" fill="#6583a6"/>
+<rect x="687.60" y="257.48" width="7.00" height="93.52" fill="#006b60"/>
+<rect x="701.70" y="223.38" width="7.00" height="127.62" fill="#6583a6"/>
+<rect x="710.70" y="247.67" width="7.00" height="103.33" fill="#006b60"/>
+<rect x="724.80" y="228.03" width="7.00" height="122.97" fill="#6583a6"/>
+<rect x="733.80" y="256.45" width="7.00" height="94.55" fill="#006b60"/>
+<text x="732.80" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">28층</text>
+<rect x="747.90" y="225.97" width="7.00" height="125.03" fill="#6583a6"/>
+<rect x="756.90" y="255.93" width="7.00" height="95.07" fill="#006b60"/>
+<rect x="771.00" y="221.32" width="7.00" height="129.68" fill="#6583a6"/>
+<rect x="780.00" y="247.67" width="7.00" height="103.33" fill="#006b60"/>
+<rect x="794.10" y="225.97" width="7.00" height="125.03" fill="#6583a6"/>
+<rect x="803.10" y="246.12" width="7.00" height="104.88" fill="#006b60"/>
+<rect x="817.20" y="231.13" width="7.00" height="119.87" fill="#6583a6"/>
+<rect x="826.20" y="258.52" width="7.00" height="92.48" fill="#006b60"/>
+<text x="825.20" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">32층</text>
+<rect x="840.30" y="229.07" width="7.00" height="121.93" fill="#6583a6"/>
+<rect x="849.30" y="253.87" width="7.00" height="97.13" fill="#006b60"/>
+<rect x="863.40" y="227.00" width="7.00" height="124.00" fill="#6583a6"/>
+<rect x="872.40" y="256.97" width="7.00" height="94.03" fill="#006b60"/>
+<rect x="886.50" y="223.38" width="7.00" height="127.62" fill="#6583a6"/>
+<rect x="895.50" y="253.35" width="7.00" height="97.65" fill="#006b60"/>
+<rect x="909.60" y="232.68" width="7.00" height="118.32" fill="#6583a6"/>
+<rect x="918.60" y="262.13" width="7.00" height="88.87" fill="#006b60"/>
+<text x="917.60" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">36층</text>
+<rect x="932.70" y="227.00" width="7.00" height="124.00" fill="#6583a6"/>
+<rect x="941.70" y="260.58" width="7.00" height="90.42" fill="#006b60"/>
+<rect x="955.80" y="229.07" width="7.00" height="121.93" fill="#6583a6"/>
+<rect x="964.80" y="261.10" width="7.00" height="89.90" fill="#006b60"/>
+<rect x="978.90" y="226.48" width="7.00" height="124.52" fill="#6583a6"/>
+<rect x="987.90" y="257.48" width="7.00" height="93.52" fill="#006b60"/>
+<text x="986.90" y="376.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">39층</text>
+<text x="32.00" y="437.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">배정과 두 투영의 GPU 시간</text>
+<text x="999.00" y="437.00" text-anchor="end" font-size="17" fill="#10324a" font-weight="700">40층 합계    206.53 → 162.48ms    (-21.3%)</text>
+<text x="65.00" y="620.00" text-anchor="end" font-size="14" fill="#426073" font-weight="400">0</text>
+<rect x="75.00" y="615.00" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="568.33" text-anchor="end" font-size="14" fill="#426073" font-weight="400">2</text>
+<rect x="75.00" y="563.33" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="516.67" text-anchor="end" font-size="14" fill="#426073" font-weight="400">4</text>
+<rect x="75.00" y="511.67" width="925.00" height="1.00" fill="#d6e2e8"/>
+<text x="65.00" y="465.00" text-anchor="end" font-size="14" fill="#426073" font-weight="400">6</text>
+<rect x="75.00" y="460.00" width="925.00" height="1.00" fill="#d6e2e8"/>
+<rect x="78.00" y="472.67" width="7.00" height="142.33" fill="#6583a6"/>
+<rect x="87.00" y="505.30" width="7.00" height="109.70" fill="#006b60"/>
+<text x="86.00" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">0층</text>
+<rect x="101.10" y="476.57" width="7.00" height="138.43" fill="#6583a6"/>
+<rect x="110.10" y="500.43" width="7.00" height="114.57" fill="#006b60"/>
+<rect x="124.20" y="479.93" width="7.00" height="135.07" fill="#6583a6"/>
+<rect x="133.20" y="508.81" width="7.00" height="106.19" fill="#006b60"/>
+<rect x="147.30" y="482.95" width="7.00" height="132.05" fill="#6583a6"/>
+<rect x="156.30" y="505.82" width="7.00" height="109.18" fill="#006b60"/>
+<rect x="170.40" y="480.41" width="7.00" height="134.59" fill="#6583a6"/>
+<rect x="179.40" y="499.90" width="7.00" height="115.10" fill="#006b60"/>
+<text x="178.40" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">4층</text>
+<rect x="193.50" y="481.17" width="7.00" height="133.83" fill="#6583a6"/>
+<rect x="202.50" y="499.49" width="7.00" height="115.51" fill="#006b60"/>
+<rect x="216.60" y="480.36" width="7.00" height="134.64" fill="#6583a6"/>
+<rect x="225.60" y="509.91" width="7.00" height="105.09" fill="#006b60"/>
+<rect x="239.70" y="474.87" width="7.00" height="140.13" fill="#6583a6"/>
+<rect x="248.70" y="496.61" width="7.00" height="118.39" fill="#006b60"/>
+<rect x="262.80" y="478.39" width="7.00" height="136.61" fill="#6583a6"/>
+<rect x="271.80" y="506.69" width="7.00" height="108.31" fill="#006b60"/>
+<text x="270.80" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">8층</text>
+<rect x="285.90" y="475.30" width="7.00" height="139.70" fill="#6583a6"/>
+<rect x="294.90" y="508.92" width="7.00" height="106.08" fill="#006b60"/>
+<rect x="309.00" y="477.41" width="7.00" height="137.59" fill="#6583a6"/>
+<rect x="318.00" y="505.01" width="7.00" height="109.99" fill="#006b60"/>
+<rect x="332.10" y="489.87" width="7.00" height="125.13" fill="#6583a6"/>
+<rect x="341.10" y="511.35" width="7.00" height="103.65" fill="#006b60"/>
+<rect x="355.20" y="489.16" width="7.00" height="125.84" fill="#6583a6"/>
+<rect x="364.20" y="526.98" width="7.00" height="88.02" fill="#006b60"/>
+<text x="363.20" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">12층</text>
+<rect x="378.30" y="474.99" width="7.00" height="140.01" fill="#6583a6"/>
+<rect x="387.30" y="512.32" width="7.00" height="102.68" fill="#006b60"/>
+<rect x="401.40" y="471.14" width="7.00" height="143.86" fill="#6583a6"/>
+<rect x="410.40" y="496.71" width="7.00" height="118.29" fill="#006b60"/>
+<rect x="424.50" y="476.86" width="7.00" height="138.14" fill="#6583a6"/>
+<rect x="433.50" y="506.74" width="7.00" height="108.26" fill="#006b60"/>
+<rect x="447.60" y="480.02" width="7.00" height="134.98" fill="#6583a6"/>
+<rect x="456.60" y="514.39" width="7.00" height="100.61" fill="#006b60"/>
+<text x="455.60" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">16층</text>
+<rect x="470.70" y="486.25" width="7.00" height="128.75" fill="#6583a6"/>
+<rect x="479.70" y="508.84" width="7.00" height="106.16" fill="#006b60"/>
+<rect x="493.80" y="476.34" width="7.00" height="138.66" fill="#6583a6"/>
+<rect x="502.80" y="513.01" width="7.00" height="101.99" fill="#006b60"/>
+<rect x="516.90" y="480.48" width="7.00" height="134.52" fill="#6583a6"/>
+<rect x="525.90" y="504.55" width="7.00" height="110.45" fill="#006b60"/>
+<rect x="540.00" y="483.47" width="7.00" height="131.53" fill="#6583a6"/>
+<rect x="549.00" y="509.72" width="7.00" height="105.28" fill="#006b60"/>
+<text x="548.00" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">20층</text>
+<rect x="563.10" y="476.96" width="7.00" height="138.04" fill="#6583a6"/>
+<rect x="572.10" y="514.07" width="7.00" height="100.93" fill="#006b60"/>
+<rect x="586.20" y="485.89" width="7.00" height="129.11" fill="#6583a6"/>
+<rect x="595.20" y="515.54" width="7.00" height="99.46" fill="#006b60"/>
+<rect x="609.30" y="489.14" width="7.00" height="125.86" fill="#6583a6"/>
+<rect x="618.30" y="513.76" width="7.00" height="101.24" fill="#006b60"/>
+<rect x="632.40" y="489.01" width="7.00" height="125.99" fill="#6583a6"/>
+<rect x="641.40" y="517.54" width="7.00" height="97.46" fill="#006b60"/>
+<text x="640.40" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">24층</text>
+<rect x="655.50" y="488.56" width="7.00" height="126.44" fill="#6583a6"/>
+<rect x="664.50" y="505.84" width="7.00" height="109.16" fill="#006b60"/>
+<rect x="678.60" y="479.07" width="7.00" height="135.93" fill="#6583a6"/>
+<rect x="687.60" y="515.78" width="7.00" height="99.22" fill="#006b60"/>
+<rect x="701.70" y="474.20" width="7.00" height="140.80" fill="#6583a6"/>
+<rect x="710.70" y="508.14" width="7.00" height="106.86" fill="#006b60"/>
+<rect x="724.80" y="486.75" width="7.00" height="128.25" fill="#6583a6"/>
+<rect x="733.80" y="514.07" width="7.00" height="100.93" fill="#006b60"/>
+<text x="732.80" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">28층</text>
+<rect x="747.90" y="479.79" width="7.00" height="135.21" fill="#6583a6"/>
+<rect x="756.90" y="516.52" width="7.00" height="98.48" fill="#006b60"/>
+<rect x="771.00" y="474.84" width="7.00" height="140.16" fill="#6583a6"/>
+<rect x="780.00" y="502.00" width="7.00" height="113.00" fill="#006b60"/>
+<rect x="794.10" y="479.01" width="7.00" height="135.99" fill="#6583a6"/>
+<rect x="803.10" y="500.45" width="7.00" height="114.55" fill="#006b60"/>
+<rect x="817.20" y="491.01" width="7.00" height="123.99" fill="#6583a6"/>
+<rect x="826.20" y="509.77" width="7.00" height="105.23" fill="#006b60"/>
+<text x="825.20" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">32층</text>
+<rect x="840.30" y="491.25" width="7.00" height="123.75" fill="#6583a6"/>
+<rect x="849.30" y="507.91" width="7.00" height="107.09" fill="#006b60"/>
+<rect x="863.40" y="483.46" width="7.00" height="131.54" fill="#6583a6"/>
+<rect x="872.40" y="514.92" width="7.00" height="100.08" fill="#006b60"/>
+<rect x="886.50" y="481.08" width="7.00" height="133.92" fill="#6583a6"/>
+<rect x="895.50" y="515.64" width="7.00" height="99.36" fill="#006b60"/>
+<rect x="909.60" y="489.42" width="7.00" height="125.58" fill="#6583a6"/>
+<rect x="918.60" y="520.68" width="7.00" height="94.32" fill="#006b60"/>
+<text x="917.60" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">36층</text>
+<rect x="932.70" y="483.06" width="7.00" height="131.94" fill="#6583a6"/>
+<rect x="941.70" y="520.58" width="7.00" height="94.42" fill="#006b60"/>
+<rect x="955.80" y="485.99" width="7.00" height="129.01" fill="#6583a6"/>
+<rect x="964.80" y="519.43" width="7.00" height="95.57" fill="#006b60"/>
+<rect x="978.90" y="487.65" width="7.00" height="127.35" fill="#6583a6"/>
+<rect x="987.90" y="518.37" width="7.00" height="96.63" fill="#006b60"/>
+<text x="986.90" y="640.00" text-anchor="middle" font-size="14" fill="#426073" font-weight="400">39층</text>
+<text x="33.00" y="685.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">층마다 CUDA 그래프를 교차 재생한 중앙값이다. 두 투영의 입력은 실제 호출에서 따로 보관했다.</text>
+<text x="33.00" y="714.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">라우터와 활성화 등 다른 연산을 제외했다. 전체 모델의 디코딩 시간은 별도 표에서 확인할 수 있다.</text>
+</g>
+</svg>

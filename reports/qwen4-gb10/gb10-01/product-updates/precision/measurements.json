@@ -1,0 +1,2972 @@
+[
+  {
+    "arm": "native",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "fe688d4674669913ed5f284be72bdc2db94ba26380ba8076705a0372af1c5152",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "native",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "3cda5ff4101634a9b2429252f066efcf220f7ad915c843d01ffd97d077055132",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "before",
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "fe688d4674669913ed5f284be72bdc2db94ba26380ba8076705a0372af1c5152",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "bf16",
+    "stage": "after",
+    "document": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "9b5af4ba56f1d58b329f5f54e325409a9214b0fa2223e15c366b4cb316833fbc",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "before",
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t✓ 일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t✓ 일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t✓ 일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t✓ 일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "before",
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "before",
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "before",
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "before",
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t✓ 일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t✓ 일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "4e2d43a0c288f32edb0570a2bd5ac73dd7cabec5150da8ce2fe62a70285dfa1f",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "after",
+    "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "after",
+    "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "after",
+    "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "after",
+    "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 허용됩니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "w3",
+    "stage": "after",
+    "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 허용됩니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "d85927edc97f16667090ba29db25d971bc2a01e4410127e00d627ba7aa218047",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "before",
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t✓\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t✓\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t✓\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t✓\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "before",
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "before",
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "before",
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "before",
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t✓\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t✓\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "b0f116e0a1f3173bf5d0e2dedacf7ba0293b056a50547899246863a385d76b66",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "after",
+    "document": "90246094e0ec8aed3349b1b622087a033f61ff7117b66c478f8fd3d9ae316031",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "after",
+    "document": "90246094e0ec8aed3349b1b622087a033f61ff7117b66c478f8fd3d9ae316031",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "after",
+    "document": "90246094e0ec8aed3349b1b622087a033f61ff7117b66c478f8fd3d9ae316031",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 허용됩니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "after",
+    "document": "90246094e0ec8aed3349b1b622087a033f61ff7117b66c478f8fd3d9ae316031",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 허용됩니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "channel4",
+    "stage": "after",
+    "document": "90246094e0ec8aed3349b1b622087a033f61ff7117b66c478f8fd3d9ae316031",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 허용됩니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "1a9b6308ada532a708d9b4ffb5a27ff7962cb1cd21397288f1851fe28bc07ea9",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "before",
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\tO\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\tO\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\tO\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\tO\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "before",
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "before",
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "before",
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "before",
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\tO\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\tO\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "c9243f246e4d891deaa7590ae7f9ea07bbe1d6d942d5f31733a14c742d4c8f42",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "after",
+    "document": "50012155565ec1cf03e0f1d93b0c10d7d3f3a1def24d1a94574de44ae3dcac29",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "after",
+    "document": "50012155565ec1cf03e0f1d93b0c10d7d3f3a1def24d1a94574de44ae3dcac29",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "after",
+    "document": "50012155565ec1cf03e0f1d93b0c10d7d3f3a1def24d1a94574de44ae3dcac29",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "after",
+    "document": "50012155565ec1cf03e0f1d93b0c10d7d3f3a1def24d1a94574de44ae3dcac29",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수점 이하 2자리까지 허용합니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "sparkles",
+    "stage": "after",
+    "document": "50012155565ec1cf03e0f1d93b0c10d7d3f3a1def24d1a94574de44ae3dcac29",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수점 이하 2자리까지 허용합니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "33032ebd445a3dd5df926c87de9538271b1257368b9bcb5a5872b910b059836e",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "before",
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "before",
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "before",
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "before",
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "before",
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2,764\t213.393170961\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2,781\t213.367098648\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": "9ecf423f4e629c5dc5db0bdbb6b1de0e5b47ce1ce5357a7e7d977ac66a31f289",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "after",
+    "document": "884ad15694189bfd0886d2e80c3dee7b5eea3cdcc1ea72d20892d14e6ad633ca",
+    "digits": 0,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213\t일치\t12.98\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213\t일치\t13.06\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "after",
+    "document": "884ad15694189bfd0886d2e80c3dee7b5eea3cdcc1ea72d20892d14e6ad633ca",
+    "digits": 1,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.4",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.4",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.4\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.4\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "after",
+    "document": "884ad15694189bfd0886d2e80c3dee7b5eea3cdcc1ea72d20892d14e6ad633ca",
+    "digits": 2,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.39",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.37",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "reloaded": {
+        "rows": [
+          "원본 기능 추가\t2764\t213.39\t일치\t12.95\t1.00\t삭제",
+          "원본 오류 수정\t2781\t213.37\t일치\t13.03\t1.01\t삭제"
+        ],
+        "count": 2,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      },
+      "reloaded_check": {
+        "two_rows": true,
+        "both_times": true,
+        "both_rates": true
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "after",
+    "document": "884ad15694189bfd0886d2e80c3dee7b5eea3cdcc1ea72d20892d14e6ad633ca",
+    "digits": 3,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": null,
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  },
+  {
+    "arm": "hibana",
+    "stage": "after",
+    "document": "884ad15694189bfd0886d2e80c3dee7b5eea3cdcc1ea72d20892d14e6ad633ca",
+    "digits": 9,
+    "inputs": [
+      [
+        "원본 기능 추가",
+        2764,
+        "213.393170961",
+        true
+      ],
+      [
+        "원본 오류 수정",
+        2781,
+        "213.367098648",
+        true
+      ]
+    ],
+    "result": {
+      "entered": {
+        "rows": [],
+        "count": 0,
+        "notice": "총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다."
+      },
+      "reloaded": {
+        "rows": [],
+        "count": 0,
+        "notice": ""
+      },
+      "image": "70cedf07bb89c66ec1efe37009214bc714f485ad01a498a6f0b9cefd8f7dc940",
+      "stage": "complete",
+      "failure": null,
+      "entered_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      },
+      "reloaded_check": {
+        "two_rows": false,
+        "both_times": false,
+        "both_rates": false
+      }
+    }
+  }
+]

@@ -1,0 +1,368 @@
+{
+  "ordered": {
+    "all": {
+      "questions": 450,
+      "tokens": 27589,
+      "logits": 6850900480,
+      "matched_logits": 450,
+      "same_output": 450,
+      "both_correct_changed": 0,
+      "both_wrong_changed": 0,
+      "gained": 0,
+      "lost": 0,
+      "correct": 306,
+      "baseline": 306,
+      "first_token_changes": 0,
+      "median_first_change": null,
+      "finished": 383,
+      "original_finished": 383
+    },
+    "kmmlu": {
+      "questions": 250,
+      "tokens": 2424,
+      "logits": 601927680,
+      "matched_logits": 250,
+      "same_output": 250,
+      "both_correct_changed": 0,
+      "both_wrong_changed": 0,
+      "gained": 0,
+      "lost": 0,
+      "correct": 134,
+      "baseline": 134,
+      "first_token_changes": 0,
+      "median_first_change": null,
+      "finished": 188,
+      "original_finished": 188
+    },
+    "ko": {
+      "questions": 100,
+      "tokens": 12888,
+      "logits": 3200348160,
+      "matched_logits": 100,
+      "same_output": 100,
+      "both_correct_changed": 0,
+      "both_wrong_changed": 0,
+      "gained": 0,
+      "lost": 0,
+      "correct": 75,
+      "baseline": 75,
+      "first_token_changes": 0,
+      "median_first_change": null,
+      "finished": 96,
+      "original_finished": 96
+    },
+    "en": {
+      "questions": 100,
+      "tokens": 12277,
+      "logits": 3048624640,
+      "matched_logits": 100,
+      "same_output": 100,
+      "both_correct_changed": 0,
+      "both_wrong_changed": 0,
+      "gained": 0,
+      "lost": 0,
+      "correct": 97,
+      "baseline": 97,
+      "first_token_changes": 0,
+      "median_first_change": null,
+      "finished": 99,
+      "original_finished": 99
+    },
+    "paired": {
+      "clusters": 350,
+      "draws": 8192,
+      "seed": 74119,
+      "difference_pp": 0.0,
+      "interval95_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    "sensitivity": {
+      "kmmlu": {
+        "choice": {
+          "reference": 150,
+          "candidate": 150,
+          "lost": 0,
+          "gained": 0
+        },
+        "first": {
+          "reference": 129,
+          "candidate": 129,
+          "lost": 0,
+          "gained": 0
+        },
+        "changed_leading": 0,
+        "margins": {
+          "tie": {
+            "questions": 6,
+            "top_letter_changed": 0,
+            "grade_changed": 0
+          },
+          "up_to_025": {
+            "questions": 13,
+            "top_letter_changed": 0,
+            "grade_changed": 0
+          },
+          "up_to_1": {
+            "questions": 30,
+            "top_letter_changed": 0,
+            "grade_changed": 0
+          },
+          "larger": {
+            "questions": 201,
+            "top_letter_changed": 0,
+            "grade_changed": 0
+          }
+        }
+      },
+      "ko": {
+        "last_number": {
+          "reference": 75,
+          "candidate": 75,
+          "lost": 0,
+          "gained": 0
+        },
+        "tagged": {
+          "reference": 95,
+          "candidate": 95,
+          "lost": 0,
+          "gained": 0
+        },
+        "eos": {
+          "reference": 96,
+          "candidate": 96,
+          "lost": 0,
+          "gained": 0
+        },
+        "lost": {
+          "incomplete": 0,
+          "missing_format": 0,
+          "wrong_tagged_value": 0,
+          "last_number_correct": 0
+        },
+        "gained": {
+          "incomplete": 0,
+          "missing_format": 0,
+          "wrong_tagged_value": 0,
+          "last_number_correct": 0
+        }
+      },
+      "en": {
+        "last_number": {
+          "reference": 97,
+          "candidate": 97,
+          "lost": 0,
+          "gained": 0
+        },
+        "tagged": {
+          "reference": 100,
+          "candidate": 100,
+          "lost": 0,
+          "gained": 0
+        },
+        "eos": {
+          "reference": 99,
+          "candidate": 99,
+          "lost": 0,
+          "gained": 0
+        },
+        "lost": {
+          "incomplete": 0,
+          "missing_format": 0,
+          "wrong_tagged_value": 0,
+          "last_number_correct": 0
+        },
+        "gained": {
+          "incomplete": 0,
+          "missing_format": 0,
+          "wrong_tagged_value": 0,
+          "last_number_correct": 0
+        }
+      }
+    }
+  },
+  "ordinary": {
+    "all": {
+      "questions": 450,
+      "tokens": 27632,
+      "logits": 6861578240,
+      "matched_logits": 0,
+      "same_output": 218,
+      "both_correct_changed": 136,
+      "both_wrong_changed": 63,
+      "gained": 16,
+      "lost": 17,
+      "correct": 305,
+      "baseline": 306,
+      "first_token_changes": 87,
+      "median_first_change": 4.5,
+      "finished": 388,
+      "original_finished": 383
+    },
+    "kmmlu": {
+      "questions": 250,
+      "tokens": 2289,
+      "logits": 568404480,
+      "matched_logits": 0,
+      "same_output": 174,
+      "both_correct_changed": 10,
+      "both_wrong_changed": 44,
+      "gained": 10,
+      "lost": 12,
+      "correct": 132,
+      "baseline": 134,
+      "first_token_changes": 39,
+      "median_first_change": 1.0,
+      "finished": 192,
+      "original_finished": 188
+    },
+    "ko": {
+      "questions": 100,
+      "tokens": 12643,
+      "logits": 3139509760,
+      "matched_logits": 0,
+      "same_output": 11,
+      "both_correct_changed": 65,
+      "both_wrong_changed": 18,
+      "gained": 4,
+      "lost": 2,
+      "correct": 77,
+      "baseline": 75,
+      "first_token_changes": 24,
+      "median_first_change": 9,
+      "finished": 98,
+      "original_finished": 96
+    },
+    "en": {
+      "questions": 100,
+      "tokens": 12700,
+      "logits": 3153664000,
+      "matched_logits": 0,
+      "same_output": 33,
+      "both_correct_changed": 61,
+      "both_wrong_changed": 1,
+      "gained": 2,
+      "lost": 3,
+      "correct": 96,
+      "baseline": 97,
+      "first_token_changes": 24,
+      "median_first_change": 6,
+      "finished": 98,
+      "original_finished": 99
+    },
+    "paired": {
+      "clusters": 350,
+      "draws": 8192,
+      "seed": 74119,
+      "difference_pp": -0.2222222222222222,
+      "interval95_pp": [
+        -2.6666666666666665,
+        2.2222222222222223
+      ]
+    },
+    "sensitivity": {
+      "kmmlu": {
+        "choice": {
+          "reference": 150,
+          "candidate": 150,
+          "lost": 10,
+          "gained": 10
+        },
+        "first": {
+          "reference": 129,
+          "candidate": 129,
+          "lost": 10,
+          "gained": 10
+        },
+        "changed_leading": 32,
+        "margins": {
+          "tie": {
+            "questions": 6,
+            "top_letter_changed": 3,
+            "grade_changed": 1
+          },
+          "up_to_025": {
+            "questions": 13,
+            "top_letter_changed": 8,
+            "grade_changed": 6
+          },
+          "up_to_1": {
+            "questions": 30,
+            "top_letter_changed": 7,
+            "grade_changed": 4
+          },
+          "larger": {
+            "questions": 201,
+            "top_letter_changed": 8,
+            "grade_changed": 11
+          }
+        }
+      },
+      "ko": {
+        "last_number": {
+          "reference": 75,
+          "candidate": 77,
+          "lost": 2,
+          "gained": 4
+        },
+        "tagged": {
+          "reference": 95,
+          "candidate": 97,
+          "lost": 1,
+          "gained": 3
+        },
+        "eos": {
+          "reference": 96,
+          "candidate": 98,
+          "lost": 1,
+          "gained": 3
+        },
+        "lost": {
+          "incomplete": 1,
+          "missing_format": 0,
+          "wrong_tagged_value": 1,
+          "last_number_correct": 0
+        },
+        "gained": {
+          "incomplete": 1,
+          "missing_format": 0,
+          "wrong_tagged_value": 3,
+          "last_number_correct": 0
+        }
+      },
+      "en": {
+        "last_number": {
+          "reference": 97,
+          "candidate": 97,
+          "lost": 2,
+          "gained": 2
+        },
+        "tagged": {
+          "reference": 100,
+          "candidate": 97,
+          "lost": 3,
+          "gained": 0
+        },
+        "eos": {
+          "reference": 99,
+          "candidate": 98,
+          "lost": 1,
+          "gained": 0
+        },
+        "lost": {
+          "incomplete": 1,
+          "missing_format": 1,
+          "wrong_tagged_value": 1,
+          "last_number_correct": 1
+        },
+        "gained": {
+          "incomplete": 0,
+          "missing_format": 0,
+          "wrong_tagged_value": 2,
+          "last_number_correct": 0
+        }
+      }
+    }
+  }
+}

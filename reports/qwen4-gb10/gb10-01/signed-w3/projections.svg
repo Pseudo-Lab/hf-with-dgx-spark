@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1112" height="770" viewBox="0 0 1112 770" role="img" aria-labelledby="title desc">
+<title id="title">W3 모델의 INT8 어텐션 투영 속도 변화</title>
+<desc id="desc">기존 투영의 소요 시간을 Rust 커널 시간으로 나눴다. 1배 위는 개선이다. 아래에는 실제 모델의 디코딩 속도를 표시했다.</desc>
+<rect width="1112" height="770" rx="14" fill="#f6f8fb"/>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" style="font-variant-numeric: tabular-nums">
+<text x="30" y="40" font-size="25" font-weight="700" fill="#132f40" text-anchor="start">한 번에 계산한 위치 수에 따른 INT8 투영 속도</text>
+<text x="30" y="72" font-size="15" font-weight="400" fill="#476274" text-anchor="start">DGX Spark 한 대  ·  각 층의 실제 가중치와 합성 입력  ·  기존 시간 ÷ CUDA Rust 시간  ·  1배보다 크면 개선</text>
+<rect x="24" y="93" width="524" height="502" rx="12" fill="#ffffff"/>
+<text x="41" y="127" font-size="18" font-weight="700" fill="#132f40" text-anchor="start">입력     QKV와 Z  /  선형 어텐션 30층</text>
+<text x="96.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">0.8×</text>
+<rect x="96.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="202.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.0×</text>
+<rect x="202.0" y="171" width="2" height="407" rx="0" fill="#587383"/>
+<text x="308.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.2×</text>
+<rect x="308.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="414.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.4×</text>
+<rect x="414.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="48" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="start">위치</text>
+<text x="522" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="end">배율</text>
+<text x="69" y="190.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">1</text>
+<rect x="202.0" y="182.0" width="15.55" height="6" rx="2" fill="#00776d"/>
+<circle cx="217.55" cy="185.0" r="5.5" fill="#00776d"/>
+<text x="522" y="190.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.029×</text>
+<text x="69" y="215.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">2</text>
+<rect x="132.05" y="207.4" width="69.95" height="6" rx="2" fill="#aa440e"/>
+<circle cx="132.05" cy="210.4" r="5.5" fill="#aa440e"/>
+<text x="522" y="215.4" font-size="15" font-weight="700" fill="#aa440e" text-anchor="end">0.868×</text>
+<text x="69" y="240.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">3</text>
+<rect x="194.75" y="232.8" width="7.25" height="6" rx="2" fill="#aa440e"/>
+<circle cx="194.75" cy="235.8" r="5.5" fill="#aa440e"/>
+<text x="522" y="240.8" font-size="15" font-weight="700" fill="#aa440e" text-anchor="end">0.986×</text>
+<text x="69" y="266.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">4</text>
+<rect x="202.0" y="258.2" width="8.95" height="6" rx="2" fill="#00776d"/>
+<circle cx="210.95" cy="261.2" r="5.5" fill="#00776d"/>
+<text x="522" y="266.2" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.017×</text>
+<text x="69" y="291.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">5</text>
+<rect x="160.5" y="283.6" width="41.5" height="6" rx="2" fill="#aa440e"/>
+<circle cx="160.5" cy="286.6" r="5.5" fill="#aa440e"/>
+<text x="522" y="291.6" font-size="15" font-weight="700" fill="#aa440e" text-anchor="end">0.922×</text>
+<text x="69" y="317.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">6</text>
+<rect x="202.0" y="309.0" width="89.51" height="6" rx="2" fill="#00776d"/>
+<circle cx="291.51" cy="312.0" r="5.5" fill="#00776d"/>
+<text x="522" y="317.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.169×</text>
+<text x="69" y="342.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">7</text>
+<rect x="202.0" y="334.4" width="99.06" height="6" rx="2" fill="#00776d"/>
+<circle cx="301.06" cy="337.4" r="5.5" fill="#00776d"/>
+<text x="522" y="342.4" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.187×</text>
+<text x="69" y="367.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">8</text>
+<rect x="202.0" y="359.8" width="190.65" height="6" rx="2" fill="#00776d"/>
+<circle cx="392.65" cy="362.8" r="5.5" fill="#00776d"/>
+<text x="522" y="367.8" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.360×</text>
+<text x="69" y="393.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">9</text>
+<text x="522" y="393.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="69" y="418.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">10</text>
+<text x="522" y="418.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="69" y="444.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">11</text>
+<text x="522" y="444.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="69" y="469.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">12</text>
+<text x="522" y="469.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="69" y="494.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">13</text>
+<rect x="202.0" y="486.8" width="60.31" height="6" rx="2" fill="#00776d"/>
+<circle cx="262.31" cy="489.8" r="5.5" fill="#00776d"/>
+<text x="522" y="494.8" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.114×</text>
+<text x="69" y="520.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">14</text>
+<rect x="202.0" y="512.2" width="33.85" height="6" rx="2" fill="#00776d"/>
+<circle cx="235.85" cy="515.2" r="5.5" fill="#00776d"/>
+<text x="522" y="520.2" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.064×</text>
+<text x="69" y="545.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">15</text>
+<rect x="202.0" y="537.6" width="108.62" height="6" rx="2" fill="#00776d"/>
+<circle cx="310.62" cy="540.6" r="5.5" fill="#00776d"/>
+<text x="522" y="545.6" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.205×</text>
+<text x="69" y="571.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">16</text>
+<rect x="202.0" y="563.0" width="128.43" height="6" rx="2" fill="#00776d"/>
+<circle cx="330.43" cy="566.0" r="5.5" fill="#00776d"/>
+<text x="522" y="571.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.242×</text>
+<rect x="564" y="93" width="524" height="502" rx="12" fill="#ffffff"/>
+<text x="581" y="127" font-size="18" font-weight="700" fill="#132f40" text-anchor="start">출력     선형과 희소 어텐션 40층</text>
+<text x="636.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">0.8×</text>
+<rect x="636.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="742.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.0×</text>
+<rect x="742.0" y="171" width="2" height="407" rx="0" fill="#587383"/>
+<text x="848.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.2×</text>
+<rect x="848.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="954.0" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="middle">1.4×</text>
+<rect x="954.0" y="171" width="1" height="407" rx="0" fill="#dde7eb"/>
+<text x="588" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="start">위치</text>
+<text x="1062" y="161" font-size="13" font-weight="400" fill="#476274" text-anchor="end">배율</text>
+<text x="609" y="190.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">1</text>
+<text x="1062" y="190.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="609" y="215.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">2</text>
+<text x="1062" y="215.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">—</text>
+<text x="609" y="240.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">3</text>
+<rect x="742.0" y="232.8" width="35.63" height="6" rx="2" fill="#00776d"/>
+<circle cx="777.63" cy="235.8" r="5.5" fill="#00776d"/>
+<text x="1062" y="240.8" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.067×</text>
+<text x="609" y="266.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">4</text>
+<rect x="742.0" y="258.2" width="97.01" height="6" rx="2" fill="#00776d"/>
+<circle cx="839.01" cy="261.2" r="5.5" fill="#00776d"/>
+<text x="1062" y="266.2" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.183×</text>
+<text x="609" y="291.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">5</text>
+<rect x="742.0" y="283.6" width="4.11" height="6" rx="2" fill="#00776d"/>
+<circle cx="746.11" cy="286.6" r="5.5" fill="#00776d"/>
+<text x="1062" y="291.6" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.008×</text>
+<text x="609" y="317.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">6</text>
+<rect x="742.0" y="309.0" width="44.89" height="6" rx="2" fill="#00776d"/>
+<circle cx="786.89" cy="312.0" r="5.5" fill="#00776d"/>
+<text x="1062" y="317.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.085×</text>
+<text x="609" y="342.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">7</text>
+<rect x="742.0" y="334.4" width="52.32" height="6" rx="2" fill="#00776d"/>
+<circle cx="794.32" cy="337.4" r="5.5" fill="#00776d"/>
+<text x="1062" y="342.4" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.099×</text>
+<text x="609" y="367.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">8</text>
+<rect x="742.0" y="359.8" width="106.63" height="6" rx="2" fill="#00776d"/>
+<circle cx="848.63" cy="362.8" r="5.5" fill="#00776d"/>
+<text x="1062" y="367.8" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.201×</text>
+<text x="609" y="393.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">9</text>
+<rect x="742.0" y="385.2" width="94.3" height="6" rx="2" fill="#00776d"/>
+<circle cx="836.3" cy="388.2" r="5.5" fill="#00776d"/>
+<text x="1062" y="393.2" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.178×</text>
+<text x="609" y="418.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">10</text>
+<rect x="742.0" y="410.6" width="57.78" height="6" rx="2" fill="#00776d"/>
+<circle cx="799.78" cy="413.6" r="5.5" fill="#00776d"/>
+<text x="1062" y="418.6" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.109×</text>
+<text x="609" y="444.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">11</text>
+<rect x="742.0" y="436.0" width="74.81" height="6" rx="2" fill="#00776d"/>
+<circle cx="816.81" cy="439.0" r="5.5" fill="#00776d"/>
+<text x="1062" y="444.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.141×</text>
+<text x="609" y="469.4" font-size="15" font-weight="400" fill="#476274" text-anchor="end">12</text>
+<rect x="742.0" y="461.4" width="117.61" height="6" rx="2" fill="#00776d"/>
+<circle cx="859.61" cy="464.4" r="5.5" fill="#00776d"/>
+<text x="1062" y="469.4" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.222×</text>
+<text x="609" y="494.8" font-size="15" font-weight="400" fill="#476274" text-anchor="end">13</text>
+<rect x="742.0" y="486.8" width="77.06" height="6" rx="2" fill="#00776d"/>
+<circle cx="819.06" cy="489.8" r="5.5" fill="#00776d"/>
+<text x="1062" y="494.8" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.145×</text>
+<text x="609" y="520.2" font-size="15" font-weight="400" fill="#476274" text-anchor="end">14</text>
+<rect x="742.0" y="512.2" width="73.11" height="6" rx="2" fill="#00776d"/>
+<circle cx="815.11" cy="515.2" r="5.5" fill="#00776d"/>
+<text x="1062" y="520.2" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.138×</text>
+<text x="609" y="545.6" font-size="15" font-weight="400" fill="#476274" text-anchor="end">15</text>
+<rect x="737.28" y="537.6" width="4.72" height="6" rx="2" fill="#aa440e"/>
+<circle cx="737.28" cy="540.6" r="5.5" fill="#aa440e"/>
+<text x="1062" y="545.6" font-size="15" font-weight="700" fill="#aa440e" text-anchor="end">0.991×</text>
+<text x="609" y="571.0" font-size="15" font-weight="400" fill="#476274" text-anchor="end">16</text>
+<rect x="742.0" y="563.0" width="5.51" height="6" rx="2" fill="#00776d"/>
+<circle cx="747.51" cy="566.0" r="5.5" fill="#00776d"/>
+<text x="1062" y="571.0" font-size="15" font-weight="700" fill="#00776d" text-anchor="end">1.010×</text>
+<text x="30" y="621" font-size="14" font-weight="400" fill="#476274" text-anchor="start">—  이 경로로 측정하지 않은 폭</text>
+<rect x="24" y="641" width="1064" height="106" rx="12" fill="#132f40"/>
+<text x="43" y="670" font-size="15" font-weight="400" fill="#d6eaf1" text-anchor="start">전체 모델   ·   MTP7로 128토큰 생성   ·   첫 토큰 이후 초당 토큰 수 중앙값   ·   각 조건 8회</text>
+<text x="43" y="716" font-size="21" font-weight="700" fill="white" text-anchor="start">한국어     120.80 → 122.88    (1.017×)</text>
+<text x="583" y="716" font-size="21" font-weight="700" fill="white" text-anchor="start">코드     93.67 → 94.74    (1.011×)</text>
+</g></svg>

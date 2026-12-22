@@ -1,0 +1,34 @@
+{
+  "grams": {
+    "bytes": {
+      "codes": 220004928,
+      "literals": 169972,
+      "offsets": 1250032
+    },
+    "misses": 84972,
+    "overflow": 1,
+    "raw": 84986,
+    "sha256": {
+      "codes": "a4c0782df5719bcc84b712e79451745f877d3f440f1a91b5da762a19e0931a5f",
+      "literals": "8ee0880dd1a78d442fa86d76fe2b4adcac43d106020d5102bce13bce3e840e05",
+      "offsets": "684da96dc05a5e24a3f50b6ff50e2dcae1872d29aab58ab807ee57854bbebe0c"
+    }
+  },
+  "tokens": {
+    "bytes": {
+      "offsets": 15892484,
+      "tags": 127139840,
+      "tail": 58155116,
+      "weight": 508559360
+    },
+    "literals": 2339122,
+    "secondary": 144209813,
+    "sha256": {
+      "offsets": "67aeaa90cf4c50f27d3ed5ff466d36e9be559a92cce02e9d118be05aa48778ef",
+      "tags": "bb2f33976fbe42ecc91af5c6721ce5ab93d6f550f56afe7d287e33134b056dbd",
+      "tail": "6828b76250f54a425c58c950fd92fa2dcfc4c0fbe6082d8ee6881f8aee9b7b4b",
+      "weight": "dc39c90ceff7dcb23cf24dd22b21a8e142231dd8de45dd1c806ee79769de6af5"
+    },
+    "tail": 58155110
+  }
+}

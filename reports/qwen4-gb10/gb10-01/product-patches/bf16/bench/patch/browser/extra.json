@@ -1,0 +1,18 @@
+{
+  "case": "bench",
+  "chrome": "159.0.8154.112",
+  "source": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8",
+  "first": "7aa9ee91b3026c229dcc539388a1fc64017b61f70c88cfe2005a61c5e3105825",
+  "day": {
+    "stage": "complete",
+    "failure": null
+  },
+  "migration": {
+    "stage": "complete",
+    "failure": null
+  },
+  "mobile": {
+    "stage": "complete",
+    "failure": null
+  }
+}

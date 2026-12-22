@@ -1,0 +1,45 @@
+{
+  "profiles": {
+    "bf16": {
+      "ids": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "tokens": 7630,
+      "parts": {
+        "head": 3,
+        "fields": 6827,
+        "between": 796,
+        "tail": 3,
+        "end": 1
+      },
+      "objects": 200,
+      "ascii_bytes": 18679,
+      "newlines": 201,
+      "canonical_sha256": "5551b25ed868b6e6b58251a7015c846dc206e8b3cf437df6c43b4676a943193e",
+      "objects_s": {
+        "base": 14.361672105691719,
+        "wide": 20.122683510483522
+      }
+    },
+    "w3-shared": {
+      "ids": "6cb4b395f7df77ed5d76013526cc620939e1383eebadfa8c5aae6c80173334a9",
+      "tokens": 7230,
+      "parts": {
+        "head": 2,
+        "fields": 6827,
+        "between": 398,
+        "tail": 2,
+        "end": 1
+      },
+      "objects": 200,
+      "ascii_bytes": 18478,
+      "newlines": 0,
+      "canonical_sha256": "5551b25ed868b6e6b58251a7015c846dc206e8b3cf437df6c43b4676a943193e",
+      "objects_s": {
+        "base": 27.894432901519874,
+        "wide": 32.73840055352009
+      }
+    }
+  },
+  "extra_tokens": 400,
+  "extra_lf": 201,
+  "extra_boundary_tokens": 199
+}

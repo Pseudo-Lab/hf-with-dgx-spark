@@ -1,0 +1,244 @@
+diff --git a/docs/source/builder-cli.md b/docs/source/builder-cli.md
+index 48f936f..6b6ccb3 100644
+--- a/docs/source/builder-cli.md
++++ b/docs/source/builder-cli.md
+@@ -95,7 +95,7 @@ Build the kernel locally (alias for build-and-copy)
+
+ ###### **Options:**
+
+-* `--variant <VARIANT>` — Build a specific variant
++* `--variant <VARIANT>` — Build a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12)
+ * `--max-jobs <MAX_JOBS>` — Maximum number of parallel Nix build jobs
+ * `--cores <CORES>` — Number of CPU cores to use for each build job
+ * `-L`, `--print-build-logs` — Print full build logs on standard error
+@@ -132,7 +132,7 @@ Build the kernel and upload to Hugging Face Hub
+
+ ###### **Options:**
+
+-* `--variant <VARIANT>` — Build a specific variant
++* `--variant <VARIANT>` — Build a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12)
+ * `--max-jobs <MAX_JOBS>` — Maximum number of parallel Nix build jobs
+ * `--cores <CORES>` — Number of CPU cores to use for each build job
+ * `-L`, `--print-build-logs` — Print full build logs on standard error
+@@ -220,7 +220,7 @@ Spawn a kernel development shell
+
+ ###### **Options:**
+
+-* `--variant <VARIANT>` — Use a specific variant
++* `--variant <VARIANT>` — Use a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12)
+ * `--max-jobs <MAX_JOBS>` — Maximum number of parallel Nix build jobs
+ * `--cores <CORES>` — Number of CPU cores to use for each build job
+ * `-L`, `--print-build-logs` — Print full build logs on standard error
+@@ -255,7 +255,7 @@ Spawn a kernel test shell
+
+ ###### **Options:**
+
+-* `--variant <VARIANT>` — Use a specific variant
++* `--variant <VARIANT>` — Use a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12)
+ * `--max-jobs <MAX_JOBS>` — Maximum number of parallel Nix build jobs
+ * `--cores <CORES>` — Number of CPU cores to use for each build job
+ * `-L`, `--print-build-logs` — Print full build logs on standard error
+diff --git a/kernel-builder/src/build.rs b/kernel-builder/src/build.rs
+index 6b94245..b3a30a9 100644
+--- a/kernel-builder/src/build.rs
++++ b/kernel-builder/src/build.rs
+@@ -2,7 +2,7 @@ use std::path::PathBuf;
+
+ use eyre::Result;
+
+-use crate::list_variants::variants;
++use crate::list_variants::{variant_attr, variants};
+ use crate::nix::{Flake, Nix, NixSubcommand};
+ use kernels_common::util::check_or_infer_kernel_dir;
+
+@@ -17,15 +17,17 @@ fn prepare_build(
+
+     let flake = Flake::from_path(kernel_dir)?;
+
+-    if let Some(ref variant) = variant {
++    let variant = if let Some(request) = variant {
+         let valid_variants = variants(&flake)?;
+-        if !valid_variants.contains(variant) {
+-            eyre::bail!(
+-                "Unknown variant `{variant}`.\nValid variants are: {}",
++        Some(variant_attr(&request, &valid_variants).ok_or_else(|| {
++            eyre::eyre!(
++                "Unknown variant `{request}`.\nValid variants are: {}",
+                 valid_variants.join(", ")
+-            );
+-        }
+-    }
++            )
++        })?)
++    } else {
++        None
++    };
+
+     let mut nix = Nix::new();
+     if let Some(jobs) = max_jobs {
+diff --git a/kernel-builder/src/develop.rs b/kernel-builder/src/develop.rs
+index 0a0c820..26db3fe 100644
+--- a/kernel-builder/src/develop.rs
++++ b/kernel-builder/src/develop.rs
+@@ -4,20 +4,19 @@ use std::path::PathBuf;
+
+ use eyre::Result;
+
+-use crate::list_variants::arch_variants;
++use crate::list_variants::{arch_variants, variant_attr};
+ use crate::nix::{Flake, Nix, NixSubcommand};
+ use kernels_common::util::check_or_infer_kernel_dir;
+
+-/// Validate a variant against the arch variants list.
+-fn validate_arch_variant(flake: &Flake, variant: &str) -> Result<()> {
++/// Match only variants for the current architecture.
++fn arch_variant_attr(flake: &Flake, variant: &str) -> Result<String> {
+     let valid_variants = arch_variants(flake)?;
+-    if !valid_variants.contains(&variant.to_string()) {
+-        eyre::bail!(
++    variant_attr(variant, &valid_variants).ok_or_else(|| {
++        eyre::eyre!(
+             "Unknown variant `{variant}`.\nValid variants for this architecture are: {}",
+             valid_variants.join(", ")
+-        );
+-    }
+-    Ok(())
++        )
++    })
+ }
+
+ /// Run a Nix development shell.
+@@ -33,12 +32,8 @@ fn run_develop(
+     let kernel_dir = check_or_infer_kernel_dir(kernel_dir)?;
+     let flake = Flake::from_path(kernel_dir)?;
+
+-    if let Some(ref variant) = variant {
+-        validate_arch_variant(&flake, variant)?;
+-    }
+-
+     let attribute = match variant {
+-        Some(ref v) => Some(format!("{shell_prefix}.{v}")),
++        Some(v) => Some(format!("{shell_prefix}.{}", arch_variant_attr(&flake, &v)?)),
+         None => default_attribute,
+     };
+
+diff --git a/kernel-builder/src/list_variants.rs b/kernel-builder/src/list_variants.rs
+index 461d8eb..4c511b3 100644
+--- a/kernel-builder/src/list_variants.rs
++++ b/kernel-builder/src/list_variants.rs
+@@ -5,6 +5,25 @@ use eyre::Result;
+ use crate::nix::{Flake, Nix, NixSubcommand};
+ use kernels_common::util::check_or_infer_kernel_dir;
+
++/// Match the output-directory spelling or the Nix attribute name. Keep the
++/// exact match for older flakes, and only return names declared by the flake.
++pub(crate) fn variant_attr(request: &str, available: &[String]) -> Option<String> {
++    if let Some(name) = available.iter().find(|name| name.as_str() == request) {
++        return Some(name.clone());
++    }
++    // See nix-builder/lib/variants/names.nix. Only version components
++    // contain dots. Do not reinterpret an architecture such as x86.64.
++    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
++    for part in request.split('-').filter(|s| s.contains('.')) {
++        let (major, minor) = part.split_once('.')?;
++        if !digits(major) || !digits(minor) {
++            return None;
++        }
++    }
++    let normalized = request.replace('.', "_");
++    available.contains(&normalized).then_some(normalized)
++}
++
+ /// Get the list of variants for a flake.
+ pub fn variants(flake: &Flake) -> Result<Vec<String>> {
+     let nix = Nix::new().json(true);
+@@ -47,3 +66,50 @@ pub fn list_variants(kernel_dir: Option<PathBuf>, arch: bool) -> Result<()> {
+
+     Ok(())
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::variant_attr;
++
++    #[test]
++    fn directory_names_select_only_declared_attributes() {
++        let attr = "sdk-cuda-13_0-cpython-3_12-abi3-aarch64-linux";
++        let declared = [attr.to_owned(), "torch-cuda".to_owned()];
++        for request in [
++            "sdk-cuda-13.0-cpython-3.12-abi3-aarch64-linux",
++            "sdk-cuda-13_0-cpython-3.12-abi3-aarch64-linux",
++            attr,
++        ] {
++            assert_eq!(variant_attr(request, &declared).as_deref(), Some(attr));
++        }
++        assert_eq!(
++            variant_attr("torch-cuda", &declared).as_deref(),
++            Some("torch-cuda")
++        );
++        for unknown in [
++            "sdk-cuda-13.0-cpython-3.13-abi3-aarch64-linux",
++            "sdk-cuda-13.0-cpython-3.12-abi3-x86_64-linux",
++            "sdk-cuda-13.0-cpython-3..12-abi3-aarch64-linux",
++        ] {
++            assert_eq!(variant_attr(unknown, &declared), None);
++        }
++    }
++
++    #[test]
++    fn arch_names_and_legacy_exact_matches_are_preserved() {
++        let name = "sdk-cpython-3.12-abi3-x86_64-linux";
++        let attr = name.replace('.', "_");
++        assert_eq!(
++            variant_attr(name, std::slice::from_ref(&attr)).as_ref(),
++            Some(&attr)
++        );
++        assert_eq!(
++            variant_attr(&name.replace('_', "."), std::slice::from_ref(&attr)),
++            None
++        );
++        assert_eq!(
++            variant_attr(name, &[attr, name.to_owned()]).as_deref(),
++            Some(name)
++        );
++    }
++}
+diff --git a/kernel-builder/src/main.rs b/kernel-builder/src/main.rs
+index 656950d..62b8a31 100644
+--- a/kernel-builder/src/main.rs
++++ b/kernel-builder/src/main.rs
+@@ -73,7 +73,7 @@ enum Commands {
+         #[arg(value_name = "KERNEL_DIR")]
+         kernel_dir: Option<PathBuf>,
+
+-        /// Build a specific variant.
++        /// Build a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12).
+         #[arg(long)]
+         variant: Option<String>,
+
+@@ -97,7 +97,7 @@ enum Commands {
+         #[arg(value_name = "KERNEL_DIR")]
+         kernel_dir: Option<PathBuf>,
+
+-        /// Build a specific variant.
++        /// Build a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12).
+         #[arg(long)]
+         variant: Option<String>,
+
+@@ -170,7 +170,7 @@ enum Commands {
+         #[arg(name = "KERNEL_DIR")]
+         kernel_dir: Option<PathBuf>,
+
+-        /// Use a specific variant.
++        /// Use a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12).
+         #[arg(long)]
+         variant: Option<String>,
+
+@@ -193,6 +193,6 @@ enum Commands {
+         #[arg(name = "KERNEL_DIR")]
+         kernel_dir: Option<PathBuf>,
+
+-        /// Use a specific variant.
++        /// Use a specific variant. Versions may use dots or underscores (e.g. 3.12 or 3_12).
+         #[arg(long)]
+         variant: Option<String>,

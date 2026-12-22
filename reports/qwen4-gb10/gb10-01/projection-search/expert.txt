@@ -1,0 +1,17 @@
+========= COMPUTE-SANITIZER
+7 up {'shape': [16, 1024, 2048], 'old': 48416512, 'new': 51300992, 'literal_lanes': 13098}
+reference 1 san 0
+passed up 9
+reference 8 san 0
+passed up 9
+reference 94 san 0
+passed up 13
+7 down {'shape': [16, 2048, 512], 'old': 24205440, 'new': 25646592, 'literal_lanes': 6488}
+reference 1 san 0
+passed down 9
+reference 8 san 0
+passed down 9
+reference 94 san 0
+passed down 13
+done
+========= ERROR SUMMARY: 0 errors

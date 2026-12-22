@@ -1,0 +1,83 @@
+{
+  "tokens": 16384,
+  "logits": 4068474880,
+  "widen": {
+    "tps": 438.6755411394792,
+    "first_ms": 2311.1874635,
+    "ns": [
+      37256271555,
+      37441305417
+    ],
+    "decode_ns": [
+      34935987858,
+      35062034101
+    ],
+    "decode_tps": 467.21320238385795
+  },
+  "direct": {
+    "tps": 440.0775325916272,
+    "first_ms": 2306.9890565,
+    "ns": [
+      37208791554,
+      37250815159
+    ],
+    "decode_ns": [
+      34880715027,
+      34886988023
+    ],
+    "decode_tps": 468.75557844526173
+  },
+  "speedup": 1.003195964490079,
+  "pairs": [
+    1.0012760425430935,
+    1.0051137205236158
+  ],
+  "decode_speedup": 1.0033012253368143,
+  "projections": {
+    "qkvz": {
+      "baseline_ms": 4.767936,
+      "paired_ms": 4.793312,
+      "speedup": 0.9947059569667068,
+      "faster": 5,
+      "pairs": 16
+    },
+    "query": {
+      "baseline_ms": 1.20424,
+      "paired_ms": 1.10576,
+      "speedup": 1.0890609173780927,
+      "faster": 14,
+      "pairs": 16
+    },
+    "output": {
+      "baseline_ms": 2.5784000000000002,
+      "paired_ms": 2.202016,
+      "speedup": 1.1709270050717162,
+      "faster": 15,
+      "pairs": 16
+    },
+    "elements": 17039360
+  },
+  "matched": {
+    "qkvz": {
+      "baseline_ms": 4.65992,
+      "paired_ms": 4.813056,
+      "speedup": 0.968183208339982,
+      "faster": 3,
+      "pairs": 16
+    },
+    "query": {
+      "baseline_ms": 1.096432,
+      "paired_ms": 1.108896,
+      "speedup": 0.9887599919198915,
+      "faster": 0,
+      "pairs": 16
+    },
+    "output": {
+      "baseline_ms": 2.580368,
+      "paired_ms": 2.19968,
+      "speedup": 1.1730651731160897,
+      "faster": 15,
+      "pairs": 16
+    }
+  }
+}

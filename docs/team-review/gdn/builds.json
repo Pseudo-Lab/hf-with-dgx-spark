@@ -1,0 +1,58 @@
+{
+  "Atlas-Inference/gdn": {
+    "alias": null,
+    "bytes": 3264439,
+    "commit": "7f064fcd95d78738918f1f52894699e6566249c3",
+    "files": 6,
+    "sha256": "f690c593adda68a3b2764b567791dadf28869e6446a3becda0a6f40ac4e10cd6",
+    "variant": "torch212-cxx11-cu130-aarch64-linux"
+  },
+  "kernels-community/activation": {
+    "alias": "v2",
+    "bytes": 5941481,
+    "commit": "ac1456bb9b6a4afaafda9e7813162f9a6b8fd762",
+    "files": 8,
+    "sha256": "4f467491bc05770fc19ad6817a58c50b5e927ab7a70da2174d1c9ef86071f649",
+    "variant": "torch-stable-abi210-cu130-aarch64-linux"
+  },
+  "kernels-community/einops": {
+    "alias": "v1",
+    "bytes": 140989,
+    "commit": "67e5a843493541a978112ba53c8fb53f331949b3",
+    "files": 21,
+    "sha256": "0251a8e053db88bbb1c94b35ed905ed2ab85b4357ef47db8b40d5262e30da96d",
+    "variant": "torch-cuda"
+  },
+  "kernels-community/fla": {
+    "alias": "v3",
+    "bytes": 3281839,
+    "commit": "14c59d36abbf3a0762d10ea79f0d796bbfc436e2",
+    "files": 335,
+    "sha256": "2c9dac9691d2147b270993c04e831c187504bd027b4ef237ddc9b5c29d2b3952",
+    "variant": "torch-cuda"
+  },
+  "kernels-community/liger-kernels": {
+    "alias": "v4",
+    "bytes": 201609,
+    "commit": "fe4e1ad7906166844d13b4a3c628f11caa0c2eeb",
+    "files": 21,
+    "sha256": "06a56630c080688dac37dd6f59496783063dca8d959816f34ffaf80bc1d86c78",
+    "variant": "torch-cuda"
+  },
+  "kernels-community/mamba-ssm": {
+    "alias": "v7",
+    "bytes": 742257612,
+    "commit": "d09bf9f3939df60dbe914f34c0201f42852c8c04",
+    "files": 43,
+    "sha256": "19f2c7791c038bb65754cd7aa4d9cddf75cc86b4af34f5c1b7f2da53e9bcc910",
+    "variant": "torch212-cu130-aarch64-linux"
+  },
+  "kernels-community/rotary": {
+    "alias": "v2",
+    "bytes": 10975341,
+    "commit": "98489101bc4e52735ec8112dc3ef12199086b320",
+    "files": 7,
+    "sha256": "7c66642f012521557d583484641f0a1aa94f20040e524b61512a40762d2c78c1",
+    "variant": "torch212-cu130-aarch64-linux"
+  }
+}

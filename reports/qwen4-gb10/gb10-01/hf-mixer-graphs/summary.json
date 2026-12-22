@@ -1,0 +1,438 @@
+{
+  "bf16": {
+    "cases": {
+      "prefix256": {
+        "prepare_ns": 1317301995.5,
+        "bytes": 108739072,
+        "direct_ns": 233235867.5,
+        "direct_by_worker_ns": [
+          231709040.0,
+          233268601.5
+        ],
+        "direct_a_ns": 246364914.5,
+        "direct_b_ns": 220528918.0,
+        "graph_ns": 194955874.5,
+        "graph_by_worker_ns": [
+          194955874.5,
+          195181258.5
+        ],
+        "graph_a_ns": 208713093.0,
+        "graph_b_ns": 182214012.5,
+        "payback": 35
+      },
+      "prefix257": {
+        "prepare_ns": 1291168338.5,
+        "bytes": 109891584,
+        "direct_ns": 237138456.5,
+        "direct_by_worker_ns": [
+          239393187.0,
+          235455377.5
+        ],
+        "direct_a_ns": 250094417.5,
+        "direct_b_ns": 223667553.0,
+        "graph_ns": 203114743.5,
+        "graph_by_worker_ns": [
+          203017335.0,
+          203114743.5
+        ],
+        "graph_a_ns": 215891061.5,
+        "graph_b_ns": 190065752.5,
+        "payback": 38
+      },
+      "prefix511": {
+        "prepare_ns": 1682259282.5,
+        "bytes": 118428160,
+        "direct_ns": 284824942.5,
+        "direct_by_worker_ns": [
+          285487689.0,
+          283984885.5
+        ],
+        "direct_a_ns": 287891278.5,
+        "direct_b_ns": 281308794.5,
+        "graph_ns": 267087586.0,
+        "graph_by_worker_ns": [
+          267422536.0,
+          267087586.0
+        ],
+        "graph_a_ns": 269528365.0,
+        "graph_b_ns": 264541107.0,
+        "payback": 95
+      },
+      "prefix512": {
+        "prepare_ns": 1665840811.0,
+        "bytes": 118342144,
+        "direct_ns": 283910024.0,
+        "direct_by_worker_ns": [
+          284802893.5,
+          283372804.0
+        ],
+        "direct_a_ns": 289193235.0,
+        "direct_b_ns": 278876868.0,
+        "graph_ns": 265624503.5,
+        "graph_by_worker_ns": [
+          266146307.0,
+          265232228.0
+        ],
+        "graph_a_ns": 271267586.5,
+        "graph_b_ns": 260347706.5,
+        "payback": 92
+      },
+      "prefix513": {
+        "prepare_ns": 1666519896.5,
+        "bytes": 118454272,
+        "direct_ns": 286296296.5,
+        "direct_by_worker_ns": [
+          287175166.0,
+          285977453.5
+        ],
+        "direct_a_ns": 290927921.0,
+        "direct_b_ns": 282577051.0,
+        "graph_ns": 274467398.0,
+        "graph_by_worker_ns": [
+          274964769.5,
+          274148667.5
+        ],
+        "graph_a_ns": 278590788.5,
+        "graph_b_ns": 270731792.5,
+        "payback": 141
+      },
+      "prefix1023": {
+        "prepare_ns": 2500100033.5,
+        "bytes": 104010240,
+        "direct_ns": 377816856.0,
+        "direct_by_worker_ns": [
+          377695835.5,
+          378373837.5
+        ],
+        "direct_a_ns": 381655285.0,
+        "direct_b_ns": 376318770.0,
+        "graph_ns": 394760012.0,
+        "graph_by_worker_ns": [
+          394668760.5,
+          395166664.5
+        ],
+        "graph_a_ns": 399684570.5,
+        "graph_b_ns": 392142851.0,
+        "payback": null
+      },
+      "prefix1024": {
+        "prepare_ns": 2493334496.5,
+        "bytes": 137548288,
+        "direct_ns": 377370270.0,
+        "direct_by_worker_ns": [
+          377541161.5,
+          377052097.5
+        ],
+        "direct_a_ns": 380315456.0,
+        "direct_b_ns": 375480678.5,
+        "graph_ns": 396916575.5,
+        "graph_by_worker_ns": [
+          397524914.0,
+          396916575.5
+        ],
+        "graph_a_ns": 401124142.5,
+        "graph_b_ns": 394708007.0,
+        "payback": null
+      },
+      "prefix1025": {
+        "prepare_ns": 2427401837.0,
+        "bytes": 146409472,
+        "direct_ns": 379927734.5,
+        "direct_by_worker_ns": [
+          380561442.5,
+          379757331.5
+        ],
+        "direct_a_ns": 383742494.5,
+        "direct_b_ns": 376431439.5,
+        "graph_ns": 402747256.0,
+        "graph_by_worker_ns": [
+          403418309.5,
+          402301267.0
+        ],
+        "graph_a_ns": 407856716.5,
+        "graph_b_ns": 399616242.5,
+        "payback": null
+      },
+      "prefix2048": {
+        "prepare_ns": 4552664374.0,
+        "bytes": 175960576,
+        "direct_ns": 591443548.0,
+        "direct_by_worker_ns": [
+          586114091.5,
+          594034029.0
+        ],
+        "direct_a_ns": 595112526.0,
+        "direct_b_ns": 589824134.0,
+        "graph_ns": 681036961.5,
+        "graph_by_worker_ns": [
+          680474183.5,
+          681858317.0
+        ],
+        "graph_a_ns": 683275402.5,
+        "graph_b_ns": 677399093.0,
+        "payback": null
+      },
+      "4096-table": {
+        "prepare_ns": 3891722934.0,
+        "bytes": 176098816,
+        "direct_ns": 586041197.0,
+        "direct_by_worker_ns": [
+          586218856.5,
+          585333296.0
+        ],
+        "direct_a_ns": 586053997.5,
+        "direct_b_ns": 585214365.5,
+        "graph_ns": 675919759.0,
+        "graph_by_worker_ns": [
+          676580029.5,
+          675038583.5
+        ],
+        "graph_a_ns": 674871211.5,
+        "graph_b_ns": 676580029.5,
+        "payback": null
+      },
+      "4096-explain": {
+        "prepare_ns": 4493494311.0,
+        "bytes": 176098816,
+        "direct_ns": 588926648.5,
+        "direct_by_worker_ns": [
+          589924034.5,
+          585418188.5
+        ],
+        "direct_a_ns": 583980479.5,
+        "direct_b_ns": 591214553.5,
+        "graph_ns": 675463846.5,
+        "graph_by_worker_ns": [
+          675935359.5,
+          674601457.5
+        ],
+        "graph_a_ns": 672617379.5,
+        "graph_b_ns": 676770258.0,
+        "payback": null
+      }
+    },
+    "complete": {
+      "direct": 7003730744.5,
+      "graph": 7184850605.5
+    },
+    "generated": 768
+  },
+  "w3-shared": {
+    "cases": {
+      "prefix256": {
+        "prepare_ns": 687974131.0,
+        "bytes": 108739072,
+        "direct_ns": 111245458.5,
+        "direct_by_worker_ns": [
+          111934240.0,
+          110705902.0
+        ],
+        "direct_a_ns": 114924581.0,
+        "direct_b_ns": 108218567.5,
+        "graph_ns": 109284971.5,
+        "graph_by_worker_ns": [
+          110219785.5,
+          108895551.5
+        ],
+        "graph_a_ns": 113095036.0,
+        "graph_b_ns": 106239386.5,
+        "payback": 351
+      },
+      "prefix257": {
+        "prepare_ns": 715138468.0,
+        "bytes": 109891584,
+        "direct_ns": 114007340.5,
+        "direct_by_worker_ns": [
+          115720910.0,
+          113139102.5
+        ],
+        "direct_a_ns": 117811138.5,
+        "direct_b_ns": 111131447.5,
+        "graph_ns": 116811166.5,
+        "graph_by_worker_ns": [
+          116409616.5,
+          117135428.0
+        ],
+        "graph_a_ns": 119736929.5,
+        "graph_b_ns": 113290148.5,
+        "payback": null
+      },
+      "prefix511": {
+        "prepare_ns": 964340705.5,
+        "bytes": 118428160,
+        "direct_ns": 150318367.5,
+        "direct_by_worker_ns": [
+          150921872.5,
+          149369142.5
+        ],
+        "direct_a_ns": 150714633.5,
+        "direct_b_ns": 149601675.0,
+        "graph_ns": 168279513.0,
+        "graph_by_worker_ns": [
+          169322180.0,
+          167526366.5
+        ],
+        "graph_a_ns": 169550189.5,
+        "graph_b_ns": 167344502.0,
+        "payback": null
+      },
+      "prefix512": {
+        "prepare_ns": 960267465.5,
+        "bytes": 118342144,
+        "direct_ns": 149699501.0,
+        "direct_by_worker_ns": [
+          151233928.5,
+          147909497.5
+        ],
+        "direct_a_ns": 150630136.5,
+        "direct_b_ns": 147972775.5,
+        "graph_ns": 167252956.5,
+        "graph_by_worker_ns": [
+          167451565.5,
+          166740619.5
+        ],
+        "graph_a_ns": 169545437.0,
+        "graph_b_ns": 166437690.5,
+        "payback": null
+      },
+      "prefix513": {
+        "prepare_ns": 992229155.5,
+        "bytes": 118454272,
+        "direct_ns": 152580751.5,
+        "direct_by_worker_ns": [
+          153257416.0,
+          151820007.5
+        ],
+        "direct_a_ns": 153444280.5,
+        "direct_b_ns": 151868901.5,
+        "graph_ns": 176528366.0,
+        "graph_by_worker_ns": [
+          177331784.5,
+          175510691.0
+        ],
+        "graph_a_ns": 177836115.0,
+        "graph_b_ns": 175200705.5,
+        "payback": null
+      },
+      "prefix1023": {
+        "prepare_ns": 1612953454.5,
+        "bytes": 104010240,
+        "direct_ns": 240201206.5,
+        "direct_by_worker_ns": [
+          241214357.0,
+          239433931.5
+        ],
+        "direct_a_ns": 241424341.5,
+        "direct_b_ns": 239009456.0,
+        "graph_ns": 297630397.5,
+        "graph_by_worker_ns": [
+          299212947.0,
+          295018640.0
+        ],
+        "graph_a_ns": 298657751.0,
+        "graph_b_ns": 295653476.0,
+        "payback": null
+      },
+      "prefix1024": {
+        "prepare_ns": 1605307175.0,
+        "bytes": 137548288,
+        "direct_ns": 240365987.5,
+        "direct_by_worker_ns": [
+          241173763.0,
+          239390276.0
+        ],
+        "direct_a_ns": 240527604.0,
+        "direct_b_ns": 240218099.0,
+        "graph_ns": 296310590.5,
+        "graph_by_worker_ns": [
+          297750780.5,
+          294623366.5
+        ],
+        "graph_a_ns": 297902324.0,
+        "graph_b_ns": 295887029.5,
+        "payback": null
+      },
+      "prefix1025": {
+        "prepare_ns": 1649357970.5,
+        "bytes": 146409472,
+        "direct_ns": 243503718.5,
+        "direct_by_worker_ns": [
+          244087997.0,
+          243095265.5
+        ],
+        "direct_a_ns": 244579915.0,
+        "direct_b_ns": 242912364.5,
+        "graph_ns": 303789169.0,
+        "graph_by_worker_ns": [
+          304159818.0,
+          303600542.5
+        ],
+        "graph_a_ns": 304839821.5,
+        "graph_b_ns": 303508119.0,
+        "payback": null
+      },
+      "prefix2048": {
+        "prepare_ns": 3014784398.0,
+        "bytes": 175960576,
+        "direct_ns": 450739097.5,
+        "direct_by_worker_ns": [
+          450363908.5,
+          451528032.5
+        ],
+        "direct_a_ns": 452363050.5,
+        "direct_b_ns": 449465204.0,
+        "graph_ns": 578933799.5,
+        "graph_by_worker_ns": [
+          580526443.0,
+          577210684.0
+        ],
+        "graph_a_ns": 579411339.5,
+        "graph_b_ns": 577423634.5,
+        "payback": null
+      },
+      "4096-table": {
+        "prepare_ns": 3030707662.5,
+        "bytes": 176098816,
+        "direct_ns": 450712790.5,
+        "direct_by_worker_ns": [
+          451577139.5,
+          449692579.0
+        ],
+        "direct_a_ns": 450955207.5,
+        "direct_b_ns": 450299709.0,
+        "graph_ns": 579023677.0,
+        "graph_by_worker_ns": [
+          580720238.0,
+          575682999.5
+        ],
+        "graph_a_ns": 579231089.0,
+        "graph_b_ns": 578584892.0,
+        "payback": null
+      },
+      "4096-explain": {
+        "prepare_ns": 3011993168.0,
+        "bytes": 176098816,
+        "direct_ns": 450625132.0,
+        "direct_by_worker_ns": [
+          452057561.5,
+          449097618.0
+        ],
+        "direct_a_ns": 451074889.0,
+        "direct_b_ns": 449695778.0,
+        "graph_ns": 576469201.5,
+        "graph_by_worker_ns": [
+          578087312.0,
+          575037567.0
+        ],
+        "graph_a_ns": 576266713.0,
+        "graph_b_ns": 576547812.0,
+        "payback": null
+      }
+    },
+    "complete": {
+      "direct": 4110995803.5,
+      "graph": 4352315685.0
+    },
+    "generated": 768
+  }
+}

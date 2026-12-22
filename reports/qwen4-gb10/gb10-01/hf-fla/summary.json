@@ -1,0 +1,109 @@
+{
+  "answers": {
+    "all": {
+      "correct": 314,
+      "correct_to_wrong": 13,
+      "mcnemar_p": 0.22948101302608848,
+      "requests": 450,
+      "same_ids": 202,
+      "same_logits": 0,
+      "wrong_to_correct": 21
+    },
+    "en": {
+      "correct": 97,
+      "correct_to_wrong": 1,
+      "mcnemar_p": 1.0,
+      "requests": 100,
+      "same_ids": 27,
+      "same_logits": 0,
+      "wrong_to_correct": 1
+    },
+    "kmmlu": {
+      "correct": 137,
+      "correct_to_wrong": 11,
+      "mcnemar_p": 0.6900379657745361,
+      "requests": 250,
+      "same_ids": 160,
+      "same_logits": 0,
+      "wrong_to_correct": 14
+    },
+    "ko": {
+      "correct": 80,
+      "correct_to_wrong": 1,
+      "mcnemar_p": 0.125,
+      "requests": 100,
+      "same_ids": 15,
+      "same_logits": 0,
+      "wrong_to_correct": 6
+    }
+  },
+  "gates": {
+    "code": {
+      "changed_cache": [
+        "conv",
+        "recurrent",
+        "keys",
+        "values",
+        "groups",
+        "tail"
+      ],
+      "changed_ids": 113,
+      "changed_logits_same_input": 3919380,
+      "decode_us": {
+        "fla": 1.3418667018413544,
+        "krew": 1.1285333583752315,
+        "torch": 16.965867082277935
+      },
+      "elements": 119685120,
+      "first_changed_id_zero_based": 15,
+      "fla": 41036112,
+      "krew": 0,
+      "late": 41036068,
+      "late_vs_fla": 1438,
+      "max_abs": 0.0625,
+      "nonfinite": 0,
+      "norm_only": 29545801,
+      "prefill_us": {
+        "fla": 87.78666655222575,
+        "krew": 91.29120111465454,
+        "torch": 728.3247947692871
+      },
+      "same_input_steps": 16,
+      "staged": 0,
+      "weight_only": 26294939
+    },
+    "short": {
+      "changed_cache": [
+        "conv",
+        "recurrent",
+        "keys",
+        "values",
+        "groups"
+      ],
+      "changed_ids": 126,
+      "changed_logits_same_input": 736810,
+      "decode_us": {
+        "fla": 1.3429333766301472,
+        "krew": 1.125866671403249,
+        "torch": 16.96106692155202
+      },
+      "elements": 21626880,
+      "first_changed_id_zero_based": 2,
+      "fla": 7419255,
+      "krew": 0,
+      "late": 7419264,
+      "late_vs_fla": 246,
+      "max_abs": 0.0625,
+      "nonfinite": 0,
+      "norm_only": 5337368,
+      "prefill_us": {
+        "fla": 6.156266729036967,
+        "krew": 5.9807998438676195,
+        "torch": 24.483733375867207
+      },
+      "same_input_steps": 3,
+      "staged": 0,
+      "weight_only": 4753789
+    }
+  }
+}

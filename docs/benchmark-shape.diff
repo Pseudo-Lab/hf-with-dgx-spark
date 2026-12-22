@@ -1,0 +1,42 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -517,3 +517,5 @@
+
+-            verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            verified = instance.out.shape == verify_result.shape and torch.allclose(
++                instance.out, verify_result, atol=1e-2
++            )
+             if not verified:
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -47,2 +47,23 @@
+     assert info.backend == "XPU"
++
++
++@pytest.mark.parametrize("shape", [(1, 4), (4,), (0, 4)])
++def test_benchmark_rejects_broadcastable_outputs(monkeypatch, shape):
++    import kernels
++
++    monkeypatch.setattr(kernels, "get_local_kernel", lambda path: SimpleNamespace(__name__="demo_abc1234"))
++    monkeypatch.setattr(benchmark, "_backend", lambda: CPU())
++
++    class Rows(benchmark.Benchmark):
++        def setup(self):
++            self.out = torch.empty(shape)
++
++        def benchmark_copy(self):
++            self.out.fill_(1)
++
++        def verify_copy(self):
++            return torch.ones(2 if shape == (1, 4) else 1, 4)
++
++    with pytest.raises(RuntimeError, match="Verification failed for copy"):
++        benchmark.run_benchmark_class(Rows, 2, 0, ".", True, "test")
+
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -329,3 +329,3 @@
+ - Time `benchmark_<workload>()` for `--iterations`
+-- If `verify_<workload>()` exists, check that outputs match
++- If `verify_<workload>()` exists, check that outputs have matching shapes and values
+   (`torch.allclose(..., atol=1e-2)`) and show a speedup vs the reference

@@ -1,0 +1,16 @@
+{
+  "reference": {
+    "cases": 28,
+    "tokens": 2230,
+    "logits": 553753600,
+    "cache_elements": 701503840,
+    "digest": "1cc2fb9bac01c0af021d8c21f29f1a000092fae4569d2ba533f0094d32b38e74"
+  },
+  "lossless-plus": {
+    "cases": 28,
+    "tokens": 2230,
+    "logits": 553753600,
+    "cache_elements": 701503840,
+    "digest": "1cc2fb9bac01c0af021d8c21f29f1a000092fae4569d2ba533f0094d32b38e74"
+  }
+}

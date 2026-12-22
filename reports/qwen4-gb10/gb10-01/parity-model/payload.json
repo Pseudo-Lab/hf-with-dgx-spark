@@ -1,0 +1,53 @@
+{
+  "ring-mid": {
+    "sha256": "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57",
+    "bytes": 24908023424,
+    "header": 260488,
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "residuals": 0,
+    "extra_bytes": 0,
+    "extra_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "parity-h16": {
+    "sha256": "5511a231e70a9b83438862c70762f95343ec7ca4dda87af94f2794497545d772",
+    "bytes": 27927944552,
+    "header": 282736,
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "residuals": 80,
+    "extra_bytes": 3019898880,
+    "extra_sha256": "b79a2e15f0a293ec216c0473b94394e5740db570c8875d0a0baf941118503bc4"
+  },
+  "verified": "355a3bdc6ba71307cce61e28d882cc4f54aaa48e14a73a45316d8e5051d2ff47"
+}

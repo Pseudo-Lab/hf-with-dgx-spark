@@ -1,0 +1,15 @@
+<<<<<<< SEARCH
+<input type="number" id="seconds" min="0.01" step="any">
+=======
+<input type="number" id="seconds" min="0" step="any">
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+if(isNaN(seconds)||seconds<=0){$error.textContent='총 걸린 초는 0보다 커야 합니다.';$seconds.focus();return;}
+if(!/^\d+(\.\d+)?$/.test(secondsStr)){$error.textContent='총 걸린 초에 소수점이 아닌 값을 입력해 주세요.';$seconds.focus();return;}
+var decPart=secondsStr.split('.')[1];
+if(decPart&&decPart.length>1){$error.textContent='총 걸린 초는 소수 둘째 자리까지 입력할 수 있습니다.';$seconds.focus();return;}
+=======
+if(isNaN(seconds)||!isFinite(seconds)||seconds<=0){$error.textContent='총 걸린 초는 0보다 큰 유한한 수여야 합니다.';$seconds.focus();return;}
+if(!/^\d+(\.\d+)?$/.test(secondsStr)){$error.textContent='총 걸린 초에 소수점이 아닌 값을 입력해 주세요.';$seconds.focus();return;}
+>>>>>>> REPLACE
