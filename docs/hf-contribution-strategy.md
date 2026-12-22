@@ -1,8 +1,10 @@
 # 세 사람이 함께 진행할 Hugging Face 기여 계획
 
-**[huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에 `kernels benchmark`가 오답을 통과시키는 문제를 보고했다.** CPU에서 숫자 두 개로 재현된다. 수정 범위는 기준 함수가 실행되기 직전의 출력 보존으로 한정했다. 아래에 Transformers 성능 논의와 FlashAttention 4, Qwen-Image VAE를 담당할 사람이 확인할 자료도 모았다.
+**[huggingface/kernels#1124](https://github.com/huggingface/kernels/issues/1124)에 `kernels benchmark`가 오답을 통과시키는 검증 정확성 문제를 보고했다.** CPU에서 숫자 두 개로 재현된다. 기준 함수가 커널 출력을 덮는 경우를 막으면서 기존 벤치마크의 출력 조립 방식도 지원하는 수정이 필요하다. 아래에 Transformers 성능 논의와 FlashAttention 4, Qwen-Image VAE를 담당할 사람이 확인할 자료도 모았다.
 
 `junejae` 계정으로 2026년 12월 21일 [영문 재현 코드와 수정 제안](hf-benchmark-issue.md)을 등록했다. 메인테이너의 검토를 기다리고 있다. 코드 PR과 Hub 배포는 진행하지 않았다. 프로젝트 저장소의 리뷰와 상위 저장소에 보낸 제안을 구분한다.
+
+2026년 12월 22일 이슈 본문에 영향 범위를 보강했다. 배포된 `kernels` 패키지 0.12.0~0.19.3의 24개 버전에서 같은 비교 순서를 확인했고 최신 0.19.3에서도 오판을 재현했다. 공개 커뮤니티 벤치마크 파일 59개의 정적 검사에서는 실제로 같은 버퍼를 덮어쓴 사례를 확인하지 못했다. 따라서 영향을 받은 기존 실행·게시 결과의 수는 현재 알 수 없다. 확인된 영향은 벤치마크 검증 결과의 신뢰도에 해당한다.
 
 ## 1. 첫 이슈에 필요한 증거
 

@@ -69,6 +69,49 @@ class Review(unittest.TestCase):
         ):
             verify.select("summary")
 
+    def test_products_check_both_capture_sets_and_only_products(self):
+        chosen = verify.select("products")
+        self.assertEqual(
+            chosen, tuple(t for t in verify.CHECKS if t[0] == verify.PRODUCTS)
+        )
+        self.assertTrue(set(chosen) <= set(verify.select("quality")))
+        self.assertTrue(set(chosen) <= set(verify.select("summary")))
+        required = (
+            (verify.PRODUCTS, "audit.py", "--git"),
+            (verify.PRODUCTS, "audit_handoff.py", "--git"),
+            (verify.PRODUCTS, "captures.py", None),
+            (verify.PRODUCTS, "captures.py", None, "--handoff"),
+            (verify.PRODUCTS, "precision.py", None),
+        )
+        for need in required:
+            self.assertIn(need, chosen)
+            altered = tuple(row for row in verify.CHECKS if row != need)
+            with (
+                self.subTest(missing=need),
+                patch.object(verify, "CHECKS", altered),
+                self.assertRaisesRegex(ValueError, "product"),
+            ):
+                verify.select("products")
+        for extra in (required[0], (verify.PRODUCTS, "captures.py", None, "--other")):
+            with (
+                patch.object(verify, "CHECKS", (*verify.CHECKS, extra)),
+                self.assertRaisesRegex(ValueError, "product"),
+            ):
+                verify.select("products")
+
+    def test_product_list_does_not_launch_inference(self):
+        log = io.StringIO()
+        with patch.object(verify.subprocess, "run") as run, redirect_stdout(log):
+            self.assertEqual(verify.run(True, "products", list_only=True), 0)
+            run.assert_not_called()
+        lines = log.getvalue().splitlines()
+        prefix = "experiments/qwen4-products/"
+        self.assertTrue(all(s.startswith(prefix) for s in lines))
+        self.assertIn(prefix + "audit_handoff.py --git", lines)
+        self.assertIn(prefix + "captures.py --handoff", lines)
+        self.assertIn(prefix + "captures.py", lines)
+        self.assertEqual(len(lines), len(verify.select("products")))
+
     def test_read_only_list(self):
         log = io.StringIO()
         with patch.object(verify.subprocess, "run") as run, redirect_stdout(log):

@@ -19,6 +19,14 @@ CHECKS = (
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
     (PRODUCTS, "audit.py", "--git"),
+    (PRODUCTS, "audit_energy.py", "--git"),
+    (PRODUCTS, "test_audit_energy.py", None),
+    (PRODUCTS, "test_energy.py", None),
+    (PRODUCTS, "audit_edits.py", "--git"),
+    (PRODUCTS, "test_audit_edits.py", None),
+    (PRODUCTS, "file_times.py", None),
+    (PRODUCTS, "test_file_times.py", None),
+    (LOWBIT, "test_code_lookup.py", None),
     (PRODUCTS, "audit_handoff.py", "--git"),
     (PRODUCTS, "test_handoff.py", None),
     (PRODUCTS, "captures.py", None, "--handoff"),
@@ -1152,6 +1160,14 @@ SUMMARY = (
     (DATA.parent, "pr_summary.py", None),
     (DATA.parent, "test_pr_summary.py", None),
     (PRODUCTS, "audit.py", "--git"),
+    (PRODUCTS, "audit_energy.py", "--git"),
+    (PRODUCTS, "test_audit_energy.py", None),
+    (PRODUCTS, "test_energy.py", None),
+    (PRODUCTS, "audit_edits.py", "--git"),
+    (PRODUCTS, "test_audit_edits.py", None),
+    (PRODUCTS, "file_times.py", None),
+    (PRODUCTS, "test_file_times.py", None),
+    (LOWBIT, "test_code_lookup.py", None),
     (PRODUCTS, "audit_handoff.py", "--git"),
     (PRODUCTS, "test_handoff.py", None),
     (PRODUCTS, "captures.py", None, "--handoff"),
@@ -1184,6 +1200,7 @@ SUMMARY = (
 FOCUS = {
     "summary": (),
     "team": (),
+    "products": (),
     "attention": (
         "qsa_check.py",
         "index_order_check.py",
@@ -1442,6 +1459,14 @@ def select(focus):
                 f"Missing summary checks {sorted(row[1] for row in missing)}"
             )
         return tuple(row for row in CHECKS if row in SUMMARY)
+    if focus == "products":
+        # captures.py has two distinct argument lists. A filename-only
+        # comparison would miss the loss of the handoff screenshots.
+        expected = {row for row in SUMMARY if row[0] == PRODUCTS}
+        chosen = tuple(row for row in CHECKS if row[0] == PRODUCTS)
+        if not expected or set(chosen) != expected or len(chosen) != len(expected):
+            raise ValueError("Missing, extra or duplicated product checks")
+        return chosen
     if focus == "team":
         team = BASE.parent / "docs" / "team-review"
         chosen = tuple(row for row in CHECKS if row[0].is_relative_to(team))
@@ -1461,6 +1486,13 @@ def select(focus):
             (PRODUCTS, name)
             for name in (
                 "audit.py",
+                "audit_energy.py",
+                "test_audit_energy.py",
+                "test_energy.py",
+                "audit_edits.py",
+                "test_audit_edits.py",
+                "file_times.py",
+                "test_file_times.py",
                 "audit_handoff.py",
                 "test_handoff.py",
                 "test_audit_handoff.py",

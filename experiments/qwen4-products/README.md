@@ -154,3 +154,34 @@ python -BES precision.py --source "$SOURCE" --updates "$OUTPUT"
 ```
 
 [BF16 12쌍의 대응표](../../reports/qwen4-gb10/gb10-01/product-updates/bf16-pairs.csv)는 처음 개발한 아홉 건과 인수인계 세 건의 초, 나노초, ID·응답·HTML·검산 로짓·상태 지문을 한 줄씩 맞췄다. 인수인계에는 그 단계에서 역순으로 반복한 시간이 없으므로 재측정 열을 비워 두었다.
+
+## 코드 입력 검색과 같은 요청의 재실행
+
+[결과와 한계](../../reports/qwen4-gb10/code-edits.md) · [고정한 요청과 실행 순서](edit-plan.md) · [요청별 시간](../../reports/qwen4-gb10/gb10-01/code-edits/requests.csv) · [108쌍의 원시 시간](../../reports/qwen4-gb10/gb10-01/code-edits/pairs.csv)
+
+```bash
+python3 -BES test_audit_edits.py
+python3 -BES audit_edits.py --git
+python3 -BES test_file_times.py
+python3 -BES file_times.py
+```
+
+`audit_edits.py`는 원래 출력·전체 어휘 로짓·마지막 캐시와 각 제안의 수락 이력을 검산한다. `file_times.py`는 첫 개발과 인수인계 당시 디스크에 남은 71개 응답 파일의 시각을 저장된 표와 맞춘다. 처음 측정할 때의 파일이 없는 복제 환경에서는 [공개된 시간표](../../reports/qwen4-gb10/gb10-01/product-file-times.csv)와 해시를 확인한다.
+
+## 같은 답변을 생성하는 동안의 GPU 에너지
+
+[측정 결과](../../reports/qwen4-gb10/product-energy.md) · [측정 범위와 실행 순서](energy-plan.md) · [원시 계수기 기록](../../reports/qwen4-gb10/gb10-01/product-energy/requests.csv)
+
+```bash
+python3 -BES test_energy.py
+python3 -BES test_audit_energy.py
+python3 -BES audit_energy.py --git
+```
+
+Hibana fast의 원래 계측 실행기는 여섯 응답을 측정한 뒤 `run.json`을 저장할 폴더가 없어 종료됐다. 결과표에는 새 프로세스에서 다시 측정한 여섯 응답을 사용했다. 재현할 때는 엔진과 연구 코드를 각각 고정 커밋 `a8f2459236dedc3c00c51079ea242b6427e3ae98`, `42581cc4ab00ca12887c831dff4f12ab12bb6735`의 깨끗한 체크아웃에 두고 아래 래퍼를 실행한다. 래퍼는 마지막 부가 기록의 폴더만 만든다. `OUTPUT`은 비어 있는 새 출력 경로다.
+
+```bash
+python3 -Bu retry_energy_hibana.py hibana --study "$STUDY" --engine "$PEER" \
+    --folder "$OUTPUT" --root "$CKPT" --source "$SOURCE" \
+    --updates "$UPDATES" --edits "$EDITS" --work "$WORK" --hf "$HF_CACHE"
+```

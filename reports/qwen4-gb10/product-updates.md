@@ -205,3 +205,5 @@ KREW BF16의 실험 비교 앱 첫 파일의 생성 시간은 26.232829548초였
 Sparkles와 Hibana는 생성 ID와 제출 파일, 브라우저 결과를 보존했다. 두 외부 구현의 로짓·캐시는 비교하지 않았다. 원본 Transformers BF16의 일부 연산에는 PyTorch 대체 구현이 쓰였다. 다른 환경의 속도비로 일반화할 수 없다. 작업 세 개와 첫 개발의 재실행 한 번으로 순위의 안정성이나 답변의 일반적인 우열을 판단할 수 없다. 화면 미감은 자동 채점에 포함하지 않았다.
 
 [입력](../../experiments/qwen4-products/handoff.py) · [생성 및 계측](../../experiments/qwen4-products/run_handoff.py) · [검산 코드](../../experiments/qwen4-products/audit_handoff.py) · [화면별 차이](gb10-01/product-updates/captures.json)
+
+같은 요청을 세 가지 토큰 제안 방식으로 다시 실행한 [코드 입력 검색 결과](code-edits.md)와 생성 중의 [GPU 에너지](product-energy.md)를 별도로 기록했다. 두 실험은 첫 개발과 인수인계의 채점 결과를 바꾸지 않는다.

@@ -8,6 +8,12 @@
 
 In [run_benchmark_class](https://github.com/huggingface/kernels/blob/8d5cd42b5e41fb35607737fe3f4a7df6df57f59b/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520), `verify_fn()` runs before `torch.allclose` reads `instance.out`. By then both tensors contain the reference values. This is easy to hit when preallocating outputs to avoid allocations in the timed reference.
 
+### Impact on benchmark results
+
+This is a correctness defect in the benchmark's verification gate. When a `verify_*` method writes its reference into storage overlapping `instance.out`, an incorrect kernel can be marked `verified: true`. The [result record](https://github.com/huggingface/kernels/blob/1277d2d6d9d8a48ca2a0369cd881a385db02b402/kernels/src/kernels/_internals/cli/benchmark_results.py#L140-L157) retains that flag and the [CLI can save or push records to a Hub dataset](https://github.com/huggingface/kernels/blob/1277d2d6d9d8a48ca2a0369cd881a385db02b402/kernels/src/kernels/_internals/cli/benchmark.py#L850-L869). This can make an invalid optimization appear to pass validation. The reproducer establishes a false pass in the runner. It does not establish that an existing deployed kernel or published dataset contains one.
+
+The same call order appears in the source of 24 published `kernels` wheels from 0.12.0 through 0.19.3. I also reproduced `shared True / independent rejected / correct True` on the released 0.19.3 CPU runner. [Current main](https://github.com/huggingface/kernels/blob/1277d2d6d9d8a48ca2a0369cd881a385db02b402/kernels/src/kernels/_internals/cli/benchmark.py#L512-L520) still calls the reference before comparing. The trigger requires overlapping storage. A static inspection of 59 benchmark scripts (180 `verify_*` methods) in [kernels-community at 0d37d34](https://github.com/huggingface/kernels-community/tree/0d37d3404139f08337764dd6a77ee28be0775de9) found no confirmed example that overwrites the kernel output in that way. The number of affected historical runs or records is therefore unknown. A runner-level regression test would protect future benchmark submissions using reused output buffers.
+
 ### Steps to reproduce
 
 Run this with PyTorch and `kernels[benchmark]==0.19.1`. A CPU wheel works. The mock only replaces the local kernel loader.
@@ -49,7 +55,7 @@ with patch("kernels.get_local_kernel", return_value=demo):
             print(case, "rejected")
 ```
 
-Observed on 0.19.1 and `main` at `8d5cd42b5`
+Observed on 0.19.1, 0.19.3 (CPU), and `main` at `8d5cd42b5`
 
 ```text
 shared True
@@ -65,7 +71,7 @@ Both incorrect cases should raise `Verification failed for rows`. The correct ca
 
 ### Environment
 
-- Kernels 0.19.1 and 0.20.0.dev0 at `8d5cd42b5e41fb35607737fe3f4a7df6df57f59b`
+- Kernels 0.19.1 and 0.19.3 released wheels, plus 0.20.0.dev0 at `8d5cd42b5e41fb35607737fe3f4a7df6df57f59b`
 - CPython 3.12.14, Ubuntu 24.04.5 LTS, aarch64
 - PyTorch 2.14.1+cpu and 2.14.1+cu130 (NVIDIA GB10, CUDA 13.0)
 
