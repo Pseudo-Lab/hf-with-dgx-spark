@@ -1,0 +1,217 @@
+diff --git a/kernel-builder/src/main.rs b/kernel-builder/src/main.rs
+index 656950d..c04c2e2 100644
+--- a/kernel-builder/src/main.rs
++++ b/kernel-builder/src/main.rs
+@@ -127,6 +127,10 @@ enum Commands {
+         #[arg(long)]
+         create_pr: bool,
+
++        /// Check a per-ref file limit after each planned batch, before sending file commits.
++        #[arg(long, value_name = "COUNT")]
++        max_files_per_ref: Option<std::num::NonZeroUsize>,
++
+         /// Write a machine-readable JSON summary of the upload to this path.
+         #[arg(long, value_name = "PATH")]
+         output_json: Option<PathBuf>,
+@@ -314,6 +318,7 @@ fn main() -> Result<()> {
+             private,
+             repo_type,
+             create_pr,
++            max_files_per_ref,
+             output_json,
+             quiet,
+         } => {
+@@ -331,6 +336,7 @@ fn main() -> Result<()> {
+                 private,
+                 repo_type,
+                 create_pr,
++                max_files_per_ref,
+                 output_json,
+                 quiet,
+             })
+diff --git a/kernel-builder/src/upload.rs b/kernel-builder/src/upload.rs
+index 72beff6..7149322 100644
+--- a/kernel-builder/src/upload.rs
++++ b/kernel-builder/src/upload.rs
+@@ -104,6 +104,10 @@ pub struct UploadArgs {
+     #[arg(long)]
+     pub create_pr: bool,
+
++    /// Check a per-ref file limit after each planned batch, before sending file commits.
++    #[arg(long, value_name = "COUNT")]
++    pub max_files_per_ref: Option<std::num::NonZeroUsize>,
++
+     /// Write a machine-readable JSON summary of the upload to this path.
+     #[arg(long, value_name = "PATH")]
+     pub output_json: Option<PathBuf>,
+@@ -291,8 +295,13 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+
+     // Diff against the pull request when updating one, since it may already
+     // differ from the branch it targets.
+-    let main_existing_files = list_repo_files(&repo, &revision_of(MAIN_BRANCH));
+-    let version_existing_files = list_repo_files(&repo, &revision_of(&branch));
++    let strict = args.max_files_per_ref.is_some();
++    let main_existing_files = list_repo_files(&repo, &revision_of(MAIN_BRANCH), strict)?;
++    let version_existing_files = if branch == MAIN_BRANCH {
++        &main_existing_files
++    } else {
++        &list_repo_files(&repo, &revision_of(&branch), strict)?
++    };
+
+     let mut operations_by_branch = collect_commit_ops(
+         &kernel_dir,
+@@ -300,7 +309,7 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+         &variants,
+         &branch,
+         &main_existing_files,
+-        &version_existing_files,
++        version_existing_files,
+     )?;
+
+     if branch != MAIN_BRANCH
+@@ -332,6 +341,14 @@ fn run_upload_typed<T: RepoType>(args: UploadArgs) -> Result<()> {
+         .map(|(branch, ops)| {
+             let batches = commit_batches(ops)
+                 .wrap_err_with(|| format!("Cannot plan upload to branch `{branch}`"))?;
++            if let Some(limit) = args.max_files_per_ref {
++                let current = if branch == MAIN_BRANCH {
++                    &main_existing_files
++                } else {
++                    version_existing_files
++                };
++                check_file_limit(&revision_of(&branch), current, &batches, limit.get())?;
++            }
+             Ok((branch, batches))
+         })
+         .collect::<Result<BTreeMap<_, _>>>()?;
+@@ -690,20 +707,60 @@ fn try_find_open_upload_prs<T: RepoType>(
+     Ok(prs)
+ }
+
+-/// List the paths of all files at `revision`, or an empty set if the listing
+-/// fails (e.g. the revision does not exist yet in a fresh repository).
+-fn list_repo_files<T: RepoType>(repo: &HFRepositorySync<T>, revision: &str) -> BTreeSet<String> {
+-    repo.list_tree()
++/// Keep the default best-effort behavior for fresh repositories. With a
++/// requested file budget an unknown tree cannot safely count as empty.
++fn list_repo_files<T: RepoType>(
++    repo: &HFRepositorySync<T>,
++    revision: &str,
++    strict: bool,
++) -> Result<BTreeSet<String>> {
++    let listing = repo
++        .list_tree()
+         .revision(revision.to_owned())
+         .recursive(true)
+-        .send()
+-        .unwrap_or_default()
++        .send();
++    let entries = if strict {
++        listing.wrap_err_with(|| format!("Cannot count files at `{revision}`"))?
++    } else {
++        listing.unwrap_or_default()
++    };
++    Ok(entries
+         .into_iter()
+         .filter_map(|entry| match entry {
+             hf_hub::repository::RepoTreeEntry::File { path, .. } => Some(path),
+             hf_hub::repository::RepoTreeEntry::Directory { .. } => None,
+         })
+-        .collect()
++        .collect())
++}
++
++/// Count paths, not operations. A replacement may add no new file.
++/// Check each commit boundary: a later deletion cannot rescue an earlier push.
++fn check_file_limit(
++    revision: &str,
++    existing: &BTreeSet<String>,
++    batches: &[Vec<CommitOperation>],
++    limit: usize,
++) -> Result<()> {
++    let mut paths: BTreeSet<&str> = existing.iter().map(String::as_str).collect();
++    for (index, batch) in batches.iter().enumerate() {
++        for operation in batch {
++            match operation {
++                CommitOperation::Add { path_in_repo, .. } => {
++                    paths.insert(path_in_repo.as_str());
++                }
++                CommitOperation::Delete { path_in_repo } => {
++                    paths.remove(path_in_repo.as_str());
++                }
++            }
++        }
++        if paths.len() > limit {
++            bail!(
++                "Batch {}/{} would leave {} files on `{revision}`, exceeding --max-files-per-ref {limit}",
++                index + 1, batches.len(), paths.len()
++            );
++        }
++    }
++    Ok(())
+ }
+
+ /// Keep a variant's stale-file deletions and all its additions in one
+@@ -992,6 +1049,46 @@ fn walk_files(dir: &Path) -> impl Iterator<Item = PathBuf> {
+ mod tests {
+     use super::*;
+
++    #[test]
++    fn file_budget_counts_replaced_and_deleted_paths_once() {
++        let old = BTreeSet::from(["x".to_string(), "y".to_string()]);
++        let batches = vec![vec![
++            CommitOperation::add_bytes("z", "data"),
++            CommitOperation::add_bytes("x", "replacement"),
++            CommitOperation::delete("y"),
++        ]];
++        check_file_limit("v1", &old, &batches, 2).unwrap();
++        assert!(check_file_limit("v1", &old, &batches, 1).is_err());
++        check_file_limit("v1", &old, &[], 1).unwrap();
++    }
++
++    #[test]
++    fn file_budget_catches_a_temporary_peak() {
++        let old = BTreeSet::from(["x".to_string()]);
++        let batches = vec![
++            vec![CommitOperation::add_bytes("y", "")],
++            vec![CommitOperation::delete("x")],
++        ];
++        let err = check_file_limit("refs/pr/3", &old, &batches, 1)
++            .unwrap_err()
++            .to_string();
++        assert!(err.contains("1/2") && err.contains("2 files") && err.contains("refs/pr/3"));
++    }
++
++    #[test]
++    fn file_budget_checks_the_last_batch_too() {
++        let batches = vec![
++            vec![CommitOperation::add_bytes("a", "")],
++            vec![CommitOperation::add_bytes("b", "")],
++        ];
++        let old = BTreeSet::new();
++        check_file_limit("main", &old, &batches, 2).unwrap();
++        let err = check_file_limit("main", &old, &batches, 1)
++            .unwrap_err()
++            .to_string();
++        assert!(err.contains("2/2") && err.contains("main"));
++    }
++
+     #[test]
+     fn variant_deletions_travel_with_the_replacement() {
+         let mut ops = vec![
+diff --git a/docs/source/builder-cli.md b/docs/source/builder-cli.md
+index 48f936f..2dcd196 100644
+--- a/docs/source/builder-cli.md
++++ b/docs/source/builder-cli.md
+@@ -147,4 +147,5 @@ Build the kernel and upload to Hugging Face Hub
+
+ * `--create-pr` — Open a pull request with the changes rather than committing them directly (does not require write access to the repository). The target branch must already exist. An open pull request of an earlier upload by the same user is updated instead
++* `--max-files-per-ref <COUNT>` — Check a per-ref file limit after each planned batch, before sending file commits
+ * `--output-json <PATH>` — Write a machine-readable JSON summary of the upload to this path
+ * `-q`, `--quiet` — Suppress progress output
+@@ -174,4 +175,5 @@ Upload kernel build artifacts to the Hugging Face Hub
+
+ * `--create-pr` — Open a pull request with the changes rather than committing them directly (does not require write access to the repository). The target branch must already exist. An open pull request of an earlier upload by the same user is updated instead
++* `--max-files-per-ref <COUNT>` — Check a per-ref file limit after each planned batch, before sending file commits
+ * `--output-json <PATH>` — Write a machine-readable JSON summary of the upload to this path
+ * `-q`, `--quiet` — Suppress progress output

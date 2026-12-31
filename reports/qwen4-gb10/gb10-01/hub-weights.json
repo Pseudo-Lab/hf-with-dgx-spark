@@ -1,0 +1,959 @@
+{
+  "ChironCourseworks": {
+    "components": {
+      "constants": {
+        "I64": 280
+      },
+      "draft": {
+        "BF16": 1717249536
+      },
+      "experts": {
+        "input_scale.F32": 122880,
+        "weight.U8": 16106127360,
+        "weight_scale.F8_E4M3": 2013265920,
+        "weight_scale_2.F32": 122880
+      },
+      "grams": {
+        "BF16": 40960917504
+      },
+      "main": {
+        "BF16": 2840520960,
+        "F32": 2080,
+        "F8_E4M3": 1405091840
+      },
+      "vision": {
+        "BF16": 893142496
+      }
+    },
+    "config": {
+      "producer": {
+        "name": "modelopt",
+        "version": "0.48.0"
+      },
+      "quant_algo": "MIXED_PRECISION",
+      "quant_method": "modelopt"
+    },
+    "files": {
+      "config.json": {
+        "bytes": 82008,
+        "json_bytes": 82008,
+        "json_sha256": "a19066ae9209ae7efb2f7186fa2f765d300f26ee0bd19314e950e8e8e77597ac"
+      },
+      "model-00001-of-00033.safetensors": {
+        "bytes": 3840087952,
+        "json_bytes": 1928,
+        "json_sha256": "8f1f8272ae410a090fc0da69db0a1aa01ffffdca12e784b04927de43bd608fe6",
+        "lfs_advertised": "8c92922add67a7155277f19a690a2c55714d8076cacfee9d773be4a81c1d8980",
+        "tensors": 12
+      },
+      "model-00002-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "adcd3b8b0895f4a66bd4682457a029ba5a8cbcf203b4941e5ceda489d8953868",
+        "lfs_advertised": "d2a8ff40a2b7c3b35748dea244a2ccd6e39a8cb7a9fffa27d5bf7e1afd40fefb",
+        "tensors": 12
+      },
+      "model-00003-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "35187b9933bc76a9b653df4b5da16185b606cc81cab8bd1a326044bb79ca8bf7",
+        "lfs_advertised": "cfd22a6460b68b546f030d45ec2b3aadb8533ec7bf892ec7465f5fb17eaebe71",
+        "tensors": 12
+      },
+      "model-00004-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "00f192160830f959f15c84362238e04a534aed12b8d3d8d73361b0b4bf37e53d",
+        "lfs_advertised": "04315039a4bf4e8db8015ea58252997982064e70ff1c05de0f8b012d99e3b1be",
+        "tensors": 12
+      },
+      "model-00005-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "2923f2389a089e4d7ce00f7a3272fbb68f14f0edba2efc9cf39b96a052cd5bd9",
+        "lfs_advertised": "41d12065433d708ff932f6afab0023fdf7a11cb739ed48cafd683614f583a044",
+        "tensors": 12
+      },
+      "model-00006-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "41f2ba221e53fae55a8aa39697af3e8df601db5591809eebbaf569ad38d6dcb8",
+        "lfs_advertised": "d1ed925b6c04a25805199b398ddc6b36c13a65fe533a1d5760b98c3e6918fdce",
+        "tensors": 12
+      },
+      "model-00007-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "e237c6fa39a8b4a4b4345d1e62379e13915b0770d8f5359f16263260dbd353d6",
+        "lfs_advertised": "0bd48269eebf069e28e7ae44f1b63313e10a69c2bcfa1319d2240d3a2d892751",
+        "tensors": 12
+      },
+      "model-00008-of-00033.safetensors": {
+        "bytes": 3840087968,
+        "json_bytes": 1944,
+        "json_sha256": "2bdcbfa3cfb4bf006a81b26a3e3ad923f01669d6af5944db7d4ff3d2572d9da3",
+        "lfs_advertised": "c1db7c60efe11de5d13915f2fb76cbaff5377fc10ec1888aaf800c36cb893779",
+        "tensors": 12
+      },
+      "model-00009-of-00033.safetensors": {
+        "bytes": 3840087976,
+        "json_bytes": 1952,
+        "json_sha256": "45c70b12ca435d3e4583d744cf7c9d31b2bed423c94242590e39d484b277e372",
+        "lfs_advertised": "e46d2f21ee3bacce976e531a09bc08b37609e9ed4c4929cf9b973592b9efe640",
+        "tensors": 12
+      },
+      "model-00010-of-00033.safetensors": {
+        "bytes": 3840087976,
+        "json_bytes": 1952,
+        "json_sha256": "2768cddb99462ef890a4011ee6161b139a8dc853be7e279084291c0bbdb038dc",
+        "lfs_advertised": "5351b09ce9de1f430a3c50b90a1b6b6c17eef3b3299d8468ffc378b0908a5017",
+        "tensors": 12
+      },
+      "model-layer-00000.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "2c13a65da86afaf6501f3f186c526edb8e52754b58f71e5fff7850a8d3d3d223",
+        "lfs_advertised": "5e037a6506bf9791ba4abb2247e283e5f4ad44e2a8c482246adcdc629795b304",
+        "tensors": 3106
+      },
+      "model-layer-00001.safetensors": {
+        "bytes": 550481976,
+        "json_bytes": 410984,
+        "json_sha256": "04deec3529e3d6908a3e11a111cd01cee87c68d2a92ec1276ca35a981840d791",
+        "lfs_advertised": "27eeefcf312b9c3f49165fce10ae63ef8fd07257f3ceb7ac5539d1c556c5ebfb",
+        "tensors": 3115
+      },
+      "model-layer-00002.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "5b5a2f2e605ca6cd7dde07d3520f3dd526c468e2488ebd0587eb7567eb867476",
+        "lfs_advertised": "71c65cd58eb59d38ae1961fbeacaf068624a43b01f8c2eb00ddd5621ce0283cc",
+        "tensors": 3106
+      },
+      "model-layer-00003.safetensors": {
+        "bytes": 504425256,
+        "json_bytes": 408800,
+        "json_sha256": "9b52e4d53c1ecfa9c37dbf3820f460c7f5d9ee01459b17d2675502fdb2d19f7d",
+        "lfs_advertised": "8d2a32a81208f6bbe40ce4ebe11ee5fa5e9d4aec7150d8a91e9283faa18473f2",
+        "tensors": 3110
+      },
+      "model-layer-00004.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "10a2b616f4e2d5dc7a3369edd5c4af5034482897ef0a49516c76040202296c53",
+        "lfs_advertised": "2eccf91787bf4d26bfcc557787e0ba97786e70800d8b0f12b88c14f2d6b86298",
+        "tensors": 3106
+      },
+      "model-layer-00005.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "e3c8826f3aee7df6aee78d238c9d91976e4a5c9722be9acb819b7637a329b60c",
+        "lfs_advertised": "5e8320476471089c029ae32664ecc658c6f60513d0870cd982ed4479e5ed3ddd",
+        "tensors": 3106
+      },
+      "model-layer-00006.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "be11d50e12ee4efdfd5ecd24dadd202ac6505d1660c5842d33004f1472d683a9",
+        "lfs_advertised": "df5a40a7db9728875439571deb84b55e8d5533052da8bc6382bd2fd87b1567eb",
+        "tensors": 3106
+      },
+      "model-layer-00007.safetensors": {
+        "bytes": 504425256,
+        "json_bytes": 408800,
+        "json_sha256": "3fce7e42b94a9e04364588145a441742d24261f46d7be2fdc2d8fd0bc40ab5b4",
+        "lfs_advertised": "a6d01ca36b6172e2b3ca7be895408e0d50984bd24f046026a5d271f5fb2275ff",
+        "tensors": 3110
+      },
+      "model-layer-00008.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "ae815400906e2b49bccd6e4d661a3c9d53bb8ffdcb0c8d822aa34e71156bf096",
+        "lfs_advertised": "4de4c8fc4a9be49ab88fc0f16fd13fd7fa724cf3b2a56f0f851b8471eb5bbecc",
+        "tensors": 3106
+      },
+      "model-layer-00009.safetensors": {
+        "bytes": 508421392,
+        "json_bytes": 408408,
+        "json_sha256": "2bc33fff808651b6f16c3933a6086c1613afea12b5b6dbbb488cd66015598549",
+        "lfs_advertised": "8916deb801bd92da6f5a1848791d284eb68399b0998bf0eead89bc29ecc22356",
+        "tensors": 3106
+      },
+      "model-layer-00010.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "ef8a27311a77190b9c35b894d77c0ccda4c25aab0af402269e370ab8aa256828",
+        "lfs_advertised": "2db221be716b5bdf23f9b3c3416ea00aa77cf1b2a892d8c768ba22df85740ac9",
+        "tensors": 3106
+      },
+      "model-layer-00011.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "7cdf358623094f1df0336dde59a2d8b236d1fc1de0fbf174afea5ad38a48887e",
+        "lfs_advertised": "642c7905cfc29ef2ca9b8999eba21682faa3402b3ec76b5fc442932c3bfcf819",
+        "tensors": 3110
+      },
+      "model-layer-00012.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "df2321d1851c0686158cff9169900910dc7c3413a4b28b1a0f63ab69c608fd33",
+        "lfs_advertised": "ec22b79f10b7b04e0b7b0ef3b1efcb9f374efc6b4b0dad21435984c3d6202265",
+        "tensors": 3106
+      },
+      "model-layer-00013.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "017361e549d283919a3336279de79c17a9a80e4c4a24264254a1b04ad541b45a",
+        "lfs_advertised": "265677808da94a6471292e88f9bfcdf6b38c400e1b0f77bf05fc0e6a7f5ec077",
+        "tensors": 3106
+      },
+      "model-layer-00014.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "043dea895232d99ed8af7aa93f29efbd71901ec0f29f80de672766e839b7364b",
+        "lfs_advertised": "d04e6983548b7d105e6515570375ec41bac942356dc1907f67b0bf0603168e32",
+        "tensors": 3106
+      },
+      "model-layer-00015.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "65ec117d48415e0ac4fb857976ce285a0c65e56865bfba41b768083e59d8ef26",
+        "lfs_advertised": "d188270b811220f52b4d07bfc760b5cdeabc8146f59ec61445005a95998afea4",
+        "tensors": 3110
+      },
+      "model-layer-00016.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "37fa8f156aea7701dddfb112720db6dee12d4ada0335d4c4b03d3b9a9912f8d0",
+        "lfs_advertised": "db28714a0fe51f30f35e2d906dd6e3f099f37ce224f8a6aa24c2b735dce2e66e",
+        "tensors": 3106
+      },
+      "model-layer-00017.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "b1fda7fc59c94ed2417b903292b7dc99e46e1fa9fac785a59674d07663a1ac22",
+        "lfs_advertised": "9227c26f6cc23445a9bc1a38612958d088b10441959779e71f7a24e4cdad31b6",
+        "tensors": 3106
+      },
+      "model-layer-00018.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "674dceaf9988911486bbf7633e8a8a34479374f10892e0a607d85e851d8c9472",
+        "lfs_advertised": "590e7f648e43ba35c6b815f485ddba15de0b2c69f2e0e0891bda64d380197bfe",
+        "tensors": 3106
+      },
+      "model-layer-00019.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "3560ed5ba5e5c0b9e4ee702351881c7eb4aa33dae959e079125a5a6e467de27e",
+        "lfs_advertised": "7f2afee8aca3e9a79d3bdc53e470b44bc00301f4fdb942474e9c27f1516e9989",
+        "tensors": 3110
+      },
+      "model-layer-00020.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "abbabdf18696e7aac301c9199c420d8c090725095457e21dea69ba7df4931c0b",
+        "lfs_advertised": "f89995a783c6416573cca64326b1fefd2e78f8ed052c5816ca669d3fbf6ee157",
+        "tensors": 3106
+      },
+      "model-layer-00021.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "4d45f9dc3cac373b94101e27b117bdc0b9d4df60d2a451d52de336f5b7f2d145",
+        "lfs_advertised": "2f0a6fc87b939d4731e7d999895ce764235bd9cd3105ecaf5ca827cab13995c5",
+        "tensors": 3106
+      },
+      "model-layer-00022.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "aa2c4f78b5ee756ddb2710a211fe16892e476e7b34bf28dd7a3c8255cf59b74b",
+        "lfs_advertised": "610471558a539799ce792a2c299a701be53a9bc8f0dfa290a87f59cf03dea61e",
+        "tensors": 3106
+      },
+      "model-layer-00023.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "89f7b0e5b45dd172ac9a01503dc7816eef7e382024018dd8a75632fc80645a8f",
+        "lfs_advertised": "125455564862b69bc3a310c3502eddf5f49303b955f428a15bdbc096c55d8692",
+        "tensors": 3110
+      },
+      "model-layer-00024.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "826f7f8812db56fa3936dbaa3ba33fcf9c126945cad9279e367666edba7b40ba",
+        "lfs_advertised": "072ca1ba4e982c3439917192fd317ffac74f989ba43b65257c022360380be07a",
+        "tensors": 3106
+      },
+      "model-layer-00025.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "cac2c17187236b6821f53148396ae34822a2ff2f7b43458a478d53b962a53260",
+        "lfs_advertised": "4c4b609a802e260c31d9fde03ca16f583b572a106fb4f87105adaca00f9d0efd",
+        "tensors": 3106
+      },
+      "model-layer-00026.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "085d60bf21b5d46edf5f1dafd77419096113be7e3809456392cb32105de99fce",
+        "lfs_advertised": "06e006f3bb28ca586644404e2ce033eaf91bd8bc1a846977a4114f356045e25b",
+        "tensors": 3106
+      },
+      "model-layer-00027.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "6b6884d9ad38673c3c0da487d6524e275f56b9362e5f095444d0690b0410af48",
+        "lfs_advertised": "98b546d9bd3859f06d3886c18e2ded7c6b8f1a1945efc26f3238a45261bf1c05",
+        "tensors": 3110
+      },
+      "model-layer-00028.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "21da7cde9137490865ea9ae46b47ed61eedc0fa7b23c3c52583419d6b172d605",
+        "lfs_advertised": "efd44ff7e9056ef1ca24ae31c7de8f3b13ce0bd68a7a8a4d7cb3c9014d16ef39",
+        "tensors": 3106
+      },
+      "model-layer-00029.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "115a2a13c589f618ea827e01cf1b01445fdc4bbbd887d505fc07f0d0e6e8a42e",
+        "lfs_advertised": "7d08ee97490402624537601daee772cbd1399de7ba0f30a6014f0c130a90ae48",
+        "tensors": 3106
+      },
+      "model-layer-00030.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "007c5cba578dea3469d3df71984440d1832cf32e8741727b9fd3f605f5ec657f",
+        "lfs_advertised": "74e20289d96fadcf0eb88877621f20f45dcb3bbf9eaae20e15bd5285a5ab3730",
+        "tensors": 3106
+      },
+      "model-layer-00031.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "54966bffd7802e632931c812f938f2fd7df69382352b664728649a9829514b22",
+        "lfs_advertised": "0e07ff970a2ad372f059bd0c19203b521b71ae5e1b3ce5676723697347dd9fb5",
+        "tensors": 3110
+      },
+      "model-layer-00032.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "cb0ff5167d777d3df7407f9b3a2058088b92745255723268e727cf1c2d44a7b2",
+        "lfs_advertised": "92e8f924056a827fe64e35746ae1e525e18ccb5ab35b2059690dc32b25ed5636",
+        "tensors": 3106
+      },
+      "model-layer-00033.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "4836f5c46c114741a9b1bcc2e4c6ec9820605ec80886a68328b26442d3ed2fbc",
+        "lfs_advertised": "f737e3eb683b263467ee2d80f4d174bae9f32e2dc3354c5fc6c2674e7853124e",
+        "tensors": 3106
+      },
+      "model-layer-00034.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "fb9e65f3abb9fe6c72c6b496eb4d4aca02109e9fc95d08bb8aba90390f4cc6a0",
+        "lfs_advertised": "dd6f89f438d597b479dd411cbafb19acef5d985cf1e721c6320119280d7129b0",
+        "tensors": 3106
+      },
+      "model-layer-00035.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "2ec9ba639732ccb7ee843cf91f621171de503015f48573ce3cfc59763451043c",
+        "lfs_advertised": "c4c79a4a509400ce26ae091010324fa950fc1059603375251230a765f9cb9201",
+        "tensors": 3110
+      },
+      "model-layer-00036.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "5161c1364f8ff0d499a2eba315cf3cd76eb30c86ad59f72e431852ba90ed6506",
+        "lfs_advertised": "ab5c1fc99bbb999fb9551cc75487c75abd08d4fe5cd6e8d1555d778c57fcabb7",
+        "tensors": 3106
+      },
+      "model-layer-00037.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "afaf26766851e56280dac6cf85ac74f85fa56fd05f5424e54609c65538a692f7",
+        "lfs_advertised": "7f3065b9bb64e238efc425f6bd7c60ce6459fead97d66467c453388764b71d96",
+        "tensors": 3106
+      },
+      "model-layer-00038.safetensors": {
+        "bytes": 508424496,
+        "json_bytes": 411512,
+        "json_sha256": "34c0d6a64002f22ca1721f9c2c366029b6e368aff9cd578393bfcddcd1e7b2fa",
+        "lfs_advertised": "989455b3ccf97e33d8612dd3f4e02b85371bbd6bf248c15b58f8d278d36442fa",
+        "tensors": 3106
+      },
+      "model-layer-00039.safetensors": {
+        "bytes": 504428360,
+        "json_bytes": 411904,
+        "json_sha256": "bf1ebfc7592ec9ae9781fa3af2e09001c54ac8f08370ad986283e9f8f5e9065d",
+        "lfs_advertised": "82c5b66e07bbd55135b5ae4a50b49645ba63e311bc60fc5f36b32cd04853411d",
+        "tensors": 3110
+      },
+      "model-ngram-extra.safetensors": {
+        "bytes": 2560058664,
+        "json_bytes": 1312,
+        "json_sha256": "d61c364bcd9f2be5e3b29856deba6b77fe88c96ced6f9aa8d61d14a57e6d70b5",
+        "lfs_advertised": "15c49a73ddea94af7d6e3b7ef0c343caddbbb25de974417b56a08634f04cbf4b",
+        "tensors": 8
+      },
+      "model-tail.safetensors": {
+        "bytes": 4653076616,
+        "json_bytes": 42144,
+        "json_sha256": "e86a5ceb4370c002391de405b6c0737be6ce5ad6fe4c2f816d791c292b8e0bdd",
+        "lfs_advertised": "0e412779c6ac83ddf8cad76c0a9404bd967a7edb356ad85cc94ae3a9f070a027",
+        "tensors": 369
+      },
+      "model.safetensors.index.json": {
+        "bytes": 12889978,
+        "json_bytes": 12889978,
+        "json_sha256": "d4a83e398ed648aab8e5c01774fe3c240e7cbd62af2c13f1d800df3b15050dfa"
+      }
+    },
+    "metadata": {},
+    "model": "ChironCourseworks/Qwen4-35B-A3B-GB10Hybrid",
+    "revision": "deb4af6c90d38a311befb956cfd2d4e61cf19b2f",
+    "summary": {
+      "expert_bpw": 4.50006103515625,
+      "header_bytes": 16499248,
+      "no_grams_text_bpw": 5.106571095330145,
+      "payload_bytes": {
+        "constants": 280,
+        "draft": 1717249536,
+        "experts": 18119639040,
+        "grams": 40960917504,
+        "main": 4245614880,
+        "vision": 893142496
+      },
+      "shard_bytes": 65953062984,
+      "shards": 52,
+      "tensors": 124786,
+      "text_bpw": 9.125126464059939,
+      "text_bytes": 63326171424,
+      "without_grams": 24975646232
+    }
+  },
+  "Pilcothink": {
+    "components": {
+      "constants": {
+        "I64": 280
+      },
+      "draft": {
+        "BF16": 49489408,
+        "F16": 13029376,
+        "I32": 420197376
+      },
+      "experts": {
+        "qweight.I32": 16106127360,
+        "qzeros.I32": 125829120,
+        "scales.F16": 503316480
+      },
+      "grams": {
+        "BF16": 40960917504
+      },
+      "main": {
+        "BF16": 3065964800,
+        "F16": 20193280,
+        "I32": 651233280
+      },
+      "vision": {
+        "BF16": 893142496
+      }
+    },
+    "config": {
+      "bits": 4,
+      "group_size": 128,
+      "iters": 200,
+      "nsamples": 128,
+      "quant_method": "auto-round",
+      "seqlen": 2048,
+      "sym": true
+    },
+    "files": {
+      "config.json": {
+        "bytes": 67621,
+        "json_bytes": 67621,
+        "json_sha256": "3b3db0cf6ee74bd902f421607d237f2b57bff09e09fab9474576cc6629ded9fc"
+      },
+      "model-00001-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "f39616f1fd9fc4fa60eceb760c384563747794545faf7a25fcdad544e35a5b5e",
+        "lfs_advertised": "34885d620200a84fef9df498018d00f44d77b59b2eb621c5b1fd113ff39e0890",
+        "tensors": 2332
+      },
+      "model-00002-of-00063.safetensors": {
+        "bytes": 2043836680,
+        "json_bytes": 313960,
+        "json_sha256": "c5c7bfdd38f105007236f796bd80211585e703fbf91e1b319b46704649fda819",
+        "lfs_advertised": "d8044c0df7aacdd70b08559fef834ca6ebdf71a8f46cdb92feae2c6c18f20270",
+        "tensors": 2332
+      },
+      "model-00003-of-00063.safetensors": {
+        "bytes": 1920043960,
+        "json_bytes": 944,
+        "json_sha256": "8093ce75bc25534206bee8bdeca38544f9e9417bc1acc7c0b9f7dc11fa4a3517",
+        "lfs_advertised": "524571f6b012bab00d2fed9e52667874896860ae99956e10b6cb8603612a6904",
+        "tensors": 6
+      },
+      "model-00004-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "4afc92f718365e5b45ef10a726d6413ffc92a82be2ed234a8c5d29542b64e0ac",
+        "lfs_advertised": "353057b61c4ca734807a30d356bd195c9d1f5ae5bfc5e306727aefdbc043cc33",
+        "tensors": 6
+      },
+      "model-00005-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "c46a8d4c1fda8303466b47923def9e782a2156b9f574501c3d83070d99f48690",
+        "lfs_advertised": "0e7df9e1cd815c59f3cdf27d7bb6b155604b86defd1f24956c907c0ab6403dfa",
+        "tensors": 6
+      },
+      "model-00006-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "2e9e66137df93c604777e756fdbae7dabff5399be947eac7d312192cedfa412d",
+        "lfs_advertised": "77e56f4c0423403f165d09ac183c3ac4cbbeb80802ed26c6170da8c73806bb23",
+        "tensors": 6
+      },
+      "model-00007-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "deb1131b6cbec578ec3f071dcf5e7555d9d25c0fc9c73a7f873ae32584756b97",
+        "lfs_advertised": "0e0dba6ed7f218451caa5e15be21b94e396ceef6d807d5027bf2ed104dd84df8",
+        "tensors": 6
+      },
+      "model-00008-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "729f0b80e66ba97dbe779dd4c9a4d0cb32c1e62d4a4aebb8c9e8a7f685618be8",
+        "lfs_advertised": "ce63cc449b642d18c9b5dd2051d03d1950311afb6d7abbd53f68975b821d47ea",
+        "tensors": 6
+      },
+      "model-00009-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "9fc8b1ce4c44d15bdf5ac2092e10787c141b6bc7349e34d306376537292c7d29",
+        "lfs_advertised": "70716799a62653c0c80c14954ef9a7067a08a75bf22213ed677d08c57b1a7103",
+        "tensors": 6
+      },
+      "model-00010-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "65e8f225526ee0d3452666d831ca788484d44c08b74d36fab6998786184f3d68",
+        "lfs_advertised": "71a06d90e0afaf5e694bd4c7d578ecc092f3064057e874a5f658ce291e712f06",
+        "tensors": 6
+      },
+      "model-00011-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "b610be100a1864f1e6d5e6400c4a9bbcec3501a557889dcea2d3b133a53a1ed4",
+        "lfs_advertised": "00951eade4f7e88e5439cc921b32c8b2a85eda089522bc2d1b534738cd0d53e2",
+        "tensors": 6
+      },
+      "model-00012-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "958e8f5d0b7133466a6d7a2772fdb47a4717baaad3f337eddd18fee2c3738ad1",
+        "lfs_advertised": "99861ee512e7a737b6d6248ee079559907a659274fb35538d43351ac0028ee39",
+        "tensors": 6
+      },
+      "model-00013-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "dbaf0b07c27d456a6348648ec1f134b273ea2ebdfe18df5f067e467693fe9930",
+        "lfs_advertised": "0ac6f0bd4106ae457b3830d7981dfa629adbfbc33033470ecd681811991de4c9",
+        "tensors": 6
+      },
+      "model-00014-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "05eb907ecd30e5fd1d9deed6a9b00fc520a4e6942f263ee3303b57693d2876cb",
+        "lfs_advertised": "5268ac316ab67378039ec67547a5f28d2216a9f1006b3a2f773246d17748fdee",
+        "tensors": 6
+      },
+      "model-00015-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "32a52f1d316e7786af867a63c2e9ff46ca5c113eb2c1ffcb6714c3899b1e407d",
+        "lfs_advertised": "280bacbc5b1b481cbf478eca1f013704ffe3b894daeb673931a10f17064f165d",
+        "tensors": 6
+      },
+      "model-00016-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "83094691ac2ba466abc0aecdc7aef0fb203f58f1b613a2990077facf5ebeb5bf",
+        "lfs_advertised": "3b38566f25bde635e0317515e892ff27285574fcf6eda98fda78d3f1a3c9fd93",
+        "tensors": 6
+      },
+      "model-00017-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "610bf2c9ef9c852d0b8bc89882dc6a744005c644c31c2029387539e9c99a4537",
+        "lfs_advertised": "2c699ace163516e0312671fad837b850de107ba666f49c1e5ca34eeb1f291715",
+        "tensors": 6
+      },
+      "model-00018-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "7dd7fae4cddcd51f2d59fc40673ac525fd3cfc33f80f0bfc6cabc50c564bfce8",
+        "lfs_advertised": "9b5fcfa46b4f862a9374123da66725e3cb8147f289d3dae1be8c6b2c2e3837a1",
+        "tensors": 6
+      },
+      "model-00019-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "1164e440800354695b3555cb1a80efc53fed3007b3ed21974f10fcbf0b42a912",
+        "lfs_advertised": "523cb790d612f0625aad7f4ad91de99e11e36e4a53d50117c1fcc9fd7e8965b6",
+        "tensors": 6
+      },
+      "model-00020-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "cb517a77fc5ed5bd5793ef0c88cc84ef7462cfb54dad2929969f46fdaf97e152",
+        "lfs_advertised": "5e8bfc1c2af55c28e9c2b8f9663d6c8794688661b148ddd6f6b57a5ddc9d4cc7",
+        "tensors": 6
+      },
+      "model-00021-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "521e9324f67c21a9171c46773b8121330b78e2ba0eb26d72b5e41e510bf96c8f",
+        "lfs_advertised": "766e2dcb34d269b0a4247344dee48c57b0a60099046a5e3199671ab2d7da940f",
+        "tensors": 6
+      },
+      "model-00022-of-00063.safetensors": {
+        "bytes": 1920043968,
+        "json_bytes": 952,
+        "json_sha256": "0811bf7562f187af0d0f6d71ffbf5c48bf0ec67a53f5874f29b196f3b37704e0",
+        "lfs_advertised": "5874f327726b99f0b02c21842a8cdf737804066f28662cdc1fe2a9ba5330ef47",
+        "tensors": 6
+      },
+      "model-00023-of-00063.safetensors": {
+        "bytes": 1019022664,
+        "json_bytes": 2368,
+        "json_sha256": "e199a97074854a1ea25d70cdd58d83090c98c95564b854a60ed4dc0763393351",
+        "lfs_advertised": "ad9c632c7d01328768ddd3fc2465370e37330ed8ea3adbf30467ca2544288548",
+        "tensors": 17
+      },
+      "model-00024-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "4efbb53390c0425e83e87b6a164a73fd24506ca43826678a2c76e1f0c641d340",
+        "lfs_advertised": "61665b28684c43bd10be4897d70d052b97ad9cd8f8aa05539e666e51cc7818a0",
+        "tensors": 2332
+      },
+      "model-00025-of-00063.safetensors": {
+        "bytes": 457826264,
+        "json_bytes": 312784,
+        "json_sha256": "5eded8025b4dbce5a3fb85e2138acc01a873f4e8c651bd298d1b565ade984173",
+        "lfs_advertised": "e15c82d456f7e1c99f2cec4c2982e5feb999c215832f525dc0fc665f1e90b455",
+        "tensors": 2336
+      },
+      "model-00026-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "2ab561cbc2ecfae128f7c42255a1749be99a3cf55ed66de74033aa8646f95f61",
+        "lfs_advertised": "6a3618f21bef3b50bb7fb33fa47aea6ac1a93535c2c961ee67d271f8d30e8c41",
+        "tensors": 2332
+      },
+      "model-00027-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "d599489642c3b14d97dfe9998c5e85aa70e872dceee1e685eac837cb73cd6a20",
+        "lfs_advertised": "6682411c9f4b67ba7ee152c302052d89d1de514cd06c007475f0499d52dcdbc6",
+        "tensors": 2332
+      },
+      "model-00028-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "0d390f83a8094feb0fa3bd4404300d75c249f5f9932d1b114bb5180d7500cde0",
+        "lfs_advertised": "b7584e1b0bd5d1faf106a8d79ecdf9e57d939277aa4ab8e900a727bc90fd6779",
+        "tensors": 2332
+      },
+      "model-00029-of-00063.safetensors": {
+        "bytes": 457826264,
+        "json_bytes": 312784,
+        "json_sha256": "1edee70e92d469819421e1230002d2d79b1615980695f96e3095c56ad9e724c1",
+        "lfs_advertised": "add63f45c5a806c286f8d2cc9082584dab4e1f5463c0a32752a5e70e9f210515",
+        "tensors": 2336
+      },
+      "model-00030-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "c11d8cac09b5d0e21e212df37875cc8439b3425e845a81b2a7ee6cb12ec93463",
+        "lfs_advertised": "1ec1aac5f739fe529107f35b8f7f5551978b011a494256315d62323a6bc3be52",
+        "tensors": 2332
+      },
+      "model-00031-of-00063.safetensors": {
+        "bytes": 460740112,
+        "json_bytes": 312456,
+        "json_sha256": "f16880d347e9a46bbf3cbf4355a1c9f10e6e89b3325a7952a50cfe9caa1e1307",
+        "lfs_advertised": "03cbe4edefc8e0bbc8c573134aa6ce3aa2ad0ad0b9cbfe779a98f8da940d2705",
+        "tensors": 2332
+      },
+      "model-00032-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "f0f8d78ffde4ba0ca85260b8abc31a84c5c7b493b50f2511f8bfd43348a7a08d",
+        "lfs_advertised": "aa895b222f773f37a45a2a4b0907b5ecf0e520e8508b3037c23d69a6509ae003",
+        "tensors": 2332
+      },
+      "model-00033-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "9e6e68493fcc535d78b1cb905af5aab75be530275cf2bd08ac7ba18995ec238e",
+        "lfs_advertised": "c84c9f8227bf5f48057d11581da847d80df5ead3324ef9a919f8cbe5fe58b15b",
+        "tensors": 2336
+      },
+      "model-00034-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "5e3ba9c132c236dd576b428b8b6d335a16aa2bf74589ca9e2e67b3f2dc899bd9",
+        "lfs_advertised": "8b82bfb52294861a0624b369ecd046acaeea50bc556acbbde6f989d8fc25c2e6",
+        "tensors": 2332
+      },
+      "model-00035-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "dd2559368a3f44a27f78109264a2b9e6a98b857f578439fb75212d4619e0a806",
+        "lfs_advertised": "438df91946f4dbc48f343822f55755172f8f00642f025f744903a33c35d49c2f",
+        "tensors": 2332
+      },
+      "model-00036-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "bf7441b30a91befb2ad40c286d52055b1e8a5a1abbbabc375f1d80c8ccbc8d33",
+        "lfs_advertised": "7375fed09c8e6bc3dc7e76263105e9cd771fc9464bf1d4233ebcbb201ddd88ac",
+        "tensors": 2332
+      },
+      "model-00037-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "18869d97d40bc419a27db6b0a3c7c8f2c62c646985ab7962f19df6d203ead355",
+        "lfs_advertised": "606654810776f89e3f2f94c49359242c2bbba2b6cd6d141accf0a0585b65599b",
+        "tensors": 2336
+      },
+      "model-00038-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "4611eeed029fd39e96b7f61d3f824a61bf713a23ef2f99fc262887e793402281",
+        "lfs_advertised": "a6d37607e32bc68ac20b18f7942085b84ba29887fafcbb950b3bc923f0599dd6",
+        "tensors": 2332
+      },
+      "model-00039-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "522769e57ab2fc312cd58ec032188aed167f5fae68c827075ba6a3a35fc8a71c",
+        "lfs_advertised": "2574ba4d621c175bfbe94243690d41cf5d5f3d698648736af3c6fe5c69b3f144",
+        "tensors": 2332
+      },
+      "model-00040-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "d7fba40a0af142ac9f1bbd1e83d6fb1bbafa635f7e97297938cce2f9322c3093",
+        "lfs_advertised": "664a9ed36904619ad92fc64cf9f3bc6f9cf732a0269c86d71418c8136114584b",
+        "tensors": 2332
+      },
+      "model-00041-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "f38c4933e893b000905a331f719068cd0a35db92046faf8c8fdb39583e61ce53",
+        "lfs_advertised": "c197752eb9ce2deb468ba7024fa29771ac032b60c78c198044562051193ae9c9",
+        "tensors": 2336
+      },
+      "model-00042-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "e3caf45d62f0aab095d5d6c9082170df183f48dcb99b58cca9a66f883b5a46ca",
+        "lfs_advertised": "541987f41c7936b727b1b7c02f1447b312db1639dc5986c04a5d432b74b69775",
+        "tensors": 2332
+      },
+      "model-00043-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "50fec2da4238bba5c08727748f4e2a737fe67e9622bc4d3c10a3b2ea4050aa82",
+        "lfs_advertised": "9e6fa64234fe8dd2c0621757ee47604d88b8ee812c3f3e53bc79eb2d0ec5b4f3",
+        "tensors": 2332
+      },
+      "model-00044-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "6caedcbbe64aeb3c0d1f5b92bf184386d97e986afade3c16c67510d3e22517d3",
+        "lfs_advertised": "b24300d5cabe0e008a3fc8556f43995f6ee8f7959633da3c000c80c4188e1989",
+        "tensors": 2332
+      },
+      "model-00045-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "19eba8e5605a17b1ffdf28aa40b60bf892916c7e5a8a5cb6a4d88c56c708a091",
+        "lfs_advertised": "fcd3610fb6c0b00df4a1b8a60bc4d524ae484fed00efab86d5b4d737168808c1",
+        "tensors": 2336
+      },
+      "model-00046-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "6e7732090ac7f4d90453fabaeaa9ca5efc9c9eba798fea9adc5aff7abbbf7703",
+        "lfs_advertised": "dde838b845a6a7dd27e526c9f5c1d219c94c8c36a5ff4a657ab6b9acf83c1035",
+        "tensors": 2332
+      },
+      "model-00047-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "9701e702e8335d4c1682c1da53db90b8d1947b90eff25a5a8c164b1f2ad82e8d",
+        "lfs_advertised": "1bf2ff93c77ad67909511cf8f5c21931e46166b133c5385cf41ae3a7ad2999a0",
+        "tensors": 2332
+      },
+      "model-00048-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "0e9b2e411dee8b45cabc0e584ba9362adbff999a5853b8fd23642b21f003c8d7",
+        "lfs_advertised": "f052128c0aaada1527f67483cb20fa0719f74b13ff42a290fee64a8c76d86eb7",
+        "tensors": 2332
+      },
+      "model-00049-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "73ad5a9aeeb5cb6a14aaba091b05c1ac3d9b9f8da1f4c2680299e6dea5af81bb",
+        "lfs_advertised": "40f69c80a64fb6433561e137328606d8e4e6f94da9b7ee323e394323beac94dc",
+        "tensors": 2336
+      },
+      "model-00050-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "99fff8ca66a3c1a9be5f94c8e7aacfb3dff0347bb7b8e8b675dceb272d9d58d0",
+        "lfs_advertised": "4917c11d5b123b9392d58f6a46607b0a997ae8acf1e3ba54d7276d0435fde355",
+        "tensors": 2332
+      },
+      "model-00051-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "3f293160de999ce8d46d227b2ff0a20c46a466bb60fd097c41d066030fe1c971",
+        "lfs_advertised": "cbb78a99e3d069adf2749f5dd81dfc2b6da1bd294a7e90d24e2fe79946c2e8d6",
+        "tensors": 2332
+      },
+      "model-00052-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "c96a99e138e9f9a38e827fa55758aa1324e965289327b35b0f218ac813363e92",
+        "lfs_advertised": "e6cd6e3ee43601d60b3cdcc900c8919e8ac68b6bc7f1f70a9377d8dea581bc77",
+        "tensors": 2332
+      },
+      "model-00053-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "f712ca5caf3366300a3dcae228cb27682b6aaf546a7ce7085fe5014314a28e5e",
+        "lfs_advertised": "4e8fd4712b17d2b2286c6bcf84dcfd886df03c61985e8716dc899de899ff170a",
+        "tensors": 2336
+      },
+      "model-00054-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "b68b2a9f9841599ce5da070483905b296772fca1713a56bfb152981d06a0abb4",
+        "lfs_advertised": "df2e151559aa6126fa29710049ba54774d2ccabdaf814192ade1e0486681d968",
+        "tensors": 2332
+      },
+      "model-00055-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "cc8146d04929e31336a86c036e0143d8492f97a79bf0aaf1500e85712d849c70",
+        "lfs_advertised": "03667cdae5e9854790be112e17fefa59469c8cfb21ba4377a47bd9eb4f6d55ad",
+        "tensors": 2332
+      },
+      "model-00056-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "76b833f6b10aeea76b87bc4cef18a2449b700b48802ac157d7ec696e00566761",
+        "lfs_advertised": "d413e6f73eb7e855d269752a9654a4b692b64013b6c279f48436968a9129ad15",
+        "tensors": 2332
+      },
+      "model-00057-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "3f4e9761d6edf37bdbeed6ea92875516d35e1471d48ca23ef1bea6e4eb54b150",
+        "lfs_advertised": "e46586769780c511296eed481222b5b931d14e5394dd55c041ce3d4ed9f1c30e",
+        "tensors": 2336
+      },
+      "model-00058-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "5f7328b2357977cd9fe0f9345a52c32783d62e8059c6679ce30abe0794beba77",
+        "lfs_advertised": "d3a12939d32368b3ce5d8cfe36b0f43b15b0776ad8d09555794cbf4c83a39fa6",
+        "tensors": 2332
+      },
+      "model-00059-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "494185ca58553ed0b45fa4599424b214fd41c85b51a61d686e60f80dd362ac5a",
+        "lfs_advertised": "52d2bc77296bed1193696f197c1258828661f853661ecab7da38b9c0c9973b5d",
+        "tensors": 2332
+      },
+      "model-00060-of-00063.safetensors": {
+        "bytes": 460742440,
+        "json_bytes": 314784,
+        "json_sha256": "fd562703dfeeb9290006a547cebfbf2688f5f8b5e7a4a8050b5dd50e9b1f2ad7",
+        "lfs_advertised": "94a9924f6fe323f7fab575bfb1834f9ce91e2b0d7dd49515209d7569a8e7bfee",
+        "tensors": 2332
+      },
+      "model-00061-of-00063.safetensors": {
+        "bytes": 457828600,
+        "json_bytes": 315120,
+        "json_sha256": "eb746d39f26ebee3fc5e56d5748f6c01c59c3e54ca4f21063e4e9badbf1ee383",
+        "lfs_advertised": "38be0c324cafd57b66481fb117a70f0c253aff366b1e2d389de9c3270f625252",
+        "tensors": 2336
+      },
+      "model-00062-of-00063.safetensors": {
+        "bytes": 1918704520,
+        "json_bytes": 38304,
+        "json_sha256": "3cf7cd59442aaa7e6449fdada4fb0616da66807446e145c8df200fee8b0628d1",
+        "lfs_advertised": "c373a082f65e3f049b5c93a8a6b86e87824d856bfe46c9fdded2fed016144ca9",
+        "tensors": 337
+      },
+      "model-00063-of-00063.safetensors": {
+        "bytes": 1017118816,
+        "json_bytes": 88,
+        "json_sha256": "5b45b4732f931001a25053cb301d4e5a584a0e6bd56fa400de5eb08e6a56f455",
+        "lfs_advertised": "a14d12dc1c862407d984aaa51dc2621e08de84479ce559c503ebed91ba0ae954",
+        "tensors": 1
+      },
+      "model.safetensors.index.json": {
+        "bytes": 10140557,
+        "json_bytes": 10140557,
+        "json_sha256": "fa7f830798b3845071b04baaf5594a56380219c3327d90bbc8600bf146a7abea"
+      },
+      "model_extra_tensors.safetensors": {
+        "bytes": 482990016,
+        "json_bytes": 273848,
+        "json_sha256": "718a9d2ad724de7897f1791a011e6844661e70ad37bad8b28b143c5a87d6622f",
+        "lfs_advertised": "e6d9b01e0f0749f1871f6db14f819e8cba9dd4b69fa5f55439ada97adc76efcd",
+        "tensors": 2343
+      }
+    },
+    "metadata": {
+      "format": "safetensors",
+      "total_parameters": 26942564755,
+      "total_shards": 63,
+      "total_size": 62326724600
+    },
+    "model": "Pilcothink/Qwen4-35B-A3B-int4-AutoRound",
+    "revision": "11022ce630ace85beb98fa34f954dc6aea9b3cf8",
+    "summary": {
+      "expert_bpw": 4.15625,
+      "header_bytes": 12907080,
+      "no_grams_text_bpw": 4.674443502178167,
+      "payload_bytes": {
+        "constants": 280,
+        "draft": 482716160,
+        "experts": 16735272960,
+        "grams": 40960917504,
+        "main": 3737391360,
+        "vision": 893142496
+      },
+      "shard_bytes": 62822347840,
+      "shards": 64,
+      "tensors": 96138,
+      "text_bpw": 8.852409527977816,
+      "text_bytes": 61433581824,
+      "without_grams": 21848523256
+    }
+  }
+}

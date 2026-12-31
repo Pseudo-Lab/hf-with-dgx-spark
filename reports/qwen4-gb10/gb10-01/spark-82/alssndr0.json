@@ -1,0 +1,220 @@
+{
+  "reads": {
+    "32768": {
+      "cold": {
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ],
+        "tokens_s": 7967.848,
+        "ttft_s": 4.113
+      },
+      "warm_replay": {
+        "cached_tokens": [
+          32256,
+          32256,
+          32256
+        ],
+        "tokens_s": 251504.36,
+        "ttft_s": 0.13
+      }
+    },
+    "8192": {
+      "cold": {
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ],
+        "tokens_s": 7844.249,
+        "ttft_s": 1.044
+      },
+      "warm_replay": {
+        "cached_tokens": [
+          8128,
+          8128,
+          8128
+        ],
+        "tokens_s": 114113.779,
+        "ttft_s": 0.072
+      }
+    }
+  },
+  "run": {
+    "checkpoint": "modified",
+    "cold": {
+      "32768": {
+        "ttft": 4.113,
+        "verified": true
+      },
+      "8192": {
+        "ttft": 1.044,
+        "verified": true
+      }
+    },
+    "comparison": "sparkmodelbench-v1",
+    "concurrency": {
+      "1": {
+        "input_tokens": [
+          155,
+          153,
+          152
+        ],
+        "rate": 145.267,
+        "rates": [
+          154.741,
+          139.116,
+          145.267
+        ],
+        "stream": 156.333,
+        "ttft": 0.112,
+        "wall": [
+          1.65438,
+          1.840184,
+          1.762267
+        ]
+      },
+      "2": {
+        "input_tokens": [
+          152,
+          152,
+          155,
+          154,
+          153,
+          152
+        ],
+        "rate": 223.085,
+        "rates": [
+          223.085,
+          237.017,
+          218.062
+        ],
+        "stream": 128.673,
+        "ttft": 0.135,
+        "wall": [
+          2.29509,
+          2.16018,
+          2.347957
+        ]
+      },
+      "4": {
+        "input_tokens": [
+          151,
+          157,
+          153,
+          152,
+          153,
+          155,
+          152,
+          155,
+          150,
+          156,
+          152,
+          153
+        ],
+        "rate": 308.523,
+        "rates": [
+          308.523,
+          345.315,
+          287.767
+        ],
+        "stream": 93.073,
+        "ttft": 0.184,
+        "wall": [
+          3.319039,
+          2.965406,
+          3.558439
+        ]
+      },
+      "8": {
+        "input_tokens": [
+          154,
+          150,
+          149,
+          156,
+          152,
+          154,
+          154,
+          155,
+          153,
+          154,
+          157,
+          153,
+          153,
+          156,
+          156,
+          157,
+          156,
+          149,
+          153,
+          155,
+          155,
+          155,
+          154,
+          156
+        ],
+        "rate": 482.223,
+        "rates": [
+          509.485,
+          460.269,
+          482.223
+        ],
+        "stream": 71.712,
+        "ttft": 0.298,
+        "wall": [
+          4.019745,
+          4.449572,
+          4.246998
+        ]
+      }
+    },
+    "date": "2026-12-21",
+    "decode": {
+      "code": {
+        "passed": 5,
+        "rate": 180.755,
+        "tokens": 3167
+      },
+      "prose": {
+        "passed": 5,
+        "rate": 96.229,
+        "tokens": 1366
+      },
+      "structured": {
+        "passed": 5,
+        "rate": 286.163,
+        "tokens": 1011
+      }
+    },
+    "files": {
+      "concurrency": "365adab5d5f47b3bf3c6222c32604cf134bec665a06961f02b67954a0517ad13",
+      "entry": "b6e8758b6d4074a82082a4712fa8fdead369598f5b3a6f16e73a07b6bdba9d30",
+      "result": "bd485357784e4b53cd315af17cca0788f5e0a7f110cdd094803c29666f4a8476"
+    },
+    "id": "qwen4-35b-a3b-alssndr0-vllm-5f0f086",
+    "kv": "nvfp4",
+    "nll": {
+      "long_32k": 0.610116,
+      "short": 1.320239
+    },
+    "package": "alssndr0/qwen4-vllm",
+    "passed": [
+      0,
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "selected": true,
+    "source": "rounds",
+    "suite": "033f3dcb7e21161c78c01c9caf0c7f9f17b0bc9a",
+    "target": "reduced",
+    "tp": 1,
+    "vendor": "vLLM"
+  }
+}

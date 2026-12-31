@@ -1,0 +1,65 @@
+{
+  "prompts": [
+    {
+      "kind": "noul",
+      "input": "0f638a16e56c987bfed2cd6dbc868f5c30fdfea0ccae620ecd7449e2ab42daf7",
+      "length": 41
+    },
+    {
+      "kind": "noul",
+      "input": "00592013e1b01b470688072b79980a022b583422c8a564d82e4a84df2d8c470d",
+      "length": 39
+    },
+    {
+      "kind": "noul",
+      "input": "5738a28cba1f8b980a9e1c1dad4dd9bbb7c6a679a4bcfaab061ff559ac25e60d",
+      "length": 55
+    },
+    {
+      "kind": "noul",
+      "input": "35fb2488b7b62826a9ecfb3f734eddf4ac1d815b6ced966d924c046c760dd5cd",
+      "length": 41
+    },
+    {
+      "kind": "choice",
+      "input": "fb277c56f039c5f90341d0b47404c1a23e25bfe315382634aa24e037ce4680a4",
+      "length": 50
+    },
+    {
+      "kind": "choice",
+      "input": "27fabf2eb86d1e6a4c22e33df8570424bbf0864d751474ff7d0e4e057354412b",
+      "length": 69
+    },
+    {
+      "kind": "choice",
+      "input": "1e6ccc993bef5be07e036001e7c3d7701bf944965b47ea94e8d75446183d5950",
+      "length": 65
+    },
+    {
+      "kind": "choice",
+      "input": "f9aa637b39403adedbfac3d32b46bd6e9aef843797892897eedd74e8488dd651",
+      "length": 59
+    },
+    {
+      "kind": "score",
+      "input": "ecfbaf2d75c60f492a7113662a3535cb08ba69ada9059736f26ceaf9a145761f",
+      "length": 53
+    },
+    {
+      "kind": "score",
+      "input": "c0bb1cca40cbf59d7fd1c28cb13b8eedc63382187587336baa3234dbb323e243",
+      "length": 48
+    },
+    {
+      "kind": "score",
+      "input": "73858b2e21cf7166fb364d2829b016a903d8aa8c6a8f976dd54eced8de82b26e",
+      "length": 55
+    },
+    {
+      "kind": "score",
+      "input": "8124119d2d1fefddb105fe2f099c5c45139c3654dc0d62b4ff515d797d317bda",
+      "length": 63
+    }
+  ],
+  "suffix": "302bb38b77b6abc6d90a1eb101be65b85b7ed706d1b53ea7b3ae7e96d468d5ca"
+}

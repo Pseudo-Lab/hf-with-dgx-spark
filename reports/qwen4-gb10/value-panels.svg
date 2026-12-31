@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 538" role="img" aria-labelledby="title desc">
+<title id="title">GB10 · Qwen 4에서 같은 한국어 표를 생성하는 시간</title>
+<desc id="desc">입력 32,257토큰과 출력 512토큰. 두 위치를 함께 처리하면서 값을 읽는 단위를 32키에서 8키로 줄였다. 각 가중치에서 처리량을 비교한다.</desc>
+<rect width="960" height="538" rx="14" fill="#f8faf9"/>
+<g font-family="Noto Sans CJK KR,Malgun Gothic,Apple SD Gothic Neo,sans-serif" fill="#14353c">
+<text x="30.0" y="37" font-size="16" fill="#006958" font-weight="700" text-anchor="start">KREW   /   NVIDIA GB10    ·    Qwen4-35B-A3B</text>
+<text x="30.0" y="79" font-size="29" fill="#14353c" font-weight="700" text-anchor="start">같은 한국어 표를 만들 때 어디서 얼마나 빨라졌나</text>
+<text x="30.0" y="110" font-size="17" fill="#425d68" font-weight="500" text-anchor="start">입력 32,257토큰   ·   출력 512토큰   ·   32키 단위 읽기에서 8키 단위 읽기로</text>
+<rect x="24" y="132" width="912" height="38" rx="5" fill="#e5edee"/>
+<text x="37.0" y="158" font-size="16" fill="#14353c" font-weight="700" text-anchor="start">측정 구간</text>
+<text x="229.0" y="158" font-size="16" fill="#14353c" font-weight="700" text-anchor="start">가중치</text>
+<text x="357.0" y="158" font-size="16" fill="#14353c" font-weight="700" text-anchor="start">처리량 변화</text>
+<text x="730.0" y="158" font-size="16" fill="#14353c" font-weight="700" text-anchor="end">변화율</text>
+<text x="917.0" y="158" font-size="16" fill="#14353c" font-weight="700" text-anchor="end">기존 → 새 시간 (초)</text>
+<text x="37.0" y="216" font-size="19" fill="#14353c" font-weight="700" text-anchor="start">희소 어텐션</text>
+<text x="37.0" y="241" font-size="15" fill="#536d73" font-weight="500" text-anchor="start">10개 층 합계</text>
+<text x="229.0" y="215" font-size="17" fill="#007264" font-weight="700" text-anchor="start">BF16</text>
+<rect x="358.00" y="199" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="199" width="259.40" height="17" rx="2" fill="#007264"/>
+<text x="730.0" y="215" font-size="17" fill="#007264" font-weight="700" text-anchor="end">+27.02%</text>
+<text x="917.0" y="215" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">1.157 → 0.911</text>
+<text x="229.0" y="250" font-size="17" fill="#3459a1" font-weight="700" text-anchor="start">W3</text>
+<rect x="358.00" y="234" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="234" width="263.09" height="17" rx="2" fill="#3459a1"/>
+<text x="730.0" y="250" font-size="17" fill="#3459a1" font-weight="700" text-anchor="end">+27.40%</text>
+<text x="917.0" y="250" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">1.160 → 0.910</text>
+<path d="M30 270H930" stroke="#d2dddf"/>
+<text x="37.0" y="308" font-size="19" fill="#14353c" font-weight="700" text-anchor="start">첫 토큰까지</text>
+<text x="37.0" y="333" font-size="15" fill="#536d73" font-weight="500" text-anchor="start">모델 전체</text>
+<text x="229.0" y="307" font-size="17" fill="#007264" font-weight="700" text-anchor="start">BF16</text>
+<rect x="358.00" y="291" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="291" width="38.10" height="17" rx="2" fill="#007264"/>
+<text x="730.0" y="307" font-size="17" fill="#007264" font-weight="700" text-anchor="end">+3.97%</text>
+<text x="917.0" y="307" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">6.605 → 6.353</text>
+<text x="229.0" y="342" font-size="17" fill="#3459a1" font-weight="700" text-anchor="start">W3</text>
+<rect x="358.00" y="326" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="326" width="42.70" height="17" rx="2" fill="#3459a1"/>
+<text x="730.0" y="342" font-size="17" fill="#3459a1" font-weight="700" text-anchor="end">+4.45%</text>
+<text x="917.0" y="342" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">6.372 → 6.100</text>
+<path d="M30 362H930" stroke="#d2dddf"/>
+<text x="37.0" y="400" font-size="19" fill="#14353c" font-weight="700" text-anchor="start">답변 완료까지</text>
+<text x="37.0" y="425" font-size="15" fill="#536d73" font-weight="500" text-anchor="start">모델 전체</text>
+<text x="229.0" y="399" font-size="17" fill="#007264" font-weight="700" text-anchor="start">BF16</text>
+<rect x="358.00" y="383" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="383" width="30.73" height="17" rx="2" fill="#007264"/>
+<text x="730.0" y="399" font-size="17" fill="#007264" font-weight="700" text-anchor="end">+3.20%</text>
+<text x="917.0" y="399" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">8.148 → 7.896</text>
+<text x="229.0" y="434" font-size="17" fill="#3459a1" font-weight="700" text-anchor="start">W3</text>
+<rect x="358.00" y="418" width="288.00" height="17" rx="2" fill="#e5ecee"/>
+<rect x="358.00" y="418" width="36.34" height="17" rx="2" fill="#3459a1"/>
+<text x="730.0" y="434" font-size="17" fill="#3459a1" font-weight="700" text-anchor="end">+3.79%</text>
+<text x="917.0" y="434" font-size="17" fill="#14353c" font-weight="500" text-anchor="end">7.438 → 7.166</text>
+<path d="M30 457H930" stroke="#b8ccce"/>
+<text x="36.0" y="485" font-size="15" fill="#415e66" font-weight="500" text-anchor="start">어텐션은 입력 재배치를 포함한 층별 중앙값의 합이다. 전체 모델은 두 프로세스에서 총 네 번 측정한 평균이다.</text>
+<text x="36.0" y="513" font-size="15" fill="#415e66" font-weight="500" text-anchor="start">각 가중치에서 생성 ID, 전 어휘 로짓과 최종 캐시가 기존 실행과 일치했다. 이 표에서는 두 모델의 ID도 같다.</text>
+</g>
+</svg>

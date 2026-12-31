@@ -1,0 +1,1014 @@
+{
+  "summary": {
+    "A": {
+      "peak_bytes": 92861390336,
+      "all": {
+        "passes": [
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 3245,
+            "positions": 81125,
+            "utilization": 0.3345331278890601,
+            "wall_seconds": 587.505544741,
+            "wall_tok_s": 46.95955680241712,
+            "seconds_per_correct": 1.9199527605915032,
+            "first_ms_p50": 65647.939017,
+            "first_ms_p95": 443662.754162,
+            "last_ms_p50": 70105.438451,
+            "last_ms_p95": 451950.299524
+          },
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 3245,
+            "positions": 81125,
+            "utilization": 0.3345331278890601,
+            "wall_seconds": 589.334571955,
+            "wall_tok_s": 46.81381563698018,
+            "seconds_per_correct": 1.9259299737091504,
+            "first_ms_p50": 64724.610021,
+            "first_ms_p95": 440879.742405,
+            "last_ms_p50": 69156.26138,
+            "last_ms_p95": 448147.741624
+          }
+        ],
+        "total": {
+          "requests": 900,
+          "correct": 612,
+          "tokens": 55178,
+          "useful": 54278,
+          "steps": 6490,
+          "positions": 162250,
+          "utilization": 0.3345331278890601,
+          "wall_seconds": 1176.840116696,
+          "wall_tok_s": 46.88657296533469,
+          "seconds_per_correct": 1.9229413671503268,
+          "first_ms_p50": 65647.939017,
+          "first_ms_p95": 440879.742405,
+          "last_ms_p50": 70105.438451,
+          "last_ms_p95": 448147.741624
+        }
+      },
+      "kmmlu": {
+        "passes": [
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 284,
+            "positions": 7100,
+            "utilization": 0.30619718309859156,
+            "wall_seconds": 87.137844681,
+            "wall_tok_s": 27.817993535115995,
+            "seconds_per_correct": 0.6502824229925374,
+            "first_ms_p50": 36863.627493,
+            "first_ms_p95": 83184.297411,
+            "last_ms_p50": 41296.608753,
+            "last_ms_p95": 87137.719209
+          },
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 284,
+            "positions": 7100,
+            "utilization": 0.30619718309859156,
+            "wall_seconds": 87.350759377,
+            "wall_tok_s": 27.750188061195658,
+            "seconds_per_correct": 0.6518713386343283,
+            "first_ms_p50": 41389.343797,
+            "first_ms_p95": 82991.964166,
+            "last_ms_p50": 45970.285718,
+            "last_ms_p95": 83085.541458
+          }
+        ],
+        "total": {
+          "requests": 500,
+          "correct": 268,
+          "tokens": 4848,
+          "useful": 4348,
+          "steps": 568,
+          "positions": 14200,
+          "utilization": 0.30619718309859156,
+          "wall_seconds": 174.488604058,
+          "wall_tok_s": 27.78404942931703,
+          "seconds_per_correct": 0.6510768808134328,
+          "first_ms_p50": 41389.343797,
+          "first_ms_p95": 82991.964166,
+          "last_ms_p50": 45970.285718,
+          "last_ms_p95": 83890.272368
+        }
+      },
+      "math": {
+        "passes": [
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 2961,
+            "positions": 74025,
+            "utilization": 0.33725092874029045,
+            "wall_seconds": 500.36770006,
+            "wall_tok_s": 50.29301451109338,
+            "seconds_per_correct": 2.909114535232558,
+            "first_ms_p50": 196757.913544,
+            "first_ms_p95": 443662.754162,
+            "last_ms_p50": 257031.77565,
+            "last_ms_p95": 460223.841557
+          },
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 2961,
+            "positions": 74025,
+            "utilization": 0.33725092874029045,
+            "wall_seconds": 501.983812578,
+            "wall_tok_s": 50.131098592127955,
+            "seconds_per_correct": 2.918510538244186,
+            "first_ms_p50": 189180.816897,
+            "first_ms_p95": 440879.742405,
+            "last_ms_p50": 243924.385691,
+            "last_ms_p95": 456926.025892
+          }
+        ],
+        "total": {
+          "requests": 400,
+          "correct": 344,
+          "tokens": 50330,
+          "useful": 49930,
+          "steps": 5922,
+          "positions": 148050,
+          "utilization": 0.33725092874029045,
+          "wall_seconds": 1002.351512638,
+          "wall_tok_s": 50.211926021382396,
+          "seconds_per_correct": 2.913812536738372,
+          "first_ms_p50": 196757.913544,
+          "first_ms_p95": 443662.754162,
+          "last_ms_p50": 254432.069037,
+          "last_ms_p95": 458859.917703
+        }
+      }
+    },
+    "B": {
+      "peak_bytes": 103597533184,
+      "all": {
+        "passes": [
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 1383,
+            "positions": 34575,
+            "utilization": 0.7849313087490961,
+            "wall_seconds": 287.339302114,
+            "wall_tok_s": 96.01540686228242,
+            "seconds_per_correct": 0.9390173271699347,
+            "first_ms_p50": 33983.519726,
+            "first_ms_p95": 149425.940426,
+            "last_ms_p50": 45356.46032,
+            "last_ms_p95": 169403.646256
+          },
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 1368,
+            "positions": 34200,
+            "utilization": 0.7935380116959064,
+            "wall_seconds": 283.329154867,
+            "wall_tok_s": 97.37437720784786,
+            "seconds_per_correct": 0.9259122708071895,
+            "first_ms_p50": 41233.58224,
+            "first_ms_p95": 147116.38743,
+            "last_ms_p50": 48319.130816,
+            "last_ms_p95": 168130.289547
+          }
+        ],
+        "total": {
+          "requests": 900,
+          "correct": 612,
+          "tokens": 55178,
+          "useful": 54278,
+          "steps": 2751,
+          "positions": 68775,
+          "utilization": 0.7892111959287532,
+          "wall_seconds": 570.668456981,
+          "wall_tok_s": 96.69011722131528,
+          "seconds_per_correct": 0.932464798988562,
+          "first_ms_p50": 38222.595862,
+          "first_ms_p95": 147579.79279,
+          "last_ms_p50": 46130.990672,
+          "last_ms_p95": 168405.151004
+        }
+      },
+      "kmmlu": {
+        "passes": [
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 105,
+            "positions": 2625,
+            "utilization": 0.8281904761904761,
+            "wall_seconds": 61.220917627,
+            "wall_tok_s": 39.5943101468795,
+            "seconds_per_correct": 0.4568725196044776,
+            "first_ms_p50": 25481.648989,
+            "first_ms_p95": 53498.461621,
+            "last_ms_p50": 28096.74991,
+            "last_ms_p95": 58238.174249
+          },
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 105,
+            "positions": 2625,
+            "utilization": 0.8281904761904761,
+            "wall_seconds": 61.700146438,
+            "wall_tok_s": 39.28677871835816,
+            "seconds_per_correct": 0.46044885401492536,
+            "first_ms_p50": 35175.619227,
+            "first_ms_p95": 56920.240207,
+            "last_ms_p50": 37489.260402,
+            "last_ms_p95": 59882.588934
+          }
+        ],
+        "total": {
+          "requests": 500,
+          "correct": 268,
+          "tokens": 4848,
+          "useful": 4348,
+          "steps": 210,
+          "positions": 5250,
+          "utilization": 0.8281904761904761,
+          "wall_seconds": 122.921064065,
+          "wall_tok_s": 39.43994495065877,
+          "seconds_per_correct": 0.45866068680970146,
+          "first_ms_p50": 28325.696767,
+          "first_ms_p95": 54566.824716,
+          "last_ms_p50": 32206.323615,
+          "last_ms_p95": 58238.174249
+        }
+      },
+      "math": {
+        "passes": [
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 1278,
+            "positions": 31950,
+            "utilization": 0.781377151799687,
+            "wall_seconds": 226.118384487,
+            "wall_tok_s": 111.29126035944586,
+            "seconds_per_correct": 1.3146417702732558,
+            "first_ms_p50": 78968.71087,
+            "first_ms_p95": 160854.535914,
+            "last_ms_p50": 96254.530961,
+            "last_ms_p95": 177607.579099
+          },
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 1263,
+            "positions": 31575,
+            "utilization": 0.7906571654790182,
+            "wall_seconds": 221.629008429,
+            "wall_tok_s": 113.5456056875413,
+            "seconds_per_correct": 1.2885407466802326,
+            "first_ms_p50": 77953.306752,
+            "first_ms_p95": 158247.32652,
+            "last_ms_p50": 99399.661575,
+            "last_ms_p95": 179003.893992
+          }
+        ],
+        "total": {
+          "requests": 400,
+          "correct": 344,
+          "tokens": 50330,
+          "useful": 49930,
+          "steps": 2541,
+          "positions": 63525,
+          "utilization": 0.7859897678079496,
+          "wall_seconds": 447.747392916,
+          "wall_tok_s": 112.40713133407836,
+          "seconds_per_correct": 1.3015912584767442,
+          "first_ms_p50": 78968.71087,
+          "first_ms_p95": 159862.184128,
+          "last_ms_p50": 98506.011505,
+          "last_ms_p95": 179003.893992
+        }
+      }
+    },
+    "C": {
+      "peak_bytes": 106331692544,
+      "all": {
+        "passes": [
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 836,
+            "positions": 41800,
+            "utilization": 0.6492583732057416,
+            "wall_seconds": 293.917529932,
+            "wall_tok_s": 93.86646657782856,
+            "seconds_per_correct": 0.9605148036993464,
+            "first_ms_p50": 32000.211239,
+            "first_ms_p95": 119213.447291,
+            "last_ms_p50": 49093.185975,
+            "last_ms_p95": 155920.13309
+          },
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 850,
+            "positions": 42500,
+            "utilization": 0.6385647058823529,
+            "wall_seconds": 298.914710383,
+            "wall_tok_s": 92.29723075405074,
+            "seconds_per_correct": 0.9768454587679739,
+            "first_ms_p50": 39754.644004,
+            "first_ms_p95": 118841.249974,
+            "last_ms_p50": 52004.012974,
+            "last_ms_p95": 154615.109889
+          }
+        ],
+        "total": {
+          "requests": 900,
+          "correct": 612,
+          "tokens": 55178,
+          "useful": 54278,
+          "steps": 1686,
+          "positions": 84300,
+          "utilization": 0.6438671411625149,
+          "wall_seconds": 592.832240315,
+          "wall_tok_s": 93.07523486017107,
+          "seconds_per_correct": 0.9686801312336601,
+          "first_ms_p50": 38860.020495,
+          "first_ms_p95": 118841.249974,
+          "last_ms_p50": 50827.649036,
+          "last_ms_p95": 155396.746041
+        }
+      },
+      "kmmlu": {
+        "passes": [
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 65,
+            "positions": 3250,
+            "utilization": 0.668923076923077,
+            "wall_seconds": 62.40483255,
+            "wall_tok_s": 38.843145649943736,
+            "seconds_per_correct": 0.46570770559701496,
+            "first_ms_p50": 25598.59092,
+            "first_ms_p95": 52765.040754,
+            "last_ms_p50": 32195.676121,
+            "last_ms_p95": 58013.915619
+          },
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 66,
+            "positions": 3300,
+            "utilization": 0.6587878787878788,
+            "wall_seconds": 63.440992469,
+            "wall_tok_s": 38.20873390630625,
+            "seconds_per_correct": 0.47344024230597015,
+            "first_ms_p50": 32451.097698,
+            "first_ms_p95": 55510.007349,
+            "last_ms_p50": 39947.454329,
+            "last_ms_p95": 62407.187872
+          }
+        ],
+        "total": {
+          "requests": 500,
+          "correct": 268,
+          "tokens": 4848,
+          "useful": 4348,
+          "steps": 131,
+          "positions": 6550,
+          "utilization": 0.6638167938931298,
+          "wall_seconds": 125.845825019,
+          "wall_tok_s": 38.52332804261132,
+          "seconds_per_correct": 0.46957397395149253,
+          "first_ms_p50": 32000.211239,
+          "first_ms_p95": 54692.035559,
+          "last_ms_p50": 32646.043266,
+          "last_ms_p95": 58013.915619
+        }
+      },
+      "math": {
+        "passes": [
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 771,
+            "positions": 38550,
+            "utilization": 0.6476005188067445,
+            "wall_seconds": 231.512697382,
+            "wall_tok_s": 108.69814176315914,
+            "seconds_per_correct": 1.3460040545465117,
+            "first_ms_p50": 60358.127691,
+            "first_ms_p95": 129130.067643,
+            "last_ms_p50": 93421.37532,
+            "last_ms_p95": 168099.61206
+          },
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 784,
+            "positions": 39200,
+            "utilization": 0.6368622448979592,
+            "wall_seconds": 235.473717914,
+            "wall_tok_s": 106.86967625487101,
+            "seconds_per_correct": 1.3690332436860464,
+            "first_ms_p50": 57574.934831,
+            "first_ms_p95": 129262.233262,
+            "last_ms_p50": 98263.76347,
+            "last_ms_p95": 169511.375975
+          }
+        ],
+        "total": {
+          "requests": 400,
+          "correct": 344,
+          "tokens": 50330,
+          "useful": 49930,
+          "steps": 1555,
+          "positions": 77750,
+          "utilization": 0.6421864951768489,
+          "wall_seconds": 466.986415296,
+          "wall_tok_s": 107.77615440504465,
+          "seconds_per_correct": 1.3575186491162792,
+          "first_ms_p50": 59934.779156,
+          "first_ms_p95": 129262.233262,
+          "last_ms_p50": 95456.683369,
+          "last_ms_p95": 168099.61206
+        }
+      }
+    },
+    "D": {
+      "peak_bytes": 97023665664,
+      "all": {
+        "passes": [
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 1654,
+            "positions": 82700,
+            "utilization": 0.3281620314389359,
+            "wall_seconds": 517.924852174,
+            "wall_tok_s": 53.26834556054729,
+            "seconds_per_correct": 1.6925648763856207,
+            "first_ms_p50": 61986.929574,
+            "first_ms_p95": 331149.092625,
+            "last_ms_p50": 62156.010402,
+            "last_ms_p95": 357681.580821
+          },
+          {
+            "requests": 450,
+            "correct": 306,
+            "tokens": 27589,
+            "useful": 27139,
+            "steps": 1654,
+            "positions": 82700,
+            "utilization": 0.3281620314389359,
+            "wall_seconds": 516.329923978,
+            "wall_tok_s": 53.43288993875072,
+            "seconds_per_correct": 1.687352692738562,
+            "first_ms_p50": 60734.698014,
+            "first_ms_p95": 331037.298756,
+            "last_ms_p50": 60900.693976,
+            "last_ms_p95": 359413.300258
+          }
+        ],
+        "total": {
+          "requests": 900,
+          "correct": 612,
+          "tokens": 55178,
+          "useful": 54278,
+          "steps": 3308,
+          "positions": 165400,
+          "utilization": 0.3281620314389359,
+          "wall_seconds": 1034.254776152,
+          "wall_tok_s": 53.3504908773955,
+          "seconds_per_correct": 1.6899587845620914,
+          "first_ms_p50": 60734.698014,
+          "first_ms_p95": 331149.092625,
+          "last_ms_p50": 62156.010402,
+          "last_ms_p95": 358718.455006
+        }
+      },
+      "kmmlu": {
+        "passes": [
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 155,
+            "positions": 7750,
+            "utilization": 0.2805161290322581,
+            "wall_seconds": 85.6775321,
+            "wall_tok_s": 28.29213144434164,
+            "seconds_per_correct": 0.6393845679104477,
+            "first_ms_p50": 43568.796875,
+            "first_ms_p95": 78588.009303,
+            "last_ms_p50": 43737.566884,
+            "last_ms_p95": 85677.329059
+          },
+          {
+            "requests": 250,
+            "correct": 134,
+            "tokens": 2424,
+            "useful": 2174,
+            "steps": 155,
+            "positions": 7750,
+            "utilization": 0.2805161290322581,
+            "wall_seconds": 85.355103954,
+            "wall_tok_s": 28.399004719229843,
+            "seconds_per_correct": 0.6369783877164179,
+            "first_ms_p50": 43986.950031,
+            "first_ms_p95": 77680.321551,
+            "last_ms_p50": 44155.334418,
+            "last_ms_p95": 77844.324753
+          }
+        ],
+        "total": {
+          "requests": 500,
+          "correct": 268,
+          "tokens": 4848,
+          "useful": 4348,
+          "steps": 310,
+          "positions": 15500,
+          "utilization": 0.2805161290322581,
+          "wall_seconds": 171.032636054,
+          "wall_tok_s": 28.345467343842756,
+          "seconds_per_correct": 0.6381814778134328,
+          "first_ms_p50": 43568.796875,
+          "first_ms_p95": 78588.009303,
+          "last_ms_p50": 44155.334418,
+          "last_ms_p95": 85677.329059
+        }
+      },
+      "math": {
+        "passes": [
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 1499,
+            "positions": 74950,
+            "utilization": 0.3330887258172115,
+            "wall_seconds": 432.247320074,
+            "wall_tok_s": 58.21898443625236,
+            "seconds_per_correct": 2.513065814383721,
+            "first_ms_p50": 118835.08828,
+            "first_ms_p95": 331149.092625,
+            "last_ms_p50": 219154.559872,
+            "last_ms_p95": 366746.420694
+          },
+          {
+            "requests": 200,
+            "correct": 172,
+            "tokens": 25165,
+            "useful": 24965,
+            "steps": 1499,
+            "positions": 74950,
+            "utilization": 0.3330887258172115,
+            "wall_seconds": 430.974820024,
+            "wall_tok_s": 58.39088232254176,
+            "seconds_per_correct": 2.50566755827907,
+            "first_ms_p50": 119965.802362,
+            "first_ms_p95": 331037.298756,
+            "last_ms_p50": 212161.872059,
+            "last_ms_p95": 374832.537501
+          }
+        ],
+        "total": {
+          "requests": 400,
+          "correct": 344,
+          "tokens": 50330,
+          "useful": 49930,
+          "steps": 2998,
+          "positions": 149900,
+          "utilization": 0.3330887258172115,
+          "wall_seconds": 863.222140098,
+          "wall_tok_s": 58.30480667964115,
+          "seconds_per_correct": 2.5093666863313953,
+          "first_ms_p50": 119965.802362,
+          "first_ms_p95": 331149.092625,
+          "last_ms_p50": 219154.559872,
+          "last_ms_p95": 367823.149725
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "DC": {
+      "all": {
+        "wall_tok_s": {
+          "total": 1.7445994091050971,
+          "passes": [
+            1.7621434566826475,
+            1.7273486584732662
+          ]
+        },
+        "positions": {
+          "total": 0.5096735187424426,
+          "passes": [
+            0.5054413542926239,
+            0.5139056831922612
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.6398322831216242,
+          "passes": [
+            0.5162412698760654,
+            0.6545623062921319
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.43319975282119455,
+          "passes": [
+            0.4359188212379028,
+            0.43018750218206075
+          ]
+        }
+      },
+      "kmmlu": {
+        "wall_tok_s": {
+          "total": 1.3590648400785466,
+          "passes": [
+            1.372931047148527,
+            1.3454251050014416
+          ]
+        },
+        "positions": {
+          "total": 0.42258064516129035,
+          "passes": [
+            0.41935483870967744,
+            0.4258064516129032
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.7344754396319327,
+          "passes": [
+            0.587544131490319,
+            0.7377437552530909
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.6771209636921556,
+          "passes": [
+            0.6771209636921556,
+            0.8016921987571731
+          ]
+        }
+      },
+      "math": {
+        "wall_tok_s": {
+          "total": 1.8484951849206264,
+          "passes": [
+            1.8670566451082566,
+            1.830245956287152
+          ]
+        },
+        "positions": {
+          "total": 0.518679119412942,
+          "passes": [
+            0.514342895263509,
+            0.5230153435623749
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.4995988688105066,
+          "passes": [
+            0.5079150322065129,
+            0.47992789359476046
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.4570120509970031,
+          "passes": [
+            0.4583537904525489,
+            0.4522322877974482
+          ]
+        }
+      }
+    },
+    "AB": {
+      "all": {
+        "wall_tok_s": {
+          "total": 2.062213361014944,
+          "passes": [
+            2.044640396975388,
+            2.080035046981468
+          ]
+        },
+        "positions": {
+          "total": 0.42388289676425267,
+          "passes": [
+            0.4261941448382126,
+            0.42157164869029273
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.5822360371755462,
+          "passes": [
+            0.5176631625434536,
+            0.63706188769035
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.37578042989513366,
+          "passes": [
+            0.3748280428941372,
+            0.37516710212067256
+          ]
+        }
+      },
+      "kmmlu": {
+        "wall_tok_s": {
+          "total": 1.4195175203310262,
+          "passes": [
+            1.423334508180746,
+            1.4157301792593844
+          ]
+        },
+        "positions": {
+          "total": 0.36971830985915494,
+          "passes": [
+            0.36971830985915494,
+            0.36971830985915494
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.6843717287697882,
+          "passes": [
+            0.6912409527206373,
+            0.8498713920066937
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.6942184427954604,
+          "passes": [
+            0.6683463232416679,
+            0.7207341720733785
+          ]
+        }
+      },
+      "math": {
+        "wall_tok_s": {
+          "total": 2.2386540457781,
+          "passes": [
+            2.2128572216504896,
+            2.2649734172267126
+          ]
+        },
+        "positions": {
+          "total": 0.42907801418439717,
+          "passes": [
+            0.4316109422492401,
+            0.4265450861195542
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.40134960494150906,
+          "passes": [
+            0.40134960494150906,
+            0.4120571421067596
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.39010575359920935,
+          "passes": [
+            0.38591564161067654,
+            0.391756835567755
+          ]
+        }
+      }
+    },
+    "BC": {
+      "all": {
+        "wall_tok_s": {
+          "total": 0.9626137348363115,
+          "passes": [
+            0.9776187972880629,
+            0.9478595232197499
+          ]
+        },
+        "positions": {
+          "total": 1.2257360959651036,
+          "passes": [
+            1.2089660159074476,
+            1.2426900584795322
+          ]
+        },
+        "first_ms_p50": {
+          "total": 1.0166766442368638,
+          "passes": [
+            0.9416391091037396,
+            0.9641326764336932
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.9227553024034816,
+          "passes": [
+            0.9204060038611922,
+            0.9196148433788197
+          ]
+        }
+      },
+      "kmmlu": {
+        "wall_tok_s": {
+          "total": 0.9767591737464598,
+          "passes": [
+            0.9810284736834854,
+            0.9725596028175211
+          ]
+        },
+        "positions": {
+          "total": 1.2476190476190476,
+          "passes": [
+            1.2380952380952381,
+            1.2571428571428571
+          ]
+        },
+        "first_ms_p50": {
+          "total": 1.1297237099664528,
+          "passes": [
+            1.0045892607283964,
+            0.9225451722280209
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.9961492846763846,
+          "passes": [
+            0.9961492846763846,
+            1.0421591481420835
+          ]
+        }
+      },
+      "math": {
+        "wall_tok_s": {
+          "total": 0.9588017515074709,
+          "passes": [
+            0.9766997104003359,
+            0.9412048630834615
+          ]
+        },
+        "positions": {
+          "total": 1.2239275875639513,
+          "passes": [
+            1.2065727699530517,
+            1.241488519398258
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.7589686914690291,
+          "passes": [
+            0.7643296569746828,
+            0.7385823287031096
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.9390835490288981,
+          "passes": [
+            0.946466434105832,
+            0.946970326704601
+          ]
+        }
+      }
+    },
+    "AD": {
+      "all": {
+        "wall_tok_s": {
+          "total": 1.1378628785012688,
+          "passes": [
+            1.1343451511834848,
+            1.1413914719769576
+          ]
+        },
+        "positions": {
+          "total": 1.0194144838212635,
+          "passes": [
+            1.0194144838212635,
+            1.0194144838212635
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.9251577265551676,
+          "passes": [
+            0.9442326827343056,
+            0.9383555651288519
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.8004468653709472,
+          "passes": [
+            0.7914179528096672,
+            0.8019973479182474
+          ]
+        }
+      },
+      "kmmlu": {
+        "wall_tok_s": {
+          "total": 1.0202064827142632,
+          "passes": [
+            1.0170442885690916,
+            1.023380622019692
+          ]
+        },
+        "positions": {
+          "total": 1.091549295774648,
+          "passes": [
+            1.091549295774648,
+            1.091549295774648
+          ]
+        },
+        "first_ms_p50": {
+          "total": 1.0526573479562624,
+          "passes": [
+            1.181891198398021,
+            1.0627602661868798
+          ]
+        },
+        "last_ms_p95": {
+          "total": 1.0213023112281807,
+          "passes": [
+            0.9832404363660557,
+            0.9369178245332919
+          ]
+        }
+      },
+      "math": {
+        "wall_tok_s": {
+          "total": 1.161174471873723,
+          "passes": [
+            1.1575958411363612,
+            1.1647636689077234
+          ]
+        },
+        "positions": {
+          "total": 1.0124957784532254,
+          "passes": [
+            1.0124957784532254,
+            1.0124957784532254
+          ]
+        },
+        "first_ms_p50": {
+          "total": 0.6097127185442157,
+          "passes": [
+            0.6039659911997668,
+            0.6341330179756846
+          ]
+        },
+        "last_ms_p95": {
+          "total": 0.8016022658206461,
+          "passes": [
+            0.796887052729052,
+            0.8203352758671624
+          ]
+        }
+      }
+    }
+  },
+  "timed_requests": 3600,
+  "proof_requests": 1800,
+  "raw_logits": 27403601920,
+  "unique_questions": 450
+}

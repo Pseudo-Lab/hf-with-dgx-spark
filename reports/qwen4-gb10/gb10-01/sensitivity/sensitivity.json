@@ -1,0 +1,1021 @@
+{
+  "groups": {
+    "head": {
+      "first": {
+        "alone": -2,
+        "last": 3,
+        "average": 0.5333333333333333,
+        "min": -3,
+        "max": 5
+      },
+      "choice": {
+        "alone": -3,
+        "last": -1,
+        "average": -0.3333333333333333,
+        "min": -4,
+        "max": 3
+      },
+      "other": {
+        "alone": 0,
+        "last": -2,
+        "average": -0.6833333333333333,
+        "min": -7,
+        "max": 3
+      },
+      "mean_kl": {
+        "alone": 0.00413016757501293,
+        "last": -0.03662689358406057,
+        "average": -0.014789538750442111,
+        "min": -0.0480033432057243,
+        "max": 0.008706367101755652
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": 0.3333333333333333,
+          "choice": 0.06666666666666667
+        },
+        "Information-Technology": {
+          "first": 0.23333333333333334,
+          "choice": 0.016666666666666666
+        },
+        "Education": {
+          "first": 0.2,
+          "choice": 0.2
+        },
+        "korean-history": {
+          "first": -0.2333333333333333,
+          "choice": -0.5
+        },
+        "math": {
+          "first": 0.0,
+          "choice": -0.11666666666666665
+        }
+      }
+    },
+    "ple": {
+      "first": {
+        "alone": -15,
+        "last": 1,
+        "average": -3.9,
+        "min": -18,
+        "max": 15
+      },
+      "choice": {
+        "alone": -17,
+        "last": -11,
+        "average": -7.066666666666666,
+        "min": -17,
+        "max": 9
+      },
+      "other": {
+        "alone": -4,
+        "last": -3,
+        "average": -2.0166666666666666,
+        "min": -16,
+        "max": 16
+      },
+      "mean_kl": {
+        "alone": 0.5669822099869318,
+        "last": 0.10518537331905464,
+        "average": 0.14511920748386503,
+        "min": -0.0786008065301187,
+        "max": 0.5669822099869318
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": -0.5833333333333334,
+          "choice": -1.0999999999999999
+        },
+        "Information-Technology": {
+          "first": -0.4333333333333333,
+          "choice": -0.03333333333333331
+        },
+        "Education": {
+          "first": -0.25,
+          "choice": -0.6333333333333333
+        },
+        "korean-history": {
+          "first": -2.5999999999999996,
+          "choice": -3.1666666666666665
+        },
+        "math": {
+          "first": -0.033333333333333326,
+          "choice": -2.1333333333333333
+        }
+      }
+    },
+    "gdn": {
+      "first": {
+        "alone": -16,
+        "last": -9,
+        "average": -9.1,
+        "min": -25,
+        "max": 15
+      },
+      "choice": {
+        "alone": -10,
+        "last": -3,
+        "average": -1.9833333333333332,
+        "min": -14,
+        "max": 10
+      },
+      "other": {
+        "alone": 17,
+        "last": 22,
+        "average": 16.216666666666665,
+        "min": -1,
+        "max": 40
+      },
+      "mean_kl": {
+        "alone": 0.7448793178744437,
+        "last": 0.16790145144555124,
+        "average": 0.24126258851891574,
+        "min": -0.06084410205362256,
+        "max": 0.7494555174011864
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": -2.6666666666666665,
+          "choice": -0.8166666666666665
+        },
+        "Information-Technology": {
+          "first": -0.016666666666666677,
+          "choice": 1.4333333333333333
+        },
+        "Education": {
+          "first": -6.766666666666667,
+          "choice": -2.2666666666666666
+        },
+        "korean-history": {
+          "first": -0.5833333333333333,
+          "choice": 1.0666666666666667
+        },
+        "math": {
+          "first": 0.9333333333333333,
+          "choice": -1.4
+        }
+      }
+    },
+    "qsa": {
+      "first": {
+        "alone": -16,
+        "last": -20,
+        "average": -16.333333333333332,
+        "min": -34,
+        "max": 4
+      },
+      "choice": {
+        "alone": -5,
+        "last": 8,
+        "average": 1.9666666666666666,
+        "min": -7,
+        "max": 10
+      },
+      "other": {
+        "alone": 21,
+        "last": 30,
+        "average": 24.349999999999998,
+        "min": 7,
+        "max": 44
+      },
+      "mean_kl": {
+        "alone": 0.760697408695307,
+        "last": 0.4565295471617672,
+        "average": 0.4053921616697635,
+        "min": 0.15491919304330093,
+        "max": 0.7609955279430635
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": -3.083333333333333,
+          "choice": 0.21666666666666667
+        },
+        "Information-Technology": {
+          "first": -3.55,
+          "choice": 0.03333333333333334
+        },
+        "Education": {
+          "first": -6.033333333333333,
+          "choice": 1.0166666666666666
+        },
+        "korean-history": {
+          "first": -3.0666666666666664,
+          "choice": -1.5833333333333333
+        },
+        "math": {
+          "first": -0.6,
+          "choice": 2.283333333333333
+        }
+      }
+    },
+    "hc": {
+      "first": {
+        "alone": -29,
+        "last": -21,
+        "average": -23.05,
+        "min": -48,
+        "max": -1
+      },
+      "choice": {
+        "alone": -18,
+        "last": 0,
+        "average": -6.383333333333334,
+        "min": -18,
+        "max": 11
+      },
+      "other": {
+        "alone": 30,
+        "last": 35,
+        "average": 30.266666666666666,
+        "min": 13,
+        "max": 50
+      },
+      "mean_kl": {
+        "alone": 1.1023015825955291,
+        "last": 0.30077852678615846,
+        "average": 0.49064511824066775,
+        "min": 0.02517653655100749,
+        "max": 1.1023015825955291
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": -7.316666666666666,
+          "choice": -2.1666666666666665
+        },
+        "Information-Technology": {
+          "first": -5.583333333333333,
+          "choice": -1.1666666666666667
+        },
+        "Education": {
+          "first": -6.233333333333333,
+          "choice": -2.433333333333333
+        },
+        "korean-history": {
+          "first": -2.7,
+          "choice": -1.0666666666666667
+        },
+        "math": {
+          "first": -1.2166666666666666,
+          "choice": 0.45
+        }
+      }
+    },
+    "experts": {
+      "first": {
+        "alone": -18,
+        "last": 1,
+        "average": -9.15,
+        "min": -26,
+        "max": 4
+      },
+      "choice": {
+        "alone": -9,
+        "last": 0,
+        "average": -1.2,
+        "min": -16,
+        "max": 15
+      },
+      "other": {
+        "alone": 26,
+        "last": 13,
+        "average": 20.866666666666667,
+        "min": 0,
+        "max": 39
+      },
+      "mean_kl": {
+        "alone": 1.4681243239694604,
+        "last": 0.6202246607174078,
+        "average": 0.8329833926868282,
+        "min": 0.44584318779973353,
+        "max": 1.4681243239694604
+      },
+      "subjects": {
+        "Computer-Science": {
+          "first": -2.683333333333333,
+          "choice": -2.1999999999999997
+        },
+        "Information-Technology": {
+          "first": -0.65,
+          "choice": -0.2833333333333333
+        },
+        "Education": {
+          "first": -0.9166666666666666,
+          "choice": 0.11666666666666665
+        },
+        "korean-history": {
+          "first": -1.8166666666666667,
+          "choice": -0.75
+        },
+        "math": {
+          "first": -3.0833333333333335,
+          "choice": 1.9166666666666667
+        }
+      }
+    }
+  },
+  "conditions": [
+    {
+      "lossy": [],
+      "first": 147,
+      "choice": 164,
+      "other": 41,
+      "mean_kl": 0.0
+    },
+    {
+      "lossy": [
+        "head"
+      ],
+      "first": 145,
+      "choice": 161,
+      "other": 41,
+      "mean_kl": 0.00413016757501293
+    },
+    {
+      "lossy": [
+        "ple"
+      ],
+      "first": 132,
+      "choice": 147,
+      "other": 37,
+      "mean_kl": 0.5669822099869318
+    },
+    {
+      "lossy": [
+        "head",
+        "ple"
+      ],
+      "first": 131,
+      "choice": 148,
+      "other": 39,
+      "mean_kl": 0.5699000065698613
+    },
+    {
+      "lossy": [
+        "gdn"
+      ],
+      "first": 131,
+      "choice": 154,
+      "other": 58,
+      "mean_kl": 0.7448793178744437
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn"
+      ],
+      "first": 132,
+      "choice": 155,
+      "other": 58,
+      "mean_kl": 0.7535856849761994
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn"
+      ],
+      "first": 146,
+      "choice": 157,
+      "other": 42,
+      "mean_kl": 0.7197527751320806
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn"
+      ],
+      "first": 146,
+      "choice": 158,
+      "other": 42,
+      "mean_kl": 0.7213902558104748
+    },
+    {
+      "lossy": [
+        "qsa"
+      ],
+      "first": 131,
+      "choice": 159,
+      "other": 62,
+      "mean_kl": 0.760697408695307
+    },
+    {
+      "lossy": [
+        "head",
+        "qsa"
+      ],
+      "first": 132,
+      "choice": 159,
+      "other": 61,
+      "mean_kl": 0.7651256955180764
+    },
+    {
+      "lossy": [
+        "ple",
+        "qsa"
+      ],
+      "first": 133,
+      "choice": 156,
+      "other": 55,
+      "mean_kl": 0.7295651485095763
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "qsa"
+      ],
+      "first": 135,
+      "choice": 158,
+      "other": 55,
+      "mean_kl": 0.7348325546205603
+    },
+    {
+      "lossy": [
+        "gdn",
+        "qsa"
+      ],
+      "first": 123,
+      "choice": 157,
+      "other": 76,
+      "mean_kl": 0.9115148206649496
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "qsa"
+      ],
+      "first": 123,
+      "choice": 156,
+      "other": 75,
+      "mean_kl": 0.9085048780195003
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "qsa"
+      ],
+      "first": 132,
+      "choice": 164,
+      "other": 68,
+      "mean_kl": 0.9612000319784393
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "qsa"
+      ],
+      "first": 133,
+      "choice": 165,
+      "other": 67,
+      "mean_kl": 0.9603564737956048
+    },
+    {
+      "lossy": [
+        "hc"
+      ],
+      "first": 118,
+      "choice": 146,
+      "other": 71,
+      "mean_kl": 1.1023015825955291
+    },
+    {
+      "lossy": [
+        "head",
+        "hc"
+      ],
+      "first": 119,
+      "choice": 146,
+      "other": 70,
+      "mean_kl": 1.088090962073103
+    },
+    {
+      "lossy": [
+        "ple",
+        "hc"
+      ],
+      "first": 118,
+      "choice": 140,
+      "other": 62,
+      "mean_kl": 1.1343927889498495
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "hc"
+      ],
+      "first": 118,
+      "choice": 140,
+      "other": 62,
+      "mean_kl": 1.1169530563675807
+    },
+    {
+      "lossy": [
+        "gdn",
+        "hc"
+      ],
+      "first": 116,
+      "choice": 148,
+      "other": 73,
+      "mean_kl": 1.0954695228249587
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "hc"
+      ],
+      "first": 116,
+      "choice": 149,
+      "other": 73,
+      "mean_kl": 1.0831640753778515
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "hc"
+      ],
+      "first": 108,
+      "choice": 140,
+      "other": 80,
+      "mean_kl": 1.1677938685172307
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "hc"
+      ],
+      "first": 113,
+      "choice": 143,
+      "other": 73,
+      "mean_kl": 1.1435997002882174
+    },
+    {
+      "lossy": [
+        "qsa",
+        "hc"
+      ],
+      "first": 104,
+      "choice": 145,
+      "other": 94,
+      "mean_kl": 1.3916179314260817
+    },
+    {
+      "lossy": [
+        "head",
+        "qsa",
+        "hc"
+      ],
+      "first": 106,
+      "choice": 148,
+      "other": 93,
+      "mean_kl": 1.358088562640688
+    },
+    {
+      "lossy": [
+        "ple",
+        "qsa",
+        "hc"
+      ],
+      "first": 106,
+      "choice": 143,
+      "other": 88,
+      "mean_kl": 1.414053758236626
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "qsa",
+        "hc"
+      ],
+      "first": 108,
+      "choice": 143,
+      "other": 84,
+      "mean_kl": 1.3754137664852613
+    },
+    {
+      "lossy": [
+        "gdn",
+        "qsa",
+        "hc"
+      ],
+      "first": 92,
+      "choice": 147,
+      "other": 117,
+      "mean_kl": 1.5572232797950278
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "qsa",
+        "hc"
+      ],
+      "first": 91,
+      "choice": 147,
+      "other": 116,
+      "mean_kl": 1.5137549837890933
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "qsa",
+        "hc"
+      ],
+      "first": 84,
+      "choice": 146,
+      "other": 116,
+      "mean_kl": 1.5283916123379147
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "qsa",
+        "hc"
+      ],
+      "first": 85,
+      "choice": 149,
+      "other": 117,
+      "mean_kl": 1.4803882691321903
+    },
+    {
+      "lossy": [
+        "experts"
+      ],
+      "first": 129,
+      "choice": 155,
+      "other": 67,
+      "mean_kl": 1.4681243239694604
+    },
+    {
+      "lossy": [
+        "head",
+        "experts"
+      ],
+      "first": 128,
+      "choice": 155,
+      "other": 67,
+      "mean_kl": 1.4517528641802069
+    },
+    {
+      "lossy": [
+        "ple",
+        "experts"
+      ],
+      "first": 128,
+      "choice": 148,
+      "other": 63,
+      "mean_kl": 1.554056386537138
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "experts"
+      ],
+      "first": 129,
+      "choice": 149,
+      "other": 62,
+      "mean_kl": 1.5416214432937263
+    },
+    {
+      "lossy": [
+        "gdn",
+        "experts"
+      ],
+      "first": 120,
+      "choice": 156,
+      "other": 77,
+      "mean_kl": 1.571813091013634
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "experts"
+      ],
+      "first": 122,
+      "choice": 156,
+      "other": 78,
+      "mean_kl": 1.5588939325583873
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "experts"
+      ],
+      "first": 126,
+      "choice": 143,
+      "other": 70,
+      "mean_kl": 1.4932122844835154
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "experts"
+      ],
+      "first": 127,
+      "choice": 145,
+      "other": 70,
+      "mean_kl": 1.4833933751361226
+    },
+    {
+      "lossy": [
+        "qsa",
+        "experts"
+      ],
+      "first": 119,
+      "choice": 152,
+      "other": 79,
+      "mean_kl": 1.6845761426226895
+    },
+    {
+      "lossy": [
+        "head",
+        "qsa",
+        "experts"
+      ],
+      "first": 123,
+      "choice": 154,
+      "other": 77,
+      "mean_kl": 1.6785195398266117
+    },
+    {
+      "lossy": [
+        "ple",
+        "qsa",
+        "experts"
+      ],
+      "first": 116,
+      "choice": 150,
+      "other": 82,
+      "mean_kl": 1.7201687004253494
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "qsa",
+        "experts"
+      ],
+      "first": 113,
+      "choice": 150,
+      "other": 84,
+      "mean_kl": 1.7175239408307355
+    },
+    {
+      "lossy": [
+        "gdn",
+        "qsa",
+        "experts"
+      ],
+      "first": 108,
+      "choice": 149,
+      "other": 99,
+      "mean_kl": 1.7496534400720563
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "qsa",
+        "experts"
+      ],
+      "first": 106,
+      "choice": 149,
+      "other": 98,
+      "mean_kl": 1.7419875947641432
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "qsa",
+        "experts"
+      ],
+      "first": 106,
+      "choice": 148,
+      "other": 96,
+      "mean_kl": 1.808122700975868
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "qsa",
+        "experts"
+      ],
+      "first": 107,
+      "choice": 149,
+      "other": 95,
+      "mean_kl": 1.7998344030634397
+    },
+    {
+      "lossy": [
+        "hc",
+        "experts"
+      ],
+      "first": 119,
+      "choice": 154,
+      "other": 87,
+      "mean_kl": 1.5989148985349158
+    },
+    {
+      "lossy": [
+        "head",
+        "hc",
+        "experts"
+      ],
+      "first": 117,
+      "choice": 152,
+      "other": 85,
+      "mean_kl": 1.5865227869052658
+    },
+    {
+      "lossy": [
+        "ple",
+        "hc",
+        "experts"
+      ],
+      "first": 109,
+      "choice": 153,
+      "other": 98,
+      "mean_kl": 1.580235976749583
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "hc",
+        "experts"
+      ],
+      "first": 108,
+      "choice": 155,
+      "other": 101,
+      "mean_kl": 1.5667979798447338
+    },
+    {
+      "lossy": [
+        "gdn",
+        "hc",
+        "experts"
+      ],
+      "first": 119,
+      "choice": 152,
+      "other": 90,
+      "mean_kl": 1.686133336307592
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "hc",
+        "experts"
+      ],
+      "first": 118,
+      "choice": 152,
+      "other": 91,
+      "mean_kl": 1.6784677828979562
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "hc",
+        "experts"
+      ],
+      "first": 109,
+      "choice": 145,
+      "other": 100,
+      "mean_kl": 1.6627360960658157
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "hc",
+        "experts"
+      ],
+      "first": 106,
+      "choice": 141,
+      "other": 100,
+      "mean_kl": 1.644083382687831
+    },
+    {
+      "lossy": [
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 108,
+      "choice": 154,
+      "other": 96,
+      "mean_kl": 1.8544689404787318
+    },
+    {
+      "lossy": [
+        "head",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 110,
+      "choice": 153,
+      "other": 93,
+      "mean_kl": 1.841743700310305
+    },
+    {
+      "lossy": [
+        "ple",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 90,
+      "choice": 152,
+      "other": 110,
+      "mean_kl": 1.9683622173852207
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 95,
+      "choice": 152,
+      "other": 108,
+      "mean_kl": 1.932711478404047
+    },
+    {
+      "lossy": [
+        "gdn",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 85,
+      "choice": 159,
+      "other": 133,
+      "mean_kl": 2.0193619958684295
+    },
+    {
+      "lossy": [
+        "head",
+        "gdn",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 85,
+      "choice": 160,
+      "other": 133,
+      "mean_kl": 1.9954275565305435
+    },
+    {
+      "lossy": [
+        "ple",
+        "gdn",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 83,
+      "choice": 150,
+      "other": 132,
+      "mean_kl": 2.1372398234336587
+    },
+    {
+      "lossy": [
+        "head",
+        "ple",
+        "gdn",
+        "qsa",
+        "hc",
+        "experts"
+      ],
+      "first": 86,
+      "choice": 149,
+      "other": 130,
+      "mean_kl": 2.100612929849598
+    }
+  ]
+}

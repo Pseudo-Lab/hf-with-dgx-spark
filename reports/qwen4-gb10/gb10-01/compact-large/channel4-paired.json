@@ -1,0 +1,22 @@
+{
+  "subset": {
+    "versus": "rust",
+    "questions": 450,
+    "groups": 350,
+    "faster": 390,
+    "slower": 60,
+    "both_faster": 347,
+    "both_slower": 33,
+    "gain_pct": 2.6110318289467083,
+    "order_pct": [
+      2.4316783746638926,
+      2.790757253882825
+    ],
+    "question_ci95_pct": [
+      2.360978605769706,
+      2.8658623929104063
+    ],
+    "repeats": 8192,
+    "seed": 74119
+  }
+}

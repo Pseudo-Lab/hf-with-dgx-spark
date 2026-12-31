@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="822" viewBox="0 0 980 822" role="img" aria-labelledby="title desc">
+<title id="title">GB10의 고정 배치 처리 시간과 자연 종료 후 버려지는 계산</title>
+<desc id="desc">64개 독립 질의에서 첫 토큰을 기다린 시간의 합과 이후의 시간을 분리했다. 아래는 자연 종료 450건에서 실제 디코딩한 위치 중 사용한 비율이다.</desc>
+<rect width="980" height="822" fill="#FFFFFF"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="30.0" y="42" text-anchor="start" fill="#153347" font-weight="700" font-size="23">고정 길이  ·  64개 요청이 모두 끝나기까지</text>
+<text x="30.0" y="73" text-anchor="start" fill="#466273" font-weight="400" font-size="15">GB10 한 대, 요청당 64토큰, 정순·역순 2회 평균. 첫 토큰 대기는 묶음별 시간을 합산했다.</text>
+<rect x="31.00" y="94" width="15.00" height="15" fill="#176D70"/>
+<text x="54.0" y="107" text-anchor="start" fill="#153347" font-weight="500" font-size="14">첫 토큰까지</text>
+<rect x="175.00" y="94" width="15.00" height="15" fill="#2A629E"/>
+<text x="198.0" y="107" text-anchor="start" fill="#153347" font-weight="500" font-size="14">그 뒤 반환까지</text>
+<text x="821.0" y="107" text-anchor="end" fill="#466273" font-weight="500" font-size="14">합계(초)</text>
+<text x="951.0" y="107" text-anchor="end" fill="#466273" font-weight="500" font-size="14">전체 토큰/초</text>
+<text x="30.0" y="154" text-anchor="start" fill="#153347" font-weight="500" font-size="16">A   16개씩 4묶음</text>
+<rect x="213.00" y="132" width="174.12" height="33" fill="#176D70"/>
+<text x="300.1" y="155" text-anchor="middle" fill="white" font-weight="600" font-size="15">12.46</text>
+<rect x="387.12" y="132" width="343.88" height="33" fill="#2A629E"/>
+<text x="559.1" y="155" text-anchor="middle" fill="white" font-weight="600" font-size="15">24.61</text>
+<text x="821.0" y="154" text-anchor="end" fill="#153347" font-weight="600" font-size="16">37.07</text>
+<text x="951.0" y="154" text-anchor="end" fill="#153347" font-weight="600" font-size="16">110.48</text>
+<text x="30.0" y="201" text-anchor="start" fill="#153347" font-weight="500" font-size="16">B   32개씩 2묶음</text>
+<rect x="213.00" y="179" width="173.23" height="33" fill="#176D70"/>
+<text x="299.6" y="202" text-anchor="middle" fill="white" font-weight="600" font-size="15">12.40</text>
+<rect x="386.23" y="179" width="290.12" height="33" fill="#2A629E"/>
+<text x="531.3" y="202" text-anchor="middle" fill="white" font-weight="600" font-size="15">20.76</text>
+<text x="821.0" y="201" text-anchor="end" fill="#153347" font-weight="600" font-size="16">33.16</text>
+<text x="951.0" y="201" text-anchor="end" fill="#153347" font-weight="600" font-size="16">123.52</text>
+<text x="30.0" y="248" text-anchor="start" fill="#153347" font-weight="500" font-size="16">D   64개 · 전문가 16</text>
+<rect x="213.00" y="226" width="173.83" height="33" fill="#176D70"/>
+<text x="299.9" y="249" text-anchor="middle" fill="white" font-weight="600" font-size="15">12.44</text>
+<rect x="386.83" y="226" width="334.60" height="33" fill="#2A629E"/>
+<text x="554.1" y="249" text-anchor="middle" fill="white" font-weight="600" font-size="15">23.95</text>
+<text x="821.0" y="248" text-anchor="end" fill="#153347" font-weight="600" font-size="16">36.39</text>
+<text x="951.0" y="248" text-anchor="end" fill="#153347" font-weight="600" font-size="16">112.56</text>
+<text x="30.0" y="295" text-anchor="start" fill="#153347" font-weight="700" font-size="16">C   64개 · 전문가 64</text>
+<rect x="213.00" y="273" width="173.24" height="33" fill="#176D70"/>
+<text x="299.6" y="296" text-anchor="middle" fill="white" font-weight="600" font-size="15">12.40</text>
+<rect x="386.24" y="273" width="247.28" height="33" fill="#2A629E"/>
+<text x="509.9" y="296" text-anchor="middle" fill="white" font-weight="600" font-size="15">17.70</text>
+<text x="821.0" y="295" text-anchor="end" fill="#153347" font-weight="600" font-size="16">30.10</text>
+<text x="951.0" y="295" text-anchor="end" fill="#153347" font-weight="600" font-size="16">136.10</text>
+<text x="30.0" y="339" text-anchor="start" fill="#466273" font-weight="400" font-size="14">C와 D의 차이는 같은 전문가의 가중치 읽기를 함께 배정하는 범위다. 두 조건 모두 요청은 64개씩 처리했다.</text>
+<rect x="30.00" y="360" width="920.00" height="1" fill="#DDE7EB"/>
+<text x="30.0" y="402" text-anchor="start" fill="#153347" font-weight="700" font-size="23">자연 종료  ·  450개 답변의 디코딩 위치</text>
+<text x="30.0" y="433" text-anchor="start" fill="#466273" font-weight="400" font-size="15">첫 토큰을 제외했다. 한 묶음에서 다른 요청이 계속되면 완료된 슬롯도 계산한 뒤 출력을 버린다.</text>
+<rect x="31.00" y="453" width="15.00" height="15" fill="#176D70"/>
+<text x="54.0" y="466" text-anchor="start" fill="#153347" font-weight="500" font-size="14">사용</text>
+<rect x="130.00" y="453" width="15.00" height="15" fill="#DDE7EB"/>
+<text x="153.0" y="466" text-anchor="start" fill="#153347" font-weight="500" font-size="14">폐기</text>
+<text x="591.0" y="466" text-anchor="end" fill="#466273" font-weight="500" font-size="14">사용 비율</text>
+<text x="807.0" y="466" text-anchor="end" fill="#466273" font-weight="500" font-size="14">사용 / 전체 위치</text>
+<text x="951.0" y="466" text-anchor="end" fill="#466273" font-weight="500" font-size="14">처리 시간(초)</text>
+<text x="30.0" y="504" text-anchor="start" fill="#153347" font-weight="500" font-size="15">1    객관식   64개</text>
+<rect x="213.00" y="486" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="486" width="29.19" height="24" fill="#176D70"/>
+<text x="591.0" y="504" text-anchor="end" fill="#153347" font-weight="600" font-size="15">9.9%</text>
+<text x="807.0" y="504" text-anchor="end" fill="#153347" font-weight="500" font-size="15">197 / 1,984</text>
+<text x="951.0" y="504" text-anchor="end" fill="#153347" font-weight="500" font-size="15">20.72</text>
+<text x="30.0" y="538" text-anchor="start" fill="#153347" font-weight="500" font-size="15">2    객관식   64개</text>
+<rect x="213.00" y="520" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="520" width="30.97" height="24" fill="#176D70"/>
+<text x="591.0" y="538" text-anchor="end" fill="#153347" font-weight="600" font-size="15">10.5%</text>
+<text x="807.0" y="538" text-anchor="end" fill="#153347" font-weight="500" font-size="15">209 / 1,984</text>
+<text x="951.0" y="538" text-anchor="end" fill="#153347" font-weight="500" font-size="15">20.74</text>
+<text x="30.0" y="572" text-anchor="start" fill="#153347" font-weight="500" font-size="15">3    객관식   64개</text>
+<rect x="213.00" y="554" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="554" width="41.34" height="24" fill="#176D70"/>
+<text x="591.0" y="572" text-anchor="end" fill="#153347" font-weight="600" font-size="15">14.1%</text>
+<text x="807.0" y="572" text-anchor="end" fill="#153347" font-weight="500" font-size="15">279 / 1,984</text>
+<text x="951.0" y="572" text-anchor="end" fill="#153347" font-weight="500" font-size="15">22.05</text>
+<text x="30.0" y="606" text-anchor="start" fill="#153347" font-weight="500" font-size="15">4    객관식   58개</text>
+<rect x="213.00" y="588" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="588" width="243.47" height="24" fill="#176D70"/>
+<text x="591.0" y="606" text-anchor="end" fill="#153347" font-weight="600" font-size="15">82.8%</text>
+<text x="807.0" y="606" text-anchor="end" fill="#153347" font-weight="500" font-size="15">1,489 / 1,798</text>
+<text x="951.0" y="606" text-anchor="end" fill="#153347" font-weight="500" font-size="15">18.48</text>
+<text x="30.0" y="649" text-anchor="start" fill="#153347" font-weight="500" font-size="15">5    산술   64개</text>
+<rect x="213.00" y="631" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="631" width="101.77" height="24" fill="#176D70"/>
+<text x="591.0" y="649" text-anchor="end" fill="#153347" font-weight="600" font-size="15">34.6%</text>
+<text x="807.0" y="649" text-anchor="end" fill="#153347" font-weight="500" font-size="15">8,485 / 24,512</text>
+<text x="951.0" y="649" text-anchor="end" fill="#153347" font-weight="500" font-size="15">125.17</text>
+<text x="30.0" y="683" text-anchor="start" fill="#153347" font-weight="500" font-size="15">6    산술   64개</text>
+<rect x="213.00" y="665" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="665" width="84.64" height="24" fill="#176D70"/>
+<text x="591.0" y="683" text-anchor="end" fill="#153347" font-weight="600" font-size="15">28.8%</text>
+<text x="807.0" y="683" text-anchor="end" fill="#153347" font-weight="500" font-size="15">7,057 / 24,512</text>
+<text x="951.0" y="683" text-anchor="end" fill="#153347" font-weight="500" font-size="15">125.79</text>
+<text x="30.0" y="717" text-anchor="start" fill="#153347" font-weight="500" font-size="15">7    산술   64개</text>
+<rect x="213.00" y="699" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="699" width="100.00" height="24" fill="#176D70"/>
+<text x="591.0" y="717" text-anchor="end" fill="#153347" font-weight="600" font-size="15">34.0%</text>
+<text x="807.0" y="717" text-anchor="end" fill="#153347" font-weight="500" font-size="15">8,337 / 24,512</text>
+<text x="951.0" y="717" text-anchor="end" fill="#153347" font-weight="500" font-size="15">126.57</text>
+<text x="30.0" y="751" text-anchor="start" fill="#153347" font-weight="500" font-size="15">8    산술   8개</text>
+<rect x="213.00" y="733" width="294.00" height="24" fill="#DDE7EB"/>
+<rect x="213.00" y="733" width="111.48" height="24" fill="#176D70"/>
+<text x="591.0" y="751" text-anchor="end" fill="#153347" font-weight="600" font-size="15">37.9%</text>
+<text x="807.0" y="751" text-anchor="end" fill="#153347" font-weight="500" font-size="15">1,086 / 2,864</text>
+<text x="951.0" y="751" text-anchor="end" fill="#153347" font-weight="500" font-size="15">26.74</text>
+<text x="30.0" y="796" text-anchor="start" fill="#466273" font-weight="400" font-size="14">사용 비율은 유효 토큰 수를 실행한 디코딩 위치 수로 나눈 값이다. 오른쪽 처리 시간에는 첫 토큰 대기가 포함된다.</text>
+</g></svg>

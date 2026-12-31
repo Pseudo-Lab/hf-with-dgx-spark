@@ -1,0 +1,65 @@
+{
+  "aggregate": {
+    "separate": {
+      "prefill_to_first_ms": 16925.962348,
+      "last_ms": 44556.2218055,
+      "wall_seconds": 89.11244361099999,
+      "wall_tok_s": 183.85759986024632,
+      "decode_tok_s": 291.85797308123307,
+      "slot_tok_s": 2.2801404146971334,
+      "submitted_first_ms": 16925.962348,
+      "submitted_last_ms": 44556.2218055,
+      "peak_bytes": 105728507392,
+      "reserved_bytes": 109116915712,
+      "setup_s": 62.0522183035,
+      "first_batch_s": 106.60844010899999
+    },
+    "chains": {
+      "prefill_to_first_ms": 16910.9848085,
+      "last_ms": 44492.038945,
+      "wall_seconds": 88.98407789,
+      "wall_tok_s": 184.12282723492973,
+      "decode_tok_s": 292.3785486837678,
+      "slot_tok_s": 2.284207411591936,
+      "submitted_first_ms": 16910.9848085,
+      "submitted_last_ms": 44492.038945,
+      "peak_bytes": 105698803200,
+      "reserved_bytes": 109301465088,
+      "setup_s": 12.606464026000001,
+      "first_batch_s": 57.098502971
+    }
+  },
+  "ratios": [
+    {
+      "wall_tok_s": 0.9987090782574795,
+      "decode_tok_s": 0.9981480838777708,
+      "slot_tok_s": 0.9981480838777708,
+      "submitted_first_ms": 1.0003754323126808,
+      "submitted_last_ms": 1.0012925903755405,
+      "setup_s": 0.2013284160014722,
+      "first_batch_s": 0.5339664831625028
+    },
+    {
+      "wall_tok_s": 1.0041945976678628,
+      "decode_tok_s": 1.0054479937913223,
+      "slot_tok_s": 1.0054479937913223,
+      "submitted_first_ms": 0.9978517616904471,
+      "submitted_last_ms": 0.995822923487535,
+      "setup_s": 0.2050243617076497,
+      "first_batch_s": 0.5372339914304088
+    },
+    {
+      "wall_tok_s": 1.0014425695477642,
+      "decode_tok_s": 1.0017836607204487,
+      "slot_tok_s": 1.0017836607204487,
+      "submitted_first_ms": 0.9991151144500939,
+      "submitted_last_ms": 0.998559508461463,
+      "setup_s": 0.2031589582235603,
+      "first_batch_s": 0.5355908304503904
+    }
+  ],
+  "requests": 512,
+  "tokens": 32768,
+  "logits": 8136949760,
+  "state_elements": 9684039680
+}

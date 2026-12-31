@@ -1,0 +1,4996 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "evidence.py": "11201943bb57ce65578eecc0a6346f395de832df8f6670c8c0123cbb0950b131",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "head_bench.py": "fe523ed7af1747b9682152300047f5f3964bd85c64a061257da6662d2a39ebe7",
+    "head_check.py": "323a00cf52c8faa5374531a716f0f79461e104549ec5dde6514881fb63167214",
+    "head_inputs.py": "9d8df2b8deffb5ed1894503ffefc24662c13e3bd1b024c177cc130225c64c2ec",
+    "mixer_panel_check.py": "7c766c11c45469f92b4bff64a9796612cb8edc2aa390db6e68e918b373843104",
+    "mixer_panel_run.py": "094db7a2dc9755bb468a490773450f366fde63ee08e3e41be7228c12a1acd2b2",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "study.py": "4b46834d20af6c8802065959fd78b546746771a0709894ee14fb90b21600ff6a",
+    "summarize.py": "bf2bbb46f3bf364f514b2da9811bf49ae685d82bde98d4fbf6d818c02494cedc",
+    "trace_check.py": "dfc7552c5f0321d0c0ddfb540353e9bb56fcd1e6e93da1011d8f3c9380ef9b87"
+  },
+  "input_seed": 42832,
+  "build": {
+    "kernel-builder": {
+      "version": "0.19.1",
+      "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "dirty": false
+    },
+    "kernel": {
+      "commit": "bceeb0420536e4aeae717b113a3238840df97ead",
+      "dirty": false
+    }
+  },
+  "layers": [
+    {
+      "index": 0,
+      "path": "model.language_model.layers.0.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "c4eb27bf5b61a20ddc4112f9030794bea7b2463e0cc953029a5c545b59216010",
+      "weights": [
+        "ce9b05f0ddde49e61b044f460b0d0e9986ff931b5649ecf7ed1b337192ca1f39",
+        "d70fae5a86a708b77bf2dc6855da3bbb3521ddb486e7ae1b0473cec507f979e4"
+      ],
+      "partials": {
+        "stripes": "58cab47e4b27258932c04518b3b3d33c1488f99be56412b8dd095ab187ca56ba",
+        "rust": "58cab47e4b27258932c04518b3b3d33c1488f99be56412b8dd095ab187ca56ba"
+      },
+      "reduced": {
+        "single": "e8c2705e6cedc175eab71e2d4527d9191bcd9cd3e6c3344b71c879c59e4d4da3",
+        "rust": "e8c2705e6cedc175eab71e2d4527d9191bcd9cd3e6c3344b71c879c59e4d4da3"
+      },
+      "activated": {
+        "single": "73ee94ce01902890820efef8f9a67cd7b42962ec6272e8b3309f68ecf26eea97",
+        "rust": "73ee94ce01902890820efef8f9a67cd7b42962ec6272e8b3309f68ecf26eea97"
+      },
+      "results": {
+        "single": "e7b476dbc90c6db5563588a45030f62495cd340a1e552602ab24acf8bdc5bd09",
+        "stripes": "e7b476dbc90c6db5563588a45030f62495cd340a1e552602ab24acf8bdc5bd09",
+        "rust": "e7b476dbc90c6db5563588a45030f62495cd340a1e552602ab24acf8bdc5bd09"
+      },
+      "us": {
+        "stripes": [
+          107.2319969534874,
+          97.37599641084671,
+          95.83999961614609,
+          97.47199714183807,
+          95.77599912881851,
+          97.47199714183807,
+          97.47199714183807,
+          97.28000313043594,
+          97.47199714183807,
+          97.24800288677216,
+          97.47199714183807,
+          97.24800288677216
+        ],
+        "rust": [
+          60.5119988322258,
+          60.63999980688095,
+          60.19200012087822,
+          60.38400158286095,
+          60.47999858856201,
+          60.19200012087822,
+          60.575999319553375,
+          62.463998794555664,
+          60.575999319553375,
+          60.575999319553375,
+          60.575999319553375,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "a2b6d2241bb67584843223b5b12e802832e83d263a542aa3eb19621e04432269",
+        "02beac42df6f8461cd4492f3f463955dd11da0d80e3e9bc41592a89c844903fc"
+      ]
+    },
+    {
+      "index": 1,
+      "path": "model.language_model.layers.0.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "ec6b6de5587e6fa55ed8c8762c32904ed3f75fdddb6728b7887d716925e51f97",
+      "weights": [
+        "65cc28eb142ca21ab35165ba36a1a69b0f081735b1cb3c1fc500ef0b2cb7b23a",
+        "07bf2d96689d9159f0d3efb0c63196d65adf5e27dca17f6c6d327e6195559c96"
+      ],
+      "partials": {
+        "stripes": "dddf03430024b798d34a7a64899e045ea585106889f5bff05423badc50531c7d",
+        "rust": "dddf03430024b798d34a7a64899e045ea585106889f5bff05423badc50531c7d"
+      },
+      "reduced": {
+        "single": "b92212e8af958ee917837b3ae9f7eef45d64c22a7326ef06e7d444d873fcc299",
+        "rust": "b92212e8af958ee917837b3ae9f7eef45d64c22a7326ef06e7d444d873fcc299"
+      },
+      "activated": {
+        "single": "6f60d612273bd66b475c4f1867fbb30cc2ac9de1f899ab6e3fcb1f48aee5ab4b",
+        "rust": "6f60d612273bd66b475c4f1867fbb30cc2ac9de1f899ab6e3fcb1f48aee5ab4b"
+      },
+      "results": {
+        "single": "d03ef377bae2c2aff39172b34a5125554016aaec36cd7559d33e999139b95d11",
+        "stripes": "d03ef377bae2c2aff39172b34a5125554016aaec36cd7559d33e999139b95d11",
+        "rust": "d03ef377bae2c2aff39172b34a5125554016aaec36cd7559d33e999139b95d11"
+      },
+      "us": {
+        "stripes": [
+          109.27999764680862,
+          99.23200309276581,
+          99.42399710416794,
+          99.5199978351593,
+          99.5199978351593,
+          99.35999661684036,
+          99.42399710416794,
+          99.5199978351593,
+          99.23200309276581,
+          97.72799909114838,
+          99.45599734783173,
+          99.55199807882309
+        ],
+        "rust": [
+          60.7680007815361,
+          60.95999851822853,
+          60.575999319553375,
+          60.60799956321716,
+          60.67200005054474,
+          60.70400029420853,
+          60.63999980688095,
+          60.83200126886368,
+          60.22400036454201,
+          60.5119988322258,
+          62.431998550891876,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "7a2e2e44095cf738f0adfb689f649835ee9e4cc27e308110042382e5dcddfd87",
+        "303321f576361935302801ab9fdc34035db5151a2cb3b46fcbeed0b779563c9c"
+      ]
+    },
+    {
+      "index": 2,
+      "path": "model.language_model.layers.1.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "e23ea68d248fb277b0d492f8830599572595f7846f1dcb54f36e2f3bb3d0f111",
+      "weights": [
+        "fd9019a41c3f5ac34b3b69a9a75d771e2cc8846da7940b5f30f51bb198826a24",
+        "1bd4b27658740c1cdfa3be98f0d1f8644c6c820fff69b794753f3127c5437cce"
+      ],
+      "partials": {
+        "stripes": "9d68fde5acd539f07502c09276090c9dbdee3dfa09526737d9859ba55621ba6f",
+        "rust": "9d68fde5acd539f07502c09276090c9dbdee3dfa09526737d9859ba55621ba6f"
+      },
+      "reduced": {
+        "single": "0c838fec60c2748194f6e8c93fbbdb73337431c172d83198d889a7c46e425276",
+        "rust": "0c838fec60c2748194f6e8c93fbbdb73337431c172d83198d889a7c46e425276"
+      },
+      "activated": {
+        "single": "730edd48d7853b270a3dd3ac6771922ca5304080541da755e50239177af1ddf9",
+        "rust": "730edd48d7853b270a3dd3ac6771922ca5304080541da755e50239177af1ddf9"
+      },
+      "results": {
+        "single": "a489e18c322c50cf50d73d018c1f1fe2416901a655b22c41b77e7fe5a6ecca5a",
+        "stripes": "a489e18c322c50cf50d73d018c1f1fe2416901a655b22c41b77e7fe5a6ecca5a",
+        "rust": "a489e18c322c50cf50d73d018c1f1fe2416901a655b22c41b77e7fe5a6ecca5a"
+      },
+      "us": {
+        "stripes": [
+          107.00800269842148,
+          97.34400361776352,
+          95.90400010347366,
+          95.90400010347366,
+          97.02400118112564,
+          95.83999961614609,
+          95.67999839782715,
+          96.99200093746185,
+          95.61599791049957,
+          97.28000313043594,
+          95.8079993724823,
+          97.08800166845322
+        ],
+        "rust": [
+          60.575999319553375,
+          60.60799956321716,
+          60.32000109553337,
+          60.5119988322258,
+          60.60799956321716,
+          60.575999319553375,
+          60.095999389886856,
+          60.60799956321716,
+          60.447998344898224,
+          60.63999980688095,
+          60.54399907588959,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "ee1959791157bd05ce7b39b2f7bd9ac6445c66a6962d46c85344ac7b473c857c",
+        "34b6cf35df3b7f2bfaaecdf9addf107a2da2586508618a10c430d677de7db0bd"
+      ]
+    },
+    {
+      "index": 3,
+      "path": "model.language_model.layers.1.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "8d8922da646c2f7e7de4ec9795208413368d4002e5d2f9d10a736759981736f4",
+      "weights": [
+        "366ec8a584214944903a97867e569b7cc56ac7a4cbaf3a6d0cdc99479bc8fdd7",
+        "b48d873141e6cefd2ac853604514229c097da407e7442c9bfb951b3b893036c9"
+      ],
+      "partials": {
+        "stripes": "0155486a9483c833099e7bddc9e2b5d6c9faf564a47de6def5604bf901c32f2c",
+        "rust": "0155486a9483c833099e7bddc9e2b5d6c9faf564a47de6def5604bf901c32f2c"
+      },
+      "reduced": {
+        "single": "11358f4aa27410c5814bbd143a6c3cbf0086cae71c5a469769c4eab27345f265",
+        "rust": "11358f4aa27410c5814bbd143a6c3cbf0086cae71c5a469769c4eab27345f265"
+      },
+      "activated": {
+        "single": "0d7cb744e0da14eb5c36fb0b1c4741dabdff587a248058922358c85e798d69d5",
+        "rust": "0d7cb744e0da14eb5c36fb0b1c4741dabdff587a248058922358c85e798d69d5"
+      },
+      "results": {
+        "single": "de60af5acad73d92bd99039878555d53af9515a565e8700663a8fc0c51953a01",
+        "stripes": "de60af5acad73d92bd99039878555d53af9515a565e8700663a8fc0c51953a01",
+        "rust": "de60af5acad73d92bd99039878555d53af9515a565e8700663a8fc0c51953a01"
+      },
+      "us": {
+        "stripes": [
+          107.04000294208527,
+          99.48799759149551,
+          99.29600358009338,
+          99.39199686050415,
+          99.35999661684036,
+          97.88800030946732,
+          99.07200187444687,
+          99.55199807882309,
+          99.42399710416794,
+          99.2640033364296,
+          99.2640033364296,
+          99.55199807882309
+        ],
+        "rust": [
+          60.83200126886368,
+          60.60799956321716,
+          62.55999952554703,
+          60.60799956321716,
+          61.11999973654747,
+          60.22400036454201,
+          60.575999319553375,
+          62.72000074386597,
+          62.49599903821945,
+          62.39999830722809,
+          60.95999851822853,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "27b135bb42aa85a6b296bcba07c8d07ba6039a7cf8d0685941e5fb6fdce4fbe0",
+        "bcd6f34604b787256473b80143d5daeeb02d9dd54d2dc769e8b38649a1317b2e"
+      ]
+    },
+    {
+      "index": 4,
+      "path": "model.language_model.layers.2.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "9c11b443058f13facbe78190c6b692ba63f321f7c27bebfe39f972c06a3eafeb",
+      "weights": [
+        "5b20db8343365ae97745cfb957a91ad0d5346b2d605c1f4ca350084fa329b299",
+        "c0cc5697deef8efd6efe989f5ad739d7fe67eee0c11602788863790009f92050"
+      ],
+      "partials": {
+        "stripes": "41bb359b374570224fc48a45dff3e4a94c0deefac8f771e08411450c3b50b5d5",
+        "rust": "41bb359b374570224fc48a45dff3e4a94c0deefac8f771e08411450c3b50b5d5"
+      },
+      "reduced": {
+        "single": "28f2f5875187620d153b49231bf3a4fb87bedbfe40f87fadaed3c61ddf436e82",
+        "rust": "28f2f5875187620d153b49231bf3a4fb87bedbfe40f87fadaed3c61ddf436e82"
+      },
+      "activated": {
+        "single": "42c911a7b38b174e3bf2ed67965d0ed84cd9bb3fd77f643868149e789769709a",
+        "rust": "42c911a7b38b174e3bf2ed67965d0ed84cd9bb3fd77f643868149e789769709a"
+      },
+      "results": {
+        "single": "c99f6741f6d67b6c647cda66675b91f1d4ad5beb4254bb172eb6c5e02921e218",
+        "stripes": "c99f6741f6d67b6c647cda66675b91f1d4ad5beb4254bb172eb6c5e02921e218",
+        "rust": "c99f6741f6d67b6c647cda66675b91f1d4ad5beb4254bb172eb6c5e02921e218"
+      },
+      "us": {
+        "stripes": [
+          108.41599851846695,
+          97.56799787282944,
+          97.56799787282944,
+          97.95200079679489,
+          97.21600264310837,
+          97.50399738550186,
+          97.43999689817429,
+          97.53599762916565,
+          97.56799787282944,
+          97.43999689817429,
+          97.21600264310837,
+          97.50399738550186
+        ],
+        "rust": [
+          60.896001756191254,
+          62.49599903821945,
+          60.80000102519989,
+          62.111999839544296,
+          62.3680017888546,
+          60.63999980688095,
+          60.736000537872314,
+          60.95999851822853,
+          62.20800057053566,
+          60.67200005054474,
+          60.92799827456474,
+          60.63999980688095
+        ]
+      },
+      "original": [
+        "941d4265745d0e343e51b4883b101fb63b92d7aa6a57ab699bac18e74c41bd7d",
+        "f9419af64b1cb8991a03274b71bdc34915bd73088a2cc4505243d70c6626cc10"
+      ]
+    },
+    {
+      "index": 5,
+      "path": "model.language_model.layers.2.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "28dbcacacf314422e8d87f470d9586d9882be407440e62dfdc6d80648b97eb3c",
+      "weights": [
+        "fca3269a5e0a12ee13eada4cb98fde79e5ac7f9689b21ac2ad104abee84a6e11",
+        "59d761889af352a2f62a0c2fcc47c454f04529f94e5a2f233110644ed9c6e6a5"
+      ],
+      "partials": {
+        "stripes": "c1ec399b535af37a8e729c5b482463973bd1d539ffd879c6cb05a5c4187e12c5",
+        "rust": "c1ec399b535af37a8e729c5b482463973bd1d539ffd879c6cb05a5c4187e12c5"
+      },
+      "reduced": {
+        "single": "cb9bb7843073ec3ec20f38d4936ade75b04089a2667eee9fbad4566a8e444301",
+        "rust": "cb9bb7843073ec3ec20f38d4936ade75b04089a2667eee9fbad4566a8e444301"
+      },
+      "activated": {
+        "single": "51342c86179a38c0a76eb611521c3b0b5813126cca3eb3d1d990751b07445739",
+        "rust": "51342c86179a38c0a76eb611521c3b0b5813126cca3eb3d1d990751b07445739"
+      },
+      "results": {
+        "single": "d1803aa05d9a7b9d0b9eaef802e3ca0bf272c84bdcd38f3695cbc8281a8bb6b6",
+        "stripes": "d1803aa05d9a7b9d0b9eaef802e3ca0bf272c84bdcd38f3695cbc8281a8bb6b6",
+        "rust": "d1803aa05d9a7b9d0b9eaef802e3ca0bf272c84bdcd38f3695cbc8281a8bb6b6"
+      },
+      "us": {
+        "stripes": [
+          107.96800255775452,
+          99.20000284910202,
+          97.95200079679489,
+          97.82399982213974,
+          98.9760011434555,
+          99.61599856615067,
+          99.23200309276581,
+          99.39199686050415,
+          99.42399710416794,
+          97.72799909114838,
+          99.32799637317657,
+          97.56799787282944
+        ],
+        "rust": [
+          60.896001756191254,
+          60.864001512527466,
+          60.67200005054474,
+          62.272001057863235,
+          60.63999980688095,
+          60.736000537872314,
+          60.736000537872314,
+          60.83200126886368,
+          60.63999980688095,
+          60.575999319553375,
+          60.32000109553337,
+          60.67200005054474
+        ]
+      },
+      "original": [
+        "52cb5f4a2ab6d02ab09e9158a7c40f91d50217f72878aaab8598de7a250faccb",
+        "bc896100e6649d5af7fed867414c9bdedcc2853210fb88fd317fafd9d584d898"
+      ]
+    },
+    {
+      "index": 6,
+      "path": "model.language_model.layers.3.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "07cd00cacef0c28dfc3286722f5f3b448f861aefe215a35038b5f478f7b29197",
+      "weights": [
+        "58ae4a57d90ed747a7ff6ddb02bd02d6e4345153f1761ba94dbdb1ab93394788",
+        "587c99eb4caf7c8377cc1a4413e58f3985f5722813bde9cad56fff3767831bb2"
+      ],
+      "partials": {
+        "stripes": "64774012b61f9187852cd896be3da6b51dd59c9a2f16f5ba5b2ddbee2e90dffb",
+        "rust": "64774012b61f9187852cd896be3da6b51dd59c9a2f16f5ba5b2ddbee2e90dffb"
+      },
+      "reduced": {
+        "single": "9fa7c29d4ccdb45d64ce011d4bf3038004f39340c458c7de641fb3e67f75aadd",
+        "rust": "9fa7c29d4ccdb45d64ce011d4bf3038004f39340c458c7de641fb3e67f75aadd"
+      },
+      "activated": {
+        "single": "c1400a73aae42205c977874baf997c27b50f850cb0022dd32783a253894e4838",
+        "rust": "c1400a73aae42205c977874baf997c27b50f850cb0022dd32783a253894e4838"
+      },
+      "results": {
+        "single": "17b43bda9880a315e249811646a0a8fa9d821f180ac418417b3ace1b93a7e3ac",
+        "stripes": "17b43bda9880a315e249811646a0a8fa9d821f180ac418417b3ace1b93a7e3ac",
+        "rust": "17b43bda9880a315e249811646a0a8fa9d821f180ac418417b3ace1b93a7e3ac"
+      },
+      "us": {
+        "stripes": [
+          107.77600109577179,
+          97.43999689817429,
+          97.37599641084671,
+          97.59999811649323,
+          99.0080013871193,
+          97.18400239944458,
+          97.59999811649323,
+          97.37599641084671,
+          97.50399738550186,
+          97.34400361776352,
+          97.53599762916565,
+          97.4079966545105
+        ],
+        "rust": [
+          60.92799827456474,
+          62.49599903821945,
+          60.736000537872314,
+          60.54399907588959,
+          60.864001512527466,
+          60.67200005054474,
+          60.896001756191254,
+          62.431998550891876,
+          60.67200005054474,
+          60.67200005054474,
+          60.864001512527466,
+          62.20800057053566
+        ]
+      },
+      "original": [
+        "a51752fc246460a00c302fe5d6bc8467d2d6fa2ac2296ab25126f24b18484797",
+        "3f1f4faee95c95df196dd198ed4d05b54e63629c4cb72d67363f6bae2dc04fd5"
+      ]
+    },
+    {
+      "index": 7,
+      "path": "model.language_model.layers.3.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "c46a7a217f14e592bb2024bf9c0660190916c8fcb0d76fe9c8335a953fadfad5",
+      "weights": [
+        "f3e379cb23b58df0522b07b4627f76f00f9b594dbed32ecf87e47245c4e8bd5d",
+        "5b11e66c96112aa27ab7d002c22aa5fba53cc60b547e81a6dbd3122f2fc6cc0b"
+      ],
+      "partials": {
+        "stripes": "dc32460507d549e3cc07320043c51706466623f4971de58ff40daae7c6a61f94",
+        "rust": "dc32460507d549e3cc07320043c51706466623f4971de58ff40daae7c6a61f94"
+      },
+      "reduced": {
+        "single": "a3b00dee863b84491a7c4a0fc221c779467d09e0a45c6364375a823cd138f5b8",
+        "rust": "a3b00dee863b84491a7c4a0fc221c779467d09e0a45c6364375a823cd138f5b8"
+      },
+      "activated": {
+        "single": "2554749b43e9a15289e3ee8ee48b41bcf03a964e52d7d21fb23e4ba21e52eabb",
+        "rust": "2554749b43e9a15289e3ee8ee48b41bcf03a964e52d7d21fb23e4ba21e52eabb"
+      },
+      "results": {
+        "single": "2fc8a7c5ddb995d1b1dff8de0fef487817700ccc53f3b10a453bac28f6a40103",
+        "stripes": "2fc8a7c5ddb995d1b1dff8de0fef487817700ccc53f3b10a453bac28f6a40103",
+        "rust": "2fc8a7c5ddb995d1b1dff8de0fef487817700ccc53f3b10a453bac28f6a40103"
+      },
+      "us": {
+        "stripes": [
+          109.11999642848969,
+          97.88800030946732,
+          98.94400089979172,
+          98.9760011434555,
+          97.88800030946732,
+          97.85600006580353,
+          99.58399832248688,
+          99.42399710416794,
+          99.35999661684036,
+          99.61599856615067,
+          99.23200309276581,
+          99.48799759149551
+        ],
+        "rust": [
+          60.95999851822853,
+          60.447998344898224,
+          60.60799956321716,
+          61.055999249219894,
+          62.04799935221672,
+          60.63999980688095,
+          62.33600154519081,
+          60.67200005054474,
+          60.60799956321716,
+          60.47999858856201,
+          60.63999980688095,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "6983b6d5530f7d98986d364d2528d2f02c149a9958450198ce6a5f110caf1ba0",
+        "e06766900daa0b6ad0fee742aaa4f491eca521c32edda8e0162c05ed818133e1"
+      ]
+    },
+    {
+      "index": 8,
+      "path": "model.language_model.layers.4.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "67d8de00a7229876ec04f318ad6e3fef8644312d6afb8710747aee7b07a80f70",
+      "weights": [
+        "80c0c907fd85214fec42c2b2707e4f64c5e1b6464195914874868a3b49e79ab6",
+        "d7145a2dc65fc53398d06d646da8662887f2625f2b7fc3887322f543683d0bc4"
+      ],
+      "partials": {
+        "stripes": "cf48c10f65c7fe658392f3657bddaa8a0e34c4bf7f8414c9ab94917f816d40bc",
+        "rust": "cf48c10f65c7fe658392f3657bddaa8a0e34c4bf7f8414c9ab94917f816d40bc"
+      },
+      "reduced": {
+        "single": "0909827f5414329c90d5e95b8094f3dbf62f9dc9de3f802fd7fb13e079606cc1",
+        "rust": "0909827f5414329c90d5e95b8094f3dbf62f9dc9de3f802fd7fb13e079606cc1"
+      },
+      "activated": {
+        "single": "6420d87d1c636078fdc6a3b552746ff384a75ff91243322902a5b523b9ac9986",
+        "rust": "6420d87d1c636078fdc6a3b552746ff384a75ff91243322902a5b523b9ac9986"
+      },
+      "results": {
+        "single": "9894f1d40c9278cb4f8e96068753c5442daec6ec41d7f5bf5e19f55a7293b5a8",
+        "stripes": "9894f1d40c9278cb4f8e96068753c5442daec6ec41d7f5bf5e19f55a7293b5a8",
+        "rust": "9894f1d40c9278cb4f8e96068753c5442daec6ec41d7f5bf5e19f55a7293b5a8"
+      },
+      "us": {
+        "stripes": [
+          108.99200290441513,
+          99.67999905347824,
+          99.2640033364296,
+          99.0080013871193,
+          99.32799637317657,
+          99.45599734783173,
+          99.55199807882309,
+          99.42399710416794,
+          99.0080013871193,
+          99.55199807882309,
+          99.29600358009338,
+          99.55199807882309
+        ],
+        "rust": [
+          60.67200005054474,
+          62.72000074386597,
+          60.92799827456474,
+          60.575999319553375,
+          60.7680007815361,
+          60.63999980688095,
+          62.72000074386597,
+          62.431998550891876,
+          60.83200126886368,
+          60.92799827456474,
+          60.63999980688095,
+          62.30400130152702
+        ]
+      },
+      "original": [
+        "53b2d5431e005e43dc584c584063a60d54b6846d83dbf0f627f383758f88ae8c",
+        "215add4e8457993dbfb7815bf012d03ee819569a3225f267acaa3f513dd87787"
+      ]
+    },
+    {
+      "index": 9,
+      "path": "model.language_model.layers.4.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "f79a3a6434defaa454da2c37e623084303036cda2e458365345a7ce985b5e417",
+      "weights": [
+        "f5557658a74239cc8616863ed15be282757f24a8591ef04d787adffc7a4efa62",
+        "da68390b21d08bf8019fae2cb5f6734f8b79801b92e65c97bb42f41462f9e78a"
+      ],
+      "partials": {
+        "stripes": "d21dc3d6363a400356e8554a611e605e00de3a0532bbc57d110310563dedc099",
+        "rust": "d21dc3d6363a400356e8554a611e605e00de3a0532bbc57d110310563dedc099"
+      },
+      "reduced": {
+        "single": "702a4f98654c89a1b864164763333cb597e275c9889395a9d90aeb33f0fe1eba",
+        "rust": "702a4f98654c89a1b864164763333cb597e275c9889395a9d90aeb33f0fe1eba"
+      },
+      "activated": {
+        "single": "a1983e47d141cd3d5bd7a5be98e8e6b53a4c7c82f2f7b813aad94030c7151462",
+        "rust": "a1983e47d141cd3d5bd7a5be98e8e6b53a4c7c82f2f7b813aad94030c7151462"
+      },
+      "results": {
+        "single": "aef897a3f1b3a81ba50c1a2971ba8ee75a21c2fe0d15310772db50199ffaade0",
+        "stripes": "aef897a3f1b3a81ba50c1a2971ba8ee75a21c2fe0d15310772db50199ffaade0",
+        "rust": "aef897a3f1b3a81ba50c1a2971ba8ee75a21c2fe0d15310772db50199ffaade0"
+      },
+      "us": {
+        "stripes": [
+          104.44799810647964,
+          95.51999717950821,
+          95.58399766683578,
+          95.42399644851685,
+          95.48799693584442,
+          95.23200243711472,
+          95.51999717950821,
+          95.39200365543365,
+          95.23200243711472,
+          95.42399644851685,
+          95.39200365543365,
+          95.45599669218063
+        ],
+        "rust": [
+          60.7680007815361,
+          60.575999319553375,
+          60.575999319553375,
+          60.63999980688095,
+          60.63999980688095,
+          60.67200005054474,
+          60.60799956321716,
+          60.60799956321716,
+          60.575999319553375,
+          62.49599903821945,
+          60.54399907588959,
+          60.63999980688095
+        ]
+      },
+      "original": [
+        "e4dfde430ec6e302fbee8d6980de8d75110f18d3a85882e5dec0ddf8a2310893",
+        "f97bc856d070c5a77060cfb9fd4d5a3d03ef02171a0e2c719b1623ec0ef58014"
+      ]
+    },
+    {
+      "index": 10,
+      "path": "model.language_model.layers.5.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "6a8387e5ea3af13481719c096caab0611928b0261b3b58e54c129c01fd5654d1",
+      "weights": [
+        "f171c842491c5069f73e9645d14aff36e0bfb42a3db89618668a42ab3eb17fee",
+        "10d8255eb70d58407b036260f55c460909995dedbdb9dcde8dd9aa9fda21a92a"
+      ],
+      "partials": {
+        "stripes": "e05bd1e53e094d052c4a0f7b30f8affb7934c10398886352ca9ec4f800593a6d",
+        "rust": "e05bd1e53e094d052c4a0f7b30f8affb7934c10398886352ca9ec4f800593a6d"
+      },
+      "reduced": {
+        "single": "c462509353d97d1377e345abef35f9f8440d2e425982c54652adbfb4b2cbc2f4",
+        "rust": "c462509353d97d1377e345abef35f9f8440d2e425982c54652adbfb4b2cbc2f4"
+      },
+      "activated": {
+        "single": "e1f9f285b4acd2db5dd76db23027324639756007e0d45dbc762b39c0cbff7a8f",
+        "rust": "e1f9f285b4acd2db5dd76db23027324639756007e0d45dbc762b39c0cbff7a8f"
+      },
+      "results": {
+        "single": "798f0eea3e28f874f985c4a6875d208052c8f5228b89ff3a1a274f7638e75321",
+        "stripes": "798f0eea3e28f874f985c4a6875d208052c8f5228b89ff3a1a274f7638e75321",
+        "rust": "798f0eea3e28f874f985c4a6875d208052c8f5228b89ff3a1a274f7638e75321"
+      },
+      "us": {
+        "stripes": [
+          106.01600259542465,
+          95.58399766683578,
+          95.45599669218063,
+          95.48799693584442,
+          95.36000341176987,
+          95.45599669218063,
+          95.39200365543365,
+          95.39200365543365,
+          95.39200365543365,
+          95.42399644851685,
+          95.39200365543365,
+          95.29600292444229
+        ],
+        "rust": [
+          60.70400029420853,
+          60.5119988322258,
+          60.575999319553375,
+          60.60799956321716,
+          60.60799956321716,
+          60.575999319553375,
+          60.575999319553375,
+          60.63999980688095,
+          60.63999980688095,
+          60.575999319553375,
+          60.60799956321716,
+          60.447998344898224
+        ]
+      },
+      "original": [
+        "2a25b393b446c9acdf60bc5b55b4284d79293c7a11850755725504589b3a20e2",
+        "37f88934d1eabc6237db2ffaaeaea3da18d98723f026a8f56a421cd223f2f16d"
+      ]
+    },
+    {
+      "index": 11,
+      "path": "model.language_model.layers.5.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "9be8e31fb76cc76bbc637127cac77a2de6c203dff1e2a9abff89919f25327dbe",
+      "weights": [
+        "0be02c3efc686e51b603af9cf93a53688a86f4feed8698211fa5feb18686032c",
+        "acca11f85184a60ae354b803780e2db0872446d30d27a055886450bc0a2d1b88"
+      ],
+      "partials": {
+        "stripes": "37f448ae4784f53d187f63ec9dbc33fda7ff0a808767fb48ab859998b076dc5c",
+        "rust": "37f448ae4784f53d187f63ec9dbc33fda7ff0a808767fb48ab859998b076dc5c"
+      },
+      "reduced": {
+        "single": "41dcaaa9d9a0c47ee78afe5f99c8929050cd83d65aa371a621f86c4a101ab818",
+        "rust": "41dcaaa9d9a0c47ee78afe5f99c8929050cd83d65aa371a621f86c4a101ab818"
+      },
+      "activated": {
+        "single": "61878fd81296b06f9d56c53507ba1be4a18919ea2ff8612a4ad2c45ffa2f7128",
+        "rust": "61878fd81296b06f9d56c53507ba1be4a18919ea2ff8612a4ad2c45ffa2f7128"
+      },
+      "results": {
+        "single": "b6eabfdd58e081f64b1bd7801e1cae4b7b3561971af0693774d42f57ea8e03f5",
+        "stripes": "b6eabfdd58e081f64b1bd7801e1cae4b7b3561971af0693774d42f57ea8e03f5",
+        "rust": "b6eabfdd58e081f64b1bd7801e1cae4b7b3561971af0693774d42f57ea8e03f5"
+      },
+      "us": {
+        "stripes": [
+          105.40799796581268,
+          95.551997423172,
+          95.36000341176987,
+          95.16800194978714,
+          95.39200365543365,
+          95.42399644851685,
+          95.45599669218063,
+          95.29600292444229,
+          95.48799693584442,
+          95.48799693584442,
+          95.48799693584442,
+          95.36000341176987
+        ],
+        "rust": [
+          60.70400029420853,
+          60.47999858856201,
+          60.60799956321716,
+          60.54399907588959,
+          60.575999319553375,
+          60.60799956321716,
+          60.60799956321716,
+          60.5119988322258,
+          60.63999980688095,
+          60.67200005054474,
+          60.67200005054474,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "e955c102253fbe69a5e4473c2c02b2db8f9f6a2efc69b9c0a865af6d73d64e62",
+        "695cfe41dcf3f76b47245879ba790640fcc4dd20794ec60a941d0e8691d83531"
+      ]
+    },
+    {
+      "index": 12,
+      "path": "model.language_model.layers.6.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "ddd9d4578c9e2a3ad803c2d0fab15871c5a1cfba1f8f9dc4e7b8970af543a43c",
+      "weights": [
+        "19baf743219261c73a06bc23353b6e9209f46aff8600d682d18808222642658f",
+        "5716f196749c3da2a4ed8d26db29034d55f17dc86aaa394d180f754c333dde63"
+      ],
+      "partials": {
+        "stripes": "9db6ab532129831cafba758fbb9887630065613b634c20a3218a55d0e58dc23f",
+        "rust": "9db6ab532129831cafba758fbb9887630065613b634c20a3218a55d0e58dc23f"
+      },
+      "reduced": {
+        "single": "c3c55cf4bd7fe1ac0cb924debe723fc8f81ab5c3dbafecba17ada59ea8635bae",
+        "rust": "c3c55cf4bd7fe1ac0cb924debe723fc8f81ab5c3dbafecba17ada59ea8635bae"
+      },
+      "activated": {
+        "single": "c2db1b333eaae4bfe73531a5b7817b6b6a93e671a5bf7b28f193d2ec6f253760",
+        "rust": "c2db1b333eaae4bfe73531a5b7817b6b6a93e671a5bf7b28f193d2ec6f253760"
+      },
+      "results": {
+        "single": "e533cbf716b087387eb7e23ab50ba59ab35c3552a3ad0970516ba8108a987788",
+        "stripes": "e533cbf716b087387eb7e23ab50ba59ab35c3552a3ad0970516ba8108a987788",
+        "rust": "e533cbf716b087387eb7e23ab50ba59ab35c3552a3ad0970516ba8108a987788"
+      },
+      "us": {
+        "stripes": [
+          102.94400155544281,
+          95.51999717950821,
+          95.551997423172,
+          95.32800316810608,
+          95.16800194978714,
+          95.42399644851685,
+          95.42399644851685,
+          95.20000219345093,
+          95.42399644851685,
+          95.42399644851685,
+          95.39200365543365,
+          95.20000219345093
+        ],
+        "rust": [
+          60.70400029420853,
+          60.416001826524734,
+          60.70400029420853,
+          60.447998344898224,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.575999319553375,
+          60.60799956321716,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "d833df78428d748c27850d0048010b3faab9f48587c75b860bd68a9eb923346f",
+        "9851528d1b4850245b239d4e6f7d02d9306eac2bb05551457c3133f28331af42"
+      ]
+    },
+    {
+      "index": 13,
+      "path": "model.language_model.layers.6.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "ce03aa090c995c09952de3234e7e344b52d54f65a9b7cad4bb5cfa179d102d6e",
+      "weights": [
+        "d451456d2fdd35c55f6fb6440b40d0119688be91095902034937fc1ac848a216",
+        "e69457116cb5d172914151ca2216879472e2bc22ae43c7854638f3c03f707e35"
+      ],
+      "partials": {
+        "stripes": "91d105d1fdaa3503abf722ddaa8558e111e063801adb589fb6511ccb62a0ed96",
+        "rust": "91d105d1fdaa3503abf722ddaa8558e111e063801adb589fb6511ccb62a0ed96"
+      },
+      "reduced": {
+        "single": "21670a8c80f91bdd748f3798299b41f0a73e68756e30ec97277b27b09977addf",
+        "rust": "21670a8c80f91bdd748f3798299b41f0a73e68756e30ec97277b27b09977addf"
+      },
+      "activated": {
+        "single": "13ac15950f9c18ff98e50d8d3be4e2b33c416852a1bee3fba815bce83bef9723",
+        "rust": "13ac15950f9c18ff98e50d8d3be4e2b33c416852a1bee3fba815bce83bef9723"
+      },
+      "results": {
+        "single": "9fee78a2edccfa0edc4e7627adbfe80558fa90c69b9b70470bf75cefc020dd47",
+        "stripes": "9fee78a2edccfa0edc4e7627adbfe80558fa90c69b9b70470bf75cefc020dd47",
+        "rust": "9fee78a2edccfa0edc4e7627adbfe80558fa90c69b9b70470bf75cefc020dd47"
+      },
+      "us": {
+        "stripes": [
+          106.30399733781815,
+          95.45599669218063,
+          95.45599669218063,
+          95.42399644851685,
+          95.45599669218063,
+          95.42399644851685,
+          95.45599669218063,
+          95.48799693584442,
+          95.39200365543365,
+          95.48799693584442,
+          95.48799693584442,
+          95.45599669218063
+        ],
+        "rust": [
+          61.15199998021126,
+          60.256000608205795,
+          60.54399907588959,
+          60.67200005054474,
+          60.5119988322258,
+          60.67200005054474,
+          60.54399907588959,
+          60.864001512527466,
+          60.416001826524734,
+          60.54399907588959,
+          60.60799956321716,
+          60.447998344898224
+        ]
+      },
+      "original": [
+        "2062a6f19f4cc2a1f2271dccf4cf71a9b1645543e028b41cceddf50d8eef735e",
+        "0583428c94d359692776fd3011e3b61967c68d4f56678317158505b077419a4a"
+      ]
+    },
+    {
+      "index": 14,
+      "path": "model.language_model.layers.7.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "eb59d7f1abe237a6cc864c66714c9fa297f514ec557eb9e344015dcd652adeee",
+      "weights": [
+        "d9d6301d4d90114d94fcc45642ef75ec8cc821c7f75b90ae60100305b3604859",
+        "5b37ed9470d4e90a120e993c94282dc7f1cb9900070f42ffc335077129c48761"
+      ],
+      "partials": {
+        "stripes": "ae5e41745d4f1cf2cedc021c56d256b775e9984748bf420b7ae329d9014d7087",
+        "rust": "ae5e41745d4f1cf2cedc021c56d256b775e9984748bf420b7ae329d9014d7087"
+      },
+      "reduced": {
+        "single": "6fe3f2c4034691e8016f5e20399d50a7cbcdfc6d226fdc02ef5f3e5aa00e9371",
+        "rust": "6fe3f2c4034691e8016f5e20399d50a7cbcdfc6d226fdc02ef5f3e5aa00e9371"
+      },
+      "activated": {
+        "single": "78a70ed47a171e30c258d7b1480e868901d2d92488120fea499e0bb2713bb339",
+        "rust": "78a70ed47a171e30c258d7b1480e868901d2d92488120fea499e0bb2713bb339"
+      },
+      "results": {
+        "single": "8eb026088b2490f7a7c465a67d046ef15306c4ed1d1a5e34e5eae3d548c9a447",
+        "stripes": "8eb026088b2490f7a7c465a67d046ef15306c4ed1d1a5e34e5eae3d548c9a447",
+        "rust": "8eb026088b2490f7a7c465a67d046ef15306c4ed1d1a5e34e5eae3d548c9a447"
+      },
+      "us": {
+        "stripes": [
+          105.34399747848511,
+          95.48799693584442,
+          95.551997423172,
+          95.36000341176987,
+          95.45599669218063,
+          95.39200365543365,
+          95.48799693584442,
+          95.32800316810608,
+          95.42399644851685,
+          95.39200365543365,
+          95.48799693584442,
+          95.29600292444229
+        ],
+        "rust": [
+          60.575999319553375,
+          60.60799956321716,
+          62.6240000128746,
+          60.63999980688095,
+          60.63999980688095,
+          60.67200005054474,
+          60.60799956321716,
+          60.70400029420853,
+          60.60799956321716,
+          60.63999980688095,
+          60.67200005054474,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "8afef7a460541c45fe382db5b79eb9f77f60c8f48443f374b13f6961d3e5e9df",
+        "7af857dff7f82a162f982b451a76f6f94eff15e1d222386f9aa9c1ba36b6091c"
+      ]
+    },
+    {
+      "index": 15,
+      "path": "model.language_model.layers.7.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "e36b38b9ce81d2d5686a5df86a78b5715a695768852a0ccc57e67304ff05d243",
+      "weights": [
+        "ec77dbd2630913e79370f68556a1625974a5c24f57fd2d99b32d5b11fa407768",
+        "c330ba1e4ab3affc31c61976bfbce92d5a43ddac262e62eced5911c1c1af778d"
+      ],
+      "partials": {
+        "stripes": "b0de368779850924de806642b43c23fecd9a50957ea9ca9310441e95fcbfe885",
+        "rust": "b0de368779850924de806642b43c23fecd9a50957ea9ca9310441e95fcbfe885"
+      },
+      "reduced": {
+        "single": "9fa8c851f909f0cad047e4b48d8003b243cefd98e598c601764c87ea58bf8916",
+        "rust": "9fa8c851f909f0cad047e4b48d8003b243cefd98e598c601764c87ea58bf8916"
+      },
+      "activated": {
+        "single": "6d91946142d3de1a658da7a47b39f36faa4964279a0b2db39bed5783c647343b",
+        "rust": "6d91946142d3de1a658da7a47b39f36faa4964279a0b2db39bed5783c647343b"
+      },
+      "results": {
+        "single": "7e2884358b692d838ceeea95dcfe866920cb00950ad66951637e6e0316286c5d",
+        "stripes": "7e2884358b692d838ceeea95dcfe866920cb00950ad66951637e6e0316286c5d",
+        "rust": "7e2884358b692d838ceeea95dcfe866920cb00950ad66951637e6e0316286c5d"
+      },
+      "us": {
+        "stripes": [
+          107.19999670982361,
+          97.72799909114838,
+          99.07200187444687,
+          97.75999933481216,
+          97.50399738550186,
+          97.6639986038208,
+          97.37599641084671,
+          97.34400361776352,
+          99.29600358009338,
+          97.53599762916565,
+          97.9200005531311,
+          99.10400211811066
+        ],
+        "rust": [
+          62.111999839544296,
+          60.736000537872314,
+          62.68800050020218,
+          60.60799956321716,
+          60.5119988322258,
+          60.38400158286095,
+          60.47999858856201,
+          60.70400029420853,
+          62.55999952554703,
+          62.6240000128746,
+          60.63999980688095,
+          60.5119988322258
+        ]
+      },
+      "original": [
+        "a9de0c6f351ae1efb401c185abab1cae88bd7212f0458f88cf858d19bb648141",
+        "4ff14455f07dd7226e3227c9efd6f113d8b07251b50aa57d4c71ee9d4b8ebcdc"
+      ]
+    },
+    {
+      "index": 16,
+      "path": "model.language_model.layers.8.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "0312f183047b6b0841636592918f4040a7a8612a6483d2c99938129f3648ea22",
+      "weights": [
+        "83c4997b07619e9c6a1fcdb50ab7c077b332acad87a564eefc54b1ec88efb03d",
+        "00274d2f7396c3ea57ece43ae264fb75495dac2000eb8e8dea0948feb95788dc"
+      ],
+      "partials": {
+        "stripes": "d05b23dc7494487f476558f8e148965e515e4a9ec3c68f7bce5752490d9d778c",
+        "rust": "d05b23dc7494487f476558f8e148965e515e4a9ec3c68f7bce5752490d9d778c"
+      },
+      "reduced": {
+        "single": "fd017ffd5fbc0414c13c8d2a8e57babeeac6417556d6560b4ef628125b70facb",
+        "rust": "fd017ffd5fbc0414c13c8d2a8e57babeeac6417556d6560b4ef628125b70facb"
+      },
+      "activated": {
+        "single": "dd29714d0bb2b1e6877d18e89485dea499f51091ac98520bfbf44e62583b51d1",
+        "rust": "dd29714d0bb2b1e6877d18e89485dea499f51091ac98520bfbf44e62583b51d1"
+      },
+      "results": {
+        "single": "3eaaf58509cf2e279af079c48f86dcdc866c84e9cbeeaae084b74f08d0faf90d",
+        "stripes": "3eaaf58509cf2e279af079c48f86dcdc866c84e9cbeeaae084b74f08d0faf90d",
+        "rust": "3eaaf58509cf2e279af079c48f86dcdc866c84e9cbeeaae084b74f08d0faf90d"
+      },
+      "us": {
+        "stripes": [
+          104.80000078678131,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063,
+          97.4079966545105,
+          95.42399644851685,
+          97.34400361776352,
+          95.29600292444229,
+          95.45599669218063,
+          95.39200365543365,
+          95.48799693584442,
+          95.2640026807785
+        ],
+        "rust": [
+          61.08799949288368,
+          60.32000109553337,
+          62.463998794555664,
+          60.5119988322258,
+          60.67200005054474,
+          60.67200005054474,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.447998344898224,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "f90fb8b5a60abe53f3f1b0f8525edd236a6c252a221947c7b505a2a6c67c2493",
+        "471c21a9ce057c996ae0c66c0bc63889724243ef2f8a0c6e15a6294b37455dfa"
+      ]
+    },
+    {
+      "index": 17,
+      "path": "model.language_model.layers.8.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "46d46abd54f7b6e919fb82ed7be7e09562e9baea1e7c0a548cb837c74a1e8b39",
+      "weights": [
+        "e50d3c7be643e2af6e91cd25ed02d1d57e84f227cf6739c58c7ff0e539ef6994",
+        "9a246045483f45d7b432398eb6e1d2af5c4ec563a0b43c001bf585a157cf8978"
+      ],
+      "partials": {
+        "stripes": "ea09d50681db8367557fc45eca905b03ca80ee73a0727681ab1643db4abf916f",
+        "rust": "ea09d50681db8367557fc45eca905b03ca80ee73a0727681ab1643db4abf916f"
+      },
+      "reduced": {
+        "single": "316bc5ee6e709ca6265104a36fa6090297b0573c7429c7c59df7b9bb84aa02d5",
+        "rust": "316bc5ee6e709ca6265104a36fa6090297b0573c7429c7c59df7b9bb84aa02d5"
+      },
+      "activated": {
+        "single": "478054a729417be30d218fa89cb86ef55ed39fa91bd9264b8dac2c4d7d7fdf1c",
+        "rust": "478054a729417be30d218fa89cb86ef55ed39fa91bd9264b8dac2c4d7d7fdf1c"
+      },
+      "results": {
+        "single": "e5e7ab4c629cda797993e4f1cbdf76c3c35c40f80f7b622a6aea2ffd2408b6ef",
+        "stripes": "e5e7ab4c629cda797993e4f1cbdf76c3c35c40f80f7b622a6aea2ffd2408b6ef",
+        "rust": "e5e7ab4c629cda797993e4f1cbdf76c3c35c40f80f7b622a6aea2ffd2408b6ef"
+      },
+      "us": {
+        "stripes": [
+          107.744000852108,
+          97.59999811649323,
+          97.75999933481216,
+          97.63199836015701,
+          97.69599884748459,
+          99.0080013871193,
+          97.79199957847595,
+          97.31200337409973,
+          97.79199957847595,
+          99.13600236177444,
+          97.50399738550186,
+          99.35999661684036
+        ],
+        "rust": [
+          60.70400029420853,
+          60.60799956321716,
+          62.431998550891876,
+          60.60799956321716,
+          60.447998344898224,
+          60.83200126886368,
+          60.70400029420853,
+          62.431998550891876,
+          62.591999769210815,
+          62.39999830722809,
+          60.736000537872314,
+          60.47999858856201
+        ]
+      },
+      "original": [
+        "d6a1ab9115b33dc694666d6b0067de62a87536eca0fe2d18f36e384c78e5dbdc",
+        "e3ca95fede48f6278228b5b7f716423bef1bcc4c9f413d7a81b56d0495354fed"
+      ]
+    },
+    {
+      "index": 18,
+      "path": "model.language_model.layers.9.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "c12229a40ce9c2367c7387a0bd5ae195f990c2cdd6fd8eae6c8b666b18e476a6",
+      "weights": [
+        "11580194f6e4a2f3c238e8449e8055773ec35afbc345b41f4152b97ea3b1bffd",
+        "6cc42312c4187835bfe34d1f5f5dcd48a7cf916cdd580a23c4275898ef3fe17f"
+      ],
+      "partials": {
+        "stripes": "a703bd25e14f2b692e4447779a05864e6fabb75375be9bf249b2b45d58e0015e",
+        "rust": "a703bd25e14f2b692e4447779a05864e6fabb75375be9bf249b2b45d58e0015e"
+      },
+      "reduced": {
+        "single": "ac5254ee99705f85b87d93115539ffd7df836fea00f83d9673c0c679ddfb6301",
+        "rust": "ac5254ee99705f85b87d93115539ffd7df836fea00f83d9673c0c679ddfb6301"
+      },
+      "activated": {
+        "single": "9452f5453edf50a0208806be73c67d501757f358833ec0f414d7b405db20e450",
+        "rust": "9452f5453edf50a0208806be73c67d501757f358833ec0f414d7b405db20e450"
+      },
+      "results": {
+        "single": "8cd8c859a678f9b90cc42290301e797c3a15995f7de9e8e7ec05c782b57d1fa7",
+        "stripes": "8cd8c859a678f9b90cc42290301e797c3a15995f7de9e8e7ec05c782b57d1fa7",
+        "rust": "8cd8c859a678f9b90cc42290301e797c3a15995f7de9e8e7ec05c782b57d1fa7"
+      },
+      "us": {
+        "stripes": [
+          105.27999699115753,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063,
+          95.74399888515472,
+          95.39200365543365,
+          95.48799693584442,
+          95.29600292444229,
+          95.42399644851685,
+          95.42399644851685,
+          95.58399766683578,
+          95.29600292444229
+        ],
+        "rust": [
+          60.736000537872314,
+          60.63999980688095,
+          60.63999980688095,
+          60.575999319553375,
+          60.256000608205795,
+          60.60799956321716,
+          60.63999980688095,
+          60.63999980688095,
+          60.575999319553375,
+          60.60799956321716,
+          60.70400029420853,
+          60.47999858856201
+        ]
+      },
+      "original": [
+        "5c89e8e4b2c2087aa7924d2793afb1e66f928e234c3a7be41a013002a613b017",
+        "63dd6c3f53b98f90b74fb9bb4b9a6692365708729b86c6848f075a1723366a9e"
+      ]
+    },
+    {
+      "index": 19,
+      "path": "model.language_model.layers.9.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "66d57edc08c192dec9bf15285594fc478d0b01d59b7b0671d631c5c216fd0421",
+      "weights": [
+        "7586e9a1c6e05c7c31b2f38d6171f45517a627810bae8630870ae0ac5ea4face",
+        "ce206e2e8136e4e3dad667ed60409031d87fc705d2e7a64dedcedf0b2168fbbb"
+      ],
+      "partials": {
+        "stripes": "be946d890eed373a9243e93fe59ef2f4614ac7e4102f045ec4a548103923a566",
+        "rust": "be946d890eed373a9243e93fe59ef2f4614ac7e4102f045ec4a548103923a566"
+      },
+      "reduced": {
+        "single": "7a501d1857cac06cf81f0c01c10529a173bbc7940fd67d9f4a17582a855459aa",
+        "rust": "7a501d1857cac06cf81f0c01c10529a173bbc7940fd67d9f4a17582a855459aa"
+      },
+      "activated": {
+        "single": "c5fee15ad2cb8c6ac24302f3d70cbaf85a88fc083f4544225d79175b0f114461",
+        "rust": "c5fee15ad2cb8c6ac24302f3d70cbaf85a88fc083f4544225d79175b0f114461"
+      },
+      "results": {
+        "single": "f0e896148d7d25f6fa0f67fb8c777da194d9b5054f14cbf4035e4d561c1b92e8",
+        "stripes": "f0e896148d7d25f6fa0f67fb8c777da194d9b5054f14cbf4035e4d561c1b92e8",
+        "rust": "f0e896148d7d25f6fa0f67fb8c777da194d9b5054f14cbf4035e4d561c1b92e8"
+      },
+      "us": {
+        "stripes": [
+          102.91200131177902,
+          95.51999717950821,
+          95.58399766683578,
+          95.39200365543365,
+          95.42399644851685,
+          95.45599669218063,
+          95.39200365543365,
+          95.39200365543365,
+          95.551997423172,
+          95.32800316810608,
+          95.8079993724823,
+          95.23200243711472
+        ],
+        "rust": [
+          60.7680007815361,
+          60.416001826524734,
+          60.575999319553375,
+          60.47999858856201,
+          60.54399907588959,
+          60.54399907588959,
+          60.63999980688095,
+          60.80000102519989,
+          60.22400036454201,
+          60.575999319553375,
+          60.60799956321716,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "99c9941119c615c1d1eb3709bfbf4cca93e7f7ea3de7622f13e0b6e77572e6a8",
+        "6cabda820974d004535cc18d0cf3cf1b7286188380eab3b1f737aa8075b5df00"
+      ]
+    },
+    {
+      "index": 20,
+      "path": "model.language_model.layers.10.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "b330a96ac76b3e6bc559c8733411000429721b90b0749832df8f6e6c97bacab1",
+      "weights": [
+        "ab789baba62998edfdd10f5997e60c89054aaf4bde0302ca13df702f1141e27c",
+        "cba3bb1f1f62f285fbad86b11520346d97f0f3518ec6ce6a6f19fdf53766402a"
+      ],
+      "partials": {
+        "stripes": "badfc4ffef06c0d1d5ba7667eb9a8978c9f229d1af3d549bab8f08f0f53bbfcb",
+        "rust": "badfc4ffef06c0d1d5ba7667eb9a8978c9f229d1af3d549bab8f08f0f53bbfcb"
+      },
+      "reduced": {
+        "single": "8ac25a5df3cf4b39fdf3838771052c854a9a5990f7377dd8ae3beccf3850bb65",
+        "rust": "8ac25a5df3cf4b39fdf3838771052c854a9a5990f7377dd8ae3beccf3850bb65"
+      },
+      "activated": {
+        "single": "7740c822ee1a916c0f0c0ff33ce4e8eeac70eaf364a494d912957dade00634a4",
+        "rust": "7740c822ee1a916c0f0c0ff33ce4e8eeac70eaf364a494d912957dade00634a4"
+      },
+      "results": {
+        "single": "055c24834e3ca721854ccce560d2eecc8e6f1b0b9698a0226e54b87bf3b1d271",
+        "stripes": "055c24834e3ca721854ccce560d2eecc8e6f1b0b9698a0226e54b87bf3b1d271",
+        "rust": "055c24834e3ca721854ccce560d2eecc8e6f1b0b9698a0226e54b87bf3b1d271"
+      },
+      "us": {
+        "stripes": [
+          108.70400071144104,
+          97.85600006580353,
+          98.84800016880035,
+          97.50399738550186,
+          99.20000284910202,
+          99.0080013871193,
+          97.47199714183807,
+          97.47199714183807,
+          99.35999661684036,
+          97.4079966545105,
+          97.63199836015701,
+          98.91200065612793
+        ],
+        "rust": [
+          60.736000537872314,
+          60.70400029420853,
+          62.55999952554703,
+          60.896001756191254,
+          62.55999952554703,
+          60.80000102519989,
+          62.68800050020218,
+          60.63999980688095,
+          60.7680007815361,
+          62.68800050020218,
+          60.83200126886368,
+          60.32000109553337
+        ]
+      },
+      "original": [
+        "c11a3937dcc3ad19cc18edd357d40ed746f171f36470157967bb387ca236a7a3",
+        "b178644d7e1e47396d522175693aa3e2e638fab5e0e04e8e3854d3fb01b1873a"
+      ]
+    },
+    {
+      "index": 21,
+      "path": "model.language_model.layers.10.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "31748a544da36590eed3db33212215943f7d942f254db9f46666a08e41be44ed",
+      "weights": [
+        "0b9da7d8a39118515438ac572ffd274ae4503cfaae04e0ceacddcdd4037d281c",
+        "1b91c2b9c10e2f68eb92f371ae8ec7d7f76245d764c490b93c1707e9471104c7"
+      ],
+      "partials": {
+        "stripes": "de49219265742587ebe3836f59279db6a1b4be6c321247f3dfd8076f1c70332c",
+        "rust": "de49219265742587ebe3836f59279db6a1b4be6c321247f3dfd8076f1c70332c"
+      },
+      "reduced": {
+        "single": "9221ec59274dc0b3d2ca111fec5c8d9612b06e5b385828d826a4acabb68d7c12",
+        "rust": "9221ec59274dc0b3d2ca111fec5c8d9612b06e5b385828d826a4acabb68d7c12"
+      },
+      "activated": {
+        "single": "d4d684336e4ac8800b163be091d4dddecc634cc5c379b55141e64d9588958097",
+        "rust": "d4d684336e4ac8800b163be091d4dddecc634cc5c379b55141e64d9588958097"
+      },
+      "results": {
+        "single": "55abd5b86f00b942c0c1667b5ea3991c9455cde89851e9751ed4c36a5914f653",
+        "stripes": "55abd5b86f00b942c0c1667b5ea3991c9455cde89851e9751ed4c36a5914f653",
+        "rust": "55abd5b86f00b942c0c1667b5ea3991c9455cde89851e9751ed4c36a5914f653"
+      },
+      "us": {
+        "stripes": [
+          108.06400328874588,
+          97.47199714183807,
+          97.53599762916565,
+          97.63199836015701,
+          97.56799787282944,
+          97.56799787282944,
+          97.50399738550186,
+          97.82399982213974,
+          99.13600236177444,
+          97.59999811649323,
+          97.69599884748459,
+          97.28000313043594
+        ],
+        "rust": [
+          60.736000537872314,
+          62.65600025653839,
+          60.60799956321716,
+          60.70400029420853,
+          60.60799956321716,
+          62.144000083208084,
+          62.39999830722809,
+          60.736000537872314,
+          60.54399907588959,
+          62.52799928188324,
+          60.63999980688095,
+          62.24000081419945
+        ]
+      },
+      "original": [
+        "e6578936f9fd46002f5321a93c4913f94cf4c65cfe4a5811c823b319654b1315",
+        "04ac6a9a6b00a1a76c678515fafa493c8dd22fc6813cc9fee0289d8a98d67101"
+      ]
+    },
+    {
+      "index": 22,
+      "path": "model.language_model.layers.11.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "58ce3895ad5ce26d3aa34fa2634010f71b534ef18163ee37b3c45db37876bd61",
+      "weights": [
+        "14ea70f4e3adafe4fe666590b27696ea3b7cfa073e507a491a1e0ddf4963e695",
+        "8c4106a06bc90e97b9ada8171b6bdc13cd681ce5bd4d25a0a8eb271413144dad"
+      ],
+      "partials": {
+        "stripes": "5deea489703cdafbe39c3161f5cbe2fa97b06e268f2fcf14fd5de0a1e473dd68",
+        "rust": "5deea489703cdafbe39c3161f5cbe2fa97b06e268f2fcf14fd5de0a1e473dd68"
+      },
+      "reduced": {
+        "single": "f86a09e193ac96c1a4be245b8dcdb18f5dedecccc90233cbf8055bb416923c58",
+        "rust": "f86a09e193ac96c1a4be245b8dcdb18f5dedecccc90233cbf8055bb416923c58"
+      },
+      "activated": {
+        "single": "0f61bba7e5853a1d703e55fc8ac28af37f220f234e4fa37b8ed88d11a04d649a",
+        "rust": "0f61bba7e5853a1d703e55fc8ac28af37f220f234e4fa37b8ed88d11a04d649a"
+      },
+      "results": {
+        "single": "c36fd3a80315f3e185d8aadb5f77bd16d99469aae5e43a0d7c7e74488d3e9e0d",
+        "stripes": "c36fd3a80315f3e185d8aadb5f77bd16d99469aae5e43a0d7c7e74488d3e9e0d",
+        "rust": "c36fd3a80315f3e185d8aadb5f77bd16d99469aae5e43a0d7c7e74488d3e9e0d"
+      },
+      "us": {
+        "stripes": [
+          108.2879975438118,
+          97.43999689817429,
+          97.21600264310837,
+          97.34400361776352,
+          97.50399738550186,
+          97.72799909114838,
+          97.47199714183807,
+          97.43999689817429,
+          97.59999811649323,
+          97.59999811649323,
+          97.37599641084671,
+          97.43999689817429
+        ],
+        "rust": [
+          62.463998794555664,
+          60.70400029420853,
+          60.80000102519989,
+          60.99199876189232,
+          62.30400130152702,
+          62.6240000128746,
+          62.39999830722809,
+          60.70400029420853,
+          60.28800085186958,
+          60.54399907588959,
+          60.38400158286095,
+          60.32000109553337
+        ]
+      },
+      "original": [
+        "7b0f5fc0ed7059c3f1fbe74d23aaecf98ff131b08b16f934e1cc4efc0a9a5941",
+        "75c66e05f0bb875b4bb7793804e39877d719812546c89183f039d6bf8c33d7f1"
+      ]
+    },
+    {
+      "index": 23,
+      "path": "model.language_model.layers.11.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "5e57adde828a5135b59119b615459ae68106572644a181ae17560e3aefdc3196",
+      "weights": [
+        "eb5263975d9c3e1ddee167fb5b16bcafe0b336ecc94927af41ec09933fa54181",
+        "1c312386c46b0948ec4398604ac516841139adf00813720fa393ca98af87a805"
+      ],
+      "partials": {
+        "stripes": "66faba890749c04017e5161ad41c6dc123c19511bbf18cacecfe57d2842e74cc",
+        "rust": "66faba890749c04017e5161ad41c6dc123c19511bbf18cacecfe57d2842e74cc"
+      },
+      "reduced": {
+        "single": "065b4fadd4578da2437996e1c2357395a52f9917ccf6494c0ef5458b7222396f",
+        "rust": "065b4fadd4578da2437996e1c2357395a52f9917ccf6494c0ef5458b7222396f"
+      },
+      "activated": {
+        "single": "0f846ebc1b6dd6322dd5a9e1f8a7e3d946795e4f8bfa6505b2c4479c4691fb9a",
+        "rust": "0f846ebc1b6dd6322dd5a9e1f8a7e3d946795e4f8bfa6505b2c4479c4691fb9a"
+      },
+      "results": {
+        "single": "25d0fa3030f57236dc4c56df4ea8749d355dcd2ced55e3d5a852d3e5cc04483f",
+        "stripes": "25d0fa3030f57236dc4c56df4ea8749d355dcd2ced55e3d5a852d3e5cc04483f",
+        "rust": "25d0fa3030f57236dc4c56df4ea8749d355dcd2ced55e3d5a852d3e5cc04483f"
+      },
+      "us": {
+        "stripes": [
+          105.72800040245056,
+          95.45599669218063,
+          95.45599669218063,
+          95.42399644851685,
+          95.48799693584442,
+          95.36000341176987,
+          94.97600048780441,
+          95.39200365543365,
+          95.39200365543365,
+          95.39200365543365,
+          95.42399644851685,
+          95.45599669218063
+        ],
+        "rust": [
+          60.63999980688095,
+          60.7680007815361,
+          62.39999830722809,
+          60.60799956321716,
+          61.02399900555611,
+          60.095999389886856,
+          60.896001756191254,
+          60.736000537872314,
+          60.54399907588959,
+          60.54399907588959,
+          60.67200005054474,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "6729e8a441bf55357891ce322b09ed0fc386e44cb53ca46f6d513289da8956b6",
+        "bfebc66d2de86256b38d188e331b4e849e01a87954eef87fb15e9bf2bb47e48a"
+      ]
+    },
+    {
+      "index": 24,
+      "path": "model.language_model.layers.12.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "f75cb08039301f38f6f411f2375815e6ba8e1c849099326074df24b687440ed7",
+      "weights": [
+        "506de9617fa003e7a468f667cbd6af260ac6e5e6e3ef83060859e64d775ae0e0",
+        "09fe4782179329f50d4f1c4473e5e176dcc1a0dbe2edf847837f20bafcb5baa4"
+      ],
+      "partials": {
+        "stripes": "f585c69c0d05985c6941ce1b0ec053f55d21ee7689dd7d9f4801159d316a3502",
+        "rust": "f585c69c0d05985c6941ce1b0ec053f55d21ee7689dd7d9f4801159d316a3502"
+      },
+      "reduced": {
+        "single": "91ee22569ceaa0a89796c6777d5ba4fe659b047e932bebb5ae2bc9e5861a8d86",
+        "rust": "91ee22569ceaa0a89796c6777d5ba4fe659b047e932bebb5ae2bc9e5861a8d86"
+      },
+      "activated": {
+        "single": "5ec686b6baed902ab1f6af2ed82829ad1e9a9ccb2bd2c96c144191a9177732eb",
+        "rust": "5ec686b6baed902ab1f6af2ed82829ad1e9a9ccb2bd2c96c144191a9177732eb"
+      },
+      "results": {
+        "single": "a1dda49d3a0b92d3fc03d78cc5e34506e23fe7668337cc3cc3683cb4758d6238",
+        "stripes": "a1dda49d3a0b92d3fc03d78cc5e34506e23fe7668337cc3cc3683cb4758d6238",
+        "rust": "a1dda49d3a0b92d3fc03d78cc5e34506e23fe7668337cc3cc3683cb4758d6238"
+      },
+      "us": {
+        "stripes": [
+          106.01600259542465,
+          95.45599669218063,
+          95.45599669218063,
+          95.77599912881851,
+          95.36000341176987,
+          95.83999961614609,
+          97.120001912117,
+          95.74399888515472,
+          95.71199864149094,
+          97.120001912117,
+          95.67999839782715,
+          95.39200365543365
+        ],
+        "rust": [
+          60.83200126886368,
+          60.38400158286095,
+          60.63999980688095,
+          60.67200005054474,
+          62.272001057863235,
+          60.60799956321716,
+          60.575999319553375,
+          60.35200133919716,
+          60.5119988322258,
+          60.575999319553375,
+          60.575999319553375,
+          62.20800057053566
+        ]
+      },
+      "original": [
+        "75507e2282fd8ab36a7d610fcd8729a2e8750c0c42341325ba64890d6532da20",
+        "2dc42cd8a15fd79a16ca69b68ae3403403e5644f1d4eddfe7d7c2337b70cb8d4"
+      ]
+    },
+    {
+      "index": 25,
+      "path": "model.language_model.layers.12.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "33d2a33e45d66564ef1b5ed7b6d7d0190ece29b46138159febe371849f2f60bb",
+      "weights": [
+        "00d259eb8d9c8655f132f3f3555b7bdcd028410682afbfb49b1b2a9e8497e631",
+        "c90f144935ce12402cfc8a1a1248121da549848cb5b1c2a1a77013692b033c0c"
+      ],
+      "partials": {
+        "stripes": "43750ccd28b618120651ccedd11e8eba5f2d76f6ee4e6130fca35256931f9d8a",
+        "rust": "43750ccd28b618120651ccedd11e8eba5f2d76f6ee4e6130fca35256931f9d8a"
+      },
+      "reduced": {
+        "single": "2c1c72e0947886e5fd32b347a2e02da00eb253aa7465d807ee873053af3564a4",
+        "rust": "2c1c72e0947886e5fd32b347a2e02da00eb253aa7465d807ee873053af3564a4"
+      },
+      "activated": {
+        "single": "3034fa517f7bde769feff65ad71053f6795b728966942db854642d5ed92d161b",
+        "rust": "3034fa517f7bde769feff65ad71053f6795b728966942db854642d5ed92d161b"
+      },
+      "results": {
+        "single": "2c27a568599178ab8f2210d724c1bf13acc4ddb8804ec1deadcb51e4ecae5e05",
+        "stripes": "2c27a568599178ab8f2210d724c1bf13acc4ddb8804ec1deadcb51e4ecae5e05",
+        "rust": "2c27a568599178ab8f2210d724c1bf13acc4ddb8804ec1deadcb51e4ecae5e05"
+      },
+      "us": {
+        "stripes": [
+          106.01600259542465,
+          95.51999717950821,
+          95.51999717950821,
+          95.45599669218063,
+          95.45599669218063,
+          95.32800316810608,
+          95.39200365543365,
+          95.45599669218063,
+          95.42399644851685,
+          95.48799693584442,
+          95.2640026807785,
+          95.39200365543365
+        ],
+        "rust": [
+          60.7680007815361,
+          60.575999319553375,
+          60.575999319553375,
+          60.47999858856201,
+          60.575999319553375,
+          60.5119988322258,
+          60.60799956321716,
+          60.60799956321716,
+          60.575999319553375,
+          60.54399907588959,
+          60.63999980688095,
+          60.32000109553337
+        ]
+      },
+      "original": [
+        "0f3f24afe5d296f3235cb8dd272ef63e6bccae68087cd962c7b7a92cbaf67028",
+        "9fa663c6cd09d99c3446ef2489ba65f70959dd88fb0749d215c204ed854e593e"
+      ]
+    },
+    {
+      "index": 26,
+      "path": "model.language_model.layers.13.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "faf75134603f64b5d4c32295cce89f03f64a05663699de1b03e01318844a2785",
+      "weights": [
+        "4b82477fc139be7caf93f386f3859b5ab90510fe34ec0e279b291aa8098e89fa",
+        "a5fa69f307e3ec6642a77a1ebfbb4010938a992b9b2ad5540a75717975a82148"
+      ],
+      "partials": {
+        "stripes": "213af1d9c1c753488d2cf59e33fb7776632d49bc2c603154acc6ae14f316062e",
+        "rust": "213af1d9c1c753488d2cf59e33fb7776632d49bc2c603154acc6ae14f316062e"
+      },
+      "reduced": {
+        "single": "e5c3648c5b997a1df017c3706372c15e01a677557a77c892d9e8a00f868ddbaa",
+        "rust": "e5c3648c5b997a1df017c3706372c15e01a677557a77c892d9e8a00f868ddbaa"
+      },
+      "activated": {
+        "single": "aa73000c2967f46ecf21528f7c2c20a13fe3ba3d312685665a52975e7d273ccd",
+        "rust": "aa73000c2967f46ecf21528f7c2c20a13fe3ba3d312685665a52975e7d273ccd"
+      },
+      "results": {
+        "single": "91e2fb76bdd88379cea279e26e5587bc510727724631dad164b4efbafa4b5ada",
+        "stripes": "91e2fb76bdd88379cea279e26e5587bc510727724631dad164b4efbafa4b5ada",
+        "rust": "91e2fb76bdd88379cea279e26e5587bc510727724631dad164b4efbafa4b5ada"
+      },
+      "us": {
+        "stripes": [
+          105.50399869680405,
+          95.45599669218063,
+          95.2640026807785,
+          95.39200365543365,
+          95.29600292444229,
+          95.42399644851685,
+          95.39200365543365,
+          95.45599669218063,
+          95.39200365543365,
+          95.45599669218063,
+          95.45599669218063,
+          95.45599669218063
+        ],
+        "rust": [
+          60.47999858856201,
+          60.47999858856201,
+          60.575999319553375,
+          60.60799956321716,
+          60.67200005054474,
+          60.575999319553375,
+          60.67200005054474,
+          60.70400029420853,
+          60.60799956321716,
+          60.54399907588959,
+          60.575999319553375,
+          60.80000102519989
+        ]
+      },
+      "original": [
+        "6d1a1eb9bb998ecb82191e8e413dd2b3ea4c6081089aed7cbd231ff86bb9ec7f",
+        "0c68d8cb5a5071466c71a5fe10ce25c1233be16cf74587563ae9934da7d2a3d1"
+      ]
+    },
+    {
+      "index": 27,
+      "path": "model.language_model.layers.13.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "e33051daa3254fb95193e8f8383d8ea7144fc47f1eaaf42fbb3593335cc4ce63",
+      "weights": [
+        "eb204e974dc951f701e7c9e9682ec79b97697b24c267c56e722fece406a6c0aa",
+        "55554f5658ea30177490917d76112bae4be8dff43a7174d514a31da71edb251a"
+      ],
+      "partials": {
+        "stripes": "4df61b3565f42ffd83a552697be0c248d4716a9c9b60bf890c505d348698aec8",
+        "rust": "4df61b3565f42ffd83a552697be0c248d4716a9c9b60bf890c505d348698aec8"
+      },
+      "reduced": {
+        "single": "23b6c6448d9487faf074ffad66948d577bbc6559b6049593030e491b844506e4",
+        "rust": "23b6c6448d9487faf074ffad66948d577bbc6559b6049593030e491b844506e4"
+      },
+      "activated": {
+        "single": "ef5db4b45269b6cb3503b1519870a6a5208d015414035ab9e9b949b6033154e6",
+        "rust": "ef5db4b45269b6cb3503b1519870a6a5208d015414035ab9e9b949b6033154e6"
+      },
+      "results": {
+        "single": "c76d11dba759cb66852566c2acd8f86750c0501c76a13446a0b091a15525d4e1",
+        "stripes": "c76d11dba759cb66852566c2acd8f86750c0501c76a13446a0b091a15525d4e1",
+        "rust": "c76d11dba759cb66852566c2acd8f86750c0501c76a13446a0b091a15525d4e1"
+      },
+      "us": {
+        "stripes": [
+          105.59999942779541,
+          95.51999717950821,
+          95.551997423172,
+          95.45599669218063,
+          95.39200365543365,
+          95.39200365543365,
+          95.42399644851685,
+          95.2640026807785,
+          95.48799693584442,
+          95.51999717950821,
+          95.39200365543365,
+          95.39200365543365
+        ],
+        "rust": [
+          60.63999980688095,
+          60.67200005054474,
+          60.54399907588959,
+          60.67200005054474,
+          60.60799956321716,
+          60.447998344898224,
+          60.83200126886368,
+          60.60799956321716,
+          60.575999319553375,
+          60.70400029420853,
+          60.38400158286095,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "e6eca7eb040ec2b3e99d8136f061ee26c1b3b7bbe9f7fb30ee7274ad3d488e66",
+        "64293dab1e39f4ccd1e985814b5fd0a44145c6b302aa8a1091ba2f18e42dbbd2"
+      ]
+    },
+    {
+      "index": 28,
+      "path": "model.language_model.layers.14.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "c3f7c9d7c38762cdf0496ce77c740c4bd4a38ef9d12aba2ea446add05de1e95e",
+      "weights": [
+        "627379ced19eac5630bebd9f41ec3645164749c7daf2124e77c5e91ad7bc32a9",
+        "6f7ffeae8eb4ae39683d6122cf652d4f710c89dd8d949a3afdc5a774245cc08a"
+      ],
+      "partials": {
+        "stripes": "e7a5b47a177ffde11038608d6ad3d4e3b941188b5367f51cdd1e28d9c8194656",
+        "rust": "e7a5b47a177ffde11038608d6ad3d4e3b941188b5367f51cdd1e28d9c8194656"
+      },
+      "reduced": {
+        "single": "ef7c5484ebf49a54a96cbd3bdc52e59cf9606c3025bf628507d3d65f71162fbf",
+        "rust": "ef7c5484ebf49a54a96cbd3bdc52e59cf9606c3025bf628507d3d65f71162fbf"
+      },
+      "activated": {
+        "single": "bf8f18b251593adc0c8eca9308624bf3c58b4cd399790a47f3bb957661454673",
+        "rust": "bf8f18b251593adc0c8eca9308624bf3c58b4cd399790a47f3bb957661454673"
+      },
+      "results": {
+        "single": "433eb2ddf2257ed786805e8b960d988965dd682d37b8ea8eea0ded13d30d4f03",
+        "stripes": "433eb2ddf2257ed786805e8b960d988965dd682d37b8ea8eea0ded13d30d4f03",
+        "rust": "433eb2ddf2257ed786805e8b960d988965dd682d37b8ea8eea0ded13d30d4f03"
+      },
+      "us": {
+        "stripes": [
+          104.70400005578995,
+          95.36000341176987,
+          95.2640026807785,
+          95.42399644851685,
+          95.45599669218063,
+          95.42399644851685,
+          95.42399644851685,
+          95.42399644851685,
+          95.39200365543365,
+          95.42399644851685,
+          95.39200365543365,
+          95.45599669218063
+        ],
+        "rust": [
+          60.60799956321716,
+          60.736000537872314,
+          60.54399907588959,
+          60.575999319553375,
+          60.575999319553375,
+          60.60799956321716,
+          60.575999319553375,
+          60.60799956321716,
+          60.60799956321716,
+          60.63999980688095,
+          60.63999980688095,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "ecf1d248707ef85194784b1b5c4b4a16b03138951a76bfeada5994e5c5f9b49b",
+        "253e3ee58d4632529538acebe6d832ffe3baf214ce2507c518a85cea9e082561"
+      ]
+    },
+    {
+      "index": 29,
+      "path": "model.language_model.layers.14.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "130f9e23a8b22bb4ea8c3c5584c65dec26574c16a520c0aafe69c4240daf8997",
+      "weights": [
+        "3d74967a31c3ed914feb17fbf5107f51d2a8734a5bf059001a54d644c735faf8",
+        "6b2943331d3384664b1305185011344b2844acafc83909933802686add641a42"
+      ],
+      "partials": {
+        "stripes": "c4c100fbfd48aece57d5de9a9b04fe00273ffd27f47f5561d4da620674ed00df",
+        "rust": "c4c100fbfd48aece57d5de9a9b04fe00273ffd27f47f5561d4da620674ed00df"
+      },
+      "reduced": {
+        "single": "548a86212a650d01ebea227661ca573e74232225bc45cd4334cbb198fbeacb74",
+        "rust": "548a86212a650d01ebea227661ca573e74232225bc45cd4334cbb198fbeacb74"
+      },
+      "activated": {
+        "single": "7cb93910085a05dbbd68940c8b9865df415b2ec17ad7b9c37307d9651e2d0e85",
+        "rust": "7cb93910085a05dbbd68940c8b9865df415b2ec17ad7b9c37307d9651e2d0e85"
+      },
+      "results": {
+        "single": "e97e64a6009f0a13ceddc447a4b6bf1624fc13a4277d9967c24738620b1554e1",
+        "stripes": "e97e64a6009f0a13ceddc447a4b6bf1624fc13a4277d9967c24738620b1554e1",
+        "rust": "e97e64a6009f0a13ceddc447a4b6bf1624fc13a4277d9967c24738620b1554e1"
+      },
+      "us": {
+        "stripes": [
+          105.43999820947647,
+          95.51999717950821,
+          95.29600292444229,
+          95.45599669218063,
+          95.39200365543365,
+          95.36000341176987,
+          95.39200365543365,
+          95.39200365543365,
+          95.0080007314682,
+          95.39200365543365,
+          95.39200365543365,
+          95.45599669218063
+        ],
+        "rust": [
+          60.70400029420853,
+          60.63999980688095,
+          60.7680007815361,
+          60.60799956321716,
+          60.7680007815361,
+          60.447998344898224,
+          60.63999980688095,
+          60.60799956321716,
+          61.02399900555611,
+          62.65600025653839,
+          60.60799956321716,
+          60.70400029420853
+        ]
+      },
+      "original": [
+        "83571b642ee7acf9d2dfdc10280578008433ba5d69003dc4cae4d18b7424c909",
+        "901fae851c83b1eaee02524cbbb5b741c8173dba2ba6a276edc063236064d382"
+      ]
+    },
+    {
+      "index": 30,
+      "path": "model.language_model.layers.15.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "269a30e1e6ffe88fa2de16b5389eb48724a33429da4947208ae68518c19daeeb",
+      "weights": [
+        "49431eb13d39e3d3278ed0fd73ab0f45ecd6b8a3cf89f251619921e04062a8fa",
+        "7d207b68a6ef1ecb6ed0d922a8cefec31978effc8a13a7b535a60a4c28632da9"
+      ],
+      "partials": {
+        "stripes": "0e816a36e7bd0ff365cabbb3f9f3e7575500d9bbf5a7656db8f3da16dab52543",
+        "rust": "0e816a36e7bd0ff365cabbb3f9f3e7575500d9bbf5a7656db8f3da16dab52543"
+      },
+      "reduced": {
+        "single": "9961a688d7a85a78070233acd422385c779ca12f25ff0ed3c9b7bffadb453ba7",
+        "rust": "9961a688d7a85a78070233acd422385c779ca12f25ff0ed3c9b7bffadb453ba7"
+      },
+      "activated": {
+        "single": "22a4ddb1119a1cf4d7b21d7f801724a14993c09a6a2e66d394a0421af7660e7e",
+        "rust": "22a4ddb1119a1cf4d7b21d7f801724a14993c09a6a2e66d394a0421af7660e7e"
+      },
+      "results": {
+        "single": "0dbbf9279c7b6d46bfb8ec59a1f2ba607102c2112a57e5be65f86087596bcd64",
+        "stripes": "0dbbf9279c7b6d46bfb8ec59a1f2ba607102c2112a57e5be65f86087596bcd64",
+        "rust": "0dbbf9279c7b6d46bfb8ec59a1f2ba607102c2112a57e5be65f86087596bcd64"
+      },
+      "us": {
+        "stripes": [
+          104.99200224876404,
+          97.56799787282944,
+          95.71199864149094,
+          95.39200365543365,
+          95.32800316810608,
+          95.45599669218063,
+          95.20000219345093,
+          95.51999717950821,
+          95.2640026807785,
+          95.39200365543365,
+          95.58399766683578,
+          97.31200337409973
+        ],
+        "rust": [
+          60.736000537872314,
+          60.575999319553375,
+          60.28800085186958,
+          60.47999858856201,
+          60.63999980688095,
+          60.60799956321716,
+          60.63999980688095,
+          60.736000537872314,
+          60.5119988322258,
+          60.63999980688095,
+          60.575999319553375,
+          60.32000109553337
+        ]
+      },
+      "original": [
+        "c426f06ff2a924aecacc1226c0ffecf37805debbbd0a1d71f96f6afe8aa35315",
+        "54c3a5f2aad55f45c8edbc40f5f04d53d2e0ab78d3e6dd7e2e9c8813f7106c08"
+      ]
+    },
+    {
+      "index": 31,
+      "path": "model.language_model.layers.15.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "9b997d5ea676ad3328a4b88730df2ecda377716fdb1ca554cb60c63fd0737063",
+      "weights": [
+        "2ac7a5e985fc4e35495ce27fea867eb0198850982f98f739d6dab80615adbcca",
+        "24a59958e03cdea1eb1daac5a71c11a7f7cec06332dbfbe909dd065977962bf1"
+      ],
+      "partials": {
+        "stripes": "123d896058365deabe9ea53df993bb9055906c0081466a74a4832c0c04406f83",
+        "rust": "123d896058365deabe9ea53df993bb9055906c0081466a74a4832c0c04406f83"
+      },
+      "reduced": {
+        "single": "ec2e2820bc1c41ef7dc4e81e2a5bacfadbce38cb951cc333377de802e1800235",
+        "rust": "ec2e2820bc1c41ef7dc4e81e2a5bacfadbce38cb951cc333377de802e1800235"
+      },
+      "activated": {
+        "single": "550a2bf043949a0c7265fd608ff881d379f94785d0df611abc4ee15181eb0695",
+        "rust": "550a2bf043949a0c7265fd608ff881d379f94785d0df611abc4ee15181eb0695"
+      },
+      "results": {
+        "single": "8d9dcb7caefb840f5cd0571b0d28c4a98c0de260bf922310e4c105aac06f1dfd",
+        "stripes": "8d9dcb7caefb840f5cd0571b0d28c4a98c0de260bf922310e4c105aac06f1dfd",
+        "rust": "8d9dcb7caefb840f5cd0571b0d28c4a98c0de260bf922310e4c105aac06f1dfd"
+      },
+      "us": {
+        "stripes": [
+          107.19999670982361,
+          99.42399710416794,
+          97.63199836015701,
+          99.2640033364296,
+          97.72799909114838,
+          97.59999811649323,
+          99.04000163078308,
+          97.9200005531311,
+          97.53599762916565,
+          97.6639986038208,
+          97.59999811649323,
+          97.75999933481216
+        ],
+        "rust": [
+          62.6240000128746,
+          60.83200126886368,
+          62.591999769210815,
+          60.896001756191254,
+          62.3680017888546,
+          60.60799956321716,
+          60.896001756191254,
+          62.144000083208084,
+          62.72000074386597,
+          62.431998550891876,
+          60.736000537872314,
+          62.04799935221672
+        ]
+      },
+      "original": [
+        "9403020020d5e04aac191642cffaef06b999166834dfc4b5bf5738e7c1f0f654",
+        "cc274190203a8254715eaafdbd151d84f1327d88397bc7e18ccdaf35eb0604a0"
+      ]
+    },
+    {
+      "index": 32,
+      "path": "model.language_model.layers.16.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "ebea00f65b1235204b0366fc18d96af186bfcb6769b7553a23b6a9fbbb4c4e4c",
+      "weights": [
+        "455ce8b415528249bb4c5ac4f4310addc6baeedafc2da022a4287238757a16b8",
+        "48e0dc6b892b84ac243cc3f3f8603043eae505b42b32f32c40e7320fcb68a7fb"
+      ],
+      "partials": {
+        "stripes": "5b7dc13a2a7196fc577eee31e0d3c83795ad996cec0c03c6a2d1c94d8e5888ed",
+        "rust": "5b7dc13a2a7196fc577eee31e0d3c83795ad996cec0c03c6a2d1c94d8e5888ed"
+      },
+      "reduced": {
+        "single": "51fc7228741cc50e26ad1f7c03b2e8cb54c4459ed549c6ec8dc2b073ab15e99c",
+        "rust": "51fc7228741cc50e26ad1f7c03b2e8cb54c4459ed549c6ec8dc2b073ab15e99c"
+      },
+      "activated": {
+        "single": "4f29fdf0c315bc9d52e2faf9db3e86e869c76934882d4f9380a83f414bdc4cd6",
+        "rust": "4f29fdf0c315bc9d52e2faf9db3e86e869c76934882d4f9380a83f414bdc4cd6"
+      },
+      "results": {
+        "single": "ffef31e232ee50cc2b7e6a9da37ee1aeae79d93fd449302058b4c2ce1ab65282",
+        "stripes": "ffef31e232ee50cc2b7e6a9da37ee1aeae79d93fd449302058b4c2ce1ab65282",
+        "rust": "ffef31e232ee50cc2b7e6a9da37ee1aeae79d93fd449302058b4c2ce1ab65282"
+      },
+      "us": {
+        "stripes": [
+          108.86400192975998,
+          99.2640033364296,
+          97.9200005531311,
+          99.5199978351593,
+          99.61599856615067,
+          99.5199978351593,
+          99.48799759149551,
+          99.58399832248688,
+          99.35999661684036,
+          97.63199836015701,
+          99.10400211811066,
+          99.58399832248688
+        ],
+        "rust": [
+          60.95999851822853,
+          60.70400029420853,
+          62.30400130152702,
+          62.68800050020218,
+          60.864001512527466,
+          62.33600154519081,
+          60.67200005054474,
+          62.55999952554703,
+          60.736000537872314,
+          60.896001756191254,
+          60.575999319553375,
+          60.60799956321716
+        ]
+      },
+      "original": [
+        "c7e7e1b74b91f802c7e25c6f36033068eeb4a3badcca4fcba4f33e2fc30e28b0",
+        "3871f2801add026554a529bd6dcf6e087f72af212736b82111b86ee58ba9b1e5"
+      ]
+    },
+    {
+      "index": 33,
+      "path": "model.language_model.layers.16.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "38ed62682eda2fd77eba093c0d8b7a9a0a6898597c705f8798b5f15e74deb40d",
+      "weights": [
+        "76e1be9b502a4697af02a47a0e8fa74675143c5f51de06991dea9bc5f8adc541",
+        "1a34ee789e7d88509f2d2098c577af2b3daab1345586bb4eca24b76311c9a397"
+      ],
+      "partials": {
+        "stripes": "42cb97e2e2133f77bad0002de8eee6dd7aabf086f43d1b63b5edf1aa27b98fad",
+        "rust": "42cb97e2e2133f77bad0002de8eee6dd7aabf086f43d1b63b5edf1aa27b98fad"
+      },
+      "reduced": {
+        "single": "6f5f2c181f888780fd761fbf303c74c01019ceec0b634fc074bedcf03c1124e3",
+        "rust": "6f5f2c181f888780fd761fbf303c74c01019ceec0b634fc074bedcf03c1124e3"
+      },
+      "activated": {
+        "single": "c8a17a5b9b9bcd10efde4d5433179180d11f0956a3925c953be6cbf9763c3ae2",
+        "rust": "c8a17a5b9b9bcd10efde4d5433179180d11f0956a3925c953be6cbf9763c3ae2"
+      },
+      "results": {
+        "single": "eba89b538959663fbeeea23292a6d16c40e09bbbb14e8e7251b03f530b265f23",
+        "stripes": "eba89b538959663fbeeea23292a6d16c40e09bbbb14e8e7251b03f530b265f23",
+        "rust": "eba89b538959663fbeeea23292a6d16c40e09bbbb14e8e7251b03f530b265f23"
+      },
+      "us": {
+        "stripes": [
+          107.55199939012527,
+          99.55199807882309,
+          97.63199836015701,
+          98.91200065612793,
+          97.69599884748459,
+          99.48799759149551,
+          99.07200187444687,
+          99.55199807882309,
+          99.58399832248688,
+          99.35999661684036,
+          97.95200079679489,
+          99.04000163078308
+        ],
+        "rust": [
+          62.78400123119354,
+          60.67200005054474,
+          62.272001057863235,
+          60.896001756191254,
+          62.431998550891876,
+          60.60799956321716,
+          60.95999851822853,
+          60.7680007815361,
+          62.52799928188324,
+          61.11999973654747,
+          62.17600032687187,
+          60.47999858856201
+        ]
+      },
+      "original": [
+        "4ccbe92dd9fcf1e57e89d09a79f21e9db0b4bc37cb8e9ef00e483e889225b288",
+        "f9dbf7a37450242bcbd297e4fad348a50b50d5ec25d085e06d90bb563a6676fe"
+      ]
+    },
+    {
+      "index": 34,
+      "path": "model.language_model.layers.17.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "8a50a13486c0c2866db206c540656fcd8c5b0b6b880a0a105fd578fe062178d2",
+      "weights": [
+        "05018a6e6681fb9e8f89a01f7edea046adc6137292dcd1fd21bf20904e90cc2d",
+        "c5ee5af63c7b6711c495f6d59f21bb2d858744db137a579486c05ea5b559ece4"
+      ],
+      "partials": {
+        "stripes": "56ad36cd99d0f1ecc137e267ec501cccda3904fca5f8e80a2b8960cbbf8ed680",
+        "rust": "56ad36cd99d0f1ecc137e267ec501cccda3904fca5f8e80a2b8960cbbf8ed680"
+      },
+      "reduced": {
+        "single": "9b2fcc26b0dc23c828562715e9be7a7eb7f09d9d3c3b807704552988d7f0ee14",
+        "rust": "9b2fcc26b0dc23c828562715e9be7a7eb7f09d9d3c3b807704552988d7f0ee14"
+      },
+      "activated": {
+        "single": "44549dc25d793508dd875ba33290c1e3c50a914368c688661c2647e4dedca5f9",
+        "rust": "44549dc25d793508dd875ba33290c1e3c50a914368c688661c2647e4dedca5f9"
+      },
+      "results": {
+        "single": "f2ef2d453f98f6283b945f84fe0da47f8e5caef66710f1a548ade9a98876301a",
+        "stripes": "f2ef2d453f98f6283b945f84fe0da47f8e5caef66710f1a548ade9a98876301a",
+        "rust": "f2ef2d453f98f6283b945f84fe0da47f8e5caef66710f1a548ade9a98876301a"
+      },
+      "us": {
+        "stripes": [
+          107.2319969534874,
+          97.63199836015701,
+          97.59999811649323,
+          97.82399982213974,
+          98.91200065612793,
+          97.4079966545105,
+          97.50399738550186,
+          97.43999689817429,
+          97.63199836015701,
+          97.56799787282944,
+          97.69599884748459,
+          99.20000284910202
+        ],
+        "rust": [
+          60.63999980688095,
+          60.67200005054474,
+          60.5119988322258,
+          62.463998794555664,
+          60.60799956321716,
+          60.92799827456474,
+          60.22400036454201,
+          60.92799827456474,
+          60.447998344898224,
+          60.5119988322258,
+          60.35200133919716,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "60a811b8c88dbfb28890ad6486670976cdb17828a45e9265a497cd152514fc7e",
+        "04be967ec11bcdc553029f9e618a88c0a34cdef00c87a5603908b9b8ed622415"
+      ]
+    },
+    {
+      "index": 35,
+      "path": "model.language_model.layers.17.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "904afce0972076fe52dfc4a766b2d0dfe58ff206756d79775b4afa3353184fb9",
+      "weights": [
+        "5d8c2a65151f16888c83f9b8736be3bf9cbdef40599dc9e11cc7e5d3ba65b90e",
+        "4c720585a1d6a41c965fcc12d6be88ac317c856bcc7984fe77ef18267f00f8c0"
+      ],
+      "partials": {
+        "stripes": "37a5b3b32189b11f24192dd31612726cd2b94c0301f35a6ea440ff6c09485e4f",
+        "rust": "37a5b3b32189b11f24192dd31612726cd2b94c0301f35a6ea440ff6c09485e4f"
+      },
+      "reduced": {
+        "single": "984b69e6ee825b3224c32c2f55368ea52ba978206f28a9dc78a35daa728507cc",
+        "rust": "984b69e6ee825b3224c32c2f55368ea52ba978206f28a9dc78a35daa728507cc"
+      },
+      "activated": {
+        "single": "1ac24f08aac6c4b9e276290e14da0999afb6a4b4d487f2e6dc43af7308f52d28",
+        "rust": "1ac24f08aac6c4b9e276290e14da0999afb6a4b4d487f2e6dc43af7308f52d28"
+      },
+      "results": {
+        "single": "a7dc2afec256c7cdb89ed66238848c9be5f0fcc431fa2aa059dc63d1cc4509fb",
+        "stripes": "a7dc2afec256c7cdb89ed66238848c9be5f0fcc431fa2aa059dc63d1cc4509fb",
+        "rust": "a7dc2afec256c7cdb89ed66238848c9be5f0fcc431fa2aa059dc63d1cc4509fb"
+      },
+      "us": {
+        "stripes": [
+          107.00800269842148,
+          97.79199957847595,
+          99.32799637317657,
+          99.58399832248688,
+          99.45599734783173,
+          99.10400211811066,
+          111.80800199508667,
+          106.49599879980087,
+          117.08799749612808,
+          109.63200032711029,
+          637.8239989280701,
+          101.56799852848053
+        ],
+        "rust": [
+          60.60799956321716,
+          60.67200005054474,
+          62.6240000128746,
+          60.63999980688095,
+          60.63999980688095,
+          60.92799827456474,
+          62.49599903821945,
+          75.6480023264885,
+          67.10399687290192,
+          62.3680017888546,
+          181.98400735855103,
+          60.83200126886368
+        ]
+      },
+      "original": [
+        "e515c627e0bb1eda451f50a9ecd2b6c7ea864533c4455e72096cbb216ddc272b",
+        "c9e5196d5e16992dd0d1341ad657c9b01ff6b584fec786039e23dba3df2aab3a"
+      ]
+    },
+    {
+      "index": 36,
+      "path": "model.language_model.layers.18.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "f13cec0eaa208eeff9cf1b684aa7136cbbfb60cae58c28563ce5b7ed55e1c96b",
+      "weights": [
+        "601680b5e6dbd9bb93e0eea1f4f86edcc6d7d48dbc561ab43c6d5f5c91bb39fa",
+        "82744c7baf788abf54aabe64227bc656d1fa28d177335b2a574aae509c099128"
+      ],
+      "partials": {
+        "stripes": "d3fcbf878b8d028ef4058d9b565eda8195b18ba1ad588189d9c8428c243d81fb",
+        "rust": "d3fcbf878b8d028ef4058d9b565eda8195b18ba1ad588189d9c8428c243d81fb"
+      },
+      "reduced": {
+        "single": "54482f48d06f94df026ae6612bdd144b23fa2dd8a9ee795d206bcc88601f1939",
+        "rust": "54482f48d06f94df026ae6612bdd144b23fa2dd8a9ee795d206bcc88601f1939"
+      },
+      "activated": {
+        "single": "0ec4948a350f56943dc1af2c069cd4785f7c8fe325c079068b28ef7d9e12dc93",
+        "rust": "0ec4948a350f56943dc1af2c069cd4785f7c8fe325c079068b28ef7d9e12dc93"
+      },
+      "results": {
+        "single": "fc7bfc519b0c57f663ea257c464a423ced922d7cd97bf0f2cf3d602258bcc3c4",
+        "stripes": "fc7bfc519b0c57f663ea257c464a423ced922d7cd97bf0f2cf3d602258bcc3c4",
+        "rust": "fc7bfc519b0c57f663ea257c464a423ced922d7cd97bf0f2cf3d602258bcc3c4"
+      },
+      "us": {
+        "stripes": [
+          104.38399761915207,
+          95.61599791049957,
+          95.39200365543365,
+          95.42399644851685,
+          95.2640026807785,
+          95.36000341176987,
+          95.42399644851685,
+          95.45599669218063,
+          95.42399644851685,
+          95.39200365543365,
+          95.39200365543365,
+          95.39200365543365
+        ],
+        "rust": [
+          60.7680007815361,
+          60.54399907588959,
+          60.38400158286095,
+          60.63999980688095,
+          60.60799956321716,
+          60.67200005054474,
+          60.575999319553375,
+          60.67200005054474,
+          60.575999319553375,
+          60.575999319553375,
+          60.575999319553375,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "06a0299449b020e1a3b3c0d76a7900a03279bad352fbf3cf20c26dec3187b49e",
+        "ffc51bc3cd10a1224ae93837719ab4b0eb30d66cb4d422ad40e5c954791e81a3"
+      ]
+    },
+    {
+      "index": 37,
+      "path": "model.language_model.layers.18.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "20ab34a79d5061c0e22de25bce63f46a636a26ea5f23b0b7d883d6c1cebdaaca",
+      "weights": [
+        "67d12c6d730c9889f359e08dc6c8d7b336b69fd77e1f57d16109c537562ccefe",
+        "950ae788b5f5cddd20c3fa4be86e927fc2f62032d4ef9b647bb4fbc12047e619"
+      ],
+      "partials": {
+        "stripes": "92f2e52043f95ca93b2a31ae5b7c9555e24ec1f95251c8a696f6b9e9ad1166c5",
+        "rust": "92f2e52043f95ca93b2a31ae5b7c9555e24ec1f95251c8a696f6b9e9ad1166c5"
+      },
+      "reduced": {
+        "single": "fc43b4acd3941fcfb0c3447f0502a6632f7bea4430f4793ebc6236d21ee8677e",
+        "rust": "fc43b4acd3941fcfb0c3447f0502a6632f7bea4430f4793ebc6236d21ee8677e"
+      },
+      "activated": {
+        "single": "17399a62fd6ac36966e4632d56996f6489d4e235464303629dac090bc5609746",
+        "rust": "17399a62fd6ac36966e4632d56996f6489d4e235464303629dac090bc5609746"
+      },
+      "results": {
+        "single": "c1ce9632db685430e67cd5865e5fe3b700a39e2eed9d6480b632919b3814422a",
+        "stripes": "c1ce9632db685430e67cd5865e5fe3b700a39e2eed9d6480b632919b3814422a",
+        "rust": "c1ce9632db685430e67cd5865e5fe3b700a39e2eed9d6480b632919b3814422a"
+      },
+      "us": {
+        "stripes": [
+          105.98400235176086,
+          95.83999961614609,
+          95.20000219345093,
+          95.48799693584442,
+          95.58399766683578,
+          97.18400239944458,
+          95.32800316810608,
+          95.67999839782715,
+          95.42399644851685,
+          95.42399644851685,
+          95.42399644851685,
+          95.58399766683578
+        ],
+        "rust": [
+          62.52799928188324,
+          60.63999980688095,
+          60.54399907588959,
+          60.447998344898224,
+          60.19200012087822,
+          60.80000102519989,
+          60.736000537872314,
+          60.5119988322258,
+          60.5119988322258,
+          60.60799956321716,
+          60.60799956321716,
+          60.63999980688095
+        ]
+      },
+      "original": [
+        "e7e4076a67dfb63ca1cdccc912d0d523afd733a4972eecbdc9b769f89b07b02a",
+        "a4186cdf76d3507737ccb4ae28df234706ef1811f529c74d0130bb098e58f64e"
+      ]
+    },
+    {
+      "index": 38,
+      "path": "model.language_model.layers.19.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "9bf5fd1923866e7819eee8130f55f7e16dc8ae5169f465fd39fd8c2bfb67cd03",
+      "weights": [
+        "53356d6887f8ee251f035da8f78a7efadc98e0030a7c9c0cb221c85298d1786d",
+        "a6515427348e0cf1e5f9e5d7ba212d80af08bd29c42e08ceaea1de42158868d8"
+      ],
+      "partials": {
+        "stripes": "818491ae6d743ce0019efa2d516e6795a85d6684d5c514b3c60718598fbf6ebe",
+        "rust": "818491ae6d743ce0019efa2d516e6795a85d6684d5c514b3c60718598fbf6ebe"
+      },
+      "reduced": {
+        "single": "6b8dc7d617f5829678f0c72feb014a726a7d0193e752bd5157e9df75a498e6e7",
+        "rust": "6b8dc7d617f5829678f0c72feb014a726a7d0193e752bd5157e9df75a498e6e7"
+      },
+      "activated": {
+        "single": "225927782b6660c5e52c83ef4e35cc9dc65731eaac8d11d4895cc4c1b37ed531",
+        "rust": "225927782b6660c5e52c83ef4e35cc9dc65731eaac8d11d4895cc4c1b37ed531"
+      },
+      "results": {
+        "single": "a322ac72fc6e7da0e71d07cf3adce4ac87d702ce5ebd91bcf73d3a406ce65baf",
+        "stripes": "a322ac72fc6e7da0e71d07cf3adce4ac87d702ce5ebd91bcf73d3a406ce65baf",
+        "rust": "a322ac72fc6e7da0e71d07cf3adce4ac87d702ce5ebd91bcf73d3a406ce65baf"
+      },
+      "us": {
+        "stripes": [
+          105.82400113344193,
+          95.90400010347366,
+          97.02400118112564,
+          95.551997423172,
+          95.71199864149094,
+          95.90400010347366,
+          97.4079966545105,
+          95.67999839782715,
+          95.77599912881851,
+          95.29600292444229,
+          95.61599791049957,
+          95.61599791049957
+        ],
+        "rust": [
+          60.5119988322258,
+          60.60799956321716,
+          60.575999319553375,
+          60.447998344898224,
+          60.447998344898224,
+          60.416001826524734,
+          60.22400036454201,
+          60.28800085186958,
+          60.47999858856201,
+          60.63999980688095,
+          60.38400158286095,
+          60.06399914622307
+        ]
+      },
+      "original": [
+        "89fdbe7fe1b10a0f3fedae8342a648a166b1c4d29587f47eda3aba1771d8f810",
+        "2f18e8eee7eb14b3721baa49c8d87b608c2c745563db69a6f39009fc9d83389e"
+      ]
+    },
+    {
+      "index": 39,
+      "path": "model.language_model.layers.19.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "39cd66dac492d7b917ac169ec74e9be39be2296f196302eafe889c3b160566d1",
+      "weights": [
+        "d3b7681e6eb00d6b4bffa4e2453d612464675086214604cd8aacaf354e48011c",
+        "0eb9e1318bcb16d9e837278ad199ecf14052ae4927747257e5546378c2643de3"
+      ],
+      "partials": {
+        "stripes": "e1361b45492f3b8d539ef8e08483deb1dd48fea6eab6a88a201bbf306693a437",
+        "rust": "e1361b45492f3b8d539ef8e08483deb1dd48fea6eab6a88a201bbf306693a437"
+      },
+      "reduced": {
+        "single": "f2d03ce64e18c376f16536ffdd816eb43ca3c8a4f8ce71befb955c5fff248f74",
+        "rust": "f2d03ce64e18c376f16536ffdd816eb43ca3c8a4f8ce71befb955c5fff248f74"
+      },
+      "activated": {
+        "single": "8eff90bffb58cde1cdcf371976cdbdaa0472cd4b759bc115bebf60ebc108be0c",
+        "rust": "8eff90bffb58cde1cdcf371976cdbdaa0472cd4b759bc115bebf60ebc108be0c"
+      },
+      "results": {
+        "single": "224139e3ac3a99b6e55f2aba1661cc5161f25c8c5cb6911ca7749d51f4078f91",
+        "stripes": "224139e3ac3a99b6e55f2aba1661cc5161f25c8c5cb6911ca7749d51f4078f91",
+        "rust": "224139e3ac3a99b6e55f2aba1661cc5161f25c8c5cb6911ca7749d51f4078f91"
+      },
+      "us": {
+        "stripes": [
+          104.92800176143646,
+          95.45599669218063,
+          95.29600292444229,
+          95.42399644851685,
+          95.58399766683578,
+          95.42399644851685,
+          95.39200365543365,
+          95.42399644851685,
+          95.42399644851685,
+          95.42399644851685,
+          95.45599669218063,
+          95.42399644851685
+        ],
+        "rust": [
+          60.63999980688095,
+          60.7680007815361,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.416001826524734,
+          60.60799956321716,
+          60.60799956321716,
+          60.60799956321716,
+          60.63999980688095,
+          60.60799956321716,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "04c53a8bfb50e81dae054f8725a40fe9c6ba886437a62351ad88292b76feab56",
+        "77914fb78cacfb539549860f605ebd53444e601dfc57e945d91c5dd72316e6c8"
+      ]
+    },
+    {
+      "index": 40,
+      "path": "model.language_model.layers.20.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "219356a33cb6c9a1b65d05bcf48a1e0c931eafd166aa62a514426d8d368f5353",
+      "weights": [
+        "ff5152afcdbf1c736c8775e7a1281bf95411b8a854a257ec4877600f1da06f2f",
+        "0bf8afdd41789c5690a88c0e43fcc1df965928ec51282afd34d7e03fb1ecc841"
+      ],
+      "partials": {
+        "stripes": "034c06cd6d015549cc7e992ad132f51a4d1aeae95314065522105cfd5589ea2b",
+        "rust": "034c06cd6d015549cc7e992ad132f51a4d1aeae95314065522105cfd5589ea2b"
+      },
+      "reduced": {
+        "single": "11e5cb7bbb68ba2de5fca5a877971e423b428c2456c6d0030e3aa585a2590495",
+        "rust": "11e5cb7bbb68ba2de5fca5a877971e423b428c2456c6d0030e3aa585a2590495"
+      },
+      "activated": {
+        "single": "a73ad3277c317eb523509a2a681d58f99a44ec0dc568118fe964506d03a4ba2c",
+        "rust": "a73ad3277c317eb523509a2a681d58f99a44ec0dc568118fe964506d03a4ba2c"
+      },
+      "results": {
+        "single": "098b2f2e82b24706734d9d5619dba9e58b4faa261ba9567e6f517898cbe93d9e",
+        "stripes": "098b2f2e82b24706734d9d5619dba9e58b4faa261ba9567e6f517898cbe93d9e",
+        "rust": "098b2f2e82b24706734d9d5619dba9e58b4faa261ba9567e6f517898cbe93d9e"
+      },
+      "us": {
+        "stripes": [
+          105.3759977221489,
+          97.47199714183807,
+          95.64799815416336,
+          95.77599912881851,
+          97.15200215578079,
+          95.77599912881851,
+          95.77599912881851,
+          95.551997423172,
+          97.56799787282944,
+          97.34400361776352,
+          97.34400361776352,
+          95.64799815416336
+        ],
+        "rust": [
+          60.67200005054474,
+          60.447998344898224,
+          60.35200133919716,
+          60.575999319553375,
+          60.575999319553375,
+          60.575999319553375,
+          60.256000608205795,
+          60.127999633550644,
+          60.38400158286095,
+          60.54399907588959,
+          60.60799956321716,
+          60.22400036454201
+        ]
+      },
+      "original": [
+        "e33fe42ec8a610acc43749c7b2942fada31b31b996271ebf39b0b030c2cb5989",
+        "c5ba388108c90b607561396c3baafbe85a23e303942573d92f79dfc93490c039"
+      ]
+    },
+    {
+      "index": 41,
+      "path": "model.language_model.layers.20.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "a9817991e18fb399e3c937b872d7c0553b413345a99d8fa2ab91ea0eb24ddbcf",
+      "weights": [
+        "6d374699d8d1af52e7e92531cef2744d594717704b1f4fadee66fd168b4e2720",
+        "5ba12957088a50180e54fea1ab7df073b6476ccb01df6b5746c3ea12042dcab6"
+      ],
+      "partials": {
+        "stripes": "d1ec11e5dfc82cd67b7068ef6ba0357642e253ed9c06c30cf4c85657af893b02",
+        "rust": "d1ec11e5dfc82cd67b7068ef6ba0357642e253ed9c06c30cf4c85657af893b02"
+      },
+      "reduced": {
+        "single": "8804c9d3b611c1aac1e47017fa4e8c0fd9f470690deb1cbc76c7a65f8ce6abed",
+        "rust": "8804c9d3b611c1aac1e47017fa4e8c0fd9f470690deb1cbc76c7a65f8ce6abed"
+      },
+      "activated": {
+        "single": "d703b83fe498d204bdb4560810adc657232f8d90dd51d5fab189c52cad2c8864",
+        "rust": "d703b83fe498d204bdb4560810adc657232f8d90dd51d5fab189c52cad2c8864"
+      },
+      "results": {
+        "single": "6f1059a0da957274f465f5043bd7f4d1b184a9127d9a58b57de57d8170df8ca5",
+        "stripes": "6f1059a0da957274f465f5043bd7f4d1b184a9127d9a58b57de57d8170df8ca5",
+        "rust": "6f1059a0da957274f465f5043bd7f4d1b184a9127d9a58b57de57d8170df8ca5"
+      },
+      "us": {
+        "stripes": [
+          108.89600217342377,
+          99.5199978351593,
+          99.67999905347824,
+          99.55199807882309,
+          99.42399710416794,
+          99.13600236177444,
+          97.95200079679489,
+          99.0080013871193,
+          99.13600236177444,
+          97.98400104045868,
+          99.5199978351593,
+          97.82399982213974
+        ],
+        "rust": [
+          62.880001962184906,
+          60.575999319553375,
+          62.591999769210815,
+          60.63999980688095,
+          60.60799956321716,
+          60.80000102519989,
+          60.7680007815361,
+          62.463998794555664,
+          61.02399900555611,
+          60.35200133919716,
+          62.463998794555664,
+          62.01599910855293
+        ]
+      },
+      "original": [
+        "44d0192226657990e40481a0667ce4922769b480405513744201fccd393a9c17",
+        "b3109cca4934bf6889be1e5a14814e97bf7c54c20dbcbc962eeead8bb009b54a"
+      ]
+    },
+    {
+      "index": 42,
+      "path": "model.language_model.layers.21.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "1cf8874cc7b1a81774546c61f49f045962d715a4ae7fbda4db3899a55a2d1030",
+      "weights": [
+        "f75bbd25ed4f5664e1301e38add3e1b0cb543e64165ae9aace68dc4096702280",
+        "77d71fd991ba6838b79445637cddd3f11b9937a94d40de48a5edf8703b8ef37d"
+      ],
+      "partials": {
+        "stripes": "20352412309a4d70c9293a3a3fb6bb715de0fb7e166c5f9900d91158a11f516e",
+        "rust": "20352412309a4d70c9293a3a3fb6bb715de0fb7e166c5f9900d91158a11f516e"
+      },
+      "reduced": {
+        "single": "a43ee2aa34d21fcb93bbfa0f597a4642f245a309c1c73327e6c19dd1f6f083b7",
+        "rust": "a43ee2aa34d21fcb93bbfa0f597a4642f245a309c1c73327e6c19dd1f6f083b7"
+      },
+      "activated": {
+        "single": "22d87eda4bfcc2fb941358da067c4cc46ec853e07881099992ac967bcf67c107",
+        "rust": "22d87eda4bfcc2fb941358da067c4cc46ec853e07881099992ac967bcf67c107"
+      },
+      "results": {
+        "single": "4421ba1aa0c72b37171b242623e446fec0d76700cc65929adee0a3dd29773f59",
+        "stripes": "4421ba1aa0c72b37171b242623e446fec0d76700cc65929adee0a3dd29773f59",
+        "rust": "4421ba1aa0c72b37171b242623e446fec0d76700cc65929adee0a3dd29773f59"
+      },
+      "us": {
+        "stripes": [
+          105.56799918413162,
+          95.45599669218063,
+          95.48799693584442,
+          97.43999689817429,
+          95.36000341176987,
+          95.13600170612335,
+          95.42399644851685,
+          95.42399644851685,
+          95.42399644851685,
+          95.45599669218063,
+          95.58399766683578,
+          95.67999839782715
+        ],
+        "rust": [
+          60.70400029420853,
+          60.67200005054474,
+          60.575999319553375,
+          60.575999319553375,
+          60.736000537872314,
+          60.70400029420853,
+          60.38400158286095,
+          60.60799956321716,
+          60.60799956321716,
+          60.575999319553375,
+          60.60799956321716,
+          60.127999633550644
+        ]
+      },
+      "original": [
+        "7a7df484532e517b1146711bd068149c964aa8f0e4c57b9e1b3ff6ee0cf5db86",
+        "e6c8a3fc66be60be949fc84cc1eff18c15d56976c990787672f8e0d069ffa367"
+      ]
+    },
+    {
+      "index": 43,
+      "path": "model.language_model.layers.21.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "372c9311ae222818f5da4a492dc3c368659e8ecdf03cd94b165686c21bd1c451",
+      "weights": [
+        "e33d58e684004ad6ac6019e7a9b1688d090df96148917c6c1829b8581e9d507c",
+        "7ba5737cbb0f8e56cf42d69ebd1bd7f6a0744e623ff9cd57166a1c3c7f9389e9"
+      ],
+      "partials": {
+        "stripes": "b917f92f17652cad4d344c9bb59c708e47a4c9dd824e4e73039741ce348fcf9d",
+        "rust": "b917f92f17652cad4d344c9bb59c708e47a4c9dd824e4e73039741ce348fcf9d"
+      },
+      "reduced": {
+        "single": "c60451218561bf591c4d177ed124578a211bc31daab9be0157940e0b902a1413",
+        "rust": "c60451218561bf591c4d177ed124578a211bc31daab9be0157940e0b902a1413"
+      },
+      "activated": {
+        "single": "30dad0bbb5b5e59c232cbaa5f233daca97ffe74c4ff7799475437a9437105dbd",
+        "rust": "30dad0bbb5b5e59c232cbaa5f233daca97ffe74c4ff7799475437a9437105dbd"
+      },
+      "results": {
+        "single": "c11638746b1b565c26f9883af0e907d8df19d87e598355a3c13db20559368fea",
+        "stripes": "c11638746b1b565c26f9883af0e907d8df19d87e598355a3c13db20559368fea",
+        "rust": "c11638746b1b565c26f9883af0e907d8df19d87e598355a3c13db20559368fea"
+      },
+      "us": {
+        "stripes": [
+          105.8880016207695,
+          95.67999839782715,
+          96.99200093746185,
+          97.4079966545105,
+          97.21600264310837,
+          97.50399738550186,
+          97.59999811649323,
+          97.21600264310837,
+          97.34400361776352,
+          97.24800288677216,
+          97.43999689817429,
+          95.58399766683578
+        ],
+        "rust": [
+          62.24000081419945,
+          60.5119988322258,
+          60.896001756191254,
+          60.447998344898224,
+          60.63999980688095,
+          60.63999980688095,
+          62.49599903821945,
+          62.49599903821945,
+          60.63999980688095,
+          60.70400029420853,
+          60.38400158286095,
+          62.111999839544296
+        ]
+      },
+      "original": [
+        "7f7e0a49d254420e54dbfbeaf3992572499e7f796bc2ede7433b1d77d281a9f5",
+        "a43c15886a35eab82ffc49112fe74c1418a5cfee01e0e7040ba4650a80fe4ee6"
+      ]
+    },
+    {
+      "index": 44,
+      "path": "model.language_model.layers.22.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "b881f7955701064be71b139dc4a1ebcea4226fa29307419fee3d39772ac4274f",
+      "weights": [
+        "aa30b61fde78a6348cd70ffbeec44b66d4dcc31d2087de331c9d38ced51846de",
+        "484234e5eba8f5a5fe674205b2837131f91207fc268da08ed3b737068ada80e1"
+      ],
+      "partials": {
+        "stripes": "840b51019a8897095bf70d1d9435b37c0ad3d3ae48c2819748ec1ed01fc4c277",
+        "rust": "840b51019a8897095bf70d1d9435b37c0ad3d3ae48c2819748ec1ed01fc4c277"
+      },
+      "reduced": {
+        "single": "c1b62d0c7922b49cf33a442090f25247803a63b8ccc54b9dfc2353268da7d8fa",
+        "rust": "c1b62d0c7922b49cf33a442090f25247803a63b8ccc54b9dfc2353268da7d8fa"
+      },
+      "activated": {
+        "single": "cdbc1d7c2444d4b8f67093244656e40b7286b64c7181eb48e929237165200747",
+        "rust": "cdbc1d7c2444d4b8f67093244656e40b7286b64c7181eb48e929237165200747"
+      },
+      "results": {
+        "single": "87144ff0dab061c3eb3d3a2ba050d83ba15272cd34b366d1a0e5145e170897b2",
+        "stripes": "87144ff0dab061c3eb3d3a2ba050d83ba15272cd34b366d1a0e5145e170897b2",
+        "rust": "87144ff0dab061c3eb3d3a2ba050d83ba15272cd34b366d1a0e5145e170897b2"
+      },
+      "us": {
+        "stripes": [
+          106.84800148010254,
+          97.9200005531311,
+          99.13600236177444,
+          99.39199686050415,
+          99.39199686050415,
+          97.63199836015701,
+          99.13600236177444,
+          99.58399832248688,
+          99.20000284910202,
+          97.98400104045868,
+          99.39199686050415,
+          99.55199807882309
+        ],
+        "rust": [
+          60.575999319553375,
+          60.60799956321716,
+          60.83200126886368,
+          62.3680017888546,
+          60.83200126886368,
+          60.7680007815361,
+          60.54399907588959,
+          60.7680007815361,
+          60.575999319553375,
+          62.07999959588051,
+          60.67200005054474,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "593cb96258f412b04371bc64fc1d6912401c02c5fc01e8c92ccc0364706f134c",
+        "4111930c9f8a959d08e10c0b64f69d7815953a30331f5c6f71f8a348911b66f8"
+      ]
+    },
+    {
+      "index": 45,
+      "path": "model.language_model.layers.22.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "1f32cd64bf46554e059202bc7aece1335db54bcb267662188a15929a7262c687",
+      "weights": [
+        "950e7f31bece60226766ca2d0ca1c84ca4e9701b12ae7c5ccfe674e603175a0f",
+        "4c03fa2ebd34457b6761eaaf725b4168b433ab5b7c500b32b8568bad9058030b"
+      ],
+      "partials": {
+        "stripes": "8dca8c8d243060c655baf6a2387ffd34ac033b7c9b333fbf4b0d50d13da28069",
+        "rust": "8dca8c8d243060c655baf6a2387ffd34ac033b7c9b333fbf4b0d50d13da28069"
+      },
+      "reduced": {
+        "single": "ae9cb223f29f1d88389118d4b78f029aea4013dadc66b9cd16668169d9b70ae5",
+        "rust": "ae9cb223f29f1d88389118d4b78f029aea4013dadc66b9cd16668169d9b70ae5"
+      },
+      "activated": {
+        "single": "72dea7732d8390618a15bb683c439ba7fd7c17a62fce1eea6a2e4d5676a28f7b",
+        "rust": "72dea7732d8390618a15bb683c439ba7fd7c17a62fce1eea6a2e4d5676a28f7b"
+      },
+      "results": {
+        "single": "168ada08bc8c6daec6dc6cfb828b6b0aeeab8481e7cd87c6292f7d1e24239410",
+        "stripes": "168ada08bc8c6daec6dc6cfb828b6b0aeeab8481e7cd87c6292f7d1e24239410",
+        "rust": "168ada08bc8c6daec6dc6cfb828b6b0aeeab8481e7cd87c6292f7d1e24239410"
+      },
+      "us": {
+        "stripes": [
+          106.04800283908844,
+          95.48799693584442,
+          95.13600170612335,
+          95.551997423172,
+          95.42399644851685,
+          95.45599669218063,
+          95.07200121879578,
+          95.45599669218063,
+          95.51999717950821,
+          95.42399644851685,
+          95.45599669218063,
+          95.45599669218063
+        ],
+        "rust": [
+          61.02399900555611,
+          60.35200133919716,
+          60.80000102519989,
+          60.47999858856201,
+          60.5119988322258,
+          60.256000608205795,
+          60.63999980688095,
+          60.63999980688095,
+          60.47999858856201,
+          60.63999980688095,
+          60.63999980688095,
+          60.47999858856201
+        ]
+      },
+      "original": [
+        "1b70d0656835d218750a5e01bbd7ed03294a2a4d65b858a29796edf770adeefb",
+        "2836ea409f3e797327fb7880b3f829fc3bc3d8b3b5149a9a1146131faf86cdb4"
+      ]
+    },
+    {
+      "index": 46,
+      "path": "model.language_model.layers.23.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "3996cf901befffeced6ec0d7376ad1e800d8024671562b592c4d4c7392f64d26",
+      "weights": [
+        "7b31c0199c8ffefc23999050b7a8d8bca94df51de03f04012d7eede667746ac9",
+        "23a235050df6c02ce16d2409d45ac24d80699fed100be9569c2720e48ab4a105"
+      ],
+      "partials": {
+        "stripes": "8e0beb520ce39d50cc03cb6bef941fa0a25d9395887c1ef382a5001e1a62a994",
+        "rust": "8e0beb520ce39d50cc03cb6bef941fa0a25d9395887c1ef382a5001e1a62a994"
+      },
+      "reduced": {
+        "single": "7c827ac23cb61efa45920148db8b443feb169b4f3e142050336d84a456430511",
+        "rust": "7c827ac23cb61efa45920148db8b443feb169b4f3e142050336d84a456430511"
+      },
+      "activated": {
+        "single": "34e012d9e94403fd0c2a0deb214740a875f22a5dca69a06941463159044800c0",
+        "rust": "34e012d9e94403fd0c2a0deb214740a875f22a5dca69a06941463159044800c0"
+      },
+      "results": {
+        "single": "a3627f68c6b1bf41788b860d0b60b1396d3b2c30e3febb266901d8492250d089",
+        "stripes": "a3627f68c6b1bf41788b860d0b60b1396d3b2c30e3febb266901d8492250d089",
+        "rust": "a3627f68c6b1bf41788b860d0b60b1396d3b2c30e3febb266901d8492250d089"
+      },
+      "us": {
+        "stripes": [
+          108.38399827480316,
+          99.67999905347824,
+          99.42399710416794,
+          99.55199807882309,
+          99.55199807882309,
+          99.58399832248688,
+          99.35999661684036,
+          97.95200079679489,
+          99.35999661684036,
+          97.88800030946732,
+          99.04000163078308,
+          98.01600128412247
+        ],
+        "rust": [
+          60.54399907588959,
+          60.60799956321716,
+          62.55999952554703,
+          60.67200005054474,
+          60.7680007815361,
+          62.39999830722809,
+          60.575999319553375,
+          62.144000083208084,
+          60.63999980688095,
+          60.736000537872314,
+          60.60799956321716,
+          61.792001128196716
+        ]
+      },
+      "original": [
+        "28164c7ac0e44568a55bb01f43d53662bc8454656945491d16fc80a380306b9c",
+        "00c57770c4e6345db767fd505eda6abf4b179c13d0230bd73baa51e3f52990e7"
+      ]
+    },
+    {
+      "index": 47,
+      "path": "model.language_model.layers.23.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "d805bc671c478555b87cbc17836244f86062a72e6fd092833325f539ba1f282a",
+      "weights": [
+        "68020e6eb3f371c4b0908d5a810b7b805f1df621418293197916467b38de882c",
+        "3f6872b86ae76f77bb5aa5c48218c7ce8be59c5e284ef964364bf1eb68991736"
+      ],
+      "partials": {
+        "stripes": "f0a6b1d8d47404ca09af40339666cdb06b8b8b4bf45aa4614a36360f326e675a",
+        "rust": "f0a6b1d8d47404ca09af40339666cdb06b8b8b4bf45aa4614a36360f326e675a"
+      },
+      "reduced": {
+        "single": "e03ca5892bf1ae5a3c78b4e5e3c42ccfa2d167fc4d87c21346f842afcfe9265a",
+        "rust": "e03ca5892bf1ae5a3c78b4e5e3c42ccfa2d167fc4d87c21346f842afcfe9265a"
+      },
+      "activated": {
+        "single": "b7f0a3d90c001b9a75b5b1b37279745088f75507f5a7589757d2d74f05b17016",
+        "rust": "b7f0a3d90c001b9a75b5b1b37279745088f75507f5a7589757d2d74f05b17016"
+      },
+      "results": {
+        "single": "7901c12c4cbc10d468b6b6543a5ae13472fcbe5dd3f9842812247c0020cb44b7",
+        "stripes": "7901c12c4cbc10d468b6b6543a5ae13472fcbe5dd3f9842812247c0020cb44b7",
+        "rust": "7901c12c4cbc10d468b6b6543a5ae13472fcbe5dd3f9842812247c0020cb44b7"
+      },
+      "us": {
+        "stripes": [
+          109.37599837779999,
+          99.16800260543823,
+          99.55199807882309,
+          99.13600236177444,
+          99.55199807882309,
+          99.32799637317657,
+          99.23200309276581,
+          99.55199807882309,
+          99.5199978351593,
+          99.58399832248688,
+          99.58399832248688,
+          99.55199807882309
+        ],
+        "rust": [
+          60.80000102519989,
+          60.80000102519989,
+          61.055999249219894,
+          60.70400029420853,
+          60.63999980688095,
+          62.52799928188324,
+          60.95999851822853,
+          60.575999319553375,
+          60.63999980688095,
+          60.92799827456474,
+          62.04799935221672,
+          60.5119988322258
+        ]
+      },
+      "original": [
+        "3c63f05dd50c07097fca64c2f026d473a54068e3e4d60df69154b958e148eb9f",
+        "18472be39a3889c50a16624b2d257d01f96a64be879a58a1976e9e948b5c075f"
+      ]
+    },
+    {
+      "index": 48,
+      "path": "model.language_model.layers.24.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "74629a76a7e3dba3ef4bc59ff9736cc7a817a38eda8cb629b6374cdc15f68a87",
+      "weights": [
+        "d3eda83b5fef30fdbd1ad1c08db4aca5408d7fe9d2c8de435b5199ca65fcd968",
+        "398eb7238127ffbe05958f854cf21e2aedba5a97a82136febca2e20a7902fc93"
+      ],
+      "partials": {
+        "stripes": "626ec3b62aed5feae0cd8fcd4701c9d330b4f8cb1c4425dda6687c529db3b8e8",
+        "rust": "626ec3b62aed5feae0cd8fcd4701c9d330b4f8cb1c4425dda6687c529db3b8e8"
+      },
+      "reduced": {
+        "single": "434027b0bdb5b3fad74518038ee445930d86f7454ed7eebbca5353ced58110d9",
+        "rust": "434027b0bdb5b3fad74518038ee445930d86f7454ed7eebbca5353ced58110d9"
+      },
+      "activated": {
+        "single": "1515cfa42781685e73716d15f1dbd32baa976eb6067aa21e0bc83a8208032dcc",
+        "rust": "1515cfa42781685e73716d15f1dbd32baa976eb6067aa21e0bc83a8208032dcc"
+      },
+      "results": {
+        "single": "e9275717c33a11060a3ab7f4704861392ef81bc5ac0428c8c971f10dd317831b",
+        "stripes": "e9275717c33a11060a3ab7f4704861392ef81bc5ac0428c8c971f10dd317831b",
+        "rust": "e9275717c33a11060a3ab7f4704861392ef81bc5ac0428c8c971f10dd317831b"
+      },
+      "us": {
+        "stripes": [
+          105.27999699115753,
+          95.8079993724823,
+          97.05600142478943,
+          95.64799815416336,
+          97.34400361776352,
+          95.29600292444229,
+          95.61599791049957,
+          97.18400239944458,
+          95.42399644851685,
+          97.43999689817429,
+          95.51999717950821,
+          95.45599669218063
+        ],
+        "rust": [
+          60.5119988322258,
+          60.575999319553375,
+          60.63999980688095,
+          60.47999858856201,
+          60.63999980688095,
+          60.447998344898224,
+          60.60799956321716,
+          62.49599903821945,
+          60.70400029420853,
+          60.35200133919716,
+          60.63999980688095,
+          60.256000608205795
+        ]
+      },
+      "original": [
+        "a8a690eb83ac359793efc48375d667001441e6242c7ce8570e787865df5952ee",
+        "6bbf32e13b5f89e342d4d2c4fa0986b29216333e197f51713fc7522c68f107fe"
+      ]
+    },
+    {
+      "index": 49,
+      "path": "model.language_model.layers.24.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "eceb7a4c70be4613e5036c39f0b9dee3e66f6b6baa28b87c9cc2bac073994c49",
+      "weights": [
+        "ea1a3a67797b2dd5204c1bff51dd65c71f78c7c18daa9eedbd71a86fef6ab2cd",
+        "58d2990eabff6e343adc3c1bddbe5283f9c2c7ecc2677b67331416ee9817cfdf"
+      ],
+      "partials": {
+        "stripes": "2af8acd4071d1c0c24dc3737d997bba17fedbfcfc859f296766088991419ff8a",
+        "rust": "2af8acd4071d1c0c24dc3737d997bba17fedbfcfc859f296766088991419ff8a"
+      },
+      "reduced": {
+        "single": "090f9b13d0850ef8747920d9924d52056be165c31ae5ca06d93160078b1a7821",
+        "rust": "090f9b13d0850ef8747920d9924d52056be165c31ae5ca06d93160078b1a7821"
+      },
+      "activated": {
+        "single": "8481c9c115ce8c1718e260da3e386ede41218b86fcf1e209e6978d216b38a598",
+        "rust": "8481c9c115ce8c1718e260da3e386ede41218b86fcf1e209e6978d216b38a598"
+      },
+      "results": {
+        "single": "0d20149b8d44626c51f21d04337722c62a05af695e451aac97e40200e6c365c3",
+        "stripes": "0d20149b8d44626c51f21d04337722c62a05af695e451aac97e40200e6c365c3",
+        "rust": "0d20149b8d44626c51f21d04337722c62a05af695e451aac97e40200e6c365c3"
+      },
+      "us": {
+        "stripes": [
+          103.29599678516388,
+          97.37599641084671,
+          95.29600292444229,
+          97.15200215578079,
+          95.48799693584442,
+          97.4079966545105,
+          95.64799815416336,
+          97.15200215578079,
+          97.31200337409973,
+          95.48799693584442,
+          95.87199985980988,
+          95.51999717950821
+        ],
+        "rust": [
+          60.38400158286095,
+          60.38400158286095,
+          60.63999980688095,
+          60.63999980688095,
+          60.575999319553375,
+          60.80000102519989,
+          60.63999980688095,
+          60.47999858856201,
+          60.63999980688095,
+          60.67200005054474,
+          60.47999858856201,
+          60.22400036454201
+        ]
+      },
+      "original": [
+        "b0008b190274baae99103f0d58c8076af9ed3c96344d02cbb281c05b200c5708",
+        "df004db4e51be8f43e9bb6839a0d9d5f487a6f84a3f459cde06aa71986e5c8cd"
+      ]
+    },
+    {
+      "index": 50,
+      "path": "model.language_model.layers.25.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "ae135773aa71d2f8ee06a9fe70ec9d8b24fd0b46c300161867068ebff0af08e4",
+      "weights": [
+        "68a05831b9fd1b0269d20aec4a31f8195b92b87a908a88e9373763502f468166",
+        "82deccf2bc64ae823f6be2f177477b05b9c823a6cb62355abc8d1d19a20717bd"
+      ],
+      "partials": {
+        "stripes": "f4b0c24dcf26c527cae020dc929903fad58cfad50e77df7a44794c308207aec9",
+        "rust": "f4b0c24dcf26c527cae020dc929903fad58cfad50e77df7a44794c308207aec9"
+      },
+      "reduced": {
+        "single": "1a09e5cf3e19cec11817c5c5ad47e6c495a7f53df254307cb8fcf8b1ad9a0921",
+        "rust": "1a09e5cf3e19cec11817c5c5ad47e6c495a7f53df254307cb8fcf8b1ad9a0921"
+      },
+      "activated": {
+        "single": "7c137cc34b5c76b3250f734dda5d8f83db0c54c7f8263cee4769e1b1590c3195",
+        "rust": "7c137cc34b5c76b3250f734dda5d8f83db0c54c7f8263cee4769e1b1590c3195"
+      },
+      "results": {
+        "single": "c2b35b62fc57ccecbe2c923adf2f746df8b288b326a1eb1f80f97640fa11a367",
+        "stripes": "c2b35b62fc57ccecbe2c923adf2f746df8b288b326a1eb1f80f97640fa11a367",
+        "rust": "c2b35b62fc57ccecbe2c923adf2f746df8b288b326a1eb1f80f97640fa11a367"
+      },
+      "us": {
+        "stripes": [
+          106.08000308275223,
+          95.61599791049957,
+          95.39200365543365,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063,
+          95.45599669218063,
+          95.42399644851685,
+          95.2640026807785,
+          95.45599669218063,
+          95.42399644851685,
+          95.51999717950821
+        ],
+        "rust": [
+          60.736000537872314,
+          60.47999858856201,
+          62.52799928188324,
+          60.447998344898224,
+          60.67200005054474,
+          60.5119988322258,
+          60.67200005054474,
+          60.447998344898224,
+          60.63999980688095,
+          60.7680007815361,
+          60.15999987721443,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "6288a8c919837be52d0b65635d4ab89981509fb46445af636b1b73feeee1979b",
+        "0b8bdd427dd142938b01a6cd1e67034f481c1587251ba446a7aad993e6d944e7"
+      ]
+    },
+    {
+      "index": 51,
+      "path": "model.language_model.layers.25.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "16bec73fcbf8d64e61b91479282c0a7ca68a19ab53a56108b713603e5150a389",
+      "weights": [
+        "d8a0de90e403e5ca269829075db01685e91d5486ad222608c19831682afb9d03",
+        "c4b5af3c2342bf0b14a71abe04cf6cd834544f5ce715e7f29c3d8b6eae7f343b"
+      ],
+      "partials": {
+        "stripes": "42556b0c1bc0c4155e5bddbdeb75bc06615ff94c003d1f93f8416f29492b451a",
+        "rust": "42556b0c1bc0c4155e5bddbdeb75bc06615ff94c003d1f93f8416f29492b451a"
+      },
+      "reduced": {
+        "single": "8cbd37bfa18873a471cbc72874b267d70feea223317cb891185ecd19788b17c0",
+        "rust": "8cbd37bfa18873a471cbc72874b267d70feea223317cb891185ecd19788b17c0"
+      },
+      "activated": {
+        "single": "de4f8cdbedc4bb4b2174035c20f9d2e0b61ea44d0148bb6e80ba69b0630733c2",
+        "rust": "de4f8cdbedc4bb4b2174035c20f9d2e0b61ea44d0148bb6e80ba69b0630733c2"
+      },
+      "results": {
+        "single": "de685afd5eb848d1dcee74a44e5686da7dfa31a19b2376111a00eebfbc9322bf",
+        "stripes": "de685afd5eb848d1dcee74a44e5686da7dfa31a19b2376111a00eebfbc9322bf",
+        "rust": "de685afd5eb848d1dcee74a44e5686da7dfa31a19b2376111a00eebfbc9322bf"
+      },
+      "us": {
+        "stripes": [
+          104.63999956846237,
+          95.77599912881851,
+          95.16800194978714,
+          97.43999689817429,
+          95.45599669218063,
+          95.45599669218063,
+          95.74399888515472,
+          96.83199971914291,
+          95.8079993724823,
+          95.29600292444229,
+          95.45599669218063,
+          95.51999717950821
+        ],
+        "rust": [
+          60.736000537872314,
+          60.60799956321716,
+          60.70400029420853,
+          60.416001826524734,
+          60.60799956321716,
+          60.416001826524734,
+          60.28800085186958,
+          60.47999858856201,
+          60.63999980688095,
+          60.63999980688095,
+          60.47999858856201,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "2b1772fb320eb445601aeeb3262669311a9a1675111f6548588746284129537c",
+        "d576dc729b17cee5d86c7951681fb707dead2c4c577ce92383bc515d071caab3"
+      ]
+    },
+    {
+      "index": 52,
+      "path": "model.language_model.layers.26.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "641962291b6ce167da529ed0857c718e282496427c9a914b3e168ee889dc8564",
+      "weights": [
+        "9c19bf167bb661dd0675096396d7c447e61d5d1f65c4585eb72222721017a052",
+        "896f0f81fd42a517314a2b9c465a71f0900f674a06f128455d0bc54b89e048d4"
+      ],
+      "partials": {
+        "stripes": "727d8f44585d0c4e43871d4b55c7c5023e7fb5eb415db097dbf0b8ece04d500d",
+        "rust": "727d8f44585d0c4e43871d4b55c7c5023e7fb5eb415db097dbf0b8ece04d500d"
+      },
+      "reduced": {
+        "single": "32a1c8210d2df7527a825efa22f55c8cb4efaf6eeb78b492551cf47d6922955f",
+        "rust": "32a1c8210d2df7527a825efa22f55c8cb4efaf6eeb78b492551cf47d6922955f"
+      },
+      "activated": {
+        "single": "b6788fc8929027bd00f398f14a1ebd3212f1e9c8a34bf429a510d925a41522ed",
+        "rust": "b6788fc8929027bd00f398f14a1ebd3212f1e9c8a34bf429a510d925a41522ed"
+      },
+      "results": {
+        "single": "f4948b0ef7c283ed7a018df02b221f0c91ba35f88f6f42b277ce096b501e4652",
+        "stripes": "f4948b0ef7c283ed7a018df02b221f0c91ba35f88f6f42b277ce096b501e4652",
+        "rust": "f4948b0ef7c283ed7a018df02b221f0c91ba35f88f6f42b277ce096b501e4652"
+      },
+      "us": {
+        "stripes": [
+          100.99200159311295,
+          95.23200243711472,
+          95.29600292444229,
+          95.45599669218063,
+          95.45599669218063,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063,
+          95.42399644851685,
+          95.48799693584442,
+          95.45599669218063,
+          95.2640026807785
+        ],
+        "rust": [
+          60.83200126886368,
+          60.416001826524734,
+          60.63999980688095,
+          60.447998344898224,
+          60.63999980688095,
+          60.47999858856201,
+          60.63999980688095,
+          60.67200005054474,
+          60.67200005054474,
+          60.63999980688095,
+          60.447998344898224,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "83c4b1f9db723175cf7a6b6e6b3387392cfb6d4fe0abcb7b5fdd6023705b5447",
+        "af63d457cd68f3b0e4a31a4c07d2f990f244e2e9a577dffb53534a6552b3b01e"
+      ]
+    },
+    {
+      "index": 53,
+      "path": "model.language_model.layers.26.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "b87999293cd0d68bea3e3e8aa2e43a6935e9f9618b55e5a61179c39986f244e8",
+      "weights": [
+        "33e43ab29a89bc82e5e2c2ad3ca6586d068a778e900b332985b827d47b0ce351",
+        "351042b42533418b3b8ae06d60184557a955762bede0a58cf8be50c332a017d4"
+      ],
+      "partials": {
+        "stripes": "7281e38aa9d17845ee44c771ba808eca26a01502e21a2c47ecb2d7966fc611be",
+        "rust": "7281e38aa9d17845ee44c771ba808eca26a01502e21a2c47ecb2d7966fc611be"
+      },
+      "reduced": {
+        "single": "49ce2571dcec639c12d5caffe08e27a18219936619f1e30488c14694cf2f4a74",
+        "rust": "49ce2571dcec639c12d5caffe08e27a18219936619f1e30488c14694cf2f4a74"
+      },
+      "activated": {
+        "single": "e4d3477a918bf15f0c57e08cd2ff23ab5a4315911060730f53ec4e7cc41fbcb4",
+        "rust": "e4d3477a918bf15f0c57e08cd2ff23ab5a4315911060730f53ec4e7cc41fbcb4"
+      },
+      "results": {
+        "single": "6a65c06d646a3579959a43fcf59108d9b6df06f42c5d3a74e3cb7fabe540b247",
+        "stripes": "6a65c06d646a3579959a43fcf59108d9b6df06f42c5d3a74e3cb7fabe540b247",
+        "rust": "6a65c06d646a3579959a43fcf59108d9b6df06f42c5d3a74e3cb7fabe540b247"
+      },
+      "us": {
+        "stripes": [
+          107.55199939012527,
+          99.42399710416794,
+          99.58399832248688,
+          99.04000163078308,
+          99.58399832248688,
+          99.42399710416794,
+          99.23200309276581,
+          99.61599856615067,
+          99.55199807882309,
+          99.61599856615067,
+          99.39199686050415,
+          97.9200005531311
+        ],
+        "rust": [
+          60.80000102519989,
+          60.70400029420853,
+          60.70400029420853,
+          60.896001756191254,
+          62.49599903821945,
+          60.80000102519989,
+          60.7680007815361,
+          60.63999980688095,
+          60.63999980688095,
+          62.463998794555664,
+          62.49599903821945,
+          60.256000608205795
+        ]
+      },
+      "original": [
+        "39d1f8edc235247dd7fdc74a4df421220722af923370a7fc001a7e9763eae1e5",
+        "c866cc69c59b160447e1db4379ad4c63d514468a21dad5f2f1fd5374a6a4f1c7"
+      ]
+    },
+    {
+      "index": 54,
+      "path": "model.language_model.layers.27.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "254cd64723b258053f370760f9fd4a389b9e9bab3ec442fa527128b4a1044755",
+      "weights": [
+        "2eb3691082418ee4eeed13bcfab4f3479befe2517a0a3cdef04a1a55ab8f5af3",
+        "cbca945ec41dcfcb4b304ccfbea10c4be4dbdc8b4c005466b4ff64cee8c1f8c0"
+      ],
+      "partials": {
+        "stripes": "a68a11adcea3b52866332cd2aa21e8e6aa74b4acf3f0f4a5e878cd0eb6425eda",
+        "rust": "a68a11adcea3b52866332cd2aa21e8e6aa74b4acf3f0f4a5e878cd0eb6425eda"
+      },
+      "reduced": {
+        "single": "0e0e4da183e511de49b8cb1c532f2bf5617275d937bc5e954ccd252668977971",
+        "rust": "0e0e4da183e511de49b8cb1c532f2bf5617275d937bc5e954ccd252668977971"
+      },
+      "activated": {
+        "single": "4e4cfb440b7f919502533d0a18fe03582773f644089fb05ff65614cd6fff362e",
+        "rust": "4e4cfb440b7f919502533d0a18fe03582773f644089fb05ff65614cd6fff362e"
+      },
+      "results": {
+        "single": "55cde690207827d80ba423cee17e9c5f7b8bb278e9302490633e0d4a8c46f402",
+        "stripes": "55cde690207827d80ba423cee17e9c5f7b8bb278e9302490633e0d4a8c46f402",
+        "rust": "55cde690207827d80ba423cee17e9c5f7b8bb278e9302490633e0d4a8c46f402"
+      },
+      "us": {
+        "stripes": [
+          107.26399719715118,
+          97.56799787282944,
+          97.59999811649323,
+          97.31200337409973,
+          97.53599762916565,
+          97.37599641084671,
+          97.47199714183807,
+          97.37599641084671,
+          97.4079966545105,
+          97.28000313043594,
+          97.59999811649323,
+          99.32799637317657
+        ],
+        "rust": [
+          60.67200005054474,
+          62.431998550891876,
+          60.67200005054474,
+          62.24000081419945,
+          60.70400029420853,
+          60.60799956321716,
+          62.463998794555664,
+          60.99199876189232,
+          60.19200012087822,
+          62.431998550891876,
+          60.575999319553375,
+          62.30400130152702
+        ]
+      },
+      "original": [
+        "91a6606385286843ec117db7b8ae7027b6638197783ee740ab031a9ad35ee580",
+        "cae7017bc8559601164950120bcb1e23008e12b3b5da0ecc8d457c4e7b417604"
+      ]
+    },
+    {
+      "index": 55,
+      "path": "model.language_model.layers.27.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "511b54839ab74a16a3315b917e05dcfeeeba7c84a2751d87462a6c2983209ee2",
+      "weights": [
+        "27f1ba72962f05e79896454fcfa8afde246f0e9863422332846027a1adfbda1a",
+        "e456759a95b904c316975ad3409fa12389df3c395d2535893ceb9f8f1e749820"
+      ],
+      "partials": {
+        "stripes": "5d3c785453bdd839f0dd308e378013df28e44bba60d6527bda7a250fe408e6ee",
+        "rust": "5d3c785453bdd839f0dd308e378013df28e44bba60d6527bda7a250fe408e6ee"
+      },
+      "reduced": {
+        "single": "df3e357aa5f2e0baf59adece2e69cf2a61692a393d8c62bd9eec3ff20a552cc1",
+        "rust": "df3e357aa5f2e0baf59adece2e69cf2a61692a393d8c62bd9eec3ff20a552cc1"
+      },
+      "activated": {
+        "single": "5a9b0761e1585a8d752dd809e7ecd0cfe61ea0bfdc30eb28baa18f6cf1b5f648",
+        "rust": "5a9b0761e1585a8d752dd809e7ecd0cfe61ea0bfdc30eb28baa18f6cf1b5f648"
+      },
+      "results": {
+        "single": "df4b5b6f980d6be19a77bb76befb83ca2b31e52ee9d8064c8ba3986f80dd0e6f",
+        "stripes": "df4b5b6f980d6be19a77bb76befb83ca2b31e52ee9d8064c8ba3986f80dd0e6f",
+        "rust": "df4b5b6f980d6be19a77bb76befb83ca2b31e52ee9d8064c8ba3986f80dd0e6f"
+      },
+      "us": {
+        "stripes": [
+          113.92000317573547,
+          95.45599669218063,
+          95.45599669218063,
+          95.2640026807785,
+          95.2640026807785,
+          95.45599669218063,
+          95.29600292444229,
+          95.45599669218063,
+          95.45599669218063,
+          95.48799693584442,
+          95.2640026807785,
+          95.45599669218063
+        ],
+        "rust": [
+          60.70400029420853,
+          60.63999980688095,
+          60.7680007815361,
+          60.54399907588959,
+          60.47999858856201,
+          60.63999980688095,
+          60.70400029420853,
+          60.63999980688095,
+          60.5119988322258,
+          60.63999980688095,
+          60.416001826524734,
+          60.22400036454201
+        ]
+      },
+      "original": [
+        "0a3702bc565cd588a9530a197dd5cbe2e8317575a1b4a4e190af4533626e4de9",
+        "7489c006ee00d14bd2ccee66f06c99aafa45f739410a303626eb8d06c9e9dda0"
+      ]
+    },
+    {
+      "index": 56,
+      "path": "model.language_model.layers.28.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "614bf148b296698658262829c0433ecd9d2c3ca4377951adf16f804c8e9a8059",
+      "weights": [
+        "632e16b2e16be8c40ea3186057f17e58990afc99c15a7ae188bf43a7a7073cd5",
+        "3045b041a12ce8141cadf673c66d25afaaf05aecfe4a7d7a451c97d421564f27"
+      ],
+      "partials": {
+        "stripes": "dff010368f5c2cc93d6dcd9efa53003437c989460a813c92ea86589a3d28f612",
+        "rust": "dff010368f5c2cc93d6dcd9efa53003437c989460a813c92ea86589a3d28f612"
+      },
+      "reduced": {
+        "single": "7a8c043671a27f16de3e180a26ffc001f4117097eac5183e158e04d2d399d40a",
+        "rust": "7a8c043671a27f16de3e180a26ffc001f4117097eac5183e158e04d2d399d40a"
+      },
+      "activated": {
+        "single": "df0762f91c2b7c808f6726a2a1fbb01a8b4ad38a0722d3286f9ae1aaed3ba91f",
+        "rust": "df0762f91c2b7c808f6726a2a1fbb01a8b4ad38a0722d3286f9ae1aaed3ba91f"
+      },
+      "results": {
+        "single": "6f3ddbb3cfdc389f50f9ca431665910bc48245c938dba063f9cf5998a9994b79",
+        "stripes": "6f3ddbb3cfdc389f50f9ca431665910bc48245c938dba063f9cf5998a9994b79",
+        "rust": "6f3ddbb3cfdc389f50f9ca431665910bc48245c938dba063f9cf5998a9994b79"
+      },
+      "us": {
+        "stripes": [
+          105.53599894046783,
+          95.45599669218063,
+          95.2640026807785,
+          95.42399644851685,
+          95.2640026807785,
+          95.2640026807785,
+          95.29600292444229,
+          95.45599669218063,
+          95.45599669218063,
+          95.2640026807785,
+          95.39200365543365,
+          95.45599669218063
+        ],
+        "rust": [
+          60.736000537872314,
+          60.63999980688095,
+          60.70400029420853,
+          60.416001826524734,
+          60.60799956321716,
+          60.32000109553337,
+          60.67200005054474,
+          60.63999980688095,
+          60.67200005054474,
+          60.736000537872314,
+          60.447998344898224,
+          60.70400029420853
+        ]
+      },
+      "original": [
+        "3895428c82f45382ce1892d866f71ab60b2d60d67d945c5eed58378d7c72f8f7",
+        "138d86cc655aeb3fb918d7cbe2be407550bdc46350dfba39b664bea762339fba"
+      ]
+    },
+    {
+      "index": 57,
+      "path": "model.language_model.layers.28.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "3d8343eaaf07d124394a5c2132a6a30d666cae6ee5edc852d5bba08b4d3cd5f0",
+      "weights": [
+        "7276d6bbd10ebd247fe89652db628e6db68c6c4400ba5dbc6badc0125ec0f213",
+        "ec2107b142346687bb36a3bee98c324b13aefda0ca751fe830357ea63881f3ea"
+      ],
+      "partials": {
+        "stripes": "074bf6bf6a8277f3db7beda6fb9871b14e708f1871e05d5253b57c2a6f7069b8",
+        "rust": "074bf6bf6a8277f3db7beda6fb9871b14e708f1871e05d5253b57c2a6f7069b8"
+      },
+      "reduced": {
+        "single": "eae39a364a2e2932c37932c6f40501c9783ed7249a4f52f5d57cd067bdc67c27",
+        "rust": "eae39a364a2e2932c37932c6f40501c9783ed7249a4f52f5d57cd067bdc67c27"
+      },
+      "activated": {
+        "single": "6b15224d5c347cb9b2a60394259f5560a16dec6d6654b804bd1192bcb8898a9c",
+        "rust": "6b15224d5c347cb9b2a60394259f5560a16dec6d6654b804bd1192bcb8898a9c"
+      },
+      "results": {
+        "single": "13ce4c73ecff20262f57a0700c3d8a40d157cfdd4d268530c33f4489f87a28c5",
+        "stripes": "13ce4c73ecff20262f57a0700c3d8a40d157cfdd4d268530c33f4489f87a28c5",
+        "rust": "13ce4c73ecff20262f57a0700c3d8a40d157cfdd4d268530c33f4489f87a28c5"
+      },
+      "us": {
+        "stripes": [
+          132.1599930524826,
+          114.43199962377548,
+          105.27999699115753,
+          353.2800078392029,
+          97.43999689817429,
+          97.18400239944458,
+          95.48799693584442,
+          102.20800340175629,
+          95.2640026807785,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063
+        ],
+        "rust": [
+          62.72000074386597,
+          79.6160027384758,
+          77.11999863386154,
+          61.3120011985302,
+          60.80000102519989,
+          63.680000603199005,
+          60.63999980688095,
+          67.96800345182419,
+          68.4799998998642,
+          60.447998344898224,
+          60.63999980688095,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "11b1d7eb4e6d4bc8e3f9d6cfc34899553ccf325957a4d9650d971da4d82fcf15",
+        "e7cfdf086708323e09e10fe6223f812877ca93e0bd6bcbd909ceeb7bec871b6d"
+      ]
+    },
+    {
+      "index": 58,
+      "path": "model.language_model.layers.29.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "7a2b864618fb842e56e3ac9c68a232b7c04b048585bd74903069d60e9f011a4d",
+      "weights": [
+        "505cd10b2a27f2b637010ad9329ba3f254842d88090465dad7ba4b8333ea264f",
+        "68d2fc3f7c9b8cf5c01de846f375680edc1683a0363d25b49b23b60b9e29250e"
+      ],
+      "partials": {
+        "stripes": "25e75bf6a910fe33b131dbe061e0a1711dd28ce9bfaef4f179621c36a31f0eeb",
+        "rust": "25e75bf6a910fe33b131dbe061e0a1711dd28ce9bfaef4f179621c36a31f0eeb"
+      },
+      "reduced": {
+        "single": "4a54997dc62c12fbf9bfefcdb99eb884d717d16226c4c57f28c4454e97ef7b32",
+        "rust": "4a54997dc62c12fbf9bfefcdb99eb884d717d16226c4c57f28c4454e97ef7b32"
+      },
+      "activated": {
+        "single": "2b6a8de0703405ec390dca839715dc2beaac706f3d62ece8db9e6a4d98572563",
+        "rust": "2b6a8de0703405ec390dca839715dc2beaac706f3d62ece8db9e6a4d98572563"
+      },
+      "results": {
+        "single": "95d0770ea095b41c13ed5f3dede86337a8c5a459ed965fcc1efd5df89089f089",
+        "stripes": "95d0770ea095b41c13ed5f3dede86337a8c5a459ed965fcc1efd5df89089f089",
+        "rust": "95d0770ea095b41c13ed5f3dede86337a8c5a459ed965fcc1efd5df89089f089"
+      },
+      "us": {
+        "stripes": [
+          109.3439981341362,
+          99.55199807882309,
+          99.55199807882309,
+          99.42399710416794,
+          99.39199686050415,
+          99.5199978351593,
+          99.20000284910202,
+          97.85600006580353,
+          99.16800260543823,
+          99.58399832248688,
+          99.10400211811066,
+          99.55199807882309
+        ],
+        "rust": [
+          60.80000102519989,
+          60.67200005054474,
+          60.70400029420853,
+          60.54399907588959,
+          62.49599903821945,
+          62.52799928188324,
+          60.83200126886368,
+          60.28800085186958,
+          60.92799827456474,
+          60.92799827456474,
+          60.63999980688095,
+          60.736000537872314
+        ]
+      },
+      "original": [
+        "2a8cb61408a30644f0b9ef386268823c3c26ef7dc358e63214f90ea2093f3128",
+        "f2e7aa60c441dd6c668fe64f7af441ec36d7ab382886e92fd3b5d319ca2e0978"
+      ]
+    },
+    {
+      "index": 59,
+      "path": "model.language_model.layers.29.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "7b56d827d0d10f4317b874311edf4d83ada016c85739ef973e8a9693f5662729",
+      "weights": [
+        "bb38bc67c35b7e869546a86a5abb5dafdb0a010ba45c857a0667976821d4b8f2",
+        "8678f0ddcb40d2029df4f84286238ac797efe8c0f4a4fa862bb5aa6e32b5a93b"
+      ],
+      "partials": {
+        "stripes": "68df5fd4ba4e55588e0a7b627eb893b694d181ec773f4ded4ddeb1b4d2f1983f",
+        "rust": "68df5fd4ba4e55588e0a7b627eb893b694d181ec773f4ded4ddeb1b4d2f1983f"
+      },
+      "reduced": {
+        "single": "4cf663bff03d62f7c7769d84f38da2671f8fa1f052e1d3bccf1cdb92ccf5a826",
+        "rust": "4cf663bff03d62f7c7769d84f38da2671f8fa1f052e1d3bccf1cdb92ccf5a826"
+      },
+      "activated": {
+        "single": "b7b04e3db67f5f1f454e7f226981475474f206a2b71ed8f04be507667c98af9c",
+        "rust": "b7b04e3db67f5f1f454e7f226981475474f206a2b71ed8f04be507667c98af9c"
+      },
+      "results": {
+        "single": "cf49365142692cd61bedec99faa7865cb807a5d6d705234c31657deb9e66ffc8",
+        "stripes": "cf49365142692cd61bedec99faa7865cb807a5d6d705234c31657deb9e66ffc8",
+        "rust": "cf49365142692cd61bedec99faa7865cb807a5d6d705234c31657deb9e66ffc8"
+      },
+      "us": {
+        "stripes": [
+          108.09600353240967,
+          97.56799787282944,
+          99.23200309276581,
+          97.95200079679489,
+          99.10400211811066,
+          99.39199686050415,
+          97.56799787282944,
+          99.04000163078308,
+          97.75999933481216,
+          97.53599762916565,
+          97.72799909114838,
+          97.59999811649323
+        ],
+        "rust": [
+          60.67200005054474,
+          60.736000537872314,
+          62.55999952554703,
+          60.67200005054474,
+          60.83200126886368,
+          60.63999980688095,
+          60.864001512527466,
+          60.83200126886368,
+          62.20800057053566,
+          60.864001512527466,
+          62.24000081419945,
+          60.15999987721443
+        ]
+      },
+      "original": [
+        "d9591bfa59fc1e0b96cf281edbe88ed355468c8e749d8f6ff5a531edf6f511e3",
+        "6c788cf8982e0f05cd2c7a7b52bc8b970948bfc41f2a0040f1996cf689e0b5bc"
+      ]
+    },
+    {
+      "index": 60,
+      "path": "model.language_model.layers.30.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "524aa496ae503c7f2f3d63f1845065d4621dcce95631730c04b6d208469a714c",
+      "weights": [
+        "809f2668e9dfee4f1a6a69e280016e40d88b3924e68f7eb4e966857a28929ac3",
+        "f3193bcc171dc5f44c367fcc25b363ca77e15279f8346ab9c1e252eb729416c2"
+      ],
+      "partials": {
+        "stripes": "0d558978f8dbfd4cd2fd6871a771a0563ca5eedab91bc0968fc1b679fd10453d",
+        "rust": "0d558978f8dbfd4cd2fd6871a771a0563ca5eedab91bc0968fc1b679fd10453d"
+      },
+      "reduced": {
+        "single": "238fd9e1b3ed1063235fb91b113f7202972e50910bc8104d3083c6f578afe57a",
+        "rust": "238fd9e1b3ed1063235fb91b113f7202972e50910bc8104d3083c6f578afe57a"
+      },
+      "activated": {
+        "single": "b506956714cb89d2697422df3d0ae63c27dc1a3d28b2dbd69b25514dc8e9e510",
+        "rust": "b506956714cb89d2697422df3d0ae63c27dc1a3d28b2dbd69b25514dc8e9e510"
+      },
+      "results": {
+        "single": "408583a3c364fb707d91707ed136892a6bd281a69517821616cae694a397712f",
+        "stripes": "408583a3c364fb707d91707ed136892a6bd281a69517821616cae694a397712f",
+        "rust": "408583a3c364fb707d91707ed136892a6bd281a69517821616cae694a397712f"
+      },
+      "us": {
+        "stripes": [
+          107.64800012111664,
+          97.56799787282944,
+          97.75999933481216,
+          99.35999661684036,
+          99.55199807882309,
+          99.20000284910202,
+          99.20000284910202,
+          97.50399738550186,
+          99.20000284910202,
+          97.50399738550186,
+          99.04000163078308,
+          97.31200337409973
+        ],
+        "rust": [
+          60.83200126886368,
+          62.33600154519081,
+          60.47999858856201,
+          60.575999319553375,
+          60.67200005054474,
+          60.83200126886368,
+          60.83200126886368,
+          60.896001756191254,
+          60.83200126886368,
+          60.864001512527466,
+          60.416001826524734,
+          60.736000537872314
+        ]
+      },
+      "original": [
+        "7d0d3106e71b7fb5b911e6abe5730ac7dd2bb237ec627c0431fef5004e9ee0fb",
+        "06de6e2404f38825f51d3610a17210de50f09f0edc11fa97ad0b34089b65b422"
+      ]
+    },
+    {
+      "index": 61,
+      "path": "model.language_model.layers.30.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "bc1d62595c82cfe268bb2cfe7e3b7f436ff32d24793f0d7eaf2d25c012df0bf7",
+      "weights": [
+        "9153eea384358c2b62901f72525f5268f157f0ac4bd147d53eb729aead518dc5",
+        "145435d1cd6e84eb0854f4b9154bb0d2969155174f6c286566033a90fade37be"
+      ],
+      "partials": {
+        "stripes": "b9ecdd754ca877964d0241bc8c3c13dcaac9d64ea811f4d4b51ec33f216c329b",
+        "rust": "b9ecdd754ca877964d0241bc8c3c13dcaac9d64ea811f4d4b51ec33f216c329b"
+      },
+      "reduced": {
+        "single": "845ed827e9ec5bdc62e4f3fd43bf5ced6f3652a2dc9a348ca41549a97ccc492b",
+        "rust": "845ed827e9ec5bdc62e4f3fd43bf5ced6f3652a2dc9a348ca41549a97ccc492b"
+      },
+      "activated": {
+        "single": "f4311356441352b1a84ab93a7fbce6dbc8800cd9aaad066348a393474a32173d",
+        "rust": "f4311356441352b1a84ab93a7fbce6dbc8800cd9aaad066348a393474a32173d"
+      },
+      "results": {
+        "single": "fa5b92740449a46e389d1a529b49bb03a210d7adfb6c7746e09d3fcaf481790a",
+        "stripes": "fa5b92740449a46e389d1a529b49bb03a210d7adfb6c7746e09d3fcaf481790a",
+        "rust": "fa5b92740449a46e389d1a529b49bb03a210d7adfb6c7746e09d3fcaf481790a"
+      },
+      "us": {
+        "stripes": [
+          106.62399977445602,
+          95.551997423172,
+          95.42399644851685,
+          95.2640026807785,
+          95.45599669218063,
+          95.48799693584442,
+          95.29600292444229,
+          95.29600292444229,
+          95.29600292444229,
+          95.45599669218063,
+          95.51999717950821,
+          95.29600292444229
+        ],
+        "rust": [
+          60.67200005054474,
+          60.416001826524734,
+          60.63999980688095,
+          60.67200005054474,
+          60.67200005054474,
+          60.67200005054474,
+          60.67200005054474,
+          60.575999319553375,
+          60.575999319553375,
+          61.055999249219894,
+          60.06399914622307,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "182a73119c2f2f91fa235a353d980ddb85676fecdeedd66225ab1abc562ef7a1",
+        "24b9bd2460c3499f8c2f4218e2d54fdef30f2e8ae442411dc9dda12f0462f99c"
+      ]
+    },
+    {
+      "index": 62,
+      "path": "model.language_model.layers.31.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "a9a9840ced0bd63de02c8cdb0ada6c0a1b756aaed871903910ce034955c7dcf8",
+      "weights": [
+        "3897e843eeb21efb5928094e083de1b2710aaab4b28bedf511f999f3c7af9cf5",
+        "1306b9d94d50721fcdc504984350733f9c9ef8a4e77262741e8843cd002dcc3f"
+      ],
+      "partials": {
+        "stripes": "0dbb10155318560bfb96cafe73269522ead2a591aa426b2ad82d78bd51974287",
+        "rust": "0dbb10155318560bfb96cafe73269522ead2a591aa426b2ad82d78bd51974287"
+      },
+      "reduced": {
+        "single": "d9ef92f879e06eec65585b5ecf3552cb9f94bc48b6198f30513688a034b6618d",
+        "rust": "d9ef92f879e06eec65585b5ecf3552cb9f94bc48b6198f30513688a034b6618d"
+      },
+      "activated": {
+        "single": "c00470cfc4d28dc56f0d94c1c4db955c05d5a57e4850e4de946a054227a04324",
+        "rust": "c00470cfc4d28dc56f0d94c1c4db955c05d5a57e4850e4de946a054227a04324"
+      },
+      "results": {
+        "single": "cefd0d830cd15c8168c754004d88a380ce15451afcb2db9d92e1e383e797572b",
+        "stripes": "cefd0d830cd15c8168c754004d88a380ce15451afcb2db9d92e1e383e797572b",
+        "rust": "cefd0d830cd15c8168c754004d88a380ce15451afcb2db9d92e1e383e797572b"
+      },
+      "us": {
+        "stripes": [
+          102.91200131177902,
+          95.51999717950821,
+          95.20000219345093,
+          95.45599669218063,
+          95.45599669218063,
+          95.13600170612335,
+          95.45599669218063,
+          95.48799693584442,
+          95.45599669218063,
+          95.45599669218063,
+          95.07200121879578,
+          95.48799693584442
+        ],
+        "rust": [
+          60.736000537872314,
+          60.416001826524734,
+          60.70400029420853,
+          60.63999980688095,
+          60.63999980688095,
+          60.80000102519989,
+          60.60799956321716,
+          60.63999980688095,
+          60.63999980688095,
+          60.54399907588959,
+          60.60799956321716,
+          60.416001826524734
+        ]
+      },
+      "original": [
+        "72804fe621018c9f2921dcb031d5606cd53f72da2695d97da2dd32cd2508c031",
+        "0f10debce3670d4bfe91e637200579be29c628d066e0ed9cac9ad84610f9d33a"
+      ]
+    },
+    {
+      "index": 63,
+      "path": "model.language_model.layers.31.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "95df2fdc9fb1c3224a99809b4c5e03c2b89bd13724fec198f3f6b5a9507f7648",
+      "weights": [
+        "176507b32290387e6ed36ea9103032d615c343002e83e63a2a20de1cd736fa9a",
+        "02b3d4420c10d054d8559d4e11bae8ddbca0655bd79c8f0926f06f6c039f6537"
+      ],
+      "partials": {
+        "stripes": "17b6ffcdd0d574ab4ed924bcc0dc0228c3daff3917bff67bfb00d31725df83f1",
+        "rust": "17b6ffcdd0d574ab4ed924bcc0dc0228c3daff3917bff67bfb00d31725df83f1"
+      },
+      "reduced": {
+        "single": "5d45a3018647a14ae9b183a0b208313605582b7ccf742099201a6c5a6ac4876c",
+        "rust": "5d45a3018647a14ae9b183a0b208313605582b7ccf742099201a6c5a6ac4876c"
+      },
+      "activated": {
+        "single": "d4a5b15d81c4b35a2351a588a0f239201961c5e94f1cf384d2bf7641679761d0",
+        "rust": "d4a5b15d81c4b35a2351a588a0f239201961c5e94f1cf384d2bf7641679761d0"
+      },
+      "results": {
+        "single": "4f85b78526e3b25fb7ce6694ca9d55740061811e08d9ba4565edb1e55ca44e0b",
+        "stripes": "4f85b78526e3b25fb7ce6694ca9d55740061811e08d9ba4565edb1e55ca44e0b",
+        "rust": "4f85b78526e3b25fb7ce6694ca9d55740061811e08d9ba4565edb1e55ca44e0b"
+      },
+      "us": {
+        "stripes": [
+          109.31199789047241,
+          99.64799880981445,
+          99.35999661684036,
+          99.39199686050415,
+          99.58399832248688,
+          99.42399710416794,
+          97.85600006580353,
+          99.2640033364296,
+          99.55199807882309,
+          99.58399832248688,
+          99.35999661684036,
+          99.55199807882309
+        ],
+        "rust": [
+          60.736000537872314,
+          62.591999769210815,
+          60.896001756191254,
+          60.54399907588959,
+          60.80000102519989,
+          62.65600025653839,
+          60.67200005054474,
+          62.52799928188324,
+          60.63999980688095,
+          62.55999952554703,
+          62.463998794555664,
+          60.575999319553375
+        ]
+      },
+      "original": [
+        "c14534760934639b77e9d5c336e9957a48ce6f37cabe6f887625c20c132f918b",
+        "08af32246d20d133772fbe1b41c5ed6373b3093858195c5cde968847ed34af59"
+      ]
+    },
+    {
+      "index": 64,
+      "path": "model.language_model.layers.32.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "d91044c1e8ca792fadd276d4b57f07c94d0645d8cbbc9000141d2c607834e7da",
+      "weights": [
+        "e25ab1852ee5b89ecaa9beab6dc261432978e0e55ead0d4c74ef54ada484eb01",
+        "c31f96f59c7df1c337f784d1fe89ca9b9051be0fbff0040809a5bae29dfd2fd7"
+      ],
+      "partials": {
+        "stripes": "b89028627e139b5efd38aacde4646fc1858efcaa37c709cc1d0663bbdf37e7d6",
+        "rust": "b89028627e139b5efd38aacde4646fc1858efcaa37c709cc1d0663bbdf37e7d6"
+      },
+      "reduced": {
+        "single": "c64d677822260ed87f08345af244ae79870db4a97c21dea59b33ebd04252409a",
+        "rust": "c64d677822260ed87f08345af244ae79870db4a97c21dea59b33ebd04252409a"
+      },
+      "activated": {
+        "single": "de2704d3d0fe9de41934a4cf3636de5aead2cb0fdac4b2d398c8ec12e9a5cae5",
+        "rust": "de2704d3d0fe9de41934a4cf3636de5aead2cb0fdac4b2d398c8ec12e9a5cae5"
+      },
+      "results": {
+        "single": "b0c25181f1fd96fa3b2a27843d06b17e6ab6df81494ffedb7a498d151ff38c99",
+        "stripes": "b0c25181f1fd96fa3b2a27843d06b17e6ab6df81494ffedb7a498d151ff38c99",
+        "rust": "b0c25181f1fd96fa3b2a27843d06b17e6ab6df81494ffedb7a498d151ff38c99"
+      },
+      "us": {
+        "stripes": [
+          106.04800283908844,
+          95.551997423172,
+          95.45599669218063,
+          95.45599669218063,
+          95.45599669218063,
+          95.45599669218063,
+          95.39200365543365,
+          95.36000341176987,
+          95.2640026807785,
+          95.45599669218063,
+          95.2640026807785,
+          95.45599669218063
+        ],
+        "rust": [
+          60.67200005054474,
+          60.60799956321716,
+          60.736000537872314,
+          60.575999319553375,
+          60.47999858856201,
+          60.447998344898224,
+          60.63999980688095,
+          60.67200005054474,
+          60.67200005054474,
+          60.63999980688095,
+          60.447998344898224,
+          60.22400036454201
+        ]
+      },
+      "original": [
+        "b3da2e19c98dd499719f50165bbefac301711d3580071269d73b1c04deee60b1",
+        "2b43a8a90034550f1f80455d816b17cc0e8574cd3d2cf54bd9a2fbf41d0e6435"
+      ]
+    },
+    {
+      "index": 65,
+      "path": "model.language_model.layers.32.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "96c27a54585b5b4b128c320eff15a7d4304d215733c8c1d7e9140f67f4ba00ec",
+      "weights": [
+        "4c82445fabda273ba306bb95a5149297b78dfcf896b7c9b3ef0a97add0dee385",
+        "9bb7ed290883b9df9cf62f4479bff70835447afea80b2de7fe0ed7717275fa6c"
+      ],
+      "partials": {
+        "stripes": "36e62525893a04bbd6d08f7b6f9c7636bd73f128ab80e1e0fb3f930fcd1cf579",
+        "rust": "36e62525893a04bbd6d08f7b6f9c7636bd73f128ab80e1e0fb3f930fcd1cf579"
+      },
+      "reduced": {
+        "single": "4b5cd1db39e072c565fc3c801cce28b5131941fea055380e0a42b10f24c20bfa",
+        "rust": "4b5cd1db39e072c565fc3c801cce28b5131941fea055380e0a42b10f24c20bfa"
+      },
+      "activated": {
+        "single": "d9b4017f8a5e7d477e95d5feebd45d0c4cc22abda5899a8979bb4eed1584a6ce",
+        "rust": "d9b4017f8a5e7d477e95d5feebd45d0c4cc22abda5899a8979bb4eed1584a6ce"
+      },
+      "results": {
+        "single": "bdb265e3a076f9eac37c02fe6cfad32a6bc45f407a2dad73dafc6c05780b9320",
+        "stripes": "bdb265e3a076f9eac37c02fe6cfad32a6bc45f407a2dad73dafc6c05780b9320",
+        "rust": "bdb265e3a076f9eac37c02fe6cfad32a6bc45f407a2dad73dafc6c05780b9320"
+      },
+      "us": {
+        "stripes": [
+          108.0000028014183,
+          99.32799637317657,
+          99.29600358009338,
+          99.55199807882309,
+          99.35999661684036,
+          99.35999661684036,
+          99.5199978351593,
+          97.79199957847595,
+          99.20000284910202,
+          99.55199807882309,
+          99.55199807882309,
+          99.55199807882309
+        ],
+        "rust": [
+          60.99199876189232,
+          60.416001826524734,
+          60.80000102519989,
+          60.575999319553375,
+          60.63999980688095,
+          60.70400029420853,
+          60.67200005054474,
+          60.67200005054474,
+          60.736000537872314,
+          60.67200005054474,
+          60.67200005054474,
+          60.80000102519989
+        ]
+      },
+      "original": [
+        "2f72ae7542f83a7137121c6dddc41b7f50bbdc1e6bada99013d0a14302a9d650",
+        "efa1e262a7c5b4c76df00a69072097510fec42ddea45ddc31aabb1b6b0e7ab7e"
+      ]
+    },
+    {
+      "index": 66,
+      "path": "model.language_model.layers.33.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "11fd103b3cceb2d72b6cd45686537c10985164ead31426adde567edec34c5988",
+      "weights": [
+        "d5959ac37359332dd465be2bd6886b37dceb0f4253d3ac2f6f35cbebf01dda0f",
+        "c1fa8dbbf2950ada2cbeaae758f2f929394b678bf644729c5cf1ab81f511ea4b"
+      ],
+      "partials": {
+        "stripes": "04299f5ea23287d87955ba43831fd7e6e16d73678fd026a449c3abbf5869353d",
+        "rust": "04299f5ea23287d87955ba43831fd7e6e16d73678fd026a449c3abbf5869353d"
+      },
+      "reduced": {
+        "single": "0d918e66a246d8ee8fb45554bcf1a0f2e17e4476aae850d436fa95774b8c12b4",
+        "rust": "0d918e66a246d8ee8fb45554bcf1a0f2e17e4476aae850d436fa95774b8c12b4"
+      },
+      "activated": {
+        "single": "e28814045abd6bef001c14fba62038b8422ad89569cb92426fdda85ea798f1ad",
+        "rust": "e28814045abd6bef001c14fba62038b8422ad89569cb92426fdda85ea798f1ad"
+      },
+      "results": {
+        "single": "a9d6fd26ad7e5a939e91f33b73b09ffebba3e522eae6128fb195659ce489d01a",
+        "stripes": "a9d6fd26ad7e5a939e91f33b73b09ffebba3e522eae6128fb195659ce489d01a",
+        "rust": "a9d6fd26ad7e5a939e91f33b73b09ffebba3e522eae6128fb195659ce489d01a"
+      },
+      "us": {
+        "stripes": [
+          104.80000078678131,
+          95.45599669218063,
+          95.32800316810608,
+          95.45599669218063,
+          95.29600292444229,
+          95.48799693584442,
+          95.20000219345093,
+          95.45599669218063,
+          95.51999717950821,
+          95.29600292444229,
+          96.8639999628067,
+          95.42399644851685
+        ],
+        "rust": [
+          60.32000109553337,
+          60.7680007815361,
+          60.575999319553375,
+          60.67200005054474,
+          60.447998344898224,
+          60.47999858856201,
+          60.736000537872314,
+          60.67200005054474,
+          60.63999980688095,
+          60.63999980688095,
+          60.864001512527466,
+          60.22400036454201
+        ]
+      },
+      "original": [
+        "c647ee2a0ab31e917310bbbfd03c8033f09d12055e2eb28b1da872886a30e526",
+        "7355ed12369822ba2f01331fc3461f2bfae19f76e309cbdf04b5ff8696197f39"
+      ]
+    },
+    {
+      "index": 67,
+      "path": "model.language_model.layers.33.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "c1701025a5b428c629ba96851ad4c5ffcb3d67cbd63f83caa9214d2f4b990f0a",
+      "weights": [
+        "011516fd48c400cd83ae0f7d380e660658f886264887951f53464502b999536b",
+        "ee26c4ac2f3f5331d5cae9dc9ab6bd36c4b51a4a1b39551e2fff838fc8769728"
+      ],
+      "partials": {
+        "stripes": "e7d7adac8dedab1d012d1fbc0ab7aca329b8a2cac34d91153d01e9125d804f7d",
+        "rust": "e7d7adac8dedab1d012d1fbc0ab7aca329b8a2cac34d91153d01e9125d804f7d"
+      },
+      "reduced": {
+        "single": "e15572f0b8b44cc1c8ad3a1b9c9d670fc5cab9ef7b61c9c4d205ff3e22c55253",
+        "rust": "e15572f0b8b44cc1c8ad3a1b9c9d670fc5cab9ef7b61c9c4d205ff3e22c55253"
+      },
+      "activated": {
+        "single": "f45d1e062dd224ad597c17665f67e2c593bb13cea356ee76db2dec1ccee90bba",
+        "rust": "f45d1e062dd224ad597c17665f67e2c593bb13cea356ee76db2dec1ccee90bba"
+      },
+      "results": {
+        "single": "3b4379770c628a0e3bdb20be12452c9fda19cb3ff9a614c9c836619ffdd69223",
+        "stripes": "3b4379770c628a0e3bdb20be12452c9fda19cb3ff9a614c9c836619ffdd69223",
+        "rust": "3b4379770c628a0e3bdb20be12452c9fda19cb3ff9a614c9c836619ffdd69223"
+      },
+      "us": {
+        "stripes": [
+          116.03199690580368,
+          97.37599641084671,
+          97.37599641084671,
+          97.31200337409973,
+          95.8079993724823,
+          95.45599669218063,
+          97.34400361776352,
+          95.58399766683578,
+          95.61599791049957,
+          95.51999717950821,
+          95.48799693584442,
+          95.45599669218063
+        ],
+        "rust": [
+          60.70400029420853,
+          60.7680007815361,
+          60.63999980688095,
+          60.63999980688095,
+          60.15999987721443,
+          60.575999319553375,
+          60.63999980688095,
+          62.17600032687187,
+          60.63999980688095,
+          62.49599903821945,
+          60.47999858856201,
+          60.447998344898224
+        ]
+      },
+      "original": [
+        "726c4e489d2dbe013e262c5b858cc254a52e2ed904b7d31f8e39182aab22e88a",
+        "3a3072f8a763a85d251ed0e8b859abd67abd734f4a942c63c0713917a7fe8796"
+      ]
+    },
+    {
+      "index": 68,
+      "path": "model.language_model.layers.34.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "482c74d3c264f3693be0326ab8159006d9882d5dc70587a02e0ae037cb9a0a03",
+      "weights": [
+        "320802de55888225ea0ac041671112628c8265133d83579177fec328e5cff474",
+        "185ba8a344c915dc83b1111404a875b12933b0ceb48d8b2baac8239c53276912"
+      ],
+      "partials": {
+        "stripes": "d6019b14d3c3bc9198aaa73c05aadf3deae5c23c36c2076ae60e2616f694fbd5",
+        "rust": "d6019b14d3c3bc9198aaa73c05aadf3deae5c23c36c2076ae60e2616f694fbd5"
+      },
+      "reduced": {
+        "single": "43b0f168979aca4f58286a27fff8fe443046aad9aca8fcb815f265680dc567f5",
+        "rust": "43b0f168979aca4f58286a27fff8fe443046aad9aca8fcb815f265680dc567f5"
+      },
+      "activated": {
+        "single": "c8e7e715cf8845ceb6f7fc7245b82264e03b202c8156d97ffce345088bff1695",
+        "rust": "c8e7e715cf8845ceb6f7fc7245b82264e03b202c8156d97ffce345088bff1695"
+      },
+      "results": {
+        "single": "9ea629f5967bdeb18d2a6d008ed9797f13ca8dccdd6a2f7c99cd3f027408877e",
+        "stripes": "9ea629f5967bdeb18d2a6d008ed9797f13ca8dccdd6a2f7c99cd3f027408877e",
+        "rust": "9ea629f5967bdeb18d2a6d008ed9797f13ca8dccdd6a2f7c99cd3f027408877e"
+      },
+      "us": {
+        "stripes": [
+          107.32799768447876,
+          97.69599884748459,
+          99.42399710416794,
+          97.43999689817429,
+          97.75999933481216,
+          97.50399738550186,
+          97.6639986038208,
+          97.37599641084671,
+          97.85600006580353,
+          97.4079966545105,
+          97.50399738550186,
+          98.94400089979172
+        ],
+        "rust": [
+          62.65600025653839,
+          60.575999319553375,
+          60.70400029420853,
+          62.752000987529755,
+          62.30400130152702,
+          60.63999980688095,
+          62.591999769210815,
+          62.6240000128746,
+          62.72000074386597,
+          62.144000083208084,
+          61.08799949288368,
+          60.7680007815361
+        ]
+      },
+      "original": [
+        "89fc10071ee479d9fc1ec1454c4f31a2f2d22742a78353438112d5560ff95df6",
+        "d26276f680680fe7e3aacf5bd09c1faf623c2dec69d7f57e186889b9216b663b"
+      ]
+    },
+    {
+      "index": 69,
+      "path": "model.language_model.layers.34.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "5b874e213713ed40964ee5a3c2e7855e629b89e33748ee71c7a30b1324216d03",
+      "weights": [
+        "0c00b3f326e1a39a0e63d0701c35f0c0ac582f112a01af1af8666d248cd4e7ca",
+        "cdc34fb9e8c83fb7cdf543991d6502e1bc5ab63e960ed192e9e1684e2676897f"
+      ],
+      "partials": {
+        "stripes": "439fe517d8dade6c621ea2b6108f6a8259866164bc7800b107d66a55e1e734c0",
+        "rust": "439fe517d8dade6c621ea2b6108f6a8259866164bc7800b107d66a55e1e734c0"
+      },
+      "reduced": {
+        "single": "da9af422b053e75b014cd0147b5c5464fa771d0ab33607b4762ed41d9e3e3fe0",
+        "rust": "da9af422b053e75b014cd0147b5c5464fa771d0ab33607b4762ed41d9e3e3fe0"
+      },
+      "activated": {
+        "single": "cbfd43abbd2ad6757a8eaf7e7bba0d4de409a5890e5117f25fb74d46260eb135",
+        "rust": "cbfd43abbd2ad6757a8eaf7e7bba0d4de409a5890e5117f25fb74d46260eb135"
+      },
+      "results": {
+        "single": "ee98e91388c4709defdc304c73c74f72c65b0ad4e53d9dadb919250714d4cff4",
+        "stripes": "ee98e91388c4709defdc304c73c74f72c65b0ad4e53d9dadb919250714d4cff4",
+        "rust": "ee98e91388c4709defdc304c73c74f72c65b0ad4e53d9dadb919250714d4cff4"
+      },
+      "us": {
+        "stripes": [
+          107.77600109577179,
+          99.55199807882309,
+          99.35999661684036,
+          99.58399832248688,
+          99.64799880981445,
+          99.35999661684036,
+          99.55199807882309,
+          99.55199807882309,
+          99.32799637317657,
+          99.58399832248688,
+          99.5199978351593,
+          99.55199807882309
+        ],
+        "rust": [
+          60.32000109553337,
+          60.736000537872314,
+          60.70400029420853,
+          60.60799956321716,
+          60.575999319553375,
+          60.67200005054474,
+          60.67200005054474,
+          60.83200126886368,
+          60.32000109553337,
+          60.63999980688095,
+          60.5119988322258,
+          60.7680007815361
+        ]
+      },
+      "original": [
+        "a9b34336854b33f0763dcc7e0e5341d013cbcde1fb6f55bb1ad266c88df9b86f",
+        "8c8fa93934935fa45d2d59572c4416a598f94242948bb29f175fcc8e072bca21"
+      ]
+    },
+    {
+      "index": 70,
+      "path": "model.language_model.layers.35.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "2b9ff861804ae53dacb3e1947ca5b175234d0a6f43de5b411ea62643abf2a022",
+      "weights": [
+        "3030674c86c467d56d54a888c47f819517a1acfd780ba96b4648c5e78cd503ce",
+        "695b1cf74099401ddb38cda3243b1f9043edfa4d56fe547275fdcccb582eb793"
+      ],
+      "partials": {
+        "stripes": "1494a03aea87884d1f2bdfd46c028cc5605761aaa877b737aff2e71493b3d032",
+        "rust": "1494a03aea87884d1f2bdfd46c028cc5605761aaa877b737aff2e71493b3d032"
+      },
+      "reduced": {
+        "single": "cc27abe443754ce19effd78851ba2a2468cb82c1269da4a08e45b8742aa23856",
+        "rust": "cc27abe443754ce19effd78851ba2a2468cb82c1269da4a08e45b8742aa23856"
+      },
+      "activated": {
+        "single": "b39e454bd4356747011d87755ce725efb1040a9b5be11ab0d3db93198be2e481",
+        "rust": "b39e454bd4356747011d87755ce725efb1040a9b5be11ab0d3db93198be2e481"
+      },
+      "results": {
+        "single": "9fb0d133e76b4df70ed9a1d6fdf25ba902ea98a1af91558c3ae919f2228f5377",
+        "stripes": "9fb0d133e76b4df70ed9a1d6fdf25ba902ea98a1af91558c3ae919f2228f5377",
+        "rust": "9fb0d133e76b4df70ed9a1d6fdf25ba902ea98a1af91558c3ae919f2228f5377"
+      },
+      "us": {
+        "stripes": [
+          107.87200182676315,
+          97.88800030946732,
+          97.50399738550186,
+          99.07200187444687,
+          97.69599884748459,
+          97.50399738550186,
+          97.82399982213974,
+          99.23200309276581,
+          99.10400211811066,
+          97.53599762916565,
+          97.59999811649323,
+          99.32799637317657
+        ],
+        "rust": [
+          62.431998550891876,
+          60.70400029420853,
+          60.38400158286095,
+          60.67200005054474,
+          60.83200126886368,
+          62.33600154519081,
+          60.67200005054474,
+          60.67200005054474,
+          60.70400029420853,
+          60.60799956321716,
+          60.67200005054474,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "bb2da888caf24fb4c10d4593a7f724f156d112f4cb660d6d9aad10ee30780294",
+        "eb830a2a47c5e705d2df288fdd262f8e974ad201ed535b56d0b11b0b5ed73c75"
+      ]
+    },
+    {
+      "index": 71,
+      "path": "model.language_model.layers.35.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "9a57dae68f65c08a04f076cb1b291995049ee0b3704e2d35789b1e7c215df800",
+      "weights": [
+        "c67068940522a2c870f83383ecc381788b9cae2292301264189548fa053d2c81",
+        "fe2cbb2aae4e8c2dd0974e7d184211886756817ed732d472e67ffed86a505e57"
+      ],
+      "partials": {
+        "stripes": "80516f7d63645fb357e1c9d0ac7ecf69a78c7813926badf29b1d96bc839bcdb2",
+        "rust": "80516f7d63645fb357e1c9d0ac7ecf69a78c7813926badf29b1d96bc839bcdb2"
+      },
+      "reduced": {
+        "single": "74cbf05514ec6789242fc14c09c4a454cf2dc83c99811b958941e32fe4c29307",
+        "rust": "74cbf05514ec6789242fc14c09c4a454cf2dc83c99811b958941e32fe4c29307"
+      },
+      "activated": {
+        "single": "b117a118dcf0ae6d38d9d0105b7a9047531e039f33bdae67f128c90441998172",
+        "rust": "b117a118dcf0ae6d38d9d0105b7a9047531e039f33bdae67f128c90441998172"
+      },
+      "results": {
+        "single": "df432e014f3f04ccc00fd0cab724dd60c25ede86b72cd232530536453897ade0",
+        "stripes": "df432e014f3f04ccc00fd0cab724dd60c25ede86b72cd232530536453897ade0",
+        "rust": "df432e014f3f04ccc00fd0cab724dd60c25ede86b72cd232530536453897ade0"
+      },
+      "us": {
+        "stripes": [
+          109.0880036354065,
+          99.29600358009338,
+          97.75999933481216,
+          97.82399982213974,
+          99.07200187444687,
+          97.75999933481216,
+          97.53599762916565,
+          97.88800030946732,
+          97.53599762916565,
+          97.4079966545105,
+          99.20000284910202,
+          97.43999689817429
+        ],
+        "rust": [
+          62.431998550891876,
+          60.95999851822853,
+          60.38400158286095,
+          60.7680007815361,
+          60.736000537872314,
+          60.54399907588959,
+          62.33600154519081,
+          62.17600032687187,
+          60.7680007815361,
+          60.70400029420853,
+          60.575999319553375,
+          62.30400130152702
+        ]
+      },
+      "original": [
+        "08335a6dcf6e63911465de934291775f6c582dc2ee2ad9911822c297a0102295",
+        "5ef1c92acb8c32d92a374425c73ab91d30079bfd61c0c7aa434aa99e77b61920"
+      ]
+    },
+    {
+      "index": 72,
+      "path": "model.language_model.layers.36.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "0415fb53c46811f064ad2db9e30a12b92735cc0837174011c685bf8d97e33ac3",
+      "weights": [
+        "7bad4096bfa4c6088acedef40889c5aa7a9dbb091a28285633474cc5f5e33b2f",
+        "75ce4182cf3335aecde536fbc8e5e4cd3d03f1555d8dc996a19792ed0a00caac"
+      ],
+      "partials": {
+        "stripes": "8add9d71491203142be13a166e270c1e6ff0cceaf3355ea5dcf292f8c9a033d8",
+        "rust": "8add9d71491203142be13a166e270c1e6ff0cceaf3355ea5dcf292f8c9a033d8"
+      },
+      "reduced": {
+        "single": "f9346aacbc12fc62b268061e218f5c58ac0588b4ac339b61f3564fa17601796d",
+        "rust": "f9346aacbc12fc62b268061e218f5c58ac0588b4ac339b61f3564fa17601796d"
+      },
+      "activated": {
+        "single": "43117dd58d5dbcb33824c44437c43b1a3a1b557cf29e9f9e047bbc036b2f518b",
+        "rust": "43117dd58d5dbcb33824c44437c43b1a3a1b557cf29e9f9e047bbc036b2f518b"
+      },
+      "results": {
+        "single": "575c52921e414d12f0285778b86614558247eefccb3ec0985643701d4f3c79b9",
+        "stripes": "575c52921e414d12f0285778b86614558247eefccb3ec0985643701d4f3c79b9",
+        "rust": "575c52921e414d12f0285778b86614558247eefccb3ec0985643701d4f3c79b9"
+      },
+      "us": {
+        "stripes": [
+          106.175996363163,
+          95.83999961614609,
+          97.08800166845322,
+          97.43999689817429,
+          95.58399766683578,
+          95.77599912881851,
+          95.64799815416336,
+          97.18400239944458,
+          96.96000069379807,
+          95.8079993724823,
+          95.64799815416336,
+          97.08800166845322
+        ],
+        "rust": [
+          60.736000537872314,
+          60.60799956321716,
+          60.575999319553375,
+          60.5119988322258,
+          62.463998794555664,
+          60.60799956321716,
+          60.256000608205795,
+          60.575999319553375,
+          61.08799949288368,
+          60.736000537872314,
+          60.22400036454201,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "b10de0228d4cd85f61186c5f59ccd850bf009bf65751fc6eae620f9fc95f0d27",
+        "d6f0f33210889b3e6f6fddc267d887220453c5717806065e42b5a377bcdf1122"
+      ]
+    },
+    {
+      "index": 73,
+      "path": "model.language_model.layers.36.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "d5cb22a4a60fb53cf187053cb45de4699cd6266edb060f2d7c71e40c930ebe64",
+      "weights": [
+        "dcba513d6c58e62eaa8207cb32a88e91eab55fa861169d61d044cd9a80c54360",
+        "f5833af3c745bf7282033d4da2726e0b5b2cf0a35924df7d7040216df32f7710"
+      ],
+      "partials": {
+        "stripes": "02a5e080f1e6ebe50f9d09de2a1ce82bcb9bdeec8781ec2ce913037c29833cda",
+        "rust": "02a5e080f1e6ebe50f9d09de2a1ce82bcb9bdeec8781ec2ce913037c29833cda"
+      },
+      "reduced": {
+        "single": "5c377b734aaa7f19cc556687a0706034cc7c0453218700590b9a350658979b0d",
+        "rust": "5c377b734aaa7f19cc556687a0706034cc7c0453218700590b9a350658979b0d"
+      },
+      "activated": {
+        "single": "d3298860d1cf5a3a74a1059ef5289852652c1ae9a9c1cdd1e57dbfcd6b176a25",
+        "rust": "d3298860d1cf5a3a74a1059ef5289852652c1ae9a9c1cdd1e57dbfcd6b176a25"
+      },
+      "results": {
+        "single": "c0b9badc5b735f82e95536950fa92d3a14510e3fbc3a058e35e6dd64b9d9ccd6",
+        "stripes": "c0b9badc5b735f82e95536950fa92d3a14510e3fbc3a058e35e6dd64b9d9ccd6",
+        "rust": "c0b9badc5b735f82e95536950fa92d3a14510e3fbc3a058e35e6dd64b9d9ccd6"
+      },
+      "us": {
+        "stripes": [
+          105.6319996714592,
+          95.551997423172,
+          95.67999839782715,
+          95.90400010347366,
+          96.83199971914291,
+          95.83999961614609,
+          95.67999839782715,
+          95.29600292444229,
+          97.50399738550186,
+          95.8079993724823,
+          95.8079993724823,
+          97.18400239944458
+        ],
+        "rust": [
+          60.32000109553337,
+          60.70400029420853,
+          60.864001512527466,
+          60.28800085186958,
+          60.70400029420853,
+          60.447998344898224,
+          60.32000109553337,
+          62.52799928188324,
+          60.67200005054474,
+          62.3680017888546,
+          60.63999980688095,
+          60.5119988322258
+        ]
+      },
+      "original": [
+        "89fd1dfc59c4a66c3c95e50aabaaca654ebd739242745502bf2a212d1858a7ae",
+        "e5d0d5bd1674ad6546a1f2a7c6d28e0951b49893ed1bd7e915eddbe189a127bf"
+      ]
+    },
+    {
+      "index": 74,
+      "path": "model.language_model.layers.37.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "e3750c3d2b4c93174a6d96f8ac0a8118cebde56846e90aa30961531b1971ee49",
+      "weights": [
+        "567afd0a5cb8bd0b010ac4204b0f9075043252b040e00700658222042fb65ff6",
+        "b0b34105b1b7b45b7150c23e58c798b9ae74ba84de6d31d970231f32119e10ad"
+      ],
+      "partials": {
+        "stripes": "12a6427712581891ef5a88c8843a599f44ba5ca436d62efb519a8f0f4f0ae711",
+        "rust": "12a6427712581891ef5a88c8843a599f44ba5ca436d62efb519a8f0f4f0ae711"
+      },
+      "reduced": {
+        "single": "a72938216617a64a0a8a8bb0b8617ad862f47e439cdd6b00e81db0ac7ab37fd8",
+        "rust": "a72938216617a64a0a8a8bb0b8617ad862f47e439cdd6b00e81db0ac7ab37fd8"
+      },
+      "activated": {
+        "single": "7af1c0f84216fb5efc30362fb5547f9e86245b2aaffadea9b6ee6d2536e563b1",
+        "rust": "7af1c0f84216fb5efc30362fb5547f9e86245b2aaffadea9b6ee6d2536e563b1"
+      },
+      "results": {
+        "single": "255c69cf9163198e30a65b24bb9d4de98ddf8bb12ccb5c2a5eefeba2f4803403",
+        "stripes": "255c69cf9163198e30a65b24bb9d4de98ddf8bb12ccb5c2a5eefeba2f4803403",
+        "rust": "255c69cf9163198e30a65b24bb9d4de98ddf8bb12ccb5c2a5eefeba2f4803403"
+      },
+      "us": {
+        "stripes": [
+          105.69600015878677,
+          95.58399766683578,
+          97.34400361776352,
+          97.34400361776352,
+          95.67999839782715,
+          95.90400010347366,
+          97.02400118112564,
+          97.53599762916565,
+          97.4079966545105,
+          97.43999689817429,
+          97.50399738550186,
+          95.90400010347366
+        ],
+        "rust": [
+          62.20800057053566,
+          60.5119988322258,
+          60.83200126886368,
+          60.28800085186958,
+          60.447998344898224,
+          60.63999980688095,
+          60.35200133919716,
+          60.63999980688095,
+          60.47999858856201,
+          60.575999319553375,
+          60.60799956321716,
+          61.983998864889145
+        ]
+      },
+      "original": [
+        "7d883f30477cff30bbf5447e55425294582efa685de1a7421510ae218b215d46",
+        "5d391a30ebb3fb9bda25a77c50ecb35112ecfa927ab155feab1a2215c03a3474"
+      ]
+    },
+    {
+      "index": 75,
+      "path": "model.language_model.layers.37.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "99a42bbb60cb0ea673a8fa1d38a38ce570f04ec5345b6bcbb97720d93e25aa33",
+      "weights": [
+        "77a216b0e1d788ca105c5e79612e71f0dbbc25b9e0b7cf0e20b0061721216163",
+        "5cb06f3bb588bff29c270d2780d6b131086a91ab9bde5a5f5ba118d90363e7ab"
+      ],
+      "partials": {
+        "stripes": "f98fc9d1ec0711a3492b0b6654701e327c7057a7583afc6ad232671a53ae2bf2",
+        "rust": "f98fc9d1ec0711a3492b0b6654701e327c7057a7583afc6ad232671a53ae2bf2"
+      },
+      "reduced": {
+        "single": "ab8d89e57b3cbd51a3faea147a068a8e20bd83cefe2402f3e72979f552cc0937",
+        "rust": "ab8d89e57b3cbd51a3faea147a068a8e20bd83cefe2402f3e72979f552cc0937"
+      },
+      "activated": {
+        "single": "e657ff9f7130a8dbf18b1a716bb0696db5c3b07badb8a40b9cba76d43223ff11",
+        "rust": "e657ff9f7130a8dbf18b1a716bb0696db5c3b07badb8a40b9cba76d43223ff11"
+      },
+      "results": {
+        "single": "780b2eb762b76831c78e361efbc07f782831ef79edf91db24bbd725e679c02be",
+        "stripes": "780b2eb762b76831c78e361efbc07f782831ef79edf91db24bbd725e679c02be",
+        "rust": "780b2eb762b76831c78e361efbc07f782831ef79edf91db24bbd725e679c02be"
+      },
+      "us": {
+        "stripes": [
+          105.53599894046783,
+          95.48799693584442,
+          95.16800194978714,
+          95.48799693584442,
+          95.36000341176987,
+          95.42399644851685,
+          95.16800194978714,
+          95.20000219345093,
+          95.39200365543365,
+          95.39200365543365,
+          95.45599669218063,
+          95.39200365543365
+        ],
+        "rust": [
+          60.54399907588959,
+          60.736000537872314,
+          60.83200126886368,
+          59.99999865889549,
+          60.60799956321716,
+          60.60799956321716,
+          61.055999249219894,
+          60.63999980688095,
+          60.67200005054474,
+          60.7680007815361,
+          60.28800085186958,
+          60.35200133919716
+        ]
+      },
+      "original": [
+        "7a951fd73799c528c0d9a74c776741c7dce5a9e3d3cad5c4cf1c3ff7320945d7",
+        "cdc045bf0d3add10c5dfc4e85e0715b6869ac2d03dbca99c077d8e971afe058f"
+      ]
+    },
+    {
+      "index": 76,
+      "path": "model.language_model.layers.38.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "cf58113f3d5b131cb9f769692d4c52b721bc7337c932d1e622a30bd3f841761f",
+      "weights": [
+        "8aad77b311afa4a728af737fd91a9547f44ea5eb8c505983b2b9841dec2a5cc0",
+        "dd1f48c1d7b7af1e1af4a8471dbd2ccbd58463bfeee63479cd2ee605c598d736"
+      ],
+      "partials": {
+        "stripes": "a267cd030b0f8b9330689fc51f2bbc557ea42c81b0c4dacce3389a90ba99e5e0",
+        "rust": "a267cd030b0f8b9330689fc51f2bbc557ea42c81b0c4dacce3389a90ba99e5e0"
+      },
+      "reduced": {
+        "single": "a5865551080e42fc5621f2468eb7aed3be536dbdf8725220973223c5bfdb4313",
+        "rust": "a5865551080e42fc5621f2468eb7aed3be536dbdf8725220973223c5bfdb4313"
+      },
+      "activated": {
+        "single": "984b429ecd8bdd0a7c57c4bf2530da1a9d003e8ac9d2d3c1534c0eb3ffa1cdde",
+        "rust": "984b429ecd8bdd0a7c57c4bf2530da1a9d003e8ac9d2d3c1534c0eb3ffa1cdde"
+      },
+      "results": {
+        "single": "2345d4f6f6354b76c76adb4dfc6159d07db9c8b27d0341cc82e43bfba4b29ae1",
+        "stripes": "2345d4f6f6354b76c76adb4dfc6159d07db9c8b27d0341cc82e43bfba4b29ae1",
+        "rust": "2345d4f6f6354b76c76adb4dfc6159d07db9c8b27d0341cc82e43bfba4b29ae1"
+      },
+      "us": {
+        "stripes": [
+          105.15200346708298,
+          95.48799693584442,
+          95.61599791049957,
+          97.47199714183807,
+          95.61599791049957,
+          95.51999717950821,
+          97.02400118112564,
+          95.51999717950821,
+          95.58399766683578,
+          95.42399644851685,
+          95.61599791049957,
+          97.28000313043594
+        ],
+        "rust": [
+          60.54399907588959,
+          60.575999319553375,
+          60.416001826524734,
+          60.60799956321716,
+          60.32000109553337,
+          60.54399907588959,
+          60.92799827456474,
+          60.54399907588959,
+          60.60799956321716,
+          60.19200012087822,
+          60.575999319553375,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "aa505a2e7bb38d1c81bc9d9fe53c1a647b873dc47dc37cce5460ce9712fb3354",
+        "14fab7f1dcf604eaf3dbe3414d1d940f04834a798f661fb5809c48e1719d1e6b"
+      ]
+    },
+    {
+      "index": 77,
+      "path": "model.language_model.layers.38.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "024e98f2a2aaee7ca8677a3aee3f9b5edf56cf4166d9100e9d8216c8205062bd",
+      "weights": [
+        "ab87c847df7c33de91615ce5e39e510a6d37904fe8d20b0e82fa972298024347",
+        "45e46c7ee830f477644314b8e968ef44cfcce4105e0579c68141ce145cef76ae"
+      ],
+      "partials": {
+        "stripes": "2164655cb46bc98ecf8350631652f92bf4bcc2f73abcae9a076a12927b5e7b35",
+        "rust": "2164655cb46bc98ecf8350631652f92bf4bcc2f73abcae9a076a12927b5e7b35"
+      },
+      "reduced": {
+        "single": "f36cf9fdec82565c81e8d74596ea8282a88f8e8b5a9d26727148e79f006eb098",
+        "rust": "f36cf9fdec82565c81e8d74596ea8282a88f8e8b5a9d26727148e79f006eb098"
+      },
+      "activated": {
+        "single": "04a2c788b633225b7637627e71147e1ef396aaea163eb755330e440b8b64b616",
+        "rust": "04a2c788b633225b7637627e71147e1ef396aaea163eb755330e440b8b64b616"
+      },
+      "results": {
+        "single": "6e956b1c5bfd917a98e112522cf5635aaea99ef2c59c9af232b6ec1a49361a6f",
+        "stripes": "6e956b1c5bfd917a98e112522cf5635aaea99ef2c59c9af232b6ec1a49361a6f",
+        "rust": "6e956b1c5bfd917a98e112522cf5635aaea99ef2c59c9af232b6ec1a49361a6f"
+      },
+      "us": {
+        "stripes": [
+          108.89600217342377,
+          97.82399982213974,
+          99.20000284910202,
+          97.98400104045868,
+          98.91200065612793,
+          97.95200079679489,
+          99.55199807882309,
+          99.35999661684036,
+          99.13600236177444,
+          97.63199836015701,
+          99.48799759149551,
+          97.85600006580353
+        ],
+        "rust": [
+          60.60799956321716,
+          60.575999319553375,
+          60.575999319553375,
+          60.63999980688095,
+          60.63999980688095,
+          60.63999980688095,
+          62.144000083208084,
+          62.591999769210815,
+          60.736000537872314,
+          60.95999851822853,
+          62.272001057863235,
+          62.01599910855293
+        ]
+      },
+      "original": [
+        "7aaa29a4fbdeb3227db2a866fdb5e47ea0cade9b53783e4b0904f0eabba89775",
+        "34cea121c272d538d19db59ebb5840f748b8df0efc4a45dc9d0a078e5dace225"
+      ]
+    },
+    {
+      "index": 78,
+      "path": "model.language_model.layers.39.attn_hyper_connection",
+      "rows": 128,
+      "inputs": "27ab1f03c9a1967aa096832392e7216a4798946c9c1d629d0233c4d7b47a80ff",
+      "weights": [
+        "00bfa04ff8a79ec647927f1792740545f2c3b926a0aa509993a6dacdc0a9d2f1",
+        "c10091191ca4b775ac93df714d8a10fae5a3675615e0e3da3771806bf9eff8bb"
+      ],
+      "partials": {
+        "stripes": "f6feeb31103d542e9f25857311967591b4143236b4d97bc59323bd9395c628f5",
+        "rust": "f6feeb31103d542e9f25857311967591b4143236b4d97bc59323bd9395c628f5"
+      },
+      "reduced": {
+        "single": "b9f8be0e651a3b2770e5722f62dbb76a578e4299dc9229b7cd9124c6bec2e654",
+        "rust": "b9f8be0e651a3b2770e5722f62dbb76a578e4299dc9229b7cd9124c6bec2e654"
+      },
+      "activated": {
+        "single": "db5c453d0b975410f8a5a21fbbece6896128727cd88f4cc23c546ddb800a9f67",
+        "rust": "db5c453d0b975410f8a5a21fbbece6896128727cd88f4cc23c546ddb800a9f67"
+      },
+      "results": {
+        "single": "9a0b11adb87651ca9c1b22d116650760fb32bc0408469dd5e5cd665918de18bc",
+        "stripes": "9a0b11adb87651ca9c1b22d116650760fb32bc0408469dd5e5cd665918de18bc",
+        "rust": "9a0b11adb87651ca9c1b22d116650760fb32bc0408469dd5e5cd665918de18bc"
+      },
+      "us": {
+        "stripes": [
+          106.11200332641602,
+          97.9200005531311,
+          98.94400089979172,
+          99.39199686050415,
+          99.5199978351593,
+          99.2640033364296,
+          99.55199807882309,
+          99.58399832248688,
+          99.61599856615067,
+          99.39199686050415,
+          99.39199686050415,
+          99.58399832248688
+        ],
+        "rust": [
+          60.54399907588959,
+          62.6240000128746,
+          62.752000987529755,
+          62.6240000128746,
+          62.52799928188324,
+          60.7680007815361,
+          62.55999952554703,
+          60.736000537872314,
+          62.39999830722809,
+          60.864001512527466,
+          62.24000081419945,
+          60.38400158286095
+        ]
+      },
+      "original": [
+        "eaa6104fe8d2784f9654ad8ad85a903ad7038d0863da2ed7e6c7fddef546fcdd",
+        "3f23b9342a0a48a53b47da9b4ee81c7aca2ea6565d9724aeeac075f258fcc34a"
+      ]
+    },
+    {
+      "index": 79,
+      "path": "model.language_model.layers.39.mlp_hyper_connection",
+      "rows": 128,
+      "inputs": "436aa952760ba2a6893469fa742a41cea8e11e37bdc3627357a01a046132035e",
+      "weights": [
+        "a2fd6b408ac111d9c94780fd7e1aca1dec1fbd79fc75539b5c6eb6506f9b6e81",
+        "f53fe086f6714248d1ad712c56dc07e727d88743bb59358304b026fb69804c09"
+      ],
+      "partials": {
+        "stripes": "75ae0d30f81bf1b33a9d62c0bcfbb1050b5f81115f6f6f9bc9c583d219c7a907",
+        "rust": "75ae0d30f81bf1b33a9d62c0bcfbb1050b5f81115f6f6f9bc9c583d219c7a907"
+      },
+      "reduced": {
+        "single": "3f0cf9c5d5f30f01502144fea71afb850c43601d8004111639691163bb14fe9d",
+        "rust": "3f0cf9c5d5f30f01502144fea71afb850c43601d8004111639691163bb14fe9d"
+      },
+      "activated": {
+        "single": "6a47a87e5d6edafacd87a24d3214dfa81fefe1e61b6c0570bc30e3d043714cdf",
+        "rust": "6a47a87e5d6edafacd87a24d3214dfa81fefe1e61b6c0570bc30e3d043714cdf"
+      },
+      "results": {
+        "single": "397a87d4ee869caa437be6b4403460f6e6cdc4d11f12ffad053f2c82a9246fd7",
+        "stripes": "397a87d4ee869caa437be6b4403460f6e6cdc4d11f12ffad053f2c82a9246fd7",
+        "rust": "397a87d4ee869caa437be6b4403460f6e6cdc4d11f12ffad053f2c82a9246fd7"
+      },
+      "us": {
+        "stripes": [
+          105.05600273609161,
+          95.48799693584442,
+          95.551997423172,
+          95.61599791049957,
+          95.48799693584442,
+          95.71199864149094,
+          95.42399644851685,
+          95.2640026807785,
+          95.77599912881851,
+          97.05600142478943,
+          95.8079993724823,
+          97.08800166845322
+        ],
+        "rust": [
+          61.02399900555611,
+          60.35200133919716,
+          60.5119988322258,
+          60.63999980688095,
+          60.32000109553337,
+          60.80000102519989,
+          60.5119988322258,
+          60.35200133919716,
+          60.60799956321716,
+          60.63999980688095,
+          60.575999319553375,
+          60.32000109553337
+        ]
+      },
+      "original": [
+        "8e9cc15ca93e56892ffc20796feccb8d9daa77413f761a27dcaa6dc7c3357c95",
+        "9f81af06bca7a60cbf16c32d950def2d91055d3ea06914e93b2b323ded48fde4"
+      ]
+    },
+    {
+      "index": 80,
+      "path": "model.language_model.hyper_connection_mixer",
+      "rows": 128,
+      "inputs": "1bd52035502cff6f92ba66ac2c9c068608c5252afa7b35891a4ad6a6696f7688",
+      "weights": [
+        "f68fcf9ef012497b7c8c8c164b5e21f038e48b1074d5a6a4ff37cb5afde99645",
+        "48e55d25fc24907730abfd49bc1a4a438f4dbbd4e3eea5e8c1fd4be804a77c71"
+      ],
+      "partials": {
+        "stripes": "1d0592ff0cde52871ac89c9872883caca01541e7d002b8051e4d17dca86bf3fa",
+        "rust": "1d0592ff0cde52871ac89c9872883caca01541e7d002b8051e4d17dca86bf3fa"
+      },
+      "reduced": {
+        "single": "af8213bf83fcea2c2901c7ff877bc2ec99512c179a077699ccd7dbe90de6dfb8",
+        "rust": "af8213bf83fcea2c2901c7ff877bc2ec99512c179a077699ccd7dbe90de6dfb8"
+      },
+      "activated": {
+        "single": "4723384189f9a30665b30889d9ee9aa106d13a514893f86a9a5c8402c71b4cec",
+        "rust": "4723384189f9a30665b30889d9ee9aa106d13a514893f86a9a5c8402c71b4cec"
+      },
+      "results": {
+        "single": "b2270925bb6ad047a42760be3805f0a4ee4a0276fbe52824782989efcbe9b748",
+        "stripes": "b2270925bb6ad047a42760be3805f0a4ee4a0276fbe52824782989efcbe9b748",
+        "rust": "b2270925bb6ad047a42760be3805f0a4ee4a0276fbe52824782989efcbe9b748"
+      },
+      "us": {
+        "stripes": [
+          107.51999914646149,
+          97.9200005531311,
+          99.16800260543823,
+          99.2640033364296,
+          99.35999661684036,
+          99.13600236177444,
+          99.42399710416794,
+          99.55199807882309,
+          99.23200309276581,
+          99.55199807882309,
+          99.20000284910202,
+          99.42399710416794
+        ],
+        "rust": [
+          60.80000102519989,
+          62.272001057863235,
+          60.95999851822853,
+          62.39999830722809,
+          61.02399900555611,
+          60.5119988322258,
+          60.63999980688095,
+          61.055999249219894,
+          60.60799956321716,
+          62.55999952554703,
+          61.055999249219894,
+          60.54399907588959
+        ]
+      },
+      "original": [
+        "f44ff7b7a0e7790ec4c6faa4db0dc2e823b09f3aa3247e46e5e7a2b8a7e34392",
+        "0a9cb5d8e85a890f9b17913ea251b03308cc68ae30d624745686face0887b949"
+      ]
+    }
+  ],
+  "format": "int8",
+  "verified": "8fb7ff8452e1d70c2ca4bd56085417161abec21bc5e13a0a5d77da0df4be107d"
+}

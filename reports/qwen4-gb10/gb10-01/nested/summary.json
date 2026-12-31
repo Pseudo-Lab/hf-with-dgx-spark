@@ -1,0 +1,313 @@
+{
+  "conversion": {
+    "digest": "f54c3c7d473bb412157437f3405a87395f8a2a68ce4ca84d8faa37061bf1e894",
+    "encode_s": 3.904200312,
+    "tile_s": 0.322464847,
+    "prepare_s": 77.426991346
+  },
+  "peak": 60131632128,
+  "quality": {
+    "2": {
+      "tokens": 1448,
+      "bf16": {
+        "total": 38,
+        "same_output": 6,
+        "correct": 20,
+        "baseline": 22,
+        "gains": 1,
+        "losses": 3
+      },
+      "channel4": {
+        "total": 38,
+        "same_output": 7,
+        "correct": 20,
+        "baseline": 23,
+        "gains": 2,
+        "losses": 5
+      },
+      "tasks": {
+        "kmmlu": {
+          "total": 30,
+          "same_output": 6,
+          "correct": 13,
+          "baseline": 16,
+          "gains": 0,
+          "losses": 3
+        },
+        "ko": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 3,
+          "baseline": 2,
+          "gains": 1,
+          "losses": 0
+        },
+        "en": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 4,
+          "baseline": 4,
+          "gains": 0,
+          "losses": 0
+        }
+      }
+    },
+    "4": {
+      "tokens": 1287,
+      "bf16": {
+        "total": 38,
+        "same_output": 13,
+        "correct": 24,
+        "baseline": 22,
+        "gains": 3,
+        "losses": 1
+      },
+      "channel4": {
+        "total": 38,
+        "same_output": 12,
+        "correct": 24,
+        "baseline": 23,
+        "gains": 4,
+        "losses": 3
+      },
+      "tasks": {
+        "kmmlu": {
+          "total": 30,
+          "same_output": 13,
+          "correct": 18,
+          "baseline": 16,
+          "gains": 3,
+          "losses": 1
+        },
+        "ko": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 2,
+          "baseline": 2,
+          "gains": 0,
+          "losses": 0
+        },
+        "en": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 4,
+          "baseline": 4,
+          "gains": 0,
+          "losses": 0
+        }
+      }
+    },
+    "3": {
+      "tokens": 1105,
+      "bf16": {
+        "total": 38,
+        "same_output": 14,
+        "correct": 23,
+        "baseline": 22,
+        "gains": 3,
+        "losses": 2
+      },
+      "channel4": {
+        "total": 38,
+        "same_output": 12,
+        "correct": 23,
+        "baseline": 23,
+        "gains": 3,
+        "losses": 3
+      },
+      "tasks": {
+        "kmmlu": {
+          "total": 30,
+          "same_output": 14,
+          "correct": 18,
+          "baseline": 16,
+          "gains": 3,
+          "losses": 1
+        },
+        "ko": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 2,
+          "baseline": 2,
+          "gains": 0,
+          "losses": 0
+        },
+        "en": {
+          "total": 4,
+          "same_output": 0,
+          "correct": 3,
+          "baseline": 4,
+          "gains": 0,
+          "losses": 1
+        }
+      }
+    }
+  },
+  "timing": {
+    "wide2": {
+      "target_bytes": 28378242296,
+      "bits": 4.056596278927641,
+      "rates": {
+        "all": 50.66536293815884,
+        "decode": 63.73376836401074,
+        "first_ms": 533.66268875
+      },
+      "paired": [
+        {
+          "all": 50.578118479070056,
+          "decode": 63.608505280660786,
+          "first_ms": 534.1065005
+        },
+        {
+          "all": 50.752908901065474,
+          "decode": 63.859525777502235,
+          "first_ms": 533.218877
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 61.77619338588883,
+          "decode": 64.16176363614133,
+          "first_ms": 92.57210975
+        },
+        "code": {
+          "all": 42.94198190858613,
+          "decode": 63.31144519705788,
+          "first_ms": 974.75326775
+        }
+      }
+    },
+    "p2": {
+      "target_bytes": 20325163256,
+      "bits": 2.9054294756130163,
+      "rates": {
+        "all": 58.896050885385506,
+        "decode": 68.85410820026976,
+        "first_ms": 328.784423625
+      },
+      "paired": [
+        {
+          "all": 58.925368683113156,
+          "decode": 68.87156294692484,
+          "first_ms": 328.1821905
+        },
+        {
+          "all": 58.86676224677361,
+          "decode": 68.83666229880339,
+          "first_ms": 329.38665675
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 67.32029506694651,
+          "decode": 69.50293382548547,
+          "first_ms": 74.044815
+        },
+        "code": {
+          "all": 52.34568146059682,
+          "decode": 68.21728440352514,
+          "first_ms": 583.52403225
+        }
+      }
+    },
+    "p4": {
+      "target_bytes": 28378242296,
+      "bits": 4.056596278927641,
+      "rates": {
+        "all": 50.42904894736366,
+        "decode": 63.502203149404956,
+        "first_ms": 538.2389135
+      },
+      "paired": [
+        {
+          "all": 50.370173722064024,
+          "decode": 63.46609370749921,
+          "first_ms": 540.04799875
+        },
+        {
+          "all": 50.488061966449486,
+          "decode": 63.538353704100174,
+          "first_ms": 536.42982825
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 61.642069298863085,
+          "decode": 63.96736181713364,
+          "first_ms": 91.06745675
+        },
+        "code": {
+          "all": 42.667587738994456,
+          "decode": 63.043760735659035,
+          "first_ms": 985.41037025
+        }
+      }
+    },
+    "p3": {
+      "target_bytes": 24351710456,
+      "bits": 3.481013975106449,
+      "rates": {
+        "all": 53.596892131115354,
+        "decode": 64.79078469348772,
+        "first_ms": 427.985818125
+      },
+      "paired": [
+        {
+          "all": 53.535750841748076,
+          "decode": 64.7440837914058,
+          "first_ms": 429.292771
+        },
+        {
+          "all": 53.65817323477195,
+          "decode": 64.83755301635726,
+          "first_ms": 426.67886525
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 63.24149253465387,
+          "decode": 65.45314495027641,
+          "first_ms": 83.613963
+        },
+        "code": {
+          "all": 46.50472150379807,
+          "decode": 64.141695789868,
+          "first_ms": 772.35767325
+        }
+      }
+    },
+    "wide3": {
+      "target_bytes": 28378242296,
+      "bits": 4.056596278927641,
+      "rates": {
+        "all": 50.44845787129143,
+        "decode": 63.49040794853015,
+        "first_ms": 536.882614375
+      },
+      "paired": [
+        {
+          "all": 50.36437552002884,
+          "decode": 63.361816368982645,
+          "first_ms": 537.06048225
+        },
+        {
+          "all": 50.532821439760546,
+          "decode": 63.619522537757625,
+          "first_ms": 536.7047465
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 61.50674816380154,
+          "decode": 63.82895625727609,
+          "first_ms": 91.3196395
+        },
+        "code": {
+          "all": 42.76054501658966,
+          "decode": 63.15543200739083,
+          "first_ms": 982.44558925
+        }
+      }
+    }
+  }
+}

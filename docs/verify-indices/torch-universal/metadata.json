@@ -1,0 +1,16 @@
+{
+  "name": "verify-indices",
+  "id": "_verify_indices_agnostic_25a250a",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "agnostic"
+  },
+  "python-depends": [],
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "__init__.py": "JaJQpYNgmBs6wuwOedVKb5dVq+1E7+XiGvoyyNhFSK4="
+    }
+  }
+}

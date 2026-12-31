@@ -1,0 +1,650 @@
+{
+  "base": "8d5cd42b5e41fb35607737fe3f4a7df6df57f59b",
+  "runners": {
+    "original": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "snapshot": "eb69a396fa3fa657700437fe0c5bfae5d7ea6a46d32f6f5e1f9c487f24ba3ec7"
+  },
+  "collector": "7e7646832a87df47fb08bc7b941c6c869e93b795dea4033ea6f165b168d693d7",
+  "threads": 1,
+  "arch": "aarch64",
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA GB10",
+  "traces": [
+    {
+      "source": "original",
+      "case": "shared",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "original",
+      "case": "independent",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [],
+      "result": "rejected"
+    },
+    {
+      "source": "original",
+      "case": "correct",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "original",
+      "case": "overlap",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "original",
+      "case": "rebind",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "original",
+      "case": "unchecked",
+      "graph": false,
+      "events": [
+        "host",
+        "device"
+      ],
+      "released": [
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    },
+    {
+      "source": "original",
+      "case": "correct",
+      "graph": true,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "capture",
+        "capture",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "original",
+      "case": "unchecked",
+      "graph": true,
+      "events": [
+        "capture",
+        "host",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    },
+    {
+      "source": "original",
+      "case": "shared",
+      "graph": true,
+      "events": [
+        "benchmark",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "capture",
+        "capture",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "verified"
+    },
+    {
+      "source": "snapshot",
+      "case": "shared",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "snapshot",
+      "case": "independent",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "snapshot",
+      "case": "correct",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [
+        8
+      ],
+      "result": "verified"
+    },
+    {
+      "source": "snapshot",
+      "case": "overlap",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "snapshot",
+      "case": "rebind",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "snapshot",
+      "case": "unchecked",
+      "graph": false,
+      "events": [
+        "host",
+        "device"
+      ],
+      "released": [
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    },
+    {
+      "source": "snapshot",
+      "case": "correct",
+      "graph": true,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "capture",
+        "capture",
+        "host",
+        "host",
+        "device",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "storage": [
+        8
+      ],
+      "result": "verified"
+    },
+    {
+      "source": "snapshot",
+      "case": "unchecked",
+      "graph": true,
+      "events": [
+        "capture",
+        "host",
+        "device"
+      ],
+      "released": [
+        true,
+        true,
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    },
+    {
+      "source": "snapshot",
+      "case": "shared",
+      "graph": true,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    }
+  ],
+  "cost": [
+    {
+      "spec": [
+        "two",
+        1,
+        2,
+        "float32",
+        1
+      ],
+      "bytes": 8,
+      "stride": [
+        2,
+        1
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 512,
+      "held_after": 0,
+      "elapsed_ns": [
+        9296,
+        8528,
+        8192,
+        8048,
+        8128,
+        8096,
+        7872,
+        8049,
+        8064,
+        7904,
+        7856,
+        8048,
+        7680,
+        8176,
+        8192,
+        8080,
+        8032,
+        8080,
+        8160,
+        7872,
+        7857
+      ]
+    },
+    {
+      "spec": [
+        "hidden",
+        1,
+        2048,
+        "bfloat16",
+        1
+      ],
+      "bytes": 4096,
+      "stride": [
+        2048,
+        1
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 4096,
+      "held_after": 0,
+      "elapsed_ns": [
+        9664,
+        7904,
+        8560,
+        8320,
+        7872,
+        8081,
+        7904,
+        7728,
+        7792,
+        7984,
+        7952,
+        8016,
+        8032,
+        8144,
+        7744,
+        8016,
+        7632,
+        7920,
+        7760,
+        7856,
+        7696
+      ]
+    },
+    {
+      "spec": [
+        "vocab",
+        1,
+        248320,
+        "float32",
+        1
+      ],
+      "bytes": 993280,
+      "stride": [
+        248320,
+        1
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 993280,
+      "held_after": 0,
+      "elapsed_ns": [
+        12320,
+        9392,
+        9424,
+        9120,
+        9184,
+        9152,
+        9136,
+        9104,
+        9072,
+        9073,
+        9328,
+        9184,
+        9072,
+        8832,
+        8896,
+        8944,
+        9024,
+        8960,
+        9280,
+        8832,
+        9088
+      ]
+    },
+    {
+      "spec": [
+        "strided",
+        1024,
+        1024,
+        "bfloat16",
+        2
+      ],
+      "bytes": 2097152,
+      "stride": [
+        2048,
+        2
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 2097152,
+      "held_after": 0,
+      "elapsed_ns": [
+        13856,
+        12304,
+        13024,
+        12384,
+        12000,
+        11888,
+        11952,
+        11872,
+        11920,
+        11936,
+        11936,
+        11984,
+        11920,
+        12000,
+        11824,
+        12496,
+        11872,
+        11984,
+        12065,
+        21616,
+        12240
+      ]
+    },
+    {
+      "spec": [
+        "attention",
+        4096,
+        1024,
+        "bfloat16",
+        1
+      ],
+      "bytes": 8388608,
+      "stride": [
+        1024,
+        1
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 8388608,
+      "held_after": 0,
+      "elapsed_ns": [
+        44400,
+        36000,
+        30305,
+        30144,
+        29968,
+        30928,
+        30433,
+        29872,
+        29552,
+        30416,
+        30128,
+        30625,
+        29728,
+        30672,
+        29904,
+        29792,
+        30032,
+        31056,
+        31536,
+        29984,
+        30385
+      ]
+    },
+    {
+      "spec": [
+        "logits",
+        128,
+        248320,
+        "float32",
+        1
+      ],
+      "bytes": 127139840,
+      "stride": [
+        248320,
+        1
+      ],
+      "equal": true,
+      "separate": true,
+      "allocation": 127926272,
+      "held_after": 0,
+      "elapsed_ns": [
+        1160279,
+        1199048,
+        1160407,
+        1158216,
+        1159911,
+        1160248,
+        1165303,
+        1164359,
+        1161319,
+        1160903,
+        1164648,
+        1164071,
+        1167832,
+        1164023,
+        1167992,
+        1230984,
+        1178039,
+        1198696,
+        1166999,
+        1186727,
+        1293432
+      ]
+    }
+  ],
+  "verified": "7708d3f47857ef64aede52fade39b15fd0f174fcc336083f5dc8a7f3968d3a47"
+}

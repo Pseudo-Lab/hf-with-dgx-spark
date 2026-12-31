@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="842" viewBox="0 0 1180 842" role="img" aria-labelledby="title desc">
+<title id="title">Time to finish each answer on DGX Spark</title>
+<desc id="desc">Each bar compares verified decoding with the baseline for that row. BF16 and W3 produce different answers. Times include the prompt and first token.</desc>
+<rect width="1180" height="842" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="38" y="39" font-size="14" fill="#007563" font-weight="700" text-anchor="start">QWEN4-35B-A3B    /    DGX SPARK    /    GREEDY DECODE</text>
+<text x="36" y="84" font-size="33" fill="#102E43" font-weight="700" text-anchor="start">How long did each answer take?</text>
+<text x="38" y="118" font-size="18" fill="#456478" font-weight="400" text-anchor="start">Prompt through final token. Each comparison holds weights and generated IDs fixed.</text>
+<rect x="26.00" y="153" width="1128.00" height="44" fill="#EAF1F5"/>
+<text x="39" y="182" font-size="20" fill="#102E43" font-weight="700" text-anchor="start">BF16</text>
+<text x="146" y="181" font-size="16" fill="#456478" font-weight="400" text-anchor="start">Transformers baseline</text>
+<text x="581" y="181" font-size="15" fill="#456478" font-weight="700" text-anchor="end">Before</text>
+<text x="705" y="181" font-size="15" fill="#007563" font-weight="700" text-anchor="end">MTP</text>
+<text x="864" y="181" font-size="15" fill="#456478" font-weight="700" text-anchor="end">MTP tokens/s</text>
+<text x="1136" y="181" font-size="15" fill="#007563" font-weight="700" text-anchor="end">Speedup</text>
+<text x="40" y="239" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">Data structures</text>
+<text x="330" y="239" font-size="16" fill="#456478" font-weight="400" text-anchor="end">906 tokens</text>
+<text x="350" y="239" font-size="15" fill="#456478" font-weight="700" text-anchor="start">EOS</text>
+<text x="581" y="239" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">65.81 s</text>
+<text x="705" y="239" font-size="17" fill="#007563" font-weight="700" text-anchor="end">13.50 s</text>
+<text x="864" y="239" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">67.11</text>
+<rect x="898.00" y="222" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="235" width="27.29" height="9" fill="#007563"/>
+<text x="1136" y="239" font-size="19" fill="#007563" font-weight="700" text-anchor="end">4.87×</text>
+<rect x="38.00" y="269" width="1100.00" height="1" fill="#DDE6EB"/>
+<text x="40" y="311" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">JSON array</text>
+<text x="330" y="311" font-size="16" fill="#456478" font-weight="400" text-anchor="end">7,630 tokens</text>
+<text x="350" y="311" font-size="15" fill="#456478" font-weight="700" text-anchor="start">EOS</text>
+<text x="581" y="311" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">569.55 s</text>
+<text x="705" y="311" font-size="17" fill="#007563" font-weight="700" text-anchor="end">17.50 s</text>
+<text x="864" y="311" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">435.95</text>
+<rect x="898.00" y="294" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="307" width="4.09" height="9" fill="#007563"/>
+<text x="1136" y="311" font-size="19" fill="#007563" font-weight="700" text-anchor="end">32.54×</text>
+<rect x="38.00" y="341" width="1100.00" height="1" fill="#DDE6EB"/>
+<text x="40" y="383" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">Essay</text>
+<text x="330" y="383" font-size="16" fill="#456478" font-weight="400" text-anchor="end">1,200 tokens</text>
+<text x="350" y="383" font-size="15" fill="#A64418" font-weight="700" text-anchor="start">Limit</text>
+<text x="581" y="383" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">87.38 s</text>
+<text x="705" y="383" font-size="17" fill="#007563" font-weight="700" text-anchor="end">19.98 s</text>
+<text x="864" y="383" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">60.06</text>
+<rect x="898.00" y="366" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="379" width="30.41" height="9" fill="#007563"/>
+<text x="1136" y="383" font-size="19" fill="#007563" font-weight="700" text-anchor="end">4.37×</text>
+<rect x="26.00" y="439" width="1128.00" height="44" fill="#EAF1F5"/>
+<text x="39" y="468" font-size="20" fill="#102E43" font-weight="700" text-anchor="start">W3</text>
+<text x="146" y="467" font-size="16" fill="#456478" font-weight="400" text-anchor="start">GB10, one token per step baseline</text>
+<text x="581" y="467" font-size="15" fill="#456478" font-weight="700" text-anchor="end">Before</text>
+<text x="705" y="467" font-size="15" fill="#007563" font-weight="700" text-anchor="end">MTP</text>
+<text x="864" y="467" font-size="15" fill="#456478" font-weight="700" text-anchor="end">MTP tokens/s</text>
+<text x="1136" y="467" font-size="15" fill="#007563" font-weight="700" text-anchor="end">Speedup</text>
+<text x="40" y="525" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">Data structures</text>
+<text x="330" y="525" font-size="16" fill="#456478" font-weight="400" text-anchor="end">966 tokens</text>
+<text x="350" y="525" font-size="15" fill="#456478" font-weight="700" text-anchor="start">EOS</text>
+<text x="581" y="525" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">15.70 s</text>
+<text x="705" y="525" font-size="17" fill="#007563" font-weight="700" text-anchor="end">7.68 s</text>
+<text x="864" y="525" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">125.70</text>
+<rect x="898.00" y="508" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="521" width="65.08" height="9" fill="#007563"/>
+<text x="1136" y="525" font-size="19" fill="#007563" font-weight="700" text-anchor="end">2.04×</text>
+<rect x="38.00" y="555" width="1100.00" height="1" fill="#DDE6EB"/>
+<text x="40" y="597" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">JSON array</text>
+<text x="330" y="597" font-size="16" fill="#456478" font-weight="400" text-anchor="end">7,230 tokens</text>
+<text x="350" y="597" font-size="15" fill="#456478" font-weight="700" text-anchor="start">EOS</text>
+<text x="581" y="597" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">118.18 s</text>
+<text x="705" y="597" font-size="17" fill="#007563" font-weight="700" text-anchor="end">10.94 s</text>
+<text x="864" y="597" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">660.74</text>
+<rect x="898.00" y="580" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="593" width="12.31" height="9" fill="#007563"/>
+<text x="1136" y="597" font-size="19" fill="#007563" font-weight="700" text-anchor="end">10.80×</text>
+<rect x="38.00" y="627" width="1100.00" height="1" fill="#DDE6EB"/>
+<text x="40" y="669" font-size="17" fill="#102E43" font-weight="700" text-anchor="start">Essay</text>
+<text x="330" y="669" font-size="16" fill="#456478" font-weight="400" text-anchor="end">1,099 tokens</text>
+<text x="350" y="669" font-size="15" fill="#456478" font-weight="700" text-anchor="start">EOS</text>
+<text x="581" y="669" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">17.84 s</text>
+<text x="705" y="669" font-size="17" fill="#007563" font-weight="700" text-anchor="end">10.56 s</text>
+<text x="864" y="669" font-size="17" fill="#102E43" font-weight="400" text-anchor="end">104.11</text>
+<rect x="898.00" y="652" width="133.00" height="9" fill="#9BB1C1"/>
+<rect x="898.00" y="665" width="78.71" height="9" fill="#007563"/>
+<text x="1136" y="669" font-size="19" fill="#007563" font-weight="700" text-anchor="end">1.69×</text>
+<rect x="38.00" y="708" width="1100.00" height="1" fill="#B1C4D3"/>
+<text x="39" y="742" font-size="16" fill="#456478" font-weight="400" text-anchor="start">Gray is the baseline in each row. Green is the median of three runs with MTP and periodic field proposals.</text>
+<text x="39" y="774" font-size="16" fill="#456478" font-weight="400" text-anchor="start">One run per baseline. The essay limit is 1,200 generated tokens. Loading and graph capture are excluded.</text>
+<text x="39" y="808" font-size="16" fill="#102E43" font-weight="700" text-anchor="start">BF16 and W3 outputs differ. Speedups compare decoders within the same weight format.</text>
+</g>
+</svg>

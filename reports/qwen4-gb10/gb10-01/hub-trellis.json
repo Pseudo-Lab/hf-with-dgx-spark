@@ -1,0 +1,418 @@
+{
+  "packages": {
+    "mavis-ai/Qwen4-Small-MoE-Q3T": {
+      "binding": "5452cffab760833af971ef681c1a0457544b79bd226a181d426de3f92e50bb34",
+      "calibration": null,
+      "card": "73561768b41e3e52baf9b9de652ddc3085af7a861d63b708fcd17f55712581f0",
+      "commit": "fa78d08ee6c6df7f368b4b568c905b2c2894474d",
+      "data_free": true,
+      "files": {
+        "drafts/Qwen4-35B-A3B-Draft-Q8-ProposalHead/proposal_head.safetensors": [
+          222495200,
+          "57f1a9932ada98aba270cdc5fe445ecd09cef114b698a1585b16d35e472dde21"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00001-of-00032.safetensors": [
+          8388723,
+          "cc432c292b5817fe27514df322680b281fc62706bf959e59d98f4da5d69092ed"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00002-of-00032.safetensors": [
+          8388720,
+          "baaf40182abd45ef34c6cfb0ab019c4d26c935ff4060bb708768918e070d4bcf"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00003-of-00032.safetensors": [
+          16510,
+          "a7c06c1f45fa036dfb495c90bc1c976135721e938da2bc515efaf05f90e54a77"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00004-of-00032.safetensors": [
+          2228607,
+          "f5b4e431b9f8ab95bae11b141ad3678fb2b569d44405e87194b4219a8fb02ad9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00005-of-00032.safetensors": [
+          2228598,
+          "581395982f1ac19a2bc5b6b3f0813d090395e06a000185a79692a4fa1d6de806"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00006-of-00032.safetensors": [
+          65684,
+          "563e09371a80251451fd30938cbe7aeea393ae55194f656f9678334934da8cfb"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00007-of-00032.safetensors": [
+          16518,
+          "c2413e50070ee5cd6258defa021276fdf219d913d39ae88526c25f8164dd0be7"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00008-of-00032.safetensors": [
+          2228631,
+          "22281da34cc63f1fa88260ef810f7649cfdde3ba6db5e53fa6b2e5c2d3600290"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00009-of-00032.safetensors": [
+          2228622,
+          "1a20860108e0f38f5dabea7395f6bd85e51343e298d74dbdfbcafda73274ff4a"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00010-of-00032.safetensors": [
+          285213042,
+          "958ec4b56f9025557a540ea3d89af61c19b9b140c03db9466ce3eb9a0f5081b5"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00011-of-00032.safetensors": [
+          285213041,
+          "f546a7bf9dbbda625e675acf62fabdf8794a5a33b91a830240e3da48a6e02e22"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00012-of-00032.safetensors": [
+          285213035,
+          "9a7fea7386386b3e9e9035248f5c744f124c235ce7ed47411964263b012949b8"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00013-of-00032.safetensors": [
+          1048695,
+          "7a1df86ae52aa473ef172fb5cead515ed856a1a38754f37e65f82cb9d95f5621"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00014-of-00032.safetensors": [
+          1114467,
+          "42a769402b3e2dc778a431c184c5b1e9ca50f21f768b977eabc734ad01126b66"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00015-of-00032.safetensors": [
+          1114466,
+          "81a2a5969f372f89b85ffaafbfbb6aa1c3af7ff735c849b7bd1880245ab5e464"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00016-of-00032.safetensors": [
+          1114460,
+          "7a0290e687c0ae218ad632ed9a14a09a550ea728fae07347d6db8d3f2e9f896c"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00017-of-00032.safetensors": [
+          4224,
+          "51498bb4b1942afa09cf738765f46b8d651148f3256cfc04af363a835e565eb9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00018-of-00032.safetensors": [
+          65683,
+          "20ef960fcac4e42f86867142bc254952b4247c5a65c36269a838f54ea290aba9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00019-of-00032.safetensors": [
+          16517,
+          "d7713b55dd56756988d6fd7418ee922cf8fcf3c944cb0a833d76a8e43078c6c1"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00020-of-00032.safetensors": [
+          2228628,
+          "32c46768c8f158240473df391de9308de88919ad57f73f73a72a6aa22f1388a9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00021-of-00032.safetensors": [
+          2228619,
+          "8e32fb86a661e64ad6f7b8711a1c5fb6bea092cdb5a53d5b0950b2977b4dfa29"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00022-of-00032.safetensors": [
+          2621582,
+          "18e488036c0e9ad93bc1c87b5e8756eb300c4e5e8a3b7f8107721a82f30889f6"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00023-of-00032.safetensors": [
+          387,
+          "de6816985e06d8b2800a009fbf5cf28cca73b8d4dc37fe7a6507f8647b56c656"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00024-of-00032.safetensors": [
+          387,
+          "f9fb701ec9fbcd4010e14adb528d8a097e1e8ebae74d10dd4e9bc1ca8daa8391"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00025-of-00032.safetensors": [
+          630,
+          "335835846871cadf8ea322aef92cf4bc3c44bc518d5be48c29f970a59e6f71ff"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00026-of-00032.safetensors": [
+          1114433,
+          "59e78b490636db2011b2f88575e915ba5987bb57164fde746e26355869939f76"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00027-of-00032.safetensors": [
+          8913225,
+          "49d96409ace88fe0166424cabe8cac86909be9af45e70914765725e8837dd7fe"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00028-of-00032.safetensors": [
+          630,
+          "dc5bcf28d0211c6051eb7e9e67b72adc018ce72e4a429c948616b72bb38b6db9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00029-of-00032.safetensors": [
+          17826123,
+          "5bce25435edbee0a2247b350e0c9e5c072ffa8da415da8771612aa7e8913af7b"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00030-of-00032.safetensors": [
+          1114433,
+          "d5f0f2bb28e6b2ae2d3ec5a826f017fcbc989978cfdbce742286c89398e5f2e2"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00031-of-00032.safetensors": [
+          4212,
+          "23ddb260377ff40ae0f9a67710e059c98b6e4b493526d3637bc40cbe68a31649"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00032-of-00032.safetensors": [
+          16498,
+          "f05bec2daa93d67eaa85ce468170e201b9955075c81b7995ae342fd1d74ee2dd"
+        ],
+        "model-core-00001-of-00001.safetensors": [
+          3935141992,
+          "4b8b4a874780b8ef884d681e605e7d69d5c7a8f12c04a24e3a663ed45f90544c"
+        ],
+        "model-experts-00001-of-00008.safetensors": [
+          1529626624,
+          "36d172e257d9edaf95bf882db5a4bcd97dd283aa6461b016bef658d88086af20"
+        ],
+        "model-experts-00002-of-00008.safetensors": [
+          1529626624,
+          "821ae6ff3dd72e5e4693f6cd21134ff387f1b5592dab4ca22f88b8090096d80a"
+        ],
+        "model-experts-00003-of-00008.safetensors": [
+          1529626624,
+          "13b4167d76babef91917e76321ccb636e5e7e4f7859bc06484011df7b15b8d45"
+        ],
+        "model-experts-00004-of-00008.safetensors": [
+          1529626624,
+          "b470525882f56d647c9c81dbc0e061186f56f4297ec0ea30ac408bf3dce8e313"
+        ],
+        "model-experts-00005-of-00008.safetensors": [
+          1529626624,
+          "90f48d31a7b831bf11744d6649050051a5698c3c2be6b58bb449cec0399d01d8"
+        ],
+        "model-experts-00006-of-00008.safetensors": [
+          1529626624,
+          "848fd9d7f43cee35ad88fbae8e49bd60cd400fcb91f3d029abf55e23195b9b93"
+        ],
+        "model-experts-00007-of-00008.safetensors": [
+          1529626624,
+          "bbf6919f5d5641585b2fc637bd3c80d0bf7afcb939e694a49c85d8a3513b210b"
+        ],
+        "model-experts-00008-of-00008.safetensors": [
+          1529626624,
+          "4243f76bc73d0f70886968d92126d37e65e3361d4a646bb9edbc54040e2bce85"
+        ]
+      },
+      "index": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "manifest": "a09baa8f8429508b98e961c8e9a65d8a1280a5c5470acad01e2154ebb80bf6d8",
+      "policy": "d4e0925539d595f3efc808163e63f20b8b13b43b6a4e9059d969b7a0170900a6",
+      "revision": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
+      "source": "Qwen/Qwen4-35B-A3B",
+      "table": {
+        "bits": 8,
+        "file": "qelvari-ngram-v2.safetensors",
+        "file_bytes": 23040520192,
+        "file_sha256": "07ceef878d78de9d6de406e4bc54ddebf435d04250d878671c27b566641d0844",
+        "group_size": 32,
+        "header_sha256": "98ae699f9006ddbe22db97edd7465538ec73749336163b3e122221b7ceb09639",
+        "payload_sha256": "d676a03885a49993c493b3519e8d981b5a278b0cae6aa8dff78fbd9e142a9768",
+        "record_stride": 144
+      },
+      "tier": "Q3T"
+    },
+    "mavis-ai/Qwen4-Small-MoE-Q4T": {
+      "binding": "5452cffab760833af971ef681c1a0457544b79bd226a181d426de3f92e50bb34",
+      "calibration": null,
+      "card": "40ff93d555ecb1f0890f134b794a50c2b0ab5a2869fb7bc262e51cdcd950e861",
+      "commit": "2d7d11bdf0a05bc5daf60b4ab29984bcdb091f82",
+      "data_free": true,
+      "files": {
+        "drafts/Qwen4-35B-A3B-Draft-Q8-ProposalHead/proposal_head.safetensors": [
+          222495200,
+          "57f1a9932ada98aba270cdc5fe445ecd09cef114b698a1585b16d35e472dde21"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00001-of-00032.safetensors": [
+          8388723,
+          "cc432c292b5817fe27514df322680b281fc62706bf959e59d98f4da5d69092ed"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00002-of-00032.safetensors": [
+          8388720,
+          "baaf40182abd45ef34c6cfb0ab019c4d26c935ff4060bb708768918e070d4bcf"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00003-of-00032.safetensors": [
+          16510,
+          "a7c06c1f45fa036dfb495c90bc1c976135721e938da2bc515efaf05f90e54a77"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00004-of-00032.safetensors": [
+          2228607,
+          "f5b4e431b9f8ab95bae11b141ad3678fb2b569d44405e87194b4219a8fb02ad9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00005-of-00032.safetensors": [
+          2228598,
+          "581395982f1ac19a2bc5b6b3f0813d090395e06a000185a79692a4fa1d6de806"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00006-of-00032.safetensors": [
+          65684,
+          "563e09371a80251451fd30938cbe7aeea393ae55194f656f9678334934da8cfb"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00007-of-00032.safetensors": [
+          16518,
+          "c2413e50070ee5cd6258defa021276fdf219d913d39ae88526c25f8164dd0be7"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00008-of-00032.safetensors": [
+          2228631,
+          "22281da34cc63f1fa88260ef810f7649cfdde3ba6db5e53fa6b2e5c2d3600290"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00009-of-00032.safetensors": [
+          2228622,
+          "1a20860108e0f38f5dabea7395f6bd85e51343e298d74dbdfbcafda73274ff4a"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00010-of-00032.safetensors": [
+          285213042,
+          "958ec4b56f9025557a540ea3d89af61c19b9b140c03db9466ce3eb9a0f5081b5"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00011-of-00032.safetensors": [
+          285213041,
+          "f546a7bf9dbbda625e675acf62fabdf8794a5a33b91a830240e3da48a6e02e22"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00012-of-00032.safetensors": [
+          285213035,
+          "9a7fea7386386b3e9e9035248f5c744f124c235ce7ed47411964263b012949b8"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00013-of-00032.safetensors": [
+          1048695,
+          "7a1df86ae52aa473ef172fb5cead515ed856a1a38754f37e65f82cb9d95f5621"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00014-of-00032.safetensors": [
+          1114467,
+          "42a769402b3e2dc778a431c184c5b1e9ca50f21f768b977eabc734ad01126b66"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00015-of-00032.safetensors": [
+          1114466,
+          "81a2a5969f372f89b85ffaafbfbb6aa1c3af7ff735c849b7bd1880245ab5e464"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00016-of-00032.safetensors": [
+          1114460,
+          "7a0290e687c0ae218ad632ed9a14a09a550ea728fae07347d6db8d3f2e9f896c"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00017-of-00032.safetensors": [
+          4224,
+          "51498bb4b1942afa09cf738765f46b8d651148f3256cfc04af363a835e565eb9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00018-of-00032.safetensors": [
+          65683,
+          "20ef960fcac4e42f86867142bc254952b4247c5a65c36269a838f54ea290aba9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00019-of-00032.safetensors": [
+          16517,
+          "d7713b55dd56756988d6fd7418ee922cf8fcf3c944cb0a833d76a8e43078c6c1"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00020-of-00032.safetensors": [
+          2228628,
+          "32c46768c8f158240473df391de9308de88919ad57f73f73a72a6aa22f1388a9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00021-of-00032.safetensors": [
+          2228619,
+          "8e32fb86a661e64ad6f7b8711a1c5fb6bea092cdb5a53d5b0950b2977b4dfa29"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00022-of-00032.safetensors": [
+          2621582,
+          "18e488036c0e9ad93bc1c87b5e8756eb300c4e5e8a3b7f8107721a82f30889f6"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00023-of-00032.safetensors": [
+          387,
+          "de6816985e06d8b2800a009fbf5cf28cca73b8d4dc37fe7a6507f8647b56c656"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00024-of-00032.safetensors": [
+          387,
+          "f9fb701ec9fbcd4010e14adb528d8a097e1e8ebae74d10dd4e9bc1ca8daa8391"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00025-of-00032.safetensors": [
+          630,
+          "335835846871cadf8ea322aef92cf4bc3c44bc518d5be48c29f970a59e6f71ff"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00026-of-00032.safetensors": [
+          1114433,
+          "59e78b490636db2011b2f88575e915ba5987bb57164fde746e26355869939f76"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00027-of-00032.safetensors": [
+          8913225,
+          "49d96409ace88fe0166424cabe8cac86909be9af45e70914765725e8837dd7fe"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00028-of-00032.safetensors": [
+          630,
+          "dc5bcf28d0211c6051eb7e9e67b72adc018ce72e4a429c948616b72bb38b6db9"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00029-of-00032.safetensors": [
+          17826123,
+          "5bce25435edbee0a2247b350e0c9e5c072ffa8da415da8771612aa7e8913af7b"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00030-of-00032.safetensors": [
+          1114433,
+          "d5f0f2bb28e6b2ae2d3ec5a826f017fcbc989978cfdbce742286c89398e5f2e2"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00031-of-00032.safetensors": [
+          4212,
+          "23ddb260377ff40ae0f9a67710e059c98b6e4b493526d3637bc40cbe68a31649"
+        ],
+        "drafts/Qwen4-35B-A3B-Draft-Q8/model-00032-of-00032.safetensors": [
+          16498,
+          "f05bec2daa93d67eaa85ce468170e201b9955075c81b7995ae342fd1d74ee2dd"
+        ],
+        "model-core-00001-of-00001.safetensors": [
+          3935141992,
+          "4b8b4a874780b8ef884d681e605e7d69d5c7a8f12c04a24e3a663ed45f90544c"
+        ],
+        "model-experts-00001-of-00008.safetensors": [
+          2032943104,
+          "2df633ebd22806dbad5e6c38d512bc8d80cbc2799d407105b73a9386c6fb5116"
+        ],
+        "model-experts-00002-of-00008.safetensors": [
+          2032943104,
+          "5f2ac1909da523a2958aac36571b4f8d60c6a072dba592b89a431f59dddeb6af"
+        ],
+        "model-experts-00003-of-00008.safetensors": [
+          2032943104,
+          "c51f735bb58919c76eab0b2f3adb01eb77cfc3a8a3e0c0e04f0a08b2ae7177d3"
+        ],
+        "model-experts-00004-of-00008.safetensors": [
+          2032943104,
+          "9a2c242832a451d2f9739574731e2d73d44927a7bac4e4e28ce430569dc9772c"
+        ],
+        "model-experts-00005-of-00008.safetensors": [
+          2032943104,
+          "ac7482188bb4549b351e6cccaf94fbdb68da1b9732b0fbd940e399db90de9cb6"
+        ],
+        "model-experts-00006-of-00008.safetensors": [
+          2032943104,
+          "34f08b7fd985cc1cd5595528c85ca0dfdabefb9436e1406ae37f3a5a0d38b3c6"
+        ],
+        "model-experts-00007-of-00008.safetensors": [
+          2032943104,
+          "5ad98ef3376628d9cd2edc1ab4edde1c95ef0f998bdfa6773824dc02196ecac5"
+        ],
+        "model-experts-00008-of-00008.safetensors": [
+          2032943104,
+          "adf056c344f69aa061856bf8c52573c471d26d4bcf80ea077b770155e4f285f3"
+        ]
+      },
+      "index": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "manifest": "4cdb362319533043d867d1fd62c75d264cbcb5220b04efe5624e1d0517c4f4d3",
+      "policy": "8f3bd866f618df1deb63fb12959a2eb39c1cdc32da7cce2fab04cc3e5bae5fb4",
+      "revision": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
+      "source": "Qwen/Qwen4-35B-A3B",
+      "table": {
+        "bits": 8,
+        "file": "qelvari-ngram-v2.safetensors",
+        "file_bytes": 23040520192,
+        "file_sha256": "07ceef878d78de9d6de406e4bc54ddebf435d04250d878671c27b566641d0844",
+        "group_size": 32,
+        "header_sha256": "98ae699f9006ddbe22db97edd7465538ec73749336163b3e122221b7ceb09639",
+        "payload_sha256": "d676a03885a49993c493b3519e8d981b5a278b0cae6aa8dff78fbd9e142a9768",
+        "record_stride": 144
+      },
+      "tier": "Q4T"
+    },
+    "mavis-ai/Qwen4-Small-NGram-Q8": {
+      "binding": "ec2603d81fef1963a0be0024662605425bd5f3b5bcd880519a152b8e535aefb3",
+      "card": "752254b8f2e9526f619552137f128dd0eec22b7052fd9fd0975fc6691ac2b9f7",
+      "columns": 128,
+      "commit": "815418807c405d6b2b9268037de2ef6d9bd2d116",
+      "files": {
+        "qelvari-ngram-v2.safetensors": [
+          23040520192,
+          "07ceef878d78de9d6de406e4bc54ddebf435d04250d878671c27b566641d0844"
+        ]
+      },
+      "offset": 4096,
+      "rows": 160003584,
+      "table": {
+        "bits": 8,
+        "file": "qelvari-ngram-v2.safetensors",
+        "file_bytes": 23040520192,
+        "file_sha256": "07ceef878d78de9d6de406e4bc54ddebf435d04250d878671c27b566641d0844",
+        "group_size": 32,
+        "header_sha256": "98ae699f9006ddbe22db97edd7465538ec73749336163b3e122221b7ceb09639",
+        "payload_sha256": "d676a03885a49993c493b3519e8d981b5a278b0cae6aa8dff78fbd9e142a9768",
+        "record_stride": 144
+      }
+    }
+  },
+  "qwen": {
+    "c06f0c19d9411aba77f8d5948f69ae825c7161cb": "52b0717b8ea02c1306c84b0c3b64a844a4d79deaa416b7436b33b3c32e851575",
+    "c93e56b88723044caa5fb44d752795e41f7a0cc8": "9383cd97adf1a022919e36056eca0f18f2df64e9a5e8402ea2cc6585d1692c79"
+  }
+}

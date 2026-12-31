@@ -1,0 +1,70 @@
+{
+  "c8_local": {
+    "lossless-plus": 174.71463468956637,
+    "ring-mid": 299.85080017150136
+  },
+  "clusters": 350,
+  "correct": 313,
+  "leaderboard": "2035c6adccb4491143ae83d8b311970d23d8d6ca",
+  "leaders": {
+    "1": [
+      "qwen4-35b-a3b-aldrise-v81",
+      181.263
+    ],
+    "2": [
+      "qwen4-35b-a3b-lex4-v3-mma21",
+      226.68
+    ],
+    "4": [
+      "qwen4-35b-a3b-theapathy-flux-v133",
+      316.033
+    ],
+    "8": [
+      "qwen4-35b-a3b-alssndr0-vllm-5f0f086",
+      482.223
+    ]
+  },
+  "peers": {
+    "hibana-fast-12": {
+      "correct": 299,
+      "correct_min_ratio": 1.2295223178152044,
+      "delta_interval": [
+        -6.444444444444445,
+        0.2222222222222222
+      ],
+      "delta_pp": -3.111111111111111,
+      "ours_only": 35,
+      "peer_faster": 361,
+      "peer_only": 21,
+      "peer_s": 177.199366104,
+      "ratio_interval": [
+        1.1296879506494828,
+        1.3361628788319189
+      ],
+      "same_ids": 126
+    },
+    "sparkles-df": {
+      "correct": 317,
+      "correct_min_ratio": 1.0803566299076517,
+      "delta_interval": [
+        -2.0,
+        4.0
+      ],
+      "delta_pp": 0.8888888888888888,
+      "ours_only": 21,
+      "peer_faster": 338,
+      "peer_only": 25,
+      "peer_s": 213.805814951,
+      "ratio_interval": [
+        0.9947843714106247,
+        1.1735461147328055
+      ],
+      "same_ids": 150
+    }
+  },
+  "replicates": 8192,
+  "same_bf16": 161,
+  "seconds": 228.07187316899999,
+  "seed": 74119,
+  "selection": "e27749df2bafe6bced24bf24da7b06bc602b44be562c620c7e82f98a2ce34c2e"
+}

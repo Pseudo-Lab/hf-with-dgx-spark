@@ -1,0 +1,1628 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "ranked_inputs.py": "0d4d6e5cb83357f564092172879a1ec48123f36f396cb9f8c7bf5e65c8b9e2ba",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_loopback.py": "dcfcfc49adec323efd94db982d1ddfa05a68241a280de5fba3cbd04c7d53bc74",
+    "spark_profile.py": "41c7873b71217edbed99a28656615635369afd09ff0988c6fffae4a238e6bf1b",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "spark_receipts.py": "1e6752fcbd298c77af25b1ef2c87e1ae1d02f992616af3f1da97411085c66dff",
+    "src/exponent.rs": "70d84713372aa77d63feca1832444cd4f1a8ffc1a259641bde70532bb567e0ba",
+    "src/exponent_stage.rs": "e145bfc88243f72776d7cdea57d641103098f54277725089bf6f4a6915343956",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/prefill.rs": "0fd3d815323c98a4cab9137108a5ec6e6d570de2cc1a2843f8ec1ffe5ddf3749",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/staged_prefill.rs": "cb3649d31dcf93ea4e55ee4a41aa6fbf0ab5db75d8d1afc33812dfef2f76abbe",
+    "torch-ext/gb10_qwen4_lowbit/decoder.py": "7afc50b234f58ad7d23e885792b1df581b9da7f3209f3ef3a0cfba4e30b8fe5b",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "4f74f56a038404e15ce05ff2d3e290304c52e7eb749820e91509ccf66005648b",
+    "torch-ext/gb10_qwen4_lowbit/exponent_stage.py": "f865d3f5dedd7fb7c42a93cb80d89161eb55d302472ade79acca67b779954482",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "7ce04e9c98ceacad43217404dfa2e7774d14ae794da709a52f497c49b6af87d2",
+    "torch-ext/gb10_qwen4_lowbit/kernels.py": "418dcd367d3f7023431164ed67acb66a3d843f37ce47ef7b0f32e597d43ef801",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/prompt_mix.py": "1714cf2734c6a60177a48887ebedd4311f03bdee3f3a8cb1b6036605b5e791ba",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "23b571d3a2efabf4825aace07785012eb2ccba873b0b1c66a61b83a3ce60af0d",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "404054a8f6c36e1d967f81de00faba53cb1eb28151349f792f1e49b751238823",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 0,
+  "mode": "w3-shared",
+  "arm": "w3",
+  "command": [
+    "--spark-1024",
+    "w3",
+    "--grouped-query-prefill",
+    "--prompt-heads",
+    "--delta-panels",
+    "--qsa-prompt-tiles",
+    "auto",
+    "--delta-head-order"
+  ],
+  "anchor": "2b7442297918b5ac7df27943d234339dc1194cb8fc778921ce0b5c37dbb176ae",
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "0832000afe6976bf509b8412946ea7bfbb881cf4",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "0832000afe6976bf509b8412946ea7bfbb881cf4",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "0832000afe6976bf509b8412946ea7bfbb881cf4",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "0832000afe6976bf509b8412946ea7bfbb881cf4",
+        "dirty": false
+      }
+    }
+  },
+  "drivers": {
+    "check_hf_prefill.py": "1dd035749bf0ae3f283e13bfbf230a4036e71538b21f138bb377e5515d45f082",
+    "check_hf_wide.py": "bd56c38960a84f81e56e6e509b966baf6c03eab2b22f92a451ba5172cf33e376",
+    "check_hf_panels.py": "2a51655d73487bcfabb16fe7c0f1cfdcd76bdff2b3950de2d7108236cf44baac",
+    "check_hf_cold.py": "5d248d212a440d56d47964e942076795eb034174c3550ff1038725b3cec6d33e",
+    "check_hf_qsa_activity.py": "545536dc2b9a7ac71e1b3cbff2228e8735be7706d197a0aadc6a0377d0f30f9c"
+  },
+  "prompt": {
+    "8192-1": {
+      "input": "a962e0438fe0dd607f77147a3747c166cd93dcbf21d0c214198706877ebbb2a5",
+      "id": 11,
+      "logits": "fde6d2191bdbae36d81c06f8ab41c5448cba1b8e2986fce42bbee0bb1bff4e3b",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "238323457c38f63d6fa311a2444f895c7ff0dd20935dae771a803441a2dd4cdb"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "03a6702b951aab1d080770f6fa644c68e3d4ce64220df03d1b8a278104704004"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "b28ec9b55eceecbdf57a1820c229793704a31a24ccb1f90675cac89c827f3ee5"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 41943040,
+          "sha256": "b34d499ceda8753381462fd6e8ca062e3fae0a2cb6622d5f1ba44c157723799c"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 41943040,
+          "sha256": "85ac4099db5d8ee46c3b322f6688a3857f07bbfb62064b1c5692a36109c454ac"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 2621440,
+          "sha256": "2f5dabefe4c376add2c74676fb53105d24f57e7d082b4e4245d0ca297ed10bee"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "480098007e0007000000310106004b01050081007e04210087020000000001009e015c01c300000092040000a50120000800620211004300640099000100d70008000a000300f0068201000000000000370002000100890002000400000000006f02030005000d00a20238000000bf0800000000000000000502020000005f009d01fb000700070035050600c3030000000026000c0035012b01f3000000171600000b000b000100440037000800d50005003c00000024000000000000001c0002006c015c000f00b401db01130100005f0001000000120000000000080000003c0003000000000000000100040100000000000032050000000002000100000000009d0115000100220011000000e50e0a000a00000000009200010001000a000c002c030000ee067f00070006000000030000000200000014004f0000000300aa037500fe000a00000000008300100002001200150002003800440453048c000000220010001c0000001200000072000c0000000000f500fa032201e0010e000300800d10000200130000001e0af6003702e20600000000ba02ed05060000000800390200005d02000005001000ea044406280023001c012d00840003000100820002000000560000001300060933000000460530000900000054009b000c00d60000005e0023002400b501f900c402100008072f06000014007e000000b800",
+      "routes": "c8f24f6c0df95477191aa84d03f4205ca56d9212cf033ebbe4de21dd6d684e30"
+    },
+    "pp1": {
+      "input": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "id": 1919,
+      "logits": "3aeeeaf528062e55a473b519b4c039751a1294a3f58a4717a440839b9a76a749",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "7c6cfa24fff75458280d89c14a8413aca32584a8fce46ff42a3cbb80f87a2f62"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "db06aa813a8d7801623253852ca92ce0f310e0cad39db8ba1e34e3d655b367c2"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "3c641760fb7f759e1ae823fe2a6fa91bcda20a827a292cc90efc1718aa01a57e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 85381120,
+          "sha256": "f7dfa439a69fdd1633104287038c5cfd8126d2bdc1b7ed8926d79740712b588e"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 85381120,
+          "sha256": "460c1e108e7d3371e064071376816da892b2728088c87e8e91c04b55b9cd8df8"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 5336320,
+          "sha256": "25119cbe690dda645caf146b939affe83b4a441507e2cd25612756e4a3dedb44"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "410020000000b2051b0439099805ba002600300b680ad805ce094d000400e0010500760005050a00d00822001b0001000700f90a5a002a0000006f000100e402490273006b03500012010000250005000600b7000000a900a5009900cd000200a400630431002e002a00000000009e03360000001c0089002204440500000101eb0dba0019004800da0f0100b5000901c30707000600d4071800f90000000e0402004b030d005f0000000c00e9002a001e010600300052031e0097003b00000003001400a00000007006e20289002201470051011900c40107009d005e0001003000fe0400003300010014005a00700003000000570500000000c901f9050a000000150610002b0105004c006511b7015400b404f1033000f902e4009c066900010031020000540d6502230000005202a901b106a10763006d034d070000a80002011701081400001300fa027900a10537005b01eb0201001100a003090006025204b00119001c00050026020b001b004605000012023f00a1074b000e00a302d4000b04fc0000000501000022006000510104063700000086075d0132010600ce013001000053003a0000001e00ab02de20a8054b005e001d011100e90012005400e7002001000004002d043b01df0100007d02bf06010027000000e6004a000700030085180d00630057060000300078003200140000006f000000e904b501",
+      "routes": "e93f4a61ac39b8db746106d230917bb4ca71605bbf7455a33b877c0948353f06"
+    },
+    "32768-table": {
+      "input": "aa0ca5c65c651b5ea16e735d239fb4768c32be9390c3f6931abdc55308fc62a3",
+      "id": 91,
+      "logits": "cd06e03a968ae64c5295fb607634a179c5891a336814d678c1f7f4e31c751720",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "2d55b80942d2b7c1c68bf5a41c13c98458105c43b202e30a80ddfe3b70bf7e12"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "3c888be5bd44b37e9ace892f1818d0bd2d35a665768caaa85a33709e94b63b1d"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "7628235a78fbc4c74e08ad3d90cba7c4d9ae639c9585b6de1fcd7a0acf8f9c37"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "1b8acd38975a5ffc45ebd4efc28684958fdaa4a3587336437c8b788749af6c91"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "e423ca76fd9fed81f9f91720bb56f145353a2c37431bfdc4e96e6605ac5ab3ad"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 10323200,
+          "sha256": "2eeb0968599c32f836dd1c73cd02bd2ad11f2017c316051bfc6cf6698b456e1a"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "d8ae080066c786d4d29f5955691c8d496d6fed58081c4e88dd0a6e377f97db6a"
+        }
+      },
+      "layer17": "6e015a00000002009e0230074401aa020d00040422608e006718a8004f005303a2000a116b300d0009000000b3005b000000530f5a00e9000000140000000d06ab0005007623860000000000010002000900020000005d000f0008193f0868080600db00c40100004e0295000000380002000d00a2002a002b530000000026010a0011008d00ac0002002900e5020100560000008604b90d7804dc0000003a3c5e0ff40000000d00b4021500c7001a000300060019005f02030000000d0399000a00020026006c00fa002900d1001900010039002900650200001e001c000e000500d90100000f00e00599003800040012000000140000000000130155001a00000095000c016c0000003e007b011a070500970015000e006c0a0600010059004201e9070000530fb70000000b00fa00ca00480021004800b7004f01a6021f0068000a00083a010001000700420022055300ba02000000008900d1016b0058040823500605020000020000002f01d1001f000000dc162c085500ed065c002b033909710703000a004d000300080011170000dd2690000000720a65031900010001004b00000089003400560048007f2ce50e830016023401cc0045110300330070000e038e00d0000200ad025f01f7021100a3001d0100000100f90006000d000500f802342e0000e900c403460010003800c3009400000006001901d8073c00",
+      "routes": "f7944ef186898aba1f68f3d1341943005829a9b85314f19abec9780855ed3c25"
+    },
+    "32768-1": {
+      "input": "fc464266cddd0e827e1344eac34c032e68fccb33c4c8aab4451a94e10bcb0882",
+      "id": 5721,
+      "logits": "8ce3f3d82d41d208b80caafcf1331be519559bf5bb38b2f1adc5a6b45d70abfd",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "953df0a30d81c11a44cbc892127abc1e0fd818747c37b7e7df57e891deb7432e"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "778a9eb179ebd04c0d1eccf0d8710357a1879ec3eb7961824363bec050177d75"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "e79eaadd2d11d71d95093e5420f62f70cfecceef0140ca140f4c46b2b70d310e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 167772160,
+          "sha256": "ee6f7ec0bb3c014ac577b91ece3666571fce53fcac647f63415b8c9ffe7f1d03"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 167772160,
+          "sha256": "46c8a4f3cce7cca5dbae0e920e5071bf618ae16f5850e8785191c42e44656599"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 10485760,
+          "sha256": "08f8f9b156d9bc37c13dd89f947a112b8a3605b3fe7edece416e2f2bbcb354c7"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "34006502f41601000000fc000800ab030100560238093e00a20400000300010002024901210100002903000062055100e70578030f001a00f50be90303009101090003000200923a3201000000001f00160000000300ed020200250000008e024103020004008400e00b180e000021080000000000000000ca09050000002f02fd08e20005001500750c9804410500000100780d8110bf04b804fe0000007d3f0d000e00110008009808a5021200eb004a077e010000170000000100010058120800c900540050075a01ac07850100005f00000015002600000001000e000000440f03000000000000000000ba04000000000000140e000000000000010015000000970d120000000d00020000006a1e23060d00000000003e0101000200080013008d070000f8056b050700c50d010011000000010000006200140100000200250bfe172d010700000009003b02080001000b001400060020042a03b40a7f0000002b0047006c09050005000400ff046200000000001401af06dc0a6f0619000500c8210c00020010000000da12db001901350c00000000eb068a3e0f0000000900550ac503bc0100000a0013004f0c540588024800cc0141001c1a65010100750301000000271700002400f02e31006a02bb033b00f1000000370996150400a2073a015e0026004e001d01a911c4130f00540ec31c0000d700d6000000a400",
+      "routes": "b3a7bbe1ad1633567bc327fb2f4acd46d8159555ceece82925d85e785855deef"
+    }
+  },
+  "events": {
+    "8192-1": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "w3_fused_one_up": 40,
+      "w3_fused_short_up": 40,
+      "w3_fused_mid_up": 40,
+      "w3_fused_long_up": 40,
+      "w3_fused_short_down": 40,
+      "w3_fused_mid_down": 40,
+      "w3_fused_long_down": 40,
+      "routed": 40
+    },
+    "pp1": {
+      "residual": 80,
+      "job_transfer": 40,
+      "extended_w3": 40,
+      "w3_inverse": 40,
+      "w3_fused_one_up": 40,
+      "w3_fused_short_up": 40,
+      "w3_fused_mid_up": 40,
+      "w3_fused_long_up": 40,
+      "w3_fused_short_down": 40,
+      "w3_fused_mid_down": 40,
+      "w3_fused_long_down": 40,
+      "routed": 40
+    },
+    "32768-table": {
+      "residual": 80,
+      "job_transfer": 40,
+      "extended_w3": 40,
+      "w3_inverse": 40,
+      "w3_fused_one_up": 40,
+      "w3_fused_short_up": 40,
+      "w3_fused_mid_up": 40,
+      "w3_fused_long_up": 40,
+      "w3_fused_short_down": 40,
+      "w3_fused_mid_down": 40,
+      "w3_fused_long_down": 40,
+      "routed": 40
+    },
+    "32768-1": {
+      "residual": 80,
+      "job_transfer": 40,
+      "extended_w3": 40,
+      "w3_inverse": 40,
+      "w3_fused_one_up": 40,
+      "w3_fused_short_up": 40,
+      "w3_fused_mid_up": 40,
+      "w3_fused_long_up": 40,
+      "w3_fused_short_down": 40,
+      "w3_fused_mid_down": 40,
+      "w3_fused_long_down": 40,
+      "routed": 40
+    }
+  },
+  "answer": {},
+  "calls": [],
+  "complete": [],
+  "activity": {
+    "8192-1": [
+      {
+        "layer": 3,
+        "mask": "3d26813302798c95ee7857703d79b60e0bb3b15219261409d6136d2ac2d4f7d0",
+        "2": {
+          "bins": [
+            6046,
+            104200,
+            141783,
+            103047,
+            177404
+          ],
+          "quarters": 2088406,
+          "empty_words": 0
+        },
+        "4": {
+          "bins": [
+            2880,
+            23227,
+            64369,
+            60361,
+            115403
+          ],
+          "quarters": 1234635,
+          "empty_words": 0
+        },
+        "hashes": {
+          "q": "6c35348f166b91f8ff97316230aa621eeab1b939b01a3c79f3b04945dd120e7b",
+          "k": "11f9a945fa0d41604d32e218fd4766a41e41fbb41577649314c04eb42d080edf",
+          "v": "af1af619d6920e7c5f2c36dcbd33d6e44f6d8f5a98d5e04be3845bb12bf77013",
+          "out": "f4be1d37d73c00a1059ffd95a6d2a15fd3dcdd6a7f71f0d52fa3cf6cfad9709c"
+        }
+      },
+      {
+        "layer": 7,
+        "mask": "1e0f78d2048e821131b1b82b634471a448c7f0d225c6e0b05b0b728d37ed6052",
+        "2": {
+          "bins": [
+            6079,
+            93307,
+            180730,
+            108832,
+            143532
+          ],
+          "quarters": 2059292,
+          "empty_words": 0
+        },
+        "4": {
+          "bins": [
+            2881,
+            19661,
+            84550,
+            68059,
+            91089
+          ],
+          "quarters": 1196826,
+          "empty_words": 0
+        }
+      },
+      {
+        "layer": 11,
+        "mask": "0ad3dfa0cea7d4147de7d238b5ccda44c506e6fddc0e6ab9d4601317ad1213a9",
+        "2": {
+          "bins": [
+            6343,
+            65775,
+            140838,
+            158265,
+            161259
+          ],
+          "quarters": 2172007,
+          "empty_words": 1
+        },
+        "4": {
+          "bins": [
+            2890,
+            11373,
+            47341,
+            90304,
+            114332
+          ],
+          "quarters": 1296961,
+          "empty_words": 0
+        }
+      },
+      {
+        "layer": 15,
+        "mask": "334a4eb3a476de15188697324189651dd89a249a6f5ee7c12a7896474bc2ced4",
+        "2": {
+          "bins": [
+            8930,
+            63508,
+            127685,
+            176907,
+            155450
+          ],
+          "quarters": 2203863,
+          "empty_words": 61
+        },
+        "4": {
+          "bins": [
+            3073,
+            12490,
+            46021,
+            92111,
+            112545
+          ],
+          "quarters": 1315336,
+          "empty_words": 2
+        }
+      },
+      {
+        "layer": 19,
+        "mask": "589b823694c27ea7cbc7fca9215fee57cbb1aa70b1e0416648aea9cf47ffbaa3",
+        "2": {
+          "bins": [
+            32713,
+            72178,
+            107801,
+            142331,
+            177457
+          ],
+          "quarters": 2101880,
+          "empty_words": 873
+        },
+        "4": {
+          "bins": [
+            11539,
+            26101,
+            46451,
+            71075,
+            111074
+          ],
+          "quarters": 1190988,
+          "empty_words": 287
+        },
+        "hashes": {
+          "q": "613efe2f9b3d32eacf3632f08e30b462d55cdd4f8e7f68539d226d113766a11e",
+          "k": "697cf4e23bb2f676e0bc69a2e3582dd957ffc822fc0f03b9e160b37dc17f5af0",
+          "v": "373f684694fde966d241248c0788ba5985e7892126edf6db76704288cb7ce85f",
+          "out": "e5bc90e4eae0900ebc25227f6b911327ab701f00db7ada1355baba37cc345b25"
+        }
+      },
+      {
+        "layer": 23,
+        "mask": "23088de7868ca81ab98374ab7fd21ab9ecb94a133cc67b2a17a107a30a83f94d",
+        "2": {
+          "bins": [
+            14378,
+            61234,
+            144495,
+            136867,
+            175506
+          ],
+          "quarters": 2254842,
+          "empty_words": 209
+        },
+        "4": {
+          "bins": [
+            3783,
+            12858,
+            56434,
+            73531,
+            119634
+          ],
+          "quarters": 1336919,
+          "empty_words": 12
+        }
+      },
+      {
+        "layer": 27,
+        "mask": "4e10e925bd62135f61fadb4eee164e4db4b7fbca9c133c0610dae996efeace4d",
+        "2": {
+          "bins": [
+            6258,
+            69787,
+            197413,
+            128745,
+            130277
+          ],
+          "quarters": 2106357,
+          "empty_words": 1
+        },
+        "4": {
+          "bins": [
+            2885,
+            12143,
+            80877,
+            80180,
+            90155
+          ],
+          "quarters": 1241561,
+          "empty_words": 0
+        }
+      },
+      {
+        "layer": 31,
+        "mask": "0fea7d654bb18c2bb3151d2e3584ab7cae0de6c314c28f7f6b5eebc1e1068d88",
+        "2": {
+          "bins": [
+            9475,
+            100068,
+            150719,
+            110915,
+            161303
+          ],
+          "quarters": 2107817,
+          "empty_words": 65
+        },
+        "4": {
+          "bins": [
+            3217,
+            24608,
+            71526,
+            63497,
+            103392
+          ],
+          "quarters": 1228974,
+          "empty_words": 4
+        }
+      },
+      {
+        "layer": 35,
+        "mask": "faa268a5de742f8fe8fb65995a6a2099e0afc4d2d078f9b77c56933757ed4976",
+        "2": {
+          "bins": [
+            6233,
+            92865,
+            148945,
+            129631,
+            154806
+          ],
+          "quarters": 2109007,
+          "empty_words": 0
+        },
+        "4": {
+          "bins": [
+            2886,
+            19482,
+            66258,
+            73460,
+            104154
+          ],
+          "quarters": 1245163,
+          "empty_words": 0
+        }
+      },
+      {
+        "layer": 39,
+        "mask": "f78d7dd301b67fb38c32143af61d575a33ef10dd14635f79f0db492338f69428",
+        "2": {
+          "bins": [
+            5952,
+            77330,
+            181334,
+            123900,
+            143964
+          ],
+          "quarters": 2070665,
+          "empty_words": 0
+        },
+        "4": {
+          "bins": [
+            2880,
+            14983,
+            76496,
+            68032,
+            103849
+          ],
+          "quarters": 1228720,
+          "empty_words": 0
+        },
+        "hashes": {
+          "q": "23c8a2fa31aed6fa289b04ff28bf196b5ab2702afc448b8ea7c05f4cd4ac948b",
+          "k": "111bf0719769bf84af88fa33529c9c7c805648e064baa1e1c3cd55b18c00410e",
+          "v": "ad05fc5df8fe940b5777d5e3516b2b324b18c99a4f6a06edad31687277b12ee6",
+          "out": "a977f0f1b7949ccb4a4566ab9c32ce1882b3f746fa2e97a980b95e5b86a15767"
+        }
+      }
+    ],
+    "pp1": [
+      {
+        "layer": 3,
+        "mask": "f2d5dba155f24ee76a4c8a14a4e222c902d97c3df1db534b01bfa2653feb0ef4",
+        "2": {
+          "bins": [
+            484415,
+            555541,
+            549146,
+            334546,
+            289728
+          ],
+          "quarters": 5073086,
+          "empty_words": 21317
+        },
+        "4": {
+          "bins": [
+            145984,
+            209856,
+            284050,
+            235653,
+            231145
+          ],
+          "quarters": 3358809,
+          "empty_words": 5421
+        },
+        "hashes": {
+          "q": "97fa63c7e022eb9942ecd5813c3af188f536badd140ea2be46a23fa15c414293",
+          "k": "36dbcb761b827e942424be21856e548025f7bb0ded44178fe8f30d10247d131b",
+          "v": "f921c3b3fb73c8414fbe5eccda6d3c592d2f0893a0e79fbbd0e351f37d8e0f2e",
+          "out": "efde624362f0e69698e75f1bceeb77f695827617857107991319f2e3649c6542"
+        }
+      },
+      {
+        "layer": 7,
+        "mask": "e6a9eac5f6da663334e74cab6b68224cce9ac355d7c49379eddb5c663f7cfeca",
+        "2": {
+          "bins": [
+            679549,
+            476327,
+            404288,
+            310274,
+            342938
+          ],
+          "quarters": 5101803,
+          "empty_words": 43336
+        },
+        "4": {
+          "bins": [
+            237827,
+            207952,
+            212096,
+            195422,
+            253391
+          ],
+          "quarters": 3299495,
+          "empty_words": 11868
+        }
+      },
+      {
+        "layer": 11,
+        "mask": "f1f87779474d2bd93ce8d821c085e631c8ac9dbe019944590aaea2a7076c22e6",
+        "2": {
+          "bins": [
+            724022,
+            444735,
+            368587,
+            302534,
+            373498
+          ],
+          "quarters": 5224863,
+          "empty_words": 50132
+        },
+        "4": {
+          "bins": [
+            255499,
+            199764,
+            194448,
+            186556,
+            270421
+          ],
+          "quarters": 3366424,
+          "empty_words": 13553
+        }
+      },
+      {
+        "layer": 15,
+        "mask": "9e69300eb3f9f965461165d764c338f27568363f0f711e8958818dd92bfe0e31",
+        "2": {
+          "bins": [
+            818826,
+            395139,
+            306538,
+            266994,
+            425879
+          ],
+          "quarters": 5309863,
+          "empty_words": 81550
+        },
+        "4": {
+          "bins": [
+            293785,
+            185605,
+            164499,
+            160665,
+            302134
+          ],
+          "quarters": 3441562,
+          "empty_words": 22881
+        }
+      },
+      {
+        "layer": 19,
+        "mask": "5319fa554d959516540bb157fdd16a5ff9d8585369bf30eda66e7667ebcbed09",
+        "2": {
+          "bins": [
+            782297,
+            385913,
+            329124,
+            292376,
+            423666
+          ],
+          "quarters": 5304542,
+          "empty_words": 94483
+        },
+        "4": {
+          "bins": [
+            289244,
+            178006,
+            172142,
+            171178,
+            296118
+          ],
+          "quarters": 3366270,
+          "empty_words": 30233
+        },
+        "hashes": {
+          "q": "30eff596745e4ce9896fb6b2323c7a1a29ab03150f9c02be25824739d2540d0a",
+          "k": "d63ecf5e41afb26368ac40d3f1914717cee8c7620d4fba46d6914155de760164",
+          "v": "d474b3a53a07be3e1bb6b39b235eb1ec50b780c10fc6a397ff33af822b3590bb",
+          "out": "96ba4c670222cb485dd9d73eaf58b565bad3a2deec205164bf39518b6cd0e006"
+        }
+      },
+      {
+        "layer": 23,
+        "mask": "50046bbda652ee6ad20d52751ec0327a36ec808ab80ee76d5b825318cade0bd7",
+        "2": {
+          "bins": [
+            699796,
+            455634,
+            346766,
+            296336,
+            414844
+          ],
+          "quarters": 5419465,
+          "empty_words": 50917
+        },
+        "4": {
+          "bins": [
+            235678,
+            201084,
+            184347,
+            181184,
+            304395
+          ],
+          "quarters": 3547010,
+          "empty_words": 12752
+        }
+      },
+      {
+        "layer": 27,
+        "mask": "c38275eae244e3f390c992efb928a70c32cdad9f11d0991695ea44e2187f8398",
+        "2": {
+          "bins": [
+            683254,
+            466920,
+            367966,
+            305735,
+            389501
+          ],
+          "quarters": 5331703,
+          "empty_words": 45961
+        },
+        "4": {
+          "bins": [
+            236286,
+            203909,
+            191350,
+            187710,
+            287433
+          ],
+          "quarters": 3466374,
+          "empty_words": 12402
+        }
+      },
+      {
+        "layer": 31,
+        "mask": "86b1ecf7ad355654e07b14d1928a0482880a1a85104dae5227b54777b51ad34b",
+        "2": {
+          "bins": [
+            662281,
+            494337,
+            370265,
+            296046,
+            390447
+          ],
+          "quarters": 5341952,
+          "empty_words": 39639
+        },
+        "4": {
+          "bins": [
+            226398,
+            214393,
+            196242,
+            183661,
+            285994
+          ],
+          "quarters": 3462736,
+          "empty_words": 10305
+        }
+      },
+      {
+        "layer": 35,
+        "mask": "01d1fed0d1cec4c92fb03fd02ed25264a4f31bd4d40256e226ca36d73385be60",
+        "2": {
+          "bins": [
+            551166,
+            554778,
+            428563,
+            319325,
+            359544
+          ],
+          "quarters": 5301749,
+          "empty_words": 22216
+        },
+        "4": {
+          "bins": [
+            182337,
+            230574,
+            223208,
+            200483,
+            270086
+          ],
+          "quarters": 3424869,
+          "empty_words": 6052
+        }
+      },
+      {
+        "layer": 39,
+        "mask": "cdceabff2ccb8b2e94df98697577e3dbe027735b31db02026b563fba0ae67cac",
+        "2": {
+          "bins": [
+            590135,
+            515485,
+            424995,
+            330755,
+            352006
+          ],
+          "quarters": 5269676,
+          "empty_words": 31176
+        },
+        "4": {
+          "bins": [
+            195381,
+            215345,
+            218065,
+            209216,
+            268681
+          ],
+          "quarters": 3441036,
+          "empty_words": 8076
+        },
+        "hashes": {
+          "q": "ed0fd05534931294f4a7101362ec054035351a98eacdab5e809da6c2a248427c",
+          "k": "1b04f7d92ca1d282cc4899c75058d19ee0644f99eab6b748fb42c80886b0a803",
+          "v": "b284f58c522c38b13ef1233d803c9de7806a4b3ed3361cbbe875e59c4f4ebc86",
+          "out": "aeb0c5c4a2ec721e7174b6aab798c3ab172c026880f6cbafe1f9e3bd22fe5ffa"
+        }
+      }
+    ],
+    "32768-table": [
+      {
+        "layer": 3,
+        "mask": "03d90988d40b9c958151693d30d143d085f84ccefc4e3e25a9588f4a3db62cd8",
+        "2": {
+          "bins": [
+            3542606,
+            2477512,
+            1224954,
+            571237,
+            409227
+          ],
+          "quarters": 10479851,
+          "empty_words": 282757
+        },
+        "4": {
+          "bins": [
+            1303859,
+            1237565,
+            804104,
+            464038,
+            303202
+          ],
+          "quarters": 7175105,
+          "empty_words": 73261
+        },
+        "hashes": {
+          "q": "e04b5ad840a29de9cb31d74607142c1a4a3a752559d70c8a92854079d9c99a9b",
+          "k": "e0bdaecc759e82be89f121dd2041a99685b92f20ff3c6a08ffcb09c23ae5ac4d",
+          "v": "428026ad679f22bf557fe760b2eec7841d2ae7ddd01324afcf171e561069f521",
+          "out": "7785deec7c4b0e8ba58b0cfa3a017cfc9ab2e0490f21004b803e0b98f8d33c00"
+        }
+      },
+      {
+        "layer": 7,
+        "mask": "ddf68d5f55a64d823af0b0e7a325173017a79af7ec6773b5156a10d9f10728d1",
+        "2": {
+          "bins": [
+            4182930,
+            1923671,
+            1078003,
+            611664,
+            429268
+          ],
+          "quarters": 10184500,
+          "empty_words": 373603
+        },
+        "4": {
+          "bins": [
+            1675701,
+            998746,
+            671923,
+            440849,
+            325549
+          ],
+          "quarters": 6844478,
+          "empty_words": 111189
+        }
+      },
+      {
+        "layer": 11,
+        "mask": "e5d99044a0965595761841116c5136f2be02aeeaf60ac841bb4b5b19782e7e06",
+        "2": {
+          "bins": [
+            4167518,
+            1858164,
+            1064518,
+            650112,
+            485224
+          ],
+          "quarters": 10404805,
+          "empty_words": 432395
+        },
+        "4": {
+          "bins": [
+            1671386,
+            948725,
+            643295,
+            466492,
+            382870
+          ],
+          "quarters": 7084297,
+          "empty_words": 135751
+        }
+      },
+      {
+        "layer": 15,
+        "mask": "220c75b0358d5586293b9598eb19a5d7423a5d65f9427ca0369fbd7a2ad1a614",
+        "2": {
+          "bins": [
+            4346363,
+            1665056,
+            929761,
+            606590,
+            677766
+          ],
+          "quarters": 11053388,
+          "empty_words": 546309
+        },
+        "4": {
+          "bins": [
+            1712798,
+            873428,
+            563849,
+            426265,
+            536428
+          ],
+          "quarters": 7760424,
+          "empty_words": 171348
+        }
+      },
+      {
+        "layer": 19,
+        "mask": "3b4e63b62996dbcb654f93e655b4b9efede32ff5076da2ec10b0f08f23ed24a1",
+        "2": {
+          "bins": [
+            4060595,
+            1773861,
+            1018411,
+            665302,
+            707367
+          ],
+          "quarters": 11598751,
+          "empty_words": 472099
+        },
+        "4": {
+          "bins": [
+            1496695,
+            932750,
+            632352,
+            472876,
+            578095
+          ],
+          "quarters": 8277892,
+          "empty_words": 128854
+        },
+        "hashes": {
+          "q": "11e6f1e9a0740cd0036935ae80c4efa52b4c3ce2672578187946e678954f330f",
+          "k": "b7d478049220ac0f3a51031587cbb2ea9f5ac5179012fae41b85a0c0d77ed182",
+          "v": "75f577f39b9254f1e02be3e5179f6033ba4f3625f85dc4ca46a59d6473abefdd",
+          "out": "0f58fb9f9804b7d13e9438b78a2f54c8f456aa989d278f91105bf2a4ac0a224f"
+        }
+      },
+      {
+        "layer": 23,
+        "mask": "df4dae3586a3a38149ea17adfd92b49d091a294ec35bf51f6aa5299d1e3939bf",
+        "2": {
+          "bins": [
+            3970036,
+            1842026,
+            1075190,
+            674772,
+            663512
+          ],
+          "quarters": 11657140,
+          "empty_words": 426384
+        },
+        "4": {
+          "bins": [
+            1454013,
+            950979,
+            666064,
+            491168,
+            550544
+          ],
+          "quarters": 8325131,
+          "empty_words": 114115
+        }
+      },
+      {
+        "layer": 27,
+        "mask": "5c28ef6ef2d682060c6f4bf0199e69f379283e6660ae75fe8894e4918a547af5",
+        "2": {
+          "bins": [
+            3440823,
+            2250271,
+            1332784,
+            726714,
+            474944
+          ],
+          "quarters": 11606486,
+          "empty_words": 303955
+        },
+        "4": {
+          "bins": [
+            1195855,
+            1073862,
+            826414,
+            579239,
+            437398
+          ],
+          "quarters": 8406598,
+          "empty_words": 74623
+        }
+      },
+      {
+        "layer": 31,
+        "mask": "88d15cf950e3447699863d7778447b71e8344c63ffc386406df30aec5a508b02",
+        "2": {
+          "bins": [
+            3553603,
+            2174726,
+            1245111,
+            711860,
+            540236
+          ],
+          "quarters": 11661812,
+          "empty_words": 312258
+        },
+        "4": {
+          "bins": [
+            1251421,
+            1054846,
+            771236,
+            552203,
+            483062
+          ],
+          "quarters": 8414143,
+          "empty_words": 79124
+        }
+      },
+      {
+        "layer": 35,
+        "mask": "86eda37c9c01da73fbc309eb8876d95a641c03990429e6d6e7b68f78d62a8983",
+        "2": {
+          "bins": [
+            3370916,
+            2346773,
+            1335585,
+            701737,
+            470525
+          ],
+          "quarters": 11420323,
+          "empty_words": 258360
+        },
+        "4": {
+          "bins": [
+            1174911,
+            1121628,
+            832312,
+            558488,
+            425429
+          ],
+          "quarters": 8192796,
+          "empty_words": 64270
+        }
+      },
+      {
+        "layer": 39,
+        "mask": "8fab5ccf5ba52d2892d0d9eae5972bf918013f7cb40e30cdcfc9d73c608d5802",
+        "2": {
+          "bins": [
+            3572994,
+            2217567,
+            1297516,
+            693087,
+            444372
+          ],
+          "quarters": 11053029,
+          "empty_words": 354353
+        },
+        "4": {
+          "bins": [
+            1326626,
+            1066316,
+            791690,
+            543802,
+            384334
+          ],
+          "quarters": 7788117,
+          "empty_words": 102273
+        },
+        "hashes": {
+          "q": "fe67dc395a5c0e6611502d09c301a3b96e02d12c1205dca0738468cf35bd5fd0",
+          "k": "fd48e28611fbf09e6e35082305a0b10ad52462bf5d79d47b54d2c2e81e7eac25",
+          "v": "255a28692161dcd29b5b9bb8cf5111e0a32fcb0959c8add14d9d2a1f0b64be6d",
+          "out": "17f9ecb0b64aa56d7463bbe42104b8fa10433d8d2126ddc56114a295966bbf0f"
+        }
+      }
+    ],
+    "32768-1": [
+      {
+        "layer": 3,
+        "mask": "53f286e158c3b1a562d4570f59eeabffc88943b9937ed86dfca3cf5bcbbd736c",
+        "2": {
+          "bins": [
+            2888111,
+            3729137,
+            1051359,
+            331382,
+            421387
+          ],
+          "quarters": 10381375,
+          "empty_words": 338163
+        },
+        "4": {
+          "bins": [
+            998280,
+            1739171,
+            931629,
+            249370,
+            292238
+          ],
+          "quarters": 7159081,
+          "empty_words": 118323
+        },
+        "hashes": {
+          "q": "634172be884233a120b1cf38b8bf6f5d0c595be65f56b703e2f12e824e0926fd",
+          "k": "6ff5ed63dc14047b9c22a351855af29140a02b294f2a13a287a0469e0859fe01",
+          "v": "a2ec31eda6ebeef644f51ad5e57c61dd7ea392c9fe3f83eb0f51c24dfb381a25",
+          "out": "c310304f56f48794b660a5b0a43c5c7ef5c019a21da09371312116a593d8a21a"
+        }
+      },
+      {
+        "layer": 7,
+        "mask": "ae1d949351ae91c635111cc8e3c247ed112593030055a6e356d218fc987a80cc",
+        "2": {
+          "bins": [
+            2535361,
+            4034437,
+            1380790,
+            227162,
+            243626
+          ],
+          "quarters": 10219633,
+          "empty_words": 287579
+        },
+        "4": {
+          "bins": [
+            862839,
+            1779280,
+            1230065,
+            176775,
+            161729
+          ],
+          "quarters": 7023717,
+          "empty_words": 90671
+        }
+      },
+      {
+        "layer": 11,
+        "mask": "b9da0d8d02ea189e059ceeb438a5c14fdac441b4f3425a2927ac302c7e598c6f",
+        "2": {
+          "bins": [
+            2501441,
+            3811416,
+            1325949,
+            474660,
+            307910
+          ],
+          "quarters": 10917948,
+          "empty_words": 218266
+        },
+        "4": {
+          "bins": [
+            796599,
+            1724255,
+            1061876,
+            386546,
+            241412
+          ],
+          "quarters": 7664035,
+          "empty_words": 49725
+        }
+      },
+      {
+        "layer": 15,
+        "mask": "42790f1e33f20e99a284109ae07d296ddeebe64f19fc71b2b39b7c3092ddd5a9",
+        "2": {
+          "bins": [
+            3072262,
+            3066388,
+            1321607,
+            645597,
+            315522
+          ],
+          "quarters": 10942992,
+          "empty_words": 427203
+        },
+        "4": {
+          "bins": [
+            1122557,
+            1402270,
+            933600,
+            480562,
+            271699
+          ],
+          "quarters": 7586021,
+          "empty_words": 137348
+        }
+      },
+      {
+        "layer": 19,
+        "mask": "2dd553aab223c6ae30bf0e1e4723170af0a0f5fdbb9fa694dd75e8f10b7dac63",
+        "2": {
+          "bins": [
+            4213829,
+            2105717,
+            905095,
+            626465,
+            570270
+          ],
+          "quarters": 10209186,
+          "empty_words": 501454
+        },
+        "4": {
+          "bins": [
+            1718271,
+            1173064,
+            578045,
+            363715,
+            377593
+          ],
+          "quarters": 6402363,
+          "empty_words": 158251
+        },
+        "hashes": {
+          "q": "c62cc03e0d28391a26ebe8ddba8b103aaf8d00cbc1024b416755c217ac2c4623",
+          "k": "9342169efc351087e2008c76165d8f2923b1a5a1ba343d958f122b65e5bb838f",
+          "v": "5a68251aa9cb9947c972b0714d94cc5f7ab435c49b6929a7229cb09613c1d6b3",
+          "out": "4c78cac6eaab99fa22ee112bb47b66d4d61ae2fb720ab11d5ffd0f77f3022d8e"
+        }
+      },
+      {
+        "layer": 23,
+        "mask": "bade5e1579750f69ea34f58d0364bd0e1dc3bf6278aca58948c3769832ccf369",
+        "2": {
+          "bins": [
+            3018493,
+            2746552,
+            1585389,
+            687942,
+            383000
+          ],
+          "quarters": 11809915,
+          "empty_words": 290729
+        },
+        "4": {
+          "bins": [
+            1006300,
+            1263661,
+            1044232,
+            553330,
+            343165
+          ],
+          "quarters": 8301685,
+          "empty_words": 71108
+        }
+      },
+      {
+        "layer": 27,
+        "mask": "ae745e5b16261ad0f9efad7f64becf83ef63b88b1f014a14a6c490b2af25fa6a",
+        "2": {
+          "bins": [
+            1837204,
+            4494552,
+            1669794,
+            263339,
+            156487
+          ],
+          "quarters": 10854357,
+          "empty_words": 136137
+        },
+        "4": {
+          "bins": [
+            508823,
+            1858800,
+            1437528,
+            275720,
+            129817
+          ],
+          "quarters": 7720910,
+          "empty_words": 31227
+        }
+      },
+      {
+        "layer": 31,
+        "mask": "fa57a3efe1fe20d312c52cb50990cee11fe0818d0c5eee222600ba243a4a79ff",
+        "2": {
+          "bins": [
+            3168885,
+            3140655,
+            1296351,
+            417227,
+            398258
+          ],
+          "quarters": 10702320,
+          "empty_words": 326284
+        },
+        "4": {
+          "bins": [
+            1114670,
+            1503986,
+            986479,
+            326565,
+            278988
+          ],
+          "quarters": 7278257,
+          "empty_words": 91671
+        }
+      },
+      {
+        "layer": 35,
+        "mask": "c37d331ca07023e12d4bf9a495497b1ddb52de086ba519df657bd5d2770aeaba",
+        "2": {
+          "bins": [
+            2409096,
+            3973495,
+            1405649,
+            367711,
+            265425
+          ],
+          "quarters": 10662535,
+          "empty_words": 218516
+        },
+        "4": {
+          "bins": [
+            774951,
+            1750949,
+            1173537,
+            306686,
+            204565
+          ],
+          "quarters": 7465057,
+          "empty_words": 57261
+        }
+      },
+      {
+        "layer": 39,
+        "mask": "18703f6fb879f7ef263b8846acb1cb2f1dd80a23af9b36d251fb57a5d21f290f",
+        "2": {
+          "bins": [
+            2078748,
+            4478076,
+            1439244,
+            241415,
+            183893
+          ],
+          "quarters": 10340029,
+          "empty_words": 202197
+        },
+        "4": {
+          "bins": [
+            663402,
+            1890640,
+            1329931,
+            179731,
+            146984
+          ],
+          "quarters": 7251667,
+          "empty_words": 59586
+        },
+        "hashes": {
+          "q": "70779b386cc60a5f11335c3d2afce9801fd9e54616ba41666201f3b1200297bd",
+          "k": "2777915a1b614bb6cdd4b66bd6b02514f4473bcb8d61eabb33996c07050af344",
+          "v": "006777fac1e2ec8b6a737919870c1ce18867eacdab6532cd8cc059f3fcd7b68d",
+          "out": "eef46dbc7c6905272f08633ba6dc4fe51be5f56df0f98eeca98669c7a0351de4"
+        }
+      }
+    ]
+  },
+  "tokenizer": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+  "cli": {
+    "engine": "stream",
+    "profile": "user-cache",
+    "prompt_tokens": 38,
+    "generated_ids": [
+      2
+    ],
+    "draft_graphs": 23,
+    "linked_commit_plans": 8,
+    "prefill_dispatch": {
+      "scan": {},
+      "fusion": {},
+      "qsa": {},
+      "join": {},
+      "mixer": {}
+    },
+    "reuse_preflight": true,
+    "device_preflight": true,
+    "fused_delta_prepare_requested": true,
+    "pipelined_qsa_requested": true,
+    "sparse_values_requested": true,
+    "fused_residual_requested": true,
+    "rust_scan_requested": true
+  },
+  "launches": {
+    "heads_probes": 4,
+    "prompt_heads": 320,
+    "prompt_mix32": 324,
+    "fused_delta_panels": 120,
+    "attend_bands": 20,
+    "attend_pairs": 20,
+    "delta_scan_heads": 120
+  },
+  "probes": [
+    {
+      "tokens": 8192,
+      "ns": 4142791
+    },
+    {
+      "tokens": 16676,
+      "ns": 6693915
+    },
+    {
+      "tokens": 32257,
+      "ns": 28621040
+    },
+    {
+      "tokens": 32768,
+      "ns": 29887601
+    }
+  ],
+  "hub": {
+    "pin": "revision",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "0832000afe6976bf509b8412946ea7bfbb881cf4",
+    "counts": {
+      "gb10-qwen4-lowbit": 125,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "f6f2b37ec79bc0fa048ed90fed5a0d113e4e008154caf09667df68a04e3e1bec",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "884aea36eec56d848c87a6201215998a420c04b29d459c3097cd0781a885690f",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 54546699776,
+  "reserved": 61557702656,
+  "verified": "7145e9054e4143a29e130e840a4bbf7f83fdfad2d52ec111ff523a4f866e991b"
+}

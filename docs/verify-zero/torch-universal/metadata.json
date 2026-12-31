@@ -1,0 +1,16 @@
+{
+  "name": "verify-zero",
+  "id": "_verify_zero_agnostic_964b744",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "agnostic"
+  },
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "__init__.py": "lkt0QcZOqr83Re17Cp8edvjkGRoCsz80kIfoTQMN6Qs="
+    }
+  },
+  "python-depends": []
+}

@@ -1,0 +1,331 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "p4_fit.py": "33c2bd37ce2ba195bcf4d4bd7326c7f7ff62e5b378e48567509976f458d4bf57",
+    "prefix_load_check.py": "0e57fb99b3e7130a7115df9ffaeebb96822d04c8cfb61e633776fb2c0b432b1e",
+    "prefix_load_run.py": "7f6eca57682358ae382dafc527dd74c42c40bdead22e3e32b941efc7bec9bddb",
+    "progressive.rs": "97ba1b405fc5958e0c97c191392333f4cf47ccd5a025e54764cb3689a78f1e69",
+    "progressive_check.py": "9e6fa06fc67bdfdf915ec84b558b8731e312ca0cc138656573e7eb368d4beb0a",
+    "progressive_fit.py": "0600eafa828bb6eb5527aa1a6ae50ac7974df92ae6fedb3c5abeffee9df3a594",
+    "progressive_run.py": "0e6649c5f6da0577d43fba77f88d6a693cefa06efe213c28f0872e8d5507cbb1",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "retrieval_check.py": "98b18bb4be3eff7c5f2cbf502cb3fe6f473635deeaaba5cc73717ee180f34963"
+  },
+  "previous": "6c67b0cdfb95031ae97edede265c8cee66668233579a0963071c240229777374",
+  "layer": 20,
+  "experts": [
+    128,
+    256
+  ],
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "ea922076372dd68e3c2aea8ddb686dc3b431730e",
+        "dirty": false
+      }
+    }
+  },
+  "panels": {
+    "gate_up_proj": {
+      "input": "348c050b1b63941f07fd62be125f6b4bbf24579aeaee7898158cdaecdd91b952",
+      "packed": "d8155e6c68a0254413bc61947a87d742c034463061148631b8913b936ed3d7c8",
+      "widths": {
+        "2": {
+          "bytes": 67108864,
+          "book": 64,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              82282907,
+              203374592
+            ],
+            [
+              1294820,
+              67109376
+            ],
+            [
+              1222275,
+              67109376
+            ],
+            [
+              82557340,
+              203374592
+            ],
+            [
+              1260404,
+              67109376
+            ],
+            [
+              81082456,
+              203374592
+            ],
+            [
+              81837162,
+              203374592
+            ],
+            [
+              1275012,
+              67109376
+            ]
+          ],
+          "low": "1db684020079e800c61621e959e71d944d431bc27e7a58f188230e04950fdb21",
+          "expected": "1db684020079e800c61621e959e71d944d431bc27e7a58f188230e04950fdb21",
+          "control": "d8fa7abaa06106ca4de0515f108b136a10012b1d3f249ee119c784d2eee7447d",
+          "output": "d8fa7abaa06106ca4de0515f108b136a10012b1d3f249ee119c784d2eee7447d"
+        },
+        "3": {
+          "bytes": 100663296,
+          "book": 256,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              117291025,
+              272057344
+            ],
+            [
+              1558148,
+              100665856
+            ],
+            [
+              1495332,
+              100665856
+            ],
+            [
+              117637635,
+              272057344
+            ],
+            [
+              1532836,
+              100665856
+            ],
+            [
+              117977396,
+              272057344
+            ],
+            [
+              117616979,
+              272057344
+            ],
+            [
+              1540452,
+              100665856
+            ]
+          ],
+          "low": "aae1a2044e663c412ebd573f37a1e3dfe4151de1024cbd645f273e867bf116ed",
+          "expected": "aae1a2044e663c412ebd573f37a1e3dfe4151de1024cbd645f273e867bf116ed",
+          "control": "507dce8165a24ff5e61c32aa4e7034d3d2ccd45d929e1a46aaf732ea16686126",
+          "output": "507dce8165a24ff5e61c32aa4e7034d3d2ccd45d929e1a46aaf732ea16686126"
+        },
+        "4": {
+          "bytes": 134217728,
+          "book": 256,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              81486540,
+              204423168
+            ],
+            [
+              1635413,
+              134218240
+            ],
+            [
+              1595749,
+              134218240
+            ],
+            [
+              82147374,
+              204423168
+            ],
+            [
+              1637509,
+              134218240
+            ],
+            [
+              82656144,
+              204423168
+            ],
+            [
+              82302159,
+              204423168
+            ],
+            [
+              1636916,
+              134218240
+            ]
+          ],
+          "low": "f06a474b48122c8ddbfac0922d554d436550844ec94f7417780446b796c253e4",
+          "expected": "f06a474b48122c8ddbfac0922d554d436550844ec94f7417780446b796c253e4",
+          "control": "206b7833e49d7d2287ff53ba1fd2b74aea33e18c8fd2f9b4a89121366905c09f",
+          "output": "206b7833e49d7d2287ff53ba1fd2b74aea33e18c8fd2f9b4a89121366905c09f"
+        }
+      },
+      "shared": true,
+      "shared_output": "d8fa7abaa06106ca4de0515f108b136a10012b1d3f249ee119c784d2eee7447d"
+    },
+    "down_proj": {
+      "input": "710d786a8f95b8ce67be19872d166f6e1a9e2a0925e03c98c58df0fd81a86343",
+      "packed": "4fe4c7ce554fc89d6d6bd452b3ed209bff1372b0046551d042a0f601a12063e0",
+      "widths": {
+        "2": {
+          "bytes": 33554432,
+          "book": 64,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              30878602,
+              102187008
+            ],
+            [
+              781954,
+              33554944
+            ],
+            [
+              717634,
+              33554944
+            ],
+            [
+              31479900,
+              102187008
+            ],
+            [
+              829106,
+              33554944
+            ],
+            [
+              31598764,
+              102187008
+            ],
+            [
+              32016702,
+              102187008
+            ],
+            [
+              738627,
+              33554944
+            ]
+          ],
+          "low": "47a4703ce0c5855743e05b67f3162102be2100accfec7a7b64fd3448f9e94f4d",
+          "expected": "47a4703ce0c5855743e05b67f3162102be2100accfec7a7b64fd3448f9e94f4d",
+          "control": "ef047875e0a4b13ffddd83d4483f9abdc3fcd602a660c41851a20bc2df5f751b",
+          "output": "ef047875e0a4b13ffddd83d4483f9abdc3fcd602a660c41851a20bc2df5f751b"
+        },
+        "3": {
+          "bytes": 50331648,
+          "book": 256,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              45496902,
+              136528896
+            ],
+            [
+              899059,
+              50334208
+            ],
+            [
+              745810,
+              50334208
+            ],
+            [
+              45409493,
+              136528896
+            ],
+            [
+              890499,
+              50334208
+            ],
+            [
+              45280532,
+              136528896
+            ],
+            [
+              45447894,
+              136528896
+            ],
+            [
+              873315,
+              50334208
+            ]
+          ],
+          "low": "a41a3892aae01cbaa5aae2bf8905b3c90655ee26bbf65d26b1ad975b659e44ee",
+          "expected": "a41a3892aae01cbaa5aae2bf8905b3c90655ee26bbf65d26b1ad975b659e44ee",
+          "control": "1bd71a4dde54d04b13b193576c3a8b717e010b1322e6e5e51a8ea876a3307835",
+          "output": "1bd71a4dde54d04b13b193576c3a8b717e010b1322e6e5e51a8ea876a3307835"
+        },
+        "4": {
+          "bytes": 67108864,
+          "book": 256,
+          "order": "ABBABAAB",
+          "runs": [
+            [
+              32374223,
+              101712384
+            ],
+            [
+              919650,
+              67109376
+            ],
+            [
+              803362,
+              67109376
+            ],
+            [
+              33535923,
+              101712384
+            ],
+            [
+              906370,
+              67109376
+            ],
+            [
+              32426911,
+              101712384
+            ],
+            [
+              32512176,
+              101712384
+            ],
+            [
+              920419,
+              67109376
+            ]
+          ],
+          "low": "f442341304f6968459da515c89dae001e91181579a3e0fb043535f0b1d7642e5",
+          "expected": "f442341304f6968459da515c89dae001e91181579a3e0fb043535f0b1d7642e5",
+          "control": "76d667e5e23cb0e812c0e16765597e3eedfc40444535ee304b4adcf658253c7e",
+          "output": "76d667e5e23cb0e812c0e16765597e3eedfc40444535ee304b4adcf658253c7e"
+        }
+      },
+      "shared": true,
+      "shared_output": "ef047875e0a4b13ffddd83d4483f9abdc3fcd602a660c41851a20bc2df5f751b"
+    }
+  },
+  "verified": "c971e85486f5dafd96138c060f33c5fb44a4aaa2671ccc976d4083ae1fdc22a9"
+}

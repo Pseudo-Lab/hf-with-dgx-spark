@@ -1,0 +1,1042 @@
+{
+  "packages": {
+    "gb10-binary-draft": {
+      "scripts": {
+        "benchmark.py": "9ec29d64c3d9b6787e56353720562a269388f3669a6247da8ec1c745f28569b6"
+      },
+      "workloads": {
+        "DraftSearch.binary": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "DraftSearch.mtp_q": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "DraftSearch.w4_gate_up": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "DraftSearch.w8_down": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.nan_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.path_15296": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.path_23488": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.path_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.path_39840": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.path_72480": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.projection_15296": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.projection_23488": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.projection_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.projection_39840": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.projection_72480": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.select_15296": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.select_23488": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.select_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.select_39840": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.select_72480": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.tie_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Shortlist.zero_248320": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        }
+      }
+    },
+    "gb10-qwen4-attention": {
+      "scripts": {
+        "benchmark.py": "cbd191956b24841acee9fbb7c538ee105be69758b2d8e38394c65642fbe25321"
+      },
+      "workloads": {
+        "Qwen4DecodeAttention.long": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DecodeAttention.short": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaRestore.all_bits": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaRestore.dense": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaRestore.exceptions": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaRestore.limit": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaRestore.medium": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaScan.long": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaScan.partial": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4DeltaScan.short": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4GroupSelection.prompt": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.joint16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.joint32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.joint4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.joint8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.rust16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.rust32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.rust4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.rust8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.split16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.split32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.split4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.split8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.striped16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.striped32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.striped4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4RankedAttention.striped8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.blocks_plain": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.blocks_prefetch": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.blocks_sparse": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.random_plain": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.random_prefetch": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.random_sparse": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.tiny_plain": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.tiny_prefetch": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4SparsePrefill.tiny_sparse": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        }
+      }
+    },
+    "gb10-qwen4-lowbit": {
+      "scripts": {
+        "benchmark.py": "5faf5e35cf9dc5b68ac66cf1f9a85d21015ad7e1747216b76f1e404a959cf3ef"
+      },
+      "workloads": {
+        "AttentionProjection.joint16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.joint3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.joint7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.output1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.output8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.panel_joint17": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.panel_joint32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.panel_query17": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.panel_query32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.query3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_joint16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_joint2": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_joint7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_output1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_output8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "AttentionProjection.vector_query3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.down1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.down4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.down8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_down1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_down4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_down8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_up1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_up4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.triton_up8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.up1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.up4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicExperts.up8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicPaths.w2": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "CyclicPaths.w3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.gram1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.gram128": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.gram2048": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.gram8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.gram_edge": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.token1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.token128": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.token2048": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.token8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "EmbeddingRows.token_edge": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "FirstMaximum.panel16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "FirstMaximum.panel32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "FirstMaximum.screen4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.down1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.down8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.table_down1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.table_down8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.table_up1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.table_up8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.triton_down1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.triton_down8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.triton_up1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.triton_up8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.up1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "H16Experts.up8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "InjectAndNormalize.long": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "InjectAndNormalize.partial": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "InjectAndNormalize.prompt": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LinearAttention.qkv16": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LinearAttention.qkv3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LiveRows.last64": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LiveRows.mixed64": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LiveRows.tile_all128": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "LiveRows.tile_mask64": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_direct": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_eight": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_grouped": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_shared": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_unique": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.down_wide": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_direct": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_eight": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_grouped": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_shared": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_unique": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "MixedExperts.up_wide": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "PairedExperts.down7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "PairedExperts.up7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "PairedExperts.vector_down7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "PairedExperts.vector_up7": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows128": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows17": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows33": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows64": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "ResidualMixer.rows65": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "RoutedProjection.lossless": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "RoutedProjection.rust_exponents": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "RoutedProjection.w3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "RoutedProjection.w4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "SharedProjection.gate3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "SharedProjection.index8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "SharedProjection.kv8": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "TiledExperts.down33": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "TiledExperts.up33": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_eight": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_four": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_one": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_seven": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_shared": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.down_three": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_eight": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_four": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_one": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_seven": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_shared": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "UnrolledMixed.up_three": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.down_1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.down_3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.down_32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.down_4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.down_5": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.eight_shared": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.eight_unique": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.up_1": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.up_3": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.up_32": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.up_4": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "W3Routes.up_5": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        }
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "scripts": {
+        "benchmark.py": "f3232d61f3fed7cb3c82d81587796655b600dd779f74a86f8eea660e99c2ef5a"
+      },
+      "workloads": {
+        "Qwen4GB10GatedNorm.decode": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        },
+        "Qwen4GB10GatedNorm.prefill": {
+          "has_reference": true,
+          "script": "benchmark.py"
+        }
+      }
+    }
+  },
+  "patch": "be57226c278f59ec8e8684314ecdb342da56ac434fbd3bca545af33c9228250d",
+  "results": {
+    "development": {
+      "a": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "a64a8c015cd09870fa2e4fdfd2cb6aca458ad65aa82537b92bcc63a3d3a0c06f",
+        "status": 0
+      },
+      "ab": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "bbbc4807547b92fa3b5c425e173a8fc5d03d881f7994a7b79166d52b2da939ed",
+        "status": 0
+      },
+      "b": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "0266a995fad4701afc0b2d39a5650d13eb48254bcbc0f240693fa0ec9e212de4",
+        "status": 0
+      },
+      "ba": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "8ee632c434a7b569bd5319ae77b48f0991c9c6a3376edb5f05750c5a01c92784",
+        "status": 0
+      },
+      "rename-class": {
+        "result": [
+          [
+            "Gate.rows",
+            true
+          ],
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "3e5fb0fb0c2b89742bf029d2f446c5072b6e3a4ac5c0cdbd6433b3b46577b872",
+        "status": 0
+      },
+      "rename-method": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ],
+          [
+            "Panel.step",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "0ab85ab68faf6b0750fefb9984d0031ad6f04fc672fcfe2cb7a10a1e1e1f8970",
+        "status": 0
+      }
+    },
+    "development-patched": {
+      "a": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "a64a8c015cd09870fa2e4fdfd2cb6aca458ad65aa82537b92bcc63a3d3a0c06f",
+        "status": 0
+      },
+      "ab": {
+        "result": "rejected",
+        "scripts": 2,
+        "sha256": "bbbc4807547b92fa3b5c425e173a8fc5d03d881f7994a7b79166d52b2da939ed",
+        "status": 1
+      },
+      "b": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "0266a995fad4701afc0b2d39a5650d13eb48254bcbc0f240693fa0ec9e212de4",
+        "status": 0
+      },
+      "ba": {
+        "result": "rejected",
+        "scripts": 2,
+        "sha256": "8ee632c434a7b569bd5319ae77b48f0991c9c6a3376edb5f05750c5a01c92784",
+        "status": 1
+      },
+      "rename-class": {
+        "result": [
+          [
+            "Gate.rows",
+            true
+          ],
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "3e5fb0fb0c2b89742bf029d2f446c5072b6e3a4ac5c0cdbd6433b3b46577b872",
+        "status": 0
+      },
+      "rename-method": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ],
+          [
+            "Panel.step",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "0ab85ab68faf6b0750fefb9984d0031ad6f04fc672fcfe2cb7a10a1e1e1f8970",
+        "status": 0
+      }
+    },
+    "release": {
+      "a": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "a64a8c015cd09870fa2e4fdfd2cb6aca458ad65aa82537b92bcc63a3d3a0c06f",
+        "status": 0
+      },
+      "ab": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "bbbc4807547b92fa3b5c425e173a8fc5d03d881f7994a7b79166d52b2da939ed",
+        "status": 0
+      },
+      "b": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "0266a995fad4701afc0b2d39a5650d13eb48254bcbc0f240693fa0ec9e212de4",
+        "status": 0
+      },
+      "ba": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "8ee632c434a7b569bd5319ae77b48f0991c9c6a3376edb5f05750c5a01c92784",
+        "status": 0
+      },
+      "rename-class": {
+        "result": [
+          [
+            "Gate.rows",
+            true
+          ],
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "3e5fb0fb0c2b89742bf029d2f446c5072b6e3a4ac5c0cdbd6433b3b46577b872",
+        "status": 0
+      },
+      "rename-method": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ],
+          [
+            "Panel.step",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "0ab85ab68faf6b0750fefb9984d0031ad6f04fc672fcfe2cb7a10a1e1e1f8970",
+        "status": 0
+      }
+    },
+    "release-patched": {
+      "a": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "a64a8c015cd09870fa2e4fdfd2cb6aca458ad65aa82537b92bcc63a3d3a0c06f",
+        "status": 0
+      },
+      "ab": {
+        "result": "rejected",
+        "scripts": 2,
+        "sha256": "bbbc4807547b92fa3b5c425e173a8fc5d03d881f7994a7b79166d52b2da939ed",
+        "status": 1
+      },
+      "b": {
+        "result": [
+          [
+            "Panel.rows",
+            true
+          ]
+        ],
+        "scripts": 1,
+        "sha256": "0266a995fad4701afc0b2d39a5650d13eb48254bcbc0f240693fa0ec9e212de4",
+        "status": 0
+      },
+      "ba": {
+        "result": "rejected",
+        "scripts": 2,
+        "sha256": "8ee632c434a7b569bd5319ae77b48f0991c9c6a3376edb5f05750c5a01c92784",
+        "status": 1
+      },
+      "rename-class": {
+        "result": [
+          [
+            "Gate.rows",
+            true
+          ],
+          [
+            "Panel.rows",
+            null
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "3e5fb0fb0c2b89742bf029d2f446c5072b6e3a4ac5c0cdbd6433b3b46577b872",
+        "status": 0
+      },
+      "rename-method": {
+        "result": [
+          [
+            "Panel.rows",
+            null
+          ],
+          [
+            "Panel.step",
+            true
+          ]
+        ],
+        "scripts": 2,
+        "sha256": "0ab85ab68faf6b0750fefb9984d0031ad6f04fc672fcfe2cb7a10a1e1e1f8970",
+        "status": 0
+      }
+    }
+  },
+  "revision": "f6e661e7dd3f8f2afa8e02e87b6d762b4b32388c",
+  "runners": {
+    "development": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "development-patched": "ce2c77fabc3d97fb4de608bdeb53731d5a587b404b339210c5579124aec51465",
+    "release": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+    "release-patched": "9abbbbf8f0e9a1c7ba48f705aad79a5eb568118498158cb7cd5f1b9fd60b2da8"
+  }
+}

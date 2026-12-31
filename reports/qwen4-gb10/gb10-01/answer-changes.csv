@@ -1,0 +1,11 @@
+profile,same_output,changed_both_right,changed_both_wrong,gained,lost,reference_correct,correct
+lossless-plus,450,0,0,0,0,306,306
+channel-3,87,195,102,26,40,306,292
+compact-fast,80,202,107,25,36,306,295
+channel-4,156,162,86,23,23,306,306
+coupled-4,152,161,89,25,23,306,308
+gguf-q4,154,172,77,31,16,306,321
+gguf-head,156,173,76,31,14,306,323
+hibana-7,140,171,87,28,24,306,310
+vllm-7,164,161,81,24,20,306,310
+hibana-fast-12,120,179,94,25,32,306,299

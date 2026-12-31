@@ -1,0 +1,61 @@
+{
+  "tokens_per_pass": 65536,
+  "logits_per_pass": 16273899520,
+  "elapsed_ns": [
+    177800401872,
+    172698915546,
+    172650723919,
+    179436407064
+  ],
+  "pairs": [
+    1.0295397704720455,
+    1.0393029521740293
+  ],
+  "base": {
+    "tps": 366.9050801074699,
+    "first_ms": 2342.439041,
+    "median_ready_ms": 2342.439041,
+    "median_interval_ms": 82.62379305479452
+  },
+  "routes": {
+    "tps": 379.5342025057585,
+    "first_ms": 2362.761068,
+    "median_ready_ms": 2361.39203,
+    "median_interval_ms": 79.80618141780823
+  },
+  "speedup": 1.0344206801241056,
+  "profiles": {
+    "base": {
+      "up": "p8",
+      "down": "p8"
+    },
+    "routes": {
+      "up": "p8",
+      "down": "p8"
+    }
+  },
+  "projections": {
+    "qkvz": {
+      "baseline_ms": 7.6595200000000006,
+      "paired_ms": 6.537712,
+      "speedup": 1.1715903055992678,
+      "faster": 16,
+      "pairs": 16
+    },
+    "query": {
+      "baseline_ms": 1.6996,
+      "paired_ms": 1.577664,
+      "speedup": 1.077288953794978,
+      "faster": 13,
+      "pairs": 16
+    },
+    "output": {
+      "baseline_ms": 4.8117920000000005,
+      "paired_ms": 3.0935040000000003,
+      "speedup": 1.5554503889440583,
+      "faster": 16,
+      "pairs": 16
+    },
+    "elements": 17039360
+  }
+}

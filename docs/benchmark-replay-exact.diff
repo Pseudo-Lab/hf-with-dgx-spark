@@ -1,0 +1,9 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -552,5 +552,5 @@
+         if calls > 1 and replay_expected is not None:
+             # Check the final replay outside both wall and device timing.
+-            if not torch.allclose(graph_out, replay_expected, atol=1e-2):
++            if not _matches_reference(graph_out, replay_expected, bitwise=instance.bitwise_verification):
+                 raise RuntimeError(f"Graph replay verification failed for {workload_name}")
+             del graph_out, replay_expected

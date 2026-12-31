@@ -1,0 +1,51 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -437,4 +437,38 @@
+
+
++def _overlapping_storage(a: Any, b: Any) -> bool:
++    """Conservative overlap for dense tensors, including independent wrappers."""
++    if a.device != b.device or a.numel() == 0 or b.numel() == 0:
++        return False
++    if a.is_contiguous() and b.is_contiguous():
++        x, y = a.data_ptr(), b.data_ptr()
++        return x < y + b.nbytes and y < x + a.nbytes
++    x, y = a.untyped_storage(), b.untyped_storage()
++    return x.data_ptr() < y.data_ptr() + y.nbytes() and y.data_ptr() < x.data_ptr() + x.nbytes()
++
++
++def _check_output(instance: Benchmark, verify_fn: Any) -> bool:
++    before = instance.out
++    actual = None
++    if before is not None:
++        actual = before.detach().clone()
++        _synchronize()
++
++    expected = verify_fn()
++    _synchronize()
++
++    # Some workloads assemble the kernel result from several buffers in verify_*.
++    # Only a separate result can replace the saved kernel output.
++    after = instance.out
++    if (
++        after is not None
++        and after is not before
++        and (before is None or not _overlapping_storage(after, before))
++        and not _overlapping_storage(after, expected)
++    ):
++        actual = after
++    return actual is not None and torch.allclose(actual, expected, atol=1e-2)
++
++
+ def run_benchmark_class(
+     benchmark_cls: type[Benchmark],
+@@ -513,8 +547,5 @@
+             benchmark_fn()  # Populate output
+             _synchronize()
+-            verify_result = verify_fn()
+-            _synchronize()
+-
+-            verified = torch.allclose(instance.out, verify_result, atol=1e-2)
++            verified = _check_output(instance, verify_fn)
+             if not verified:
+                 raise RuntimeError(f"Verification failed for {workload_name}")

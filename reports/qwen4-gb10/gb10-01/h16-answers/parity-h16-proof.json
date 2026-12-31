@@ -1,0 +1,129 @@
+{
+  "positions": 28767,
+  "logits": 7143421440,
+  "requests": 450,
+  "proposals": {
+    "histogram": [
+      1332,
+      1533,
+      970,
+      735,
+      607,
+      491,
+      368,
+      1187
+    ],
+    "blocks": 7223,
+    "single_steps": 16,
+    "accepted": 21078,
+    "proposals": 29822,
+    "mean_committed": 3.9181780423646684,
+    "by_depth": [
+      1696,
+      1052,
+      715,
+      640,
+      524,
+      428,
+      2168
+    ],
+    "verified_proposals": 28869
+  },
+  "rates": {
+    "all": {
+      "questions": 450,
+      "correct": 304,
+      "tokens": 28767,
+      "wall_seconds": 336.76206313800003,
+      "ms_p50": 486.307131,
+      "ms_p95": 2254.535065,
+      "wall_tok_s": 85.4223297361488,
+      "correct_per_minute": 54.16287045529093,
+      "seconds_per_correct": 1.1077699445328948,
+      "tokens_per_correct": 94.6282894736842,
+      "first_ms": 207.337514,
+      "decode_s": 240.043126383,
+      "decode_tok_s": 117.96630225028359
+    },
+    "kmmlu": {
+      "questions": 250,
+      "correct": 129,
+      "tokens": 2232,
+      "wall_seconds": 76.282474542,
+      "ms_p50": 257.0091745,
+      "ms_p95": 557.794683,
+      "wall_tok_s": 29.2596695820492,
+      "correct_per_minute": 101.46498322807383,
+      "seconds_per_correct": 0.5913370119534884,
+      "tokens_per_correct": 17.302325581395348,
+      "first_ms": 209.823389,
+      "decode_s": 22.267698579,
+      "decode_tok_s": 89.0078511242812
+    },
+    "ko": {
+      "questions": 100,
+      "correct": 76,
+      "tokens": 12808,
+      "wall_seconds": 134.519656877,
+      "ms_p50": 1105.0663,
+      "ms_p95": 3051.35274,
+      "wall_tok_s": 95.21285065208858,
+      "correct_per_minute": 33.89839155008775,
+      "seconds_per_correct": 1.769995485223684,
+      "tokens_per_correct": 168.52631578947367,
+      "first_ms": 215.030983,
+      "decode_s": 112.941758899,
+      "decode_tok_s": 112.51816975299928
+    },
+    "en": {
+      "questions": 100,
+      "correct": 99,
+      "tokens": 13727,
+      "wall_seconds": 125.959931719,
+      "ms_p50": 1057.5947824999998,
+      "ms_p95": 2551.213935,
+      "wall_tok_s": 108.97910004129827,
+      "correct_per_minute": 47.15785344542229,
+      "seconds_per_correct": 1.2723225426161615,
+      "tokens_per_correct": 138.65656565656565,
+      "first_ms": 205.287633,
+      "decode_s": 104.833668905,
+      "decode_tok_s": 129.9868653108836
+    }
+  },
+  "gains": [
+    {
+      "profile": "reference",
+      "questions": 450,
+      "clusters": 350,
+      "faster_requests": 0,
+      "gain": 1.0,
+      "lo": 1.0,
+      "hi": 1.0,
+      "repeats": 8192,
+      "undefined": 0
+    },
+    {
+      "profile": "attn-proj",
+      "questions": 450,
+      "clusters": 350,
+      "faster_requests": 450,
+      "gain": 5.73345640663273,
+      "lo": 5.612115068601907,
+      "hi": 5.850654055631182,
+      "repeats": 8192,
+      "undefined": 0
+    },
+    {
+      "profile": "parity-h16",
+      "questions": 450,
+      "clusters": 350,
+      "faster_requests": 446,
+      "gain": 6.771295479901454,
+      "lo": 6.333634128441483,
+      "hi": 7.255504477897116,
+      "repeats": 8192,
+      "undefined": 0
+    }
+  ]
+}

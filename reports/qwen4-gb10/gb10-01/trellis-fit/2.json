@@ -1,0 +1,5672 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accelerated.py": "df3502e89fce25f4a9e2fb83342cb6d9006d2c28b770481330d19d57671ed48a",
+    "accelerated_summary.py": "052a4fdf659f95a5fbfa8c517252341a9705d7a64fc9327f22d85f7bdc5a1afc",
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "answer_trace.py": "499954dda9d88a7e5cee2cde34bc1657458f244e199283777bae7d6aea314eb9",
+    "batch_check.py": "2e06d0c0d6284683fd3b0c94bd282f5917b3aa60adec0d6053960109db815e53",
+    "batch_run.py": "05b0e5f785a0787d17d7674ef6a954873a60f1ef8d13a5d07ef531b22726ad54",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "blend_check.py": "34396ce21d687978b49b5d0a0620ca5ac37cb154d5578cdf95923a04b4e5e4db",
+    "blend_plan.py": "66ea47330cc6c8b77b940ef935e5e3bb92f69051bc8ab603d846cbb629aa4ac3",
+    "blend_run.py": "4566f6e19d18f95f0e07747a7ce955258700ae72f57e495ddc75e9cae284564f",
+    "boundary.py": "8bacc1f86cf720c443c853aa829375ffa2459f8e583ee692ef8e134c434cbd46",
+    "budgets.py": "03d5779ef949f4de4323698f5356412dcfeb91896168f5282c3f3d72522b2ac1",
+    "community_summary.py": "f9d14504849034a4ce6e533df8160a23892b1811bfd62902d464f9c3d0aeedb2",
+    "compact_mtp_check.py": "610f23add2d1c0e17d14afe9f81c4a10c46aefda131ae34f4a2f5bfde46041bf",
+    "compact_mtp_run.py": "ecb751709f3038e57f7f412baaceb0ce36f7ced8e31bd2baa3cd8885c14aff8e",
+    "cyclic_weights.py": "55a114898e47d91d76464f34f6a10d2e62b3d73a5750c678867b43cd897bc08b",
+    "dash_check.py": "3b2f94c8ee7a022ac1d19a32d4f206a13542a8b81846e93fd1c6d8848c93f049",
+    "dash_inputs.py": "18f635e460a80a21cf00460ed42c12ed81f67e510d6754e919aaddd4b0df476f",
+    "dash_run.py": "b81d8d0f2b80f88a82c0424f2f989fbaea60d2e10a05c088af5a78fc3f687f43",
+    "draft_public_check.py": "bf197105f7c3fe861a5699c792d05592e6a3f8874149bc95c98a92e716ae2425",
+    "draft_public_run.py": "04ecc9ac1792d354c595ef9d885cd3b11680e465c4b7c13be5fbb43f67746f6f",
+    "drain_check.py": "3df0787a9c9ba55b267fbf630d4a6157967796ba899a1d27e860cdf23e26003f",
+    "evidence.py": "11201943bb57ce65578eecc0a6346f395de832df8f6670c8c0123cbb0950b131",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "expert_cache_check.py": "2c074797e327da9cb911e9a47e4caf697e2e364a0f8364c8d91c52373f6c2802",
+    "expert_cache_run.py": "505e9997962f43c972ed907196f1100c8698da6d745d021dc456a4e3a63a16a8",
+    "expert_check.py": "5714a18026c7ed95e2d7f5ed0bb340c4d1d7a11aa6a497fdcffa3a646d417486",
+    "expert_fit_check.py": "045515091a4ac96af8347625332e21a40333a0752da05f38c86b477f240952e3",
+    "expert_fit_run.py": "07ed7bcbd9e6f061ace5e604fd613df6f98b46719ea482a1e044c663e5faa1b2",
+    "expert_model_check.py": "eea61dbb97dfd6f42f328719208a14cbbcfc304dcbe1d915a8c98b36aacb85be",
+    "expert_model_run.py": "b288f72cc5e795a80ddd85dce6db33723389deda2d1417532839850f1e9ac386",
+    "expert_payload.py": "36be122d52af1f4dafff5b31162498bb4f66e7fe8873d228c388c5d700d83fb1",
+    "expert_run.py": "3d77da02f96eba2e1bdaab2c5f136262d6acad03cd47fea8f249efc91a564f2d",
+    "expert_widths.py": "5cf61ae10cdbb46e479d79d78ef1d958bccd6bb61a60cc18fb2dd6f097628de3",
+    "final_eval.py": "ace652c045fcd67236ea70c1d8888d64ab9c4720d1d38ab190dc1d60de52dfec",
+    "final_summary.py": "061b6fd08b6d6174277f4b3dad753866efcb609f97a5cfcae8bc687e04b8fd54",
+    "footprint.py": "c385c267699b6c068d2cec22b6e59638e13a2e589ff30119a3b768512142e1d0",
+    "generate.py": "c9ab4de81215e83311913341276f2a26a07463a8eb57ebe4864d9b6fd975919b",
+    "grading.py": "df73c0feac146d97de6d63aff2440301daa84d582a94375ff163cc91b59992bc",
+    "greedy_check.py": "2ea4577440cea9b0582362f1756cadd9b2282036ea0e351aba58cba47646fbb5",
+    "h16_answers_check.py": "68cdef0a7335c36c5f0903cd1dc6264b33255a592c54df6f0109e730d26c0f05",
+    "h16_answers_run.py": "e5152e9ba798970a8747cab94e5d2bc7060626c59c26dc0a4eb195667f6dd961",
+    "h16_check.py": "e980ee60924ac3c5116d0bee978c7d8523f7b7ce9b54f1606262a3302e2fb05b",
+    "h16_distortion.py": "812568825a95b55f5e0046954bc1078ad8c00cc9de470c31c38f2b215993b939",
+    "h16_run.py": "81b19dde084996d919aecc808a6ab6847a0c9816b4b53e290191ae45d03b1c02",
+    "head_check.py": "323a00cf52c8faa5374531a716f0f79461e104549ec5dde6514881fb63167214",
+    "holdout.py": "62f495ffa830cd4f1d6cab5b4614d98c483ed513007e1ec73014b0f27efd78de",
+    "int8_panel_check.py": "c236e1f6a9dadf018d1227fde7566a21d74cd9aab08a2d6a23551872d5c5c004",
+    "limits_check.py": "a9bcfa5a9cdfcc6bc6890a6d449db01f245226f81d3f4883a1ad11f5283e2074",
+    "many_check.py": "dbcfb7d907fc9c1c6198144d6e39b05157637d45244ed81c3e02d542f3f60fb2",
+    "many_run.py": "23ce6d32564ae72f7814728d2a9999b3bbf66d5f7f4cafe726234010d94a8026",
+    "matchup.py": "40390c752c634dc1d3e5cc2e05613aef42bbcef6526fc0651065c045f8ea6c0e",
+    "micro_check.py": "e029f9ba67d837fa75e230866e59e4a1a99f67515a520d27799c225c09e630b4",
+    "micro_reference.py": "fd0ef95dc1af63934641c6d8fae2a8c3f79c9eeceee1259708fcffc7ab6ea423",
+    "micro_run.py": "aa4c85d962f757b6cc5054e42bfe2543b08b4d5cfce1168e4f981e1a21e67cd5",
+    "mixed_decode_check.py": "4f1a056472df3d7c90d42b99acf0e36e72f0d45e848d27f7a400a62332ca9dc5",
+    "mixed_decode_run.py": "11fc052d56bb60cb9476702f1b57d094e9e0e81391221557558b24a6dc117ef3",
+    "packed_queue_check.py": "20e3a117c35d446ce70413d27da4efb393b6d05840bac2d60e432ebcc1bb5849",
+    "packed_queue_run.py": "a413cc51c5c65c20b7135122e3404250c86aa7bb6064f04f3acd5f162aa51156",
+    "paired.py": "dfaba0de2d4d3320e56973926f6628b1b0795e9fc4bdc7f61300f244bef0df45",
+    "parity_inventory.py": "8e7d02ab7fcc914d3d19b422073caa0b33b745106a047eb389520c1b326034e1",
+    "parity_model_check.py": "6c9e3e9625b992857cde4c61e5f1f5277945bee1a411c706712a69d24752e6fa",
+    "plans.py": "8978bad0495db5acc75965fd0e16cc889e7c69f1efc22b38c13ba8c3c8225929",
+    "public_local.py": "c573fd00ad3080da259607c6e6d0ea8c4ec9dde341cacb17a77277c678c57fbb",
+    "public_original.py": "8fa0c59f339ac8bee5a9f35457e2fe4077a9beeaebe7ef76e3b1fca85fd8b78a",
+    "public_panel.py": "b2438eb13d61ad3bf400fdf246ca0264404adc735fa353778894184248899c2f",
+    "public_suite.py": "cb15945fce24872778cc99eb5bd1e3cfc9204d1414f215edda076ff69aeb8361",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "quick_suite.py": "cbffa990750746afa49c50c80898bfd2bd47bd77b7b5686f80cbc115c64af0c5",
+    "ranked_panel_run.py": "34172a4ab26b565537b3376228994eb11754a30b0128886a0db0e983268b1ce3",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "refill_check.py": "d4318b182a877fbad6f1b463cde302e153acbd5afbb09f68a921e7d6511092f1",
+    "refill_run.py": "c503d91a69a0f2ca5a0dee6228f0ae1d5a2ba5988aa6356f706c96f8bbf114ec",
+    "response_check.py": "27c7bcdc670b2c7ba12de39f03efd1fd751e3e2b6ce5db39c39bb12366c5c4b1",
+    "response_time.py": "c53e049c235ea8460579ce9ef7db1ae0ad34eaa7fd0acf35c1dfd46099606f64",
+    "retrieval_check.py": "98b18bb4be3eff7c5f2cbf502cb3fe6f473635deeaaba5cc73717ee180f34963",
+    "rust_check.py": "582644c6d94bcf358eb0f4a79b7d8e78478744af32c3612a894550fc4337bd51",
+    "rust_evaluation.py": "519d12e18bacadda1b59eedcc41a75e4597f052819547668eb6949eea23961f0",
+    "search_check.py": "508f62914f6e7354fd1848ff52fc687a12d7d082970bce0fd71e78dcb2446c14",
+    "study.py": "4b46834d20af6c8802065959fd78b546746771a0709894ee14fb90b21600ff6a",
+    "summarize.py": "bf2bbb46f3bf364f514b2da9811bf49ae685d82bde98d4fbf6d818c02494cedc",
+    "table_fit_check.py": "987a23d93e59896fe4807655127345ff738d803c4c492e246865a3dad030e9a4",
+    "trace_check.py": "dfc7552c5f0321d0c0ddfb540353e9bb56fcd1e6e93da1011d8f3c9380ef9b87",
+    "trellis_fit_check.py": "255ad804405c3078149f1aad7e82c7ec36bd48c84f30732a1222262a6df2b766",
+    "trellis_fit_run.py": "c48ca9e0891ddf127620da06b3812853796640d4ce39d129ca121502d04638cf",
+    "verify_weights.py": "d06f205b14438a37b1448c6c9a322ac0530e9ec2c0fcb29bce253fd3b6651acc",
+    "wiki_trace.py": "8d68da96bb2803add9a1eecf7a5ad2e5f0b9e53859b538b58c310b972977cf28"
+  },
+  "index": 2,
+  "order": "ABBA",
+  "arm": "B",
+  "profile": "trellis-fit3",
+  "reference": "1bfa8fc450e0c6290a40b0aaf5b284754f217911ba64782699d46bccef130f44",
+  "moments": "446d1b3d515d53936eb728eae13d64199b3263332f59936d2b54e49dfa435b54",
+  "options": {
+    "bits": [
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "ple_bits": 2,
+    "dense": "hybrid",
+    "compact": true,
+    "group": 128,
+    "iterations": 3,
+    "steps": 8,
+    "starts": 4,
+    "weighted": true,
+    "trellis": true
+  },
+  "budget": {
+    "expert_codes_bytes": 10703863808,
+    "expert_metadata_bytes": 555990016,
+    "ple_bytes": 5440121984,
+    "packed_linear_bytes": 1941245952,
+    "other_bytes": 2330668768,
+    "model_bytes": 20971890528,
+    "expert_bpw": 2.7964149475097657,
+    "model_bpw": 2.9978774650871927
+  },
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "37fdcfd6c6ec98420b2c03c4decf089f712572f9",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "37fdcfd6c6ec98420b2c03c4decf089f712572f9",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "37fdcfd6c6ec98420b2c03c4decf089f712572f9",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "37fdcfd6c6ec98420b2c03c4decf089f712572f9",
+        "dirty": false
+      }
+    }
+  },
+  "ns": 76661864232,
+  "reserved": 24563941376,
+  "allocated": 22371396608,
+  "layers": 40,
+  "calls": {
+    "survivor_ple2": 1284,
+    "survivor_exp2": 1744,
+    "survivor_exp3": 3408,
+    "panel_fit2": 1744,
+    "panel_fit3": 3408,
+    "trellis2_first": 642,
+    "trellis2_pos": 641,
+    "trellis2_neg": 1
+  },
+  "tensors": {
+    "n": 1907,
+    "bytes": 20971890808,
+    "sha256": "39242ed910abee1be74629f8b492c4824078c14c90a0f49631f0cdef141ad281"
+  },
+  "traces": {
+    "short": {
+      "output": [
+        2,
+        204376,
+        151546,
+        159581,
+        220,
+        16,
+        30297,
+        182035,
+        160610,
+        54581,
+        157151,
+        158737,
+        5136,
+        1062,
+        473,
+        8,
+        77792,
+        151524,
+        149754,
+        169063,
+        7,
+        4741,
+        3574,
+        8,
+        19779,
+        208143,
+        271,
+        550,
+        220,
+        16,
+        13,
+        156054,
+        192122,
+        25,
+        155095,
+        180582,
+        16869,
+        71020,
+        167,
+        231,
+        246,
+        16072,
+        55895,
+        150868,
+        156221,
+        271,
+        3950,
+        44,
+        7,
+        64587,
+        149607,
+        182035,
+        160610,
+        8,
+        19779,
+        55895,
+        150868,
+        5717,
+        2133,
+        8,
+        16072,
+        177602,
+        155095,
+        180582,
+        16869,
+        155680,
+        153249,
+        25,
+        271,
+        16,
+        13,
+        2972,
+        230684,
+        158737,
+        5136,
+        1062,
+        473,
+        593,
+        57491,
+        27212,
+        31230,
+        25,
+        39376,
+        155393,
+        40943,
+        81346,
+        169455,
+        154248,
+        172464,
+        17862,
+        59228,
+        81700,
+        18803,
+        78264,
+        41486,
+        180582,
+        198,
+        17,
+        13,
+        2972,
+        86165,
+        149754,
+        169063,
+        7,
+        4741,
+        3574,
+        593,
+        22738,
+        593,
+        8708,
+        31103,
+        46353,
+        31230,
+        25,
+        10448,
+        228,
+        55246,
+        223,
+        108,
+        17343,
+        150675,
+        169155,
+        153421,
+        149357,
+        150572,
+        50171,
+        41486,
+        180582
+      ],
+      "raw_sha256": "b4f720b3224ff413de7c2a84522172efa096552efd0ab84c78273b04249a997b",
+      "scores_sha256": "9688da516f77bc8729c4fb44e43d2ecb1d6d0d361ef58c86622e50ff8310f27e",
+      "shape": [
+        128,
+        248320
+      ],
+      "dtype": "torch.float32",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "435e97d899d09d1c4f827c7967215419c46fecb2bf6e3fdf8115753dad328f29"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "9b0242c1d2e28d75c2e8451a29406350246c827ee82fa2515fd2e37f95d8c723"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "e33f8d214f236e0ecb51d57a1f3e27b25344d5a0083fef8399ce0c289fbc83d8"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 901120,
+          "sha256": "33cfc98f903c47099a4d8aa97abba080827b5f417e2d462ee084016654fe92dd"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 901120,
+          "sha256": "71a6a8c66790a1f32abd54454f07ccb8d4148df1c63c465e3b02a8acaed9b5a4"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 56320,
+          "sha256": "c5fa1cf9f86524db75f3b4fc3c672d2ca6ffcefb2154c32abd632ed6856a7e46"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      }
+    },
+    "code": {
+      "output": [
+        2,
+        81280,
+        263,
+        21966,
+        153441,
+        152088,
+        27985,
+        43198,
+        49551,
+        180833,
+        173018,
+        271,
+        12434,
+        152200,
+        160458,
+        2972,
+        38,
+        639,
+        74537,
+        24201,
+        332,
+        74706,
+        194334,
+        176962,
+        159247,
+        11,
+        81280,
+        263,
+        21966,
+        153441,
+        152088,
+        17343,
+        181388,
+        2972,
+        230683,
+        225500,
+        332,
+        77792,
+        5187,
+        51,
+        20923,
+        156054,
+        74706,
+        194334,
+        181388,
+        2972,
+        64587,
+        47878,
+        225500,
+        332,
+        151024,
+        18803,
+        149011,
+        19862,
+        149635,
+        13,
+        271,
+        4277,
+        271,
+        550,
+        172464,
+        176869,
+        271,
+        71093,
+        198,
+        87740,
+        18601,
+        1824,
+        639,
+        363,
+        198,
+        11287,
+        250,
+        16493,
+        40943,
+        194748,
+        318,
+        11882,
+        11,
+        3545,
+        11,
+        14658,
+        8,
+        198,
+        11287,
+        250,
+        16493,
+        180833,
+        218984,
+        30,
+        21910,
+        222,
+        14136,
+        13602,
+        16493,
+        49300,
+        81280,
+        263,
+        21966,
+        153441,
+        152088,
+        225500,
+        198,
+        70410,
+        1025,
+        21910,
+        242,
+        14136,
+        8725,
+        16493,
+        49300,
+        5187,
+        51,
+        20923,
+        31686,
+        225500,
+        198,
+        71093,
+        271,
+        4277,
+        271,
+        550,
+        81280,
+        263,
+        21966,
+        153441,
+        152088,
+        17343
+      ],
+      "raw_sha256": "a3815ad1e3525dd75d2e3de65bcc146d0cdd7ec7376acf4a0c7810b6b9e09819",
+      "scores_sha256": "040109ff0bf45aa3be6c941a82a0c9d87624b5bbf72a0bdb2a93ed4d5103a4ef",
+      "shape": [
+        128,
+        248320
+      ],
+      "dtype": "torch.float32",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "1db36dbfc015acce531da42bd4721367ac317fede5be35d01985019e7f5229e6"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "50c34e72d00e2cf912b0f953cb97e124281a1d2b9011fbd58c4948b8ae22e0ea"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "7799beca59916de570f5ae894e86e6ff838c31ba833fcfe1fee1fd0e45a998d6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4986880,
+          "sha256": "e40a16480d74a8e1581b6624b2cb9b9259df2e508bb974bfb844053291f5c578"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4986880,
+          "sha256": "b34bb6ae9cae9351168a23e80b076450517acc172701432d31d0df7171f5ec32"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 312320,
+          "sha256": "94acb354c9b017fd882375b279b46dbb5b549e9f9c37f1798411fd7e4d3949cf"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "7e05eaab4725a65c22ad56e820b1ea3c478144b9d74a0e94ff016620261835d8"
+        }
+      }
+    }
+  },
+  "quality": {
+    "kmmlu": [
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          19.875,
+          23.75,
+          18.75,
+          14.0625
+        ],
+        "subject": "Computer-Science",
+        "row": 6,
+        "token_id": 33,
+        "ids_sha256": "4a9e7843c91042dcf142f98f61854b87c8c63eb3bfcb69a4d4fddcb49497c08b",
+        "logits_sha256": "411f7318dad15c865c4c3673abfed5cac2071c64ad06083520bd3714a64a6225"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          16.25,
+          17.875,
+          18.5,
+          11.125
+        ],
+        "subject": "Computer-Science",
+        "row": 25,
+        "token_id": 34,
+        "ids_sha256": "13243e6e33e95cd0bb47ef2976eda4ffb9b0f096ad452a551c36f911c1ad3cff",
+        "logits_sha256": "8e9e81ad9964ba0f0c59ea4400a741c783e226f61eae332a35f00ccdb4917854"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          14.4375,
+          13.125,
+          19.875,
+          22.625
+        ],
+        "subject": "Computer-Science",
+        "row": 27,
+        "token_id": 35,
+        "ids_sha256": "45c0446e45b6b084bdbeceaf4e887598dfde99ada98e17de677ed299adec022e",
+        "logits_sha256": "5c590ebfe0012f31efc5c82f510433b9d5f2f10ed07ca80e989f1ecb591da069"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          18.125,
+          14.5,
+          14.4375,
+          21.75
+        ],
+        "subject": "Computer-Science",
+        "row": 30,
+        "token_id": 35,
+        "ids_sha256": "9fe5c0ec842255a6daa6e7d2305313f203336c5dbed043d2e5f0a15fec5c5b71",
+        "logits_sha256": "4159d319b44d202f6ea4be156c070e9da0d5c1c3a677a071aef9d633b9cc95f2"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          15.5,
+          10.625,
+          24.375,
+          10.8125
+        ],
+        "subject": "Computer-Science",
+        "row": 32,
+        "token_id": 34,
+        "ids_sha256": "cff6dfc98a1a8fd5aac2929708d03891c3bd44275408df1e5b3e06713211bd50",
+        "logits_sha256": "49dde8b94c5dd032f51985a4723c075af0dd94d27d97b31d4fe99f15ff264f11"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          18.75,
+          18.875,
+          20.75,
+          15.125
+        ],
+        "subject": "Computer-Science",
+        "row": 89,
+        "token_id": 34,
+        "ids_sha256": "3063a2345b56d96ba61188cb90a57aa8df98467ffa22c5828486dc52c6c1196b",
+        "logits_sha256": "0c45408e3df5ef497b2cbeb0a33596809e2f7b8d16fa554c6729c31e364ee3bc"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.75,
+          14.4375,
+          27.375,
+          13.875
+        ],
+        "subject": "Computer-Science",
+        "row": 94,
+        "token_id": 34,
+        "ids_sha256": "ebcef70351679bf21504facafd459cdbd4a67ad5446f297a9fbca898ec755bfe",
+        "logits_sha256": "0518d25841fe6bc18edc448d032d99458b6b439a6b56eae697363f97fe0a91ea"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          15.9375,
+          19.875,
+          17.875
+        ],
+        "subject": "Computer-Science",
+        "row": 95,
+        "token_id": 332,
+        "ids_sha256": "150b44552ed4088a6b59b875788d91160edfaafe6d6887ebd5c0ade1e5d7c68a",
+        "logits_sha256": "0854fe37f273ea2aa52c1786adc9d72ea9a7795a71fb9dcb1eae8be5e5629d7e"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          20.125,
+          15.75,
+          15.0,
+          13.0
+        ],
+        "subject": "Computer-Science",
+        "row": 104,
+        "token_id": 32,
+        "ids_sha256": "000c37ac5dd394aa3ac18739ad7eecacafb41a28401c88668ef77b9f3fc62ee2",
+        "logits_sha256": "7b497d27093e427f748c07203c0de97efc5d50b4b7df99e0b4a1bdb6217bc047"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          11.3125,
+          23.625,
+          15.8125,
+          10.75
+        ],
+        "subject": "Computer-Science",
+        "row": 114,
+        "token_id": 33,
+        "ids_sha256": "ae52a7d7c251747f850fb7907cef5641fd770d7e730d80a1f4b8a3c06caa125b",
+        "logits_sha256": "c9c37b07d5592e808f9b3d41ab9b0bdc5e123978e887a6e510021175b28204d7"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.9375,
+          23.5,
+          16.375,
+          13.4375
+        ],
+        "subject": "Computer-Science",
+        "row": 142,
+        "token_id": 33,
+        "ids_sha256": "45abf70348daca20cb74a702abbc9e783c1206bd682ef2b9db665689ce0f0c9e",
+        "logits_sha256": "14821da9bacac58752d4bb0d5f948645487afc5bdc459de9a21cb13407bbef3c"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          15.9375,
+          21.75,
+          22.625,
+          16.375
+        ],
+        "subject": "Computer-Science",
+        "row": 159,
+        "token_id": 34,
+        "ids_sha256": "9dd3870ae2d6e983f05643532c751f433c8d1421680f399007b69ec17ba031df",
+        "logits_sha256": "f0462a943b3114a12d0df9e731f0d796567f360ae6fb9467c435a283f6674a85"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          11.6875,
+          11.625,
+          25.625
+        ],
+        "subject": "Computer-Science",
+        "row": 163,
+        "token_id": 35,
+        "ids_sha256": "4ce899d854d174812290bea0501a9653b3e3226be847fe75fda60298a2e4280e",
+        "logits_sha256": "b961ad8e8a2b150d050c6ce3d70688f757b784ee86962007a090ab70a2040036"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          15.0625,
+          15.9375,
+          22.5,
+          17.0
+        ],
+        "subject": "Computer-Science",
+        "row": 203,
+        "token_id": 34,
+        "ids_sha256": "37a8126f8859a9d4cf6cab5fcbba06e529b35031d0aa5d81f078ed19fa6ba51b",
+        "logits_sha256": "7b3fba0a29df84fb88bb16285257ba1aaf0aa772627d95139e049acfb5dad616"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          10.0,
+          21.875,
+          16.5,
+          8.5
+        ],
+        "subject": "Computer-Science",
+        "row": 220,
+        "token_id": 33,
+        "ids_sha256": "e486475fde450daee4bd6704f1a52a4e4a0090a811766fe322addb3078dbecb5",
+        "logits_sha256": "e34ecb33a524b8a615f820a3d8a019ddeb14e0c1689f9889943f98016554a58a"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          15.3125,
+          15.75,
+          15.625,
+          20.0
+        ],
+        "subject": "Computer-Science",
+        "row": 223,
+        "token_id": 35,
+        "ids_sha256": "9d3bfe302fc15d803e81fc27894940e9b109b587534747ecdf2381feaf3b0930",
+        "logits_sha256": "03f0fbae99f421c56392b5d7bed0c9dd3b12f8c9478c8a7b1e1fd96500601607"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          16.625,
+          21.25,
+          17.125,
+          14.625
+        ],
+        "subject": "Computer-Science",
+        "row": 225,
+        "token_id": 33,
+        "ids_sha256": "11a6b5c83fde6231cbd4b6815c9a8f775908075beaa58b7392b78057bfa93104",
+        "logits_sha256": "3677a7af6acd7f992eb10f0b83dc102540cdcd12cf4d5b8e84537216c834b1b9"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          14.25,
+          10.0,
+          10.3125,
+          23.125
+        ],
+        "subject": "Computer-Science",
+        "row": 228,
+        "token_id": 35,
+        "ids_sha256": "d7651a54ff2efb0bbb6ecb050b9f70b32c26ab2d6884969c719b208807964517",
+        "logits_sha256": "75c724bf5fcdcaa79ec56466b2b87d6e28ef4a89bb5d23d4343181d6740be3f6"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          9.9375,
+          7.5,
+          23.25,
+          13.875
+        ],
+        "subject": "Computer-Science",
+        "row": 238,
+        "token_id": 34,
+        "ids_sha256": "b25a22b24a6396739a8ff6ffdbdc3f294e6d6f30d6c9717a2cc53dac12eb1fd2",
+        "logits_sha256": "4cfb446a9d83094c8cbe67457ae74222eaffa24fb1acee99f119663aca18fac6"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          15.0,
+          11.8125,
+          13.4375,
+          21.375
+        ],
+        "subject": "Computer-Science",
+        "row": 250,
+        "token_id": 35,
+        "ids_sha256": "4dbdb2315d64c9995ad47f1532ba8ae33348703d15fcccba0d4efa9f7be5f9b3",
+        "logits_sha256": "7d015ca422a9ef691d74fe49ea70ef8b564fdb7865111e6c070071efe8aaae03"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          19.25,
+          20.25,
+          21.5,
+          13.8125
+        ],
+        "subject": "Computer-Science",
+        "row": 281,
+        "token_id": 34,
+        "ids_sha256": "12519114a2f9726bf65fe6613c361e72b418a191458eb8a932814faf6cb41874",
+        "logits_sha256": "77ea56ea03b3300f7ab3e753138abf1dc2e66aca13f3933032d7194d010abd2e"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          13.625,
+          13.1875,
+          10.1875,
+          23.125
+        ],
+        "subject": "Computer-Science",
+        "row": 284,
+        "token_id": 35,
+        "ids_sha256": "9914a5e9f8c6dba40a5b81a4cfcb2b22f65d3879db86ebb3f8be015a9b85cb4c",
+        "logits_sha256": "bed1995d3379da92ca58758cedfb3d93ab518eed4927fd32ec414dbd22433347"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.125,
+          16.5,
+          22.375,
+          14.0625
+        ],
+        "subject": "Computer-Science",
+        "row": 344,
+        "token_id": 34,
+        "ids_sha256": "e2d2878874952c94472bf92be63ec532764d781e01fec32a8e9bbb539aee88b8",
+        "logits_sha256": "e7779de6e9db6f8984fe9c3a3d50f9b76b2d5a99de2ede91835df9140352a299"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          13.4375,
+          10.5,
+          11.0,
+          23.5
+        ],
+        "subject": "Computer-Science",
+        "row": 348,
+        "token_id": 35,
+        "ids_sha256": "6fc622b10b88de86afe450beaadf4014cb501bcb7b9b67c79600c49c07bceba8",
+        "logits_sha256": "17d7889cecd6621c072d7d6526df1dd86846173237355fe4a645373612b03e95"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.25,
+          18.125,
+          21.125,
+          16.75
+        ],
+        "subject": "Computer-Science",
+        "row": 389,
+        "token_id": 34,
+        "ids_sha256": "69baa86ae776a3f8c8665bf982b1e897c8afdd63ab7c7744383011a8a3ca803c",
+        "logits_sha256": "a784fb37983a22538ce092b9f37ecc04648837e02ac136e773fe8ecd28263c9a"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          12.4375,
+          20.625,
+          13.0625,
+          9.8125
+        ],
+        "subject": "Computer-Science",
+        "row": 429,
+        "token_id": 332,
+        "ids_sha256": "1558fc6c950f47db8a7e3db8ba2e5cd362452f64129a96231d922d400e1133c1",
+        "logits_sha256": "457ea2d3aab097f3736d8e8c333b0df79680752c1baeca1fb43892ddd4322d85"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          17.125,
+          19.75,
+          11.625,
+          8.4375
+        ],
+        "subject": "Computer-Science",
+        "row": 432,
+        "token_id": 33,
+        "ids_sha256": "f1f1c5212fea6c84299ea17c4de83491c9f7e23ff21a2b44b932876bc6fbe6c7",
+        "logits_sha256": "5a5d6582c4eb1e9766367cce732b86fac8f63cd5faa3f1cd7d0776c17ab88904"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.125,
+          14.5,
+          20.875,
+          14.8125
+        ],
+        "subject": "Computer-Science",
+        "row": 459,
+        "token_id": 34,
+        "ids_sha256": "6d9dec2ebf8a5eda9fa5621fe345bbe9a0372b15e0288ec05946a1514a9659bc",
+        "logits_sha256": "e69c791a9a7879af42b44df7f2ea7796313b02216451800d0d092a8d9ebdfb07"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          20.5,
+          20.875,
+          16.875,
+          13.375
+        ],
+        "subject": "Computer-Science",
+        "row": 517,
+        "token_id": 332,
+        "ids_sha256": "e1262a0ba40631cb81c58dfd208b511ec36dd96ef23dd658c36ddebb85bda924",
+        "logits_sha256": "980f52f42a7a666006ee767cfe1079e10d9e867a7783b50d039150037413f684"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          19.5,
+          20.25,
+          19.5,
+          18.125
+        ],
+        "subject": "Computer-Science",
+        "row": 558,
+        "token_id": 33,
+        "ids_sha256": "f77f0f626a94dd6cad43aaa9dfafc6440a4cf3d5823923057ea771328aa3d286",
+        "logits_sha256": "7521c4585895ab640c071be943d6e906287109f79abf2d988b6897a439667389"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          12.5,
+          8.875,
+          9.4375,
+          23.375
+        ],
+        "subject": "Computer-Science",
+        "row": 574,
+        "token_id": 35,
+        "ids_sha256": "bafeaf6311543d523296cf10aee02e91fe8347a39e79281d5fbc4ad294c5d530",
+        "logits_sha256": "4b3500026f1d30911598ccce9d7d79447118c50a0bc95179ff205d57fe54e0ed"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.75,
+          16.875,
+          18.625,
+          20.125
+        ],
+        "subject": "Computer-Science",
+        "row": 603,
+        "token_id": 35,
+        "ids_sha256": "ce6e7937aa561dc62ff24126ebaeb9c925520948d52fbf3d30658d7faa5e5b5e",
+        "logits_sha256": "e4d67aa87ee3735f3abebb6a939102633acdecb58943898f9f3b71c8fc0dde64"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.6875,
+          24.5,
+          15.25,
+          11.6875
+        ],
+        "subject": "Computer-Science",
+        "row": 604,
+        "token_id": 33,
+        "ids_sha256": "88dbdb561b94bb94ce363bb3bd0a116e89a3320a275b9ee731af68af58fd6515",
+        "logits_sha256": "930804bb7247e5c70cee3dde4df612c0595e2d153232c954de989c762052620a"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          14.5,
+          25.5,
+          14.5625,
+          12.25
+        ],
+        "subject": "Computer-Science",
+        "row": 616,
+        "token_id": 33,
+        "ids_sha256": "d635c3288b09797a6d6ae4882fcc91aa60ad301adc12da4feb7da5000ce2710e",
+        "logits_sha256": "3d661e656529996f6dbccd9e372327762f6447b56abe61ed8ad2e9638fbb5b50"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          22.875,
+          14.625,
+          14.75,
+          10.5
+        ],
+        "subject": "Computer-Science",
+        "row": 654,
+        "token_id": 32,
+        "ids_sha256": "5f12e0f3a862f2263a91c62588fac02b60caf875d86edd0e5d7d9e135226b45a",
+        "logits_sha256": "8ffe4b1bbf1e365771bc177a6c9934455f3e6c68a553e7d962da6865e035101d"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          14.6875,
+          20.75,
+          18.25,
+          16.375
+        ],
+        "subject": "Computer-Science",
+        "row": 665,
+        "token_id": 33,
+        "ids_sha256": "755db3dfac9fd2a9374ee1b46876b86b7224fcc483176aeb4d9055f930a831ee",
+        "logits_sha256": "9ed95aead00129d9b961ce3627965f239178015724f68afcf8153a4bb7dde2dd"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          10.6875,
+          17.125,
+          18.875
+        ],
+        "subject": "Computer-Science",
+        "row": 692,
+        "token_id": 35,
+        "ids_sha256": "3dd5b4bdf9a9e4f966fcdb90fa5594953258be192f5c2d45ef2f60f1aa7f177b",
+        "logits_sha256": "7aeb6f1e7713815878ecefe6e5f66f523f204243b065e54990c89c9754e86826"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.0625,
+          10.875,
+          22.5,
+          10.25
+        ],
+        "subject": "Computer-Science",
+        "row": 714,
+        "token_id": 34,
+        "ids_sha256": "943a3965080ef34b0603bc7f65bb3cbf36e61f093e93af8220b4afeb57d22990",
+        "logits_sha256": "8b07f162e1ca388e35821b5d9e00211d00ea9c4d84ededbd0ecce9aa4d3c3d23"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          6.21875,
+          26.0,
+          10.9375,
+          7.96875
+        ],
+        "subject": "Computer-Science",
+        "row": 718,
+        "token_id": 33,
+        "ids_sha256": "76beef154682ed843d8ac3b45e2c2deb2680d8012b4abadea08a42d80234ed42",
+        "logits_sha256": "9d8402a1ecb632e110828de2e45c14060f7d8496623cc3b12d577e8fe8bcd3b3"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          23.125,
+          17.875,
+          16.75,
+          18.0
+        ],
+        "subject": "Computer-Science",
+        "row": 733,
+        "token_id": 32,
+        "ids_sha256": "e8a955cc73730a87c0b87dbc9f8425ce2142b2ccf6c8faa7b7ba2d9429f2a5c8",
+        "logits_sha256": "652b63ccc8e7fbb8ca1c466cd32d7140fe7c7b1b2f4e32b69ae2215d82caf349"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          13.875,
+          9.625,
+          7.75,
+          26.5
+        ],
+        "subject": "Computer-Science",
+        "row": 754,
+        "token_id": 35,
+        "ids_sha256": "5097867de9bfde32cbff509730a64dd844d7da5a4e9fce355715461bf90f4980",
+        "logits_sha256": "4ac7c73a6d1c5448d1525df422c11d0e6d3de3ec728759b2637f8a2bde736da9"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          10.0,
+          23.5,
+          12.5,
+          12.25
+        ],
+        "subject": "Computer-Science",
+        "row": 758,
+        "token_id": 33,
+        "ids_sha256": "73eb97c99cff1a7fae942b95fefb3ebde8d2885cff5e1d8b99ecc2c763d2d358",
+        "logits_sha256": "1d0601469329eee6e062478722c71662f9848f0af57bc23e023aec93d6651fb6"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.1875,
+          10.3125,
+          21.875,
+          11.8125
+        ],
+        "subject": "Computer-Science",
+        "row": 759,
+        "token_id": 34,
+        "ids_sha256": "e92bec80e0b34712ce2b9947228572a039a7b1b0184c03d1395185151365c4fe",
+        "logits_sha256": "12bb68b75a35491a9026f45361edbaf779a401e8560cb2120a2e75c43cae819b"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          17.875,
+          22.875,
+          13.375,
+          10.6875
+        ],
+        "subject": "Computer-Science",
+        "row": 777,
+        "token_id": 33,
+        "ids_sha256": "905311eddbc973b57a403ea98ff0e1762d42ebab4cb5c314bc85c1b70f8ebfbd",
+        "logits_sha256": "0423d3730006d24eea5b95d258444ba5a883941b50f013fd6fde75ae80bdfdc2"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.875,
+          9.3125,
+          23.875,
+          10.125
+        ],
+        "subject": "Computer-Science",
+        "row": 781,
+        "token_id": 34,
+        "ids_sha256": "e67c11a669c862a876250a71c3f1dda8275d7b5916064bb75cce27f644d07738",
+        "logits_sha256": "5d2e2ab616aab410f045cb57ba4b9a3bd0d3bc5537e7db71abdc3da94dc4ed25"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.0625,
+          10.875,
+          23.25,
+          17.5
+        ],
+        "subject": "Computer-Science",
+        "row": 825,
+        "token_id": 34,
+        "ids_sha256": "96037f1473a46d67318de89473050b8f589d1c987eebb0af715faa99e941792e",
+        "logits_sha256": "8f0d732cb8b66f88dca558de53849b03f278e7e462b9d809e0ce1f8068d62408"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          15.0625,
+          14.4375,
+          15.1875,
+          21.125
+        ],
+        "subject": "Computer-Science",
+        "row": 828,
+        "token_id": 35,
+        "ids_sha256": "eddcbf48ce1b3b4b7045fefabbaccd58aded7059e3f8f32b148b5571ef4ddf5a",
+        "logits_sha256": "80be89b761e98c777784a86a14bb7532a2b66e0d446415874ddcce14175e4cff"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.0,
+          14.0625,
+          14.0,
+          16.375
+        ],
+        "subject": "Computer-Science",
+        "row": 890,
+        "token_id": 332,
+        "ids_sha256": "12392c13212fc1027833106f3117bb4199c34fc7f9640c8d7a902522e1f15c81",
+        "logits_sha256": "3b119c1de328f7f4e715fdcb3b34cfc854bcda31f37000d8bb89f567daada115"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          6.5625,
+          25.375,
+          12.9375,
+          9.375
+        ],
+        "subject": "Computer-Science",
+        "row": 913,
+        "token_id": 33,
+        "ids_sha256": "b5de63c4b6fb8580f19d538b0da9865217e893f196167a94264ff9947e34d637",
+        "logits_sha256": "898a4294c419363aecd44241f0fffebb29be73868981fc1f391a048db33983aa"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          10.625,
+          23.25,
+          12.4375,
+          8.875
+        ],
+        "subject": "Computer-Science",
+        "row": 980,
+        "token_id": 33,
+        "ids_sha256": "c2e9d9e36eb584621e368f864bb758789560429245ad27ce421a000860339d34",
+        "logits_sha256": "e86a2a334ce0fa0771bb8603e417523f0f14471e9edceaedcb753d7471a60851"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          19.875,
+          19.0,
+          17.125,
+          21.0
+        ],
+        "subject": "Information-Technology",
+        "row": 44,
+        "token_id": 35,
+        "ids_sha256": "f4beae63787087b1ce277d6f2619438d5b2d910485272c327edf98e772eb8753",
+        "logits_sha256": "a830da1a745c7003d5941d66c199a7b67dd17b77d1011d72e1ca79200358e1fb"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.875,
+          14.5625,
+          14.8125,
+          22.5
+        ],
+        "subject": "Information-Technology",
+        "row": 46,
+        "token_id": 35,
+        "ids_sha256": "a9a27d90b270ed2815ce0f0caf92a534e6f3c82334eb43c52c4662289871254b",
+        "logits_sha256": "f4133bff34fccedc6312c7bf45b042149fd6929a70e5bfa5d38420f7b697ed16"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          18.5,
+          12.5,
+          19.5,
+          11.375
+        ],
+        "subject": "Information-Technology",
+        "row": 71,
+        "token_id": 34,
+        "ids_sha256": "e3bf15f89359b9c27a95bcb3266b64daf10a42c4cbe6934dac03ea0869eb75e9",
+        "logits_sha256": "a3749e9e4b59c885cc600f2c61bf6fb34b20240642e3dac95fdeb538a46c5604"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          16.25,
+          9.625,
+          23.0,
+          12.25
+        ],
+        "subject": "Information-Technology",
+        "row": 80,
+        "token_id": 34,
+        "ids_sha256": "42c768426547802cb28f1bf873a28ae3b37dedb9ad9da79d98454778bcafb21f",
+        "logits_sha256": "73c7c5971df87e8854f86ecbd84064f1cd95a206827f4fdbd2b123c34db216f4"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.625,
+          10.5625,
+          23.5,
+          12.6875
+        ],
+        "subject": "Information-Technology",
+        "row": 81,
+        "token_id": 34,
+        "ids_sha256": "8ef89e19e05e138c18a8addc690e8dcfde01cc0e8a34e7217116a069a22eda26",
+        "logits_sha256": "f61a8d30e1241c04c9e45f89786ecf56430380e59fdfb86b69f40ab92aba68c1"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          10.9375,
+          24.25,
+          14.8125,
+          11.5625
+        ],
+        "subject": "Information-Technology",
+        "row": 99,
+        "token_id": 33,
+        "ids_sha256": "c96aebb3923ac66196c09eb004ff8901208e0b1c2a71be51dbd676b53f1a8751",
+        "logits_sha256": "723c6275f759d8eaaa5de7c07fbc2c9b083e01ade6ab71126da9467f1ae42242"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          14.125,
+          12.875,
+          15.625,
+          22.125
+        ],
+        "subject": "Information-Technology",
+        "row": 103,
+        "token_id": 35,
+        "ids_sha256": "3105fab4deac116eddf2ec1b2be658fa5d22e23f5803441b592d54bc01ebe6ab",
+        "logits_sha256": "c1dd0c836f9dc8c5c87223ed8db451ed1bb23aed5dc4e14e25a2083b8e11240f"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          6.5625,
+          25.75,
+          13.0625,
+          11.8125
+        ],
+        "subject": "Information-Technology",
+        "row": 127,
+        "token_id": 33,
+        "ids_sha256": "a736c8bdf1ff282964126975d5f8566fd6a465a3801f91a3ddeca7b2b97d2469",
+        "logits_sha256": "ab62c10a4b4c8be34e898498818b84829fd273428619d5bad36b62d47435d503"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          11.875,
+          18.625,
+          21.375
+        ],
+        "subject": "Information-Technology",
+        "row": 166,
+        "token_id": 35,
+        "ids_sha256": "94de6f9490d801427d98705ebb2af54222de6a66626efda61a9e1045289ea53f",
+        "logits_sha256": "88614c8a75cca6dac14ab2f7543b8428a882632254f1f996fcc9c88761ae40b9"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          11.25,
+          15.5625,
+          15.5,
+          15.9375
+        ],
+        "subject": "Information-Technology",
+        "row": 196,
+        "token_id": 550,
+        "ids_sha256": "916646f63a0557615632a562feb6f889c5d8c3c062f490649c06916c219f283b",
+        "logits_sha256": "4cb081abb72ae9f476dcac82869e12b9a4117058c8d3502509f2f0c509ef06fa"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          14.0625,
+          15.1875,
+          15.9375,
+          22.125
+        ],
+        "subject": "Information-Technology",
+        "row": 214,
+        "token_id": 35,
+        "ids_sha256": "f78a9ccacdc30619633aba04c5e35266f038dae5612759c9ea4a23d9e9a7553b",
+        "logits_sha256": "ef9e0a6c387d2a6b6d99dd80d284d81a75df5471c12fe86349ffbede51ce5bee"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          14.375,
+          11.625,
+          14.5,
+          23.875
+        ],
+        "subject": "Information-Technology",
+        "row": 233,
+        "token_id": 35,
+        "ids_sha256": "483c72352f53fd4ab52a26ec73d2911bf4f41629a74c6adfea7ed56583f89a6d",
+        "logits_sha256": "56805f8403bf0c8ae1b522dd27ff198e7e7caa9a578afb0285568520fdfa437d"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          12.3125,
+          11.375,
+          14.75,
+          25.625
+        ],
+        "subject": "Information-Technology",
+        "row": 238,
+        "token_id": 35,
+        "ids_sha256": "23425959c39a1569f4714eb2d0d853076f18b501f75df3a487047ea03f582c86",
+        "logits_sha256": "d62efd419a75eb5944795145d96edb0ad2ca81ac09cb15d000ba5d29be8c59f4"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.0,
+          10.9375,
+          17.125,
+          19.625
+        ],
+        "subject": "Information-Technology",
+        "row": 270,
+        "token_id": 332,
+        "ids_sha256": "d9f0e8459d5a1e44abe91975e4bfcab64916ba603cd9c0eef73d84f5acf60764",
+        "logits_sha256": "75c18913fb301b9e53be86a23168af6273e5e0e8cd38858df6b5b8b8eef34a97"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.5625,
+          13.5625,
+          23.75,
+          13.9375
+        ],
+        "subject": "Information-Technology",
+        "row": 273,
+        "token_id": 34,
+        "ids_sha256": "e7aea95793dcd3316b5c2e0c49f8956fb085f0aa94a70665d0bff8ebe11d7c37",
+        "logits_sha256": "1af93dabb8bf380d3b6fa99d841c5c8e0c8f630cf1a99ada22f0756cd7b0768e"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          20.625,
+          14.5625,
+          16.875,
+          23.0
+        ],
+        "subject": "Information-Technology",
+        "row": 284,
+        "token_id": 35,
+        "ids_sha256": "0b8b62ef7c55114cfb49f52ee3230ecdb80bac9e9a74cc9684a7919239a2f27c",
+        "logits_sha256": "8979d85bb254d5d0f35712774b904632e601ad40e672388ca5f9fc20b7b9f6ea"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          17.875,
+          17.625,
+          18.25,
+          15.1875
+        ],
+        "subject": "Information-Technology",
+        "row": 296,
+        "token_id": 34,
+        "ids_sha256": "895e32c9acdb1f6761c1cf2875dec8dd748799a08562c5ffb5a8284c65fe7ebe",
+        "logits_sha256": "fd530873e99ad6cdb9007d1519719a0972feba0c6b092e9a6df65f5cf42004d1"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.375,
+          23.0,
+          12.6875,
+          8.875
+        ],
+        "subject": "Information-Technology",
+        "row": 300,
+        "token_id": 33,
+        "ids_sha256": "4f22e93b34c4086a9c54625b5170f5112afe88b7787d95d6498e9daf9693e67e",
+        "logits_sha256": "d8dcce256bf49da68b2a15b07c0de320dbe5ef9172d78cfdb6b4cc3433ee177c"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          11.25,
+          15.0,
+          23.375
+        ],
+        "subject": "Information-Technology",
+        "row": 352,
+        "token_id": 35,
+        "ids_sha256": "dbbf803f761ddc1931cad01c3b6f3e5016861a3d8fae8de48716ba11ec885ddd",
+        "logits_sha256": "7b2ce432c3c297902c480675ddbd36ac5a5db739cd3037321693d52bc2942fda"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          11.625,
+          24.25,
+          11.125,
+          10.0
+        ],
+        "subject": "Information-Technology",
+        "row": 363,
+        "token_id": 33,
+        "ids_sha256": "321f3ef8c4c9960113f9e2f64eea05cfba35b04d527302f693e30bd0d28066bc",
+        "logits_sha256": "db2b18ad7ff8bbcec76d8ee4a765a1ab6191f6d871360ae3d950da96e97b56ef"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          6.90625,
+          24.375,
+          9.625,
+          7.03125
+        ],
+        "subject": "Information-Technology",
+        "row": 367,
+        "token_id": 33,
+        "ids_sha256": "b87f24585dbe31e57542723a22cc3c721bb6d8d2ea2a5cc2d186b6a96b74816d",
+        "logits_sha256": "6d8bcc585fd2fec04dc7756da2ff1d8a762b7f6a237dd0d6f77375da50e4c645"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          15.3125,
+          15.0,
+          14.875,
+          19.25
+        ],
+        "subject": "Information-Technology",
+        "row": 370,
+        "token_id": 332,
+        "ids_sha256": "a5fc44a57ea5b3aa06cbd5aa2d03abe97a9e382cd97f295cd2afc9a13ddfde84",
+        "logits_sha256": "7cd9cafa254cda860b91e03c27c48ef87e8060b61a82ebba25f932cabbb64c45"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.5,
+          9.3125,
+          25.125,
+          18.25
+        ],
+        "subject": "Information-Technology",
+        "row": 373,
+        "token_id": 34,
+        "ids_sha256": "c5581e73da81d6582aac2a555bcb1ed122b7368431aa4b4420eb175a0de2ad88",
+        "logits_sha256": "df16d07132f8c32cc53b62f848c89b0fbc86cf03faa9572c70ee55a02c3e47ec"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          12.75,
+          15.875,
+          14.875,
+          14.5
+        ],
+        "subject": "Information-Technology",
+        "row": 379,
+        "token_id": 332,
+        "ids_sha256": "486b00da36d3697fe0f744ae6602f560989d36e3c84bea65dc1ee3532f8ad1a5",
+        "logits_sha256": "89e1c6cd334648f0920060e10d107c9e4a56843f113d2bb2bd5a0af2e9fa4559"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.375,
+          19.375,
+          18.0,
+          9.875
+        ],
+        "subject": "Information-Technology",
+        "row": 387,
+        "token_id": 332,
+        "ids_sha256": "d749e5757616bf84ee716bddfcd30659ed93e7119c2b3632b21e8c5ae80b23c3",
+        "logits_sha256": "29b66f4ae3fb7326b643f96c792f17aead9c5f7189d206693dc22ddd9427082b"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.5,
+          12.9375,
+          14.0625,
+          17.875
+        ],
+        "subject": "Information-Technology",
+        "row": 389,
+        "token_id": 90,
+        "ids_sha256": "51e1490dba27d16c214f48956095e8ad4c589083b57a6e67ebe84abaa4391d49",
+        "logits_sha256": "6f2ebc9cbb22ac0c000013e0243f6fb359f95ee8678b9e8dfbce8789ed05a977"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          14.625,
+          18.75,
+          16.875,
+          18.5
+        ],
+        "subject": "Information-Technology",
+        "row": 464,
+        "token_id": 33,
+        "ids_sha256": "d8cbd64bf297d6dfb78497e48d8662055a21852861fec4f0f3f264d8c2c3d460",
+        "logits_sha256": "301019fc6dba8035ed74d54589a4d15251949764bc5e83e9fb720a89a4d51606"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          20.625,
+          21.625,
+          17.0,
+          13.0625
+        ],
+        "subject": "Information-Technology",
+        "row": 470,
+        "token_id": 33,
+        "ids_sha256": "31ac609b218dafd898cdca7cd5f456cb4d2c36e0ad7f6593be44c348c1c8d456",
+        "logits_sha256": "05d19f6ac96e82163b831ff36a118a24af9a887fec8c9f2c7a5c7e4ed5fdfc19"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          19.75,
+          14.75,
+          26.0,
+          13.0625
+        ],
+        "subject": "Information-Technology",
+        "row": 549,
+        "token_id": 34,
+        "ids_sha256": "56b15ca4f794f09a526e524a08d172a7daadf3ae4ca54f30e5412343d1989f29",
+        "logits_sha256": "103b5e52ba2668a1941eca41f4465edd7e27eaed7f291175be93d024f0fffb95"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          21.5,
+          21.5,
+          16.5,
+          12.625
+        ],
+        "subject": "Information-Technology",
+        "row": 565,
+        "token_id": 32,
+        "ids_sha256": "7e4c976d63d7ab774bf0622b2e8548f52e6505bca144cf31153eae156de64d49",
+        "logits_sha256": "e743f7cba8bb45bc81cb95891d2c3326a59ad123727425b47b2a18e3bab98eae"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          19.375,
+          18.0,
+          16.75,
+          22.75
+        ],
+        "subject": "Information-Technology",
+        "row": 591,
+        "token_id": 35,
+        "ids_sha256": "5b18028019372c7aa4c37de2b452cf1335b421ace0a098810959ebe7eec2a379",
+        "logits_sha256": "99884e64d3123e8e584554f5584824784e22329d25c860260c1cf64b5751d535"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          18.5,
+          17.5,
+          17.5,
+          15.5625
+        ],
+        "subject": "Information-Technology",
+        "row": 618,
+        "token_id": 332,
+        "ids_sha256": "31765ef277663925a724b381fca98ba47eca26ba9206433348e67270e1a7eaa0",
+        "logits_sha256": "5f520cc09ac849ea8d3f82da71a2906abed2c327fea89c69b17dbb40a940e0f5"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          11.875,
+          9.25,
+          8.625,
+          25.125
+        ],
+        "subject": "Information-Technology",
+        "row": 633,
+        "token_id": 35,
+        "ids_sha256": "d5e7843105eb0288b9dc2da810dd2bac332a2ffedec8009f8d3b15bb38902fb7",
+        "logits_sha256": "752a78444c01f614409ce5c61e5f41da01b44977acac12e1cd8402324c5d84ef"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          16.625,
+          18.375,
+          14.125,
+          9.5625
+        ],
+        "subject": "Information-Technology",
+        "row": 643,
+        "token_id": 332,
+        "ids_sha256": "dfe841e7ae5a5eba05fabf53f539d45cf7f356c27ee22cdea16a069760cd5374",
+        "logits_sha256": "9974a89bb0809a5da0e12ac8dfa7c297edd9da41c22fb9a9b923cf2bb21e214b"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          18.375,
+          21.375,
+          17.75,
+          9.0625
+        ],
+        "subject": "Information-Technology",
+        "row": 650,
+        "token_id": 33,
+        "ids_sha256": "aa034ad56a5c2b446c0fc9099b1c13229c532358cc4633c2a7974b0660a2188e",
+        "logits_sha256": "893e359542f4eedd91d46201e0fec47c6c8a728fa630ff8a8cd843f5faa689b5"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          11.6875,
+          11.0,
+          24.625,
+          12.5
+        ],
+        "subject": "Information-Technology",
+        "row": 677,
+        "token_id": 34,
+        "ids_sha256": "e94930ffa3102cb2a823bc868d43ae37009d4e4984c994350cee74fbcc21b349",
+        "logits_sha256": "aba1d569a44683eba1050bbabe7960c0a9db275e1c049ba639ddca64ed192589"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.875,
+          9.0625,
+          10.625,
+          20.875
+        ],
+        "subject": "Information-Technology",
+        "row": 686,
+        "token_id": 35,
+        "ids_sha256": "e7f87383a574838541f7408ab684ce56a2502476c0b08d466836c8ebad55c837",
+        "logits_sha256": "9bdda8fb03fa4ba73a1cfadd3273dad9ee2c55b328d2af105196b7ce1f32f27c"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.375,
+          24.75,
+          15.3125,
+          9.25
+        ],
+        "subject": "Information-Technology",
+        "row": 721,
+        "token_id": 33,
+        "ids_sha256": "d9d8be710cff1d8f517ce2bf16635dec5d6b2cd0c2b15b940ac58cd3ee5b2d90",
+        "logits_sha256": "aa29a84d47b5153d8369277394fb7a9812c64c8bff0b42889b59e5acba2f82ed"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.75,
+          23.375,
+          19.125,
+          14.75
+        ],
+        "subject": "Information-Technology",
+        "row": 747,
+        "token_id": 33,
+        "ids_sha256": "7e991c183a7d65d5cebcea765a4eb879dd8fb265463750e20b89f114af80daf3",
+        "logits_sha256": "8317127511195d80c37b05e2c61116ead85264c38ef926de8f9e6dde9c6f073f"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.375,
+          25.5,
+          16.5,
+          16.375
+        ],
+        "subject": "Information-Technology",
+        "row": 791,
+        "token_id": 33,
+        "ids_sha256": "42d498a57f38085d0828c7b076b0ea568eacde105366fb7affe5ed9f447c8711",
+        "logits_sha256": "989429d1f79e9c0bab82ab065c46df9344ed832674e9e68522dbf65354dd361f"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          8.0,
+          21.875,
+          13.25,
+          7.1875
+        ],
+        "subject": "Information-Technology",
+        "row": 826,
+        "token_id": 33,
+        "ids_sha256": "c9a0a9e33ec752bacde60f14f8dc4b349a8b5a904d4e23a40bb3803738cf0ad9",
+        "logits_sha256": "875f1a50d73de755d69a65cbfcf023c0c9368731c867ec1867b6786dcaf41823"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          6.03125,
+          8.8125,
+          12.6875,
+          23.625
+        ],
+        "subject": "Information-Technology",
+        "row": 849,
+        "token_id": 35,
+        "ids_sha256": "b8cc5dd2818525656964af8528ff88b28c5fc4731e75daca63e5583203ef5964",
+        "logits_sha256": "bbfc56040a3889240060caae2f0f3196b7df450ea99960a297d95ce465e80430"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          18.875,
+          15.875,
+          12.625,
+          21.875
+        ],
+        "subject": "Information-Technology",
+        "row": 854,
+        "token_id": 35,
+        "ids_sha256": "47070ce6342555ed60169b85972affa1109831b08aa3246b62e3b03977e8bacb",
+        "logits_sha256": "219e332097e4bca507deeea4a5136a41ff58204b76cc4e8977528f3a64f132b1"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          14.1875,
+          12.0625,
+          13.4375,
+          24.375
+        ],
+        "subject": "Information-Technology",
+        "row": 867,
+        "token_id": 35,
+        "ids_sha256": "412b64dee6ce10955365a3b142c5c03d5004e08525ec83df6869eda92f408fc7",
+        "logits_sha256": "ff00bb8f4425c24de2bb7f444e261db1e31bbfdb8b878c355c70b9a1878106e5"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          9.3125,
+          22.5,
+          8.8125,
+          6.71875
+        ],
+        "subject": "Information-Technology",
+        "row": 875,
+        "token_id": 33,
+        "ids_sha256": "488b951010d2be7c8dbe88b4255468c244f44d06b0562f1c12e970e0c517bb1b",
+        "logits_sha256": "204bb16f2fac6b7554372dffb47a5c429e15a09976a043e4231647aaf8a80328"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          13.0,
+          13.4375,
+          19.375,
+          18.0
+        ],
+        "subject": "Information-Technology",
+        "row": 882,
+        "token_id": 34,
+        "ids_sha256": "812617eeb44dff032eeba14cfb419ba6366b4598db1f7ac3ebe05f144a13ec17",
+        "logits_sha256": "f59012bf79dad5cf2becc3d4f0047a2fc588f22607d03b801becf520e153d5ee"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          11.9375,
+          23.375,
+          13.75,
+          8.4375
+        ],
+        "subject": "Information-Technology",
+        "row": 887,
+        "token_id": 33,
+        "ids_sha256": "3e2e074fcde45a1403e8d1ae9007aa2c969df36d2cbcbb24f684c21b6c758e3e",
+        "logits_sha256": "671126cfc96aacc34c4037ade06a150c0c6619a9fc6cc17db957bb76b3a019be"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          8.3125,
+          8.125,
+          24.0,
+          9.6875
+        ],
+        "subject": "Information-Technology",
+        "row": 906,
+        "token_id": 34,
+        "ids_sha256": "894af031793de4253d9fdc552520e41fa82a9cd5ff7d7262b7bb6948a4749e37",
+        "logits_sha256": "0d20bceda06b5ab16720244dc299fa3ae7f7e32ff3ffffba1f9fedc52938d2a5"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          20.375,
+          23.125,
+          15.5,
+          12.1875
+        ],
+        "subject": "Information-Technology",
+        "row": 944,
+        "token_id": 33,
+        "ids_sha256": "3452958e3bd7f72dfc3057687d619a9a7f81d52a85158c578837312028a6f3d3",
+        "logits_sha256": "493b40b4efa67894131b25fa020b9233b12fb05a8be0165c65b68d8eaadedde3"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          11.125,
+          10.5,
+          15.4375,
+          22.75
+        ],
+        "subject": "Information-Technology",
+        "row": 996,
+        "token_id": 35,
+        "ids_sha256": "acc15d6252c106f703908c2beef0e54ea0191ddddf6b0645cfd4a3244d97203a",
+        "logits_sha256": "8693cb30c68f1fa9f881bc885634c9689c45fe89f2e2159ee6b263be608359cf"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.25,
+          14.5625,
+          13.9375,
+          9.9375
+        ],
+        "subject": "Education",
+        "row": 3,
+        "token_id": 32,
+        "ids_sha256": "481f4f8b00c6239c13a64d8ccfa79d156c35126f2c463735f8c54373232654af",
+        "logits_sha256": "ac0d8811a4e78678f7d77a4263d8c78de2d1fecef2a1dcedbfef47d2e0715743"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.625,
+          18.875,
+          12.9375,
+          8.1875
+        ],
+        "subject": "Education",
+        "row": 4,
+        "token_id": 33,
+        "ids_sha256": "2b9995faa7fe8e88d1221720be0b3841f60ed350c0ad15c1fc17bb14f1b9e898",
+        "logits_sha256": "3634fff8fc544ed5ef3ed20e2eda5fbe961655e14f1ab3f2ea49a1d274c471b2"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          21.75,
+          17.625,
+          15.0625,
+          13.625
+        ],
+        "subject": "Education",
+        "row": 5,
+        "token_id": 332,
+        "ids_sha256": "bf90f3d99e1d00e8747da2837f684f1c17fc707923add506b247fb6bc35dd6d5",
+        "logits_sha256": "13ddb6c48c8b0dfe678d58800c15a81ea347ba11c7dfc399fa0e8f70d50181d9"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          18.0,
+          16.0,
+          19.5,
+          18.625
+        ],
+        "subject": "Education",
+        "row": 7,
+        "token_id": 34,
+        "ids_sha256": "fa38703d8a21d16f8afeb06c6add1a7a1cbeefed2f99ad797a697c7bd0844a78",
+        "logits_sha256": "ee075e32f139b0be40efa3fee0e36af7631a5d0809281724e13c5942d1f5b60c"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          16.75,
+          21.875,
+          12.0625,
+          10.625
+        ],
+        "subject": "Education",
+        "row": 8,
+        "token_id": 33,
+        "ids_sha256": "6c7f93091045c1d5df5766317021c3df13969db95320b0e40ef028b89640983b",
+        "logits_sha256": "e0dd204eb58cdd40949dbed93bc52141550db47ce364b99ecca21dc2491af057"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.125,
+          25.125,
+          11.5,
+          7.78125
+        ],
+        "subject": "Education",
+        "row": 9,
+        "token_id": 33,
+        "ids_sha256": "cd04190dfa17eaa48154a9690bcc3c04faf864b180b1108afdf4d7b3aa17cf05",
+        "logits_sha256": "24751f81ebff17dfc42be0ea373023a6b5fd707d6dc6f11f02f4f01367722733"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          21.375,
+          16.25,
+          20.25,
+          15.9375
+        ],
+        "subject": "Education",
+        "row": 14,
+        "token_id": 32,
+        "ids_sha256": "32a3207cd13c2e815042edbe806d612ebb4325458bd37c0c9b7679e5a3f6f179",
+        "logits_sha256": "e89b167e126e913f00a3c020ecd2e58d587c2f30ebd650ea5a1535def91878dd"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.5625,
+          18.625,
+          16.5,
+          9.25
+        ],
+        "subject": "Education",
+        "row": 17,
+        "token_id": 332,
+        "ids_sha256": "de4dfdc7237456fc91fcd23a634e2242a228bedb5cdf413fd504c1cba6f63790",
+        "logits_sha256": "e0da2ebb765b676a1dbf9bb79148935d3ed3e826dbdf419719eff07663026d70"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          16.625,
+          16.625,
+          22.875,
+          16.875
+        ],
+        "subject": "Education",
+        "row": 18,
+        "token_id": 34,
+        "ids_sha256": "d0901a615abf5a77561d1dd20b04229a9946abcb198650ad0c4ce689e6f62836",
+        "logits_sha256": "31988316997557be3730c78862437d94ea90f6b3a2d27f2c0b4e49482b068731"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.625,
+          18.625,
+          19.375,
+          9.0
+        ],
+        "subject": "Education",
+        "row": 20,
+        "token_id": 34,
+        "ids_sha256": "0fdabd4075f8d4a0dc969bc150ba72163f5aedb8c5ba2afb87f214dd172c0cb1",
+        "logits_sha256": "182907e0e5a9287a69ba1911e2566b46cb0342bfcff3ca3b34345e49bba9b214"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.75,
+          17.0,
+          23.125,
+          16.0
+        ],
+        "subject": "Education",
+        "row": 21,
+        "token_id": 34,
+        "ids_sha256": "9659f75adfdec33e3faf4c2f25b37e43863d7a7b2fa612b10ef7315176f40b4d",
+        "logits_sha256": "7dffce8db40bbe9d71ceef168ab9060752547e07e6a2ac6bdc41c7e01a2c9f86"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          18.625,
+          14.8125,
+          18.25,
+          11.875
+        ],
+        "subject": "Education",
+        "row": 23,
+        "token_id": 332,
+        "ids_sha256": "cbbec9f316cfb9f97fd506db2876406068afd538bf6aad64162066dc010e7a1a",
+        "logits_sha256": "062814eef1dd3bdbb5927a5a29dff699b6d6ba42aeaa15bedbf14898bba8374a"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          18.25,
+          19.125,
+          15.75,
+          15.625
+        ],
+        "subject": "Education",
+        "row": 25,
+        "token_id": 33,
+        "ids_sha256": "5dcdf742e916a006c240970d541a228b275ed7e69e2f52dac5ddb95fcdc23a20",
+        "logits_sha256": "26f4df0908c92846aadb9fe7e2dfdd84af0158243c2a4ade49c460a144161e10"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.875,
+          14.625,
+          17.625,
+          17.75
+        ],
+        "subject": "Education",
+        "row": 27,
+        "token_id": 35,
+        "ids_sha256": "9cf6c389c35722710c1de7018bf18b692da12c03c8ec5a6a931757cfafb62bb8",
+        "logits_sha256": "9578f8857c9d4bd16c467ab3e3112e18233b7d2eb284309a1cd0e63b74032529"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.875,
+          11.1875,
+          20.875,
+          14.0625
+        ],
+        "subject": "Education",
+        "row": 28,
+        "token_id": 34,
+        "ids_sha256": "56c9470935ade052ee6127bc51427d3af847a1dc734e6a95339919a850dca84e",
+        "logits_sha256": "2b18da3fb87e619203ff0f4004c9b5f41aed47da3639bc823200a604503a769e"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          7.6875,
+          24.75,
+          9.6875,
+          9.375
+        ],
+        "subject": "Education",
+        "row": 29,
+        "token_id": 33,
+        "ids_sha256": "242fc1b9eff4cd09083be1e3fb8d69735408c0364785ae8b418aeb16fbeab483",
+        "logits_sha256": "d8e1e3ccef818f20a61538ebaaa4eb009a1be0f8d9c7b5e51e7ce6a834aec984"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          18.125,
+          11.5,
+          9.375,
+          10.6875
+        ],
+        "subject": "Education",
+        "row": 31,
+        "token_id": 32,
+        "ids_sha256": "0548e076bfc05655ad669cd2f634013ec71b809290e66234d68473fd31a54047",
+        "logits_sha256": "32e4056508484b53d53fe6460fb6643030a2085e000554abdbbe14110b44bb38"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          12.5625,
+          10.625,
+          15.0625,
+          22.625
+        ],
+        "subject": "Education",
+        "row": 32,
+        "token_id": 35,
+        "ids_sha256": "5082b099778db7bdd56c89e587ea7386c657675fca73027d2af2ec48e92961ac",
+        "logits_sha256": "64d9395401c3fc42bd914a914b059a277804b89a3543fe72b4b6394814b1a458"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          21.125,
+          18.0,
+          20.125,
+          22.125
+        ],
+        "subject": "Education",
+        "row": 33,
+        "token_id": 35,
+        "ids_sha256": "8215af1d04cb2c9d077942f0fb254c8f336ef6c0ae5591ac11f80ab0ee5b2452",
+        "logits_sha256": "57490a4180aec1c4e9ec9ee5858e786f275cb30793573aeb99c470351b40003a"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          17.125,
+          23.125,
+          16.375,
+          10.625
+        ],
+        "subject": "Education",
+        "row": 34,
+        "token_id": 33,
+        "ids_sha256": "1a1cc664e8a97529a8859e8c3a9e1d2c2a713bf224c2e02f61f6e0b82def36d5",
+        "logits_sha256": "d0bfbd423b6cc04a1752b4f1bc550fc1404c939f180a0e8f85694e8fc6cfe499"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          17.875,
+          15.6875,
+          21.125,
+          12.3125
+        ],
+        "subject": "Education",
+        "row": 37,
+        "token_id": 34,
+        "ids_sha256": "6cfe4045b36e14b46cd1107a74db59a7c1181752efd35c9fcb7c9e51152294b1",
+        "logits_sha256": "e33bcaeba0a6c3b0680c9b7692fe5ecbd6787a5c4263ae6195be1e7b8936a574"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          22.75,
+          13.75,
+          10.375,
+          7.46875
+        ],
+        "subject": "Education",
+        "row": 40,
+        "token_id": 32,
+        "ids_sha256": "3d33c354ad1b901fccbc757ee78eb107aae699862c21b637877fbd184b5c97f1",
+        "logits_sha256": "db261ee9f5594cd853ed59eaee6980bdac3e4cd7078e4f08a8559a8b11ca0d98"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          18.875,
+          22.875,
+          10.5625,
+          9.0
+        ],
+        "subject": "Education",
+        "row": 41,
+        "token_id": 33,
+        "ids_sha256": "ce41fa447d03353416eb845c934182d77313d7a2d7b44c2956f8c0d2429e1682",
+        "logits_sha256": "b1a6b3f540cae538fa1c9af9259edd7fe082b55bf560b486a3135dd5dcb94eba"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          20.125,
+          15.5625,
+          17.125,
+          24.125
+        ],
+        "subject": "Education",
+        "row": 48,
+        "token_id": 35,
+        "ids_sha256": "9de0c70b8d11f85c56c78eab7d933afeb3bf8c58a94ec593c7c837c63975f18a",
+        "logits_sha256": "cf0aaf66fd78ab2fd22da2ccf8fdf6c6354d448d2cb6d3f05a686b9b62f5d2f7"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          16.75,
+          16.75,
+          16.375,
+          11.0625
+        ],
+        "subject": "Education",
+        "row": 50,
+        "token_id": 332,
+        "ids_sha256": "64da34a22672ca65b7eeeff275ee2417f961464d5b62b3b8aa3064e740f4fc78",
+        "logits_sha256": "a0dd4200debcf6a6064e15934445214dc3e0569dc82c52a9a93692fef13720d3"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          17.25,
+          15.875,
+          18.125
+        ],
+        "subject": "Education",
+        "row": 51,
+        "token_id": 332,
+        "ids_sha256": "d015224618994aca69bfa8b074348b4aea1ce95c773961d1314d63e4e2a41efa",
+        "logits_sha256": "a99e03d2f6b003f51beec54331fa1fa7790cd97586316c2aec6ce454f03d30b0"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.8125,
+          13.5,
+          24.5,
+          11.9375
+        ],
+        "subject": "Education",
+        "row": 54,
+        "token_id": 34,
+        "ids_sha256": "f2b74f2e2bb6a45f3b174d027828137a81f564d44705dd25b93d12bf5edc7cff",
+        "logits_sha256": "9e6d8b6b72c7f3495d0eab0efc984a5bf39e3d872e26bf5a4063bf8b8c7db871"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          15.25,
+          15.5,
+          24.625,
+          13.125
+        ],
+        "subject": "Education",
+        "row": 57,
+        "token_id": 34,
+        "ids_sha256": "893cf80ebb499063f73a4656fe400591db10c8cdbd3dc52c0f0293536fc389b3",
+        "logits_sha256": "acb60e34527964f3d1140d752c39eccbce84c922b7834a981740000034f9a6dd"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.75,
+          19.625,
+          21.0,
+          13.5
+        ],
+        "subject": "Education",
+        "row": 58,
+        "token_id": 34,
+        "ids_sha256": "3447389f836f82119624fd8eb7b4dcf83b2b0073c19bcc4b5d55101c858e1a88",
+        "logits_sha256": "8d7ddee7c91b0a6790314ae532ead94e7dba96af01ceed14aa059a5c58bfc11e"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.125,
+          18.125,
+          17.75,
+          17.5
+        ],
+        "subject": "Education",
+        "row": 59,
+        "token_id": 332,
+        "ids_sha256": "e50c64974d1fc9410a56f3afef56d25d0c7d2180567cdca253b35deef47b7334",
+        "logits_sha256": "ed38e0be42972cc255582baef01f2a2c036cf5f6af8f095434a389c5820f24e2"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          20.5,
+          14.0625,
+          20.125
+        ],
+        "subject": "Education",
+        "row": 63,
+        "token_id": 33,
+        "ids_sha256": "08767fc96648eebce12146eacad21874eec35d03efca6ff21926b17f10f33e8e",
+        "logits_sha256": "d8210a4da7bdeba5c18e7601a295f009d29e5858e6aba2b9885902debf92d8fa"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          17.625,
+          16.625,
+          14.0625,
+          15.1875
+        ],
+        "subject": "Education",
+        "row": 65,
+        "token_id": 32,
+        "ids_sha256": "ee6593caa4bd9bc6a5bbc026294314be5579fe9704479c68403e20885cb1565d",
+        "logits_sha256": "16aa9d4baa6a0347907087c40ce125252bb2c6e1a3f5d9fe21b05f22a52da9c8"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          21.375,
+          24.375,
+          15.625,
+          10.6875
+        ],
+        "subject": "Education",
+        "row": 67,
+        "token_id": 33,
+        "ids_sha256": "db648178ae030911b945e464aecc0db8023e6360eeb3c09b93ad1345bf6982fa",
+        "logits_sha256": "0ed4275595db2853a3322f63e0c5b75bb01c1c0c0d884069f7d42da318d5a31c"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          23.5,
+          17.25,
+          15.3125,
+          5.21875
+        ],
+        "subject": "Education",
+        "row": 68,
+        "token_id": 32,
+        "ids_sha256": "ea887c65f5a3d1e4011ebec11526226bb22e721086fd7403b6a9866e1534ae9f",
+        "logits_sha256": "315d4fa782da5f9f9403737daa153a9e8896d62936fc2e4ee2492faa221ca5c1"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.625,
+          9.25,
+          23.875,
+          10.5
+        ],
+        "subject": "Education",
+        "row": 71,
+        "token_id": 34,
+        "ids_sha256": "93b446f70ee520fe470b0630235a4c4dbe79eee5563ab3ed129dc56e3ababd26",
+        "logits_sha256": "183b0df2cba66e1f5a86bd305ea0e1e0b7916bdc83dbbebd35512f2597ba2ae7"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.0,
+          12.875,
+          11.0625,
+          20.125
+        ],
+        "subject": "Education",
+        "row": 72,
+        "token_id": 35,
+        "ids_sha256": "30c9a4a5ad4af0d298d68f3beb564609d3cddc84ea79be3e21a60bd446c2fe66",
+        "logits_sha256": "01d2304f6cd13f896811b4acf85dd416c270b664b4fb387e059fa0941ec7a562"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          10.1875,
+          9.8125,
+          24.375,
+          13.0625
+        ],
+        "subject": "Education",
+        "row": 75,
+        "token_id": 34,
+        "ids_sha256": "ddb91af43242a4e3b08c79d1cc4029f4cdc95871301e110021a916cb088033fb",
+        "logits_sha256": "d88b26055a841aaaf1e5ba226250a3ff69cd4af9be376e1de4edecd30afe9af2"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          20.375,
+          22.75,
+          15.0,
+          8.375
+        ],
+        "subject": "Education",
+        "row": 76,
+        "token_id": 33,
+        "ids_sha256": "504e5eaf8bdc29eb926fff4f6c294a97a17f7e5207f17c6589574d260acef734",
+        "logits_sha256": "4ad047119f90f550cdbf2d18d7c866e16308481efe827fadb10e003fdd447152"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.1875,
+          22.75,
+          11.5625,
+          7.125
+        ],
+        "subject": "Education",
+        "row": 77,
+        "token_id": 33,
+        "ids_sha256": "f2f32239aa291d6f99dd1ae3b0794f635aee89cf22d934f51f27adcb0d9294cf",
+        "logits_sha256": "8d9fc3e07a6ac3051cf20f635ecb7a007075b98e88cc8c1acf7b76ae7bb969db"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          20.875,
+          15.5625,
+          17.625,
+          11.9375
+        ],
+        "subject": "Education",
+        "row": 79,
+        "token_id": 32,
+        "ids_sha256": "225cf5031b0a274d9ad412e3a7812af0fe1ce5ec5e7a7a92e43a629dbe17ff64",
+        "logits_sha256": "16653161799f12cf3f79b6200d59275f9ee97f56258e01dc9aedac18db07806a"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.75,
+          11.5625,
+          23.0,
+          13.8125
+        ],
+        "subject": "Education",
+        "row": 81,
+        "token_id": 34,
+        "ids_sha256": "d2ccf26cd90c5f9cb8b7b0174292952b1e502c222aa5639072e9678b27f3cffe",
+        "logits_sha256": "887876ab527600cb9e49163d1f6920b06162488ab1acb9b85ea71d99a5328c0e"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          18.875,
+          18.875,
+          18.625
+        ],
+        "subject": "Education",
+        "row": 82,
+        "token_id": 332,
+        "ids_sha256": "3b1f1cf20b24e2473c5bee8afb29f4241962ce4a6a4e05310623c4ba43fc755b",
+        "logits_sha256": "e2fc4fb491aa74cf74020c14386695e831b42e66adc578d5656509388592a779"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          11.4375,
+          8.875,
+          23.625,
+          6.28125
+        ],
+        "subject": "Education",
+        "row": 87,
+        "token_id": 34,
+        "ids_sha256": "424d566c3714eaf6562c927945d584704791ce86e89fe010d6ca33542ef6fbe2",
+        "logits_sha256": "1f44ef94384b712126503536da7ecfca5b81fe520ba8f981f429186743d03f7b"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          21.0,
+          19.125,
+          15.9375,
+          8.625
+        ],
+        "subject": "Education",
+        "row": 88,
+        "token_id": 32,
+        "ids_sha256": "c816c541945a72a029bc35025d7e1d3a6bf3ed2be3515f63923698321fd01b1c",
+        "logits_sha256": "924bd3c1db551ce1765be8030a09648553187f97b3add8f14655e842c294200c"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          18.625,
+          21.875,
+          14.9375,
+          10.5625
+        ],
+        "subject": "Education",
+        "row": 89,
+        "token_id": 33,
+        "ids_sha256": "90a66a4978f7a4dcad7aa1c2ed3adef54b667bae44cbf6455e54ee73c163ea2b",
+        "logits_sha256": "e337cddb6f8712a6bcbeb3495fd8dfb75f44c43289b07f8e990cdedb82f13574"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          4.53125,
+          15.1875,
+          5.5625,
+          20.25
+        ],
+        "subject": "Education",
+        "row": 91,
+        "token_id": 35,
+        "ids_sha256": "988ab67d32b2c2726254c8331c62c2043015ba817785f06c6f8810f3f4d067f6",
+        "logits_sha256": "ea34a73ac283fba9c3eea3eb2d1dbf5eba0232cac1d6bdbeb6bb80f709f71d62"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          22.5,
+          24.875,
+          20.375,
+          14.875
+        ],
+        "subject": "Education",
+        "row": 94,
+        "token_id": 33,
+        "ids_sha256": "f5b08aed23b6b21e3998df799cde5cc768fb6403f9812690cdf04a9b74a2e79d",
+        "logits_sha256": "a4f3403367e1792320cf4509a8a96cede8cf006be595ca9cdd6302fda211a8e4"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          22.25,
+          9.8125,
+          10.625,
+          5.96875
+        ],
+        "subject": "Education",
+        "row": 96,
+        "token_id": 32,
+        "ids_sha256": "305b88334fc54314753d0a368f5b6a4e2f1178a33e322aa3f2d8490410035cb2",
+        "logits_sha256": "758fa32b1238dcc68ed5ac2f0c2302459f7c47f708c748e4c12ae509fefdd230"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          20.625,
+          21.0,
+          13.4375,
+          19.625
+        ],
+        "subject": "Education",
+        "row": 97,
+        "token_id": 33,
+        "ids_sha256": "eadda5d12ce1f004fdd3ece25ef994b79f9a085f1c9d1b7e6624106211812925",
+        "logits_sha256": "78ce85350f44a3aee620e98a530065ea031188b72926db69a108d444e3213f6d"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          25.0,
+          13.8125,
+          9.6875,
+          8.3125
+        ],
+        "subject": "Education",
+        "row": 98,
+        "token_id": 32,
+        "ids_sha256": "76b877ee0451abafe1defb5f9b487ff137951df9f0b3aca56ac89ba2e1b1a8ac",
+        "logits_sha256": "e9c371e3e50fcc0ccea31380e9b84ce2c921a2e3a20e93dabfd27ec8e9843be9"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.9375,
+          16.625,
+          18.125,
+          13.4375
+        ],
+        "subject": "korean-history",
+        "row": 0,
+        "token_id": 34,
+        "ids_sha256": "fde2e13c14a0c6cf29704ba4157d65859404ca274bdf66c31332942f5c2f4c4a",
+        "logits_sha256": "ad08dfe5a20190fbe8e5f6fd771830fd96939105475838187338222622e84ab8"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          16.75,
+          18.75,
+          20.125
+        ],
+        "subject": "korean-history",
+        "row": 1,
+        "token_id": 35,
+        "ids_sha256": "4da29306cb91613d409c772ac45a1a00562f143aa4797d25cf20110bdcabd12b",
+        "logits_sha256": "940fd26d8c2f7ca883275ff1b14ccb39976fc7a353825d5eca2a312d25e5d1a4"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.0625,
+          12.625,
+          23.125,
+          12.625
+        ],
+        "subject": "korean-history",
+        "row": 3,
+        "token_id": 34,
+        "ids_sha256": "65c1d0fb7e48f3e830f0b6e7b7b0c01dcbd176317518414b09a886bfb4b8e194",
+        "logits_sha256": "1545223811a9dc41967a370f93ef740eaae91a888ba37e0253c5b38207bfc22d"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          15.8125,
+          15.4375,
+          18.5,
+          13.75
+        ],
+        "subject": "korean-history",
+        "row": 7,
+        "token_id": 34,
+        "ids_sha256": "463445f5e326ee3e0765f39da33079aceaf8d47e9eea735b401841f1520c2870",
+        "logits_sha256": "3eb5f826dbe2bcf813be45495a3ed3e0b61e7117d7806165f015fd2f6d4a9865"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          13.0,
+          23.5,
+          16.875,
+          11.6875
+        ],
+        "subject": "korean-history",
+        "row": 8,
+        "token_id": 33,
+        "ids_sha256": "97a9ab54fc7a7b6385d0721f827e8266e6ef0026e3682f575a8a5038520add46",
+        "logits_sha256": "17903f412235440daedfd09b1fe50c791d08e49218b5670820a5d771f3efa432"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          12.4375,
+          11.6875,
+          11.6875,
+          13.0
+        ],
+        "subject": "korean-history",
+        "row": 13,
+        "token_id": 332,
+        "ids_sha256": "a0fb896b22124fdc7a9eccd1732986224f89cb49dc63da08936b51306d82628f",
+        "logits_sha256": "4ae272bdb856360d187be1a5d3550a93ba0899b25347a7c462d8830a9c4fa1d1"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          13.75,
+          15.1875,
+          18.0,
+          16.75
+        ],
+        "subject": "korean-history",
+        "row": 14,
+        "token_id": 332,
+        "ids_sha256": "3d3139438cb636138e74d306c08d4801ecd8893460ed183c1bc3ed7fd864a2fe",
+        "logits_sha256": "1c4833e3372da15a485af33ee5922ca65020174711780f5cf343325c6ec84c5b"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          18.25,
+          16.5,
+          18.125,
+          13.6875
+        ],
+        "subject": "korean-history",
+        "row": 15,
+        "token_id": 332,
+        "ids_sha256": "e10012faf1c6a72660927db191ac0914da4e53069da93c4a5903ced1a06f30ef",
+        "logits_sha256": "f98247265b89dce412be66efbe52fe45d99318e3b217c54ed5eb7251e38ee556"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          14.0625,
+          16.625,
+          16.5,
+          12.4375
+        ],
+        "subject": "korean-history",
+        "row": 19,
+        "token_id": 332,
+        "ids_sha256": "73e3c0fc40a6e80d2f130d3fd9f841fa396aaf4194e9d6b27b506c1d4f1f1201",
+        "logits_sha256": "849df2e11c318ceb11b71ba97025f5c11261b6891682dacc62fe52b3338e6864"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          11.4375,
+          15.625,
+          9.5,
+          11.6875
+        ],
+        "subject": "korean-history",
+        "row": 20,
+        "token_id": 332,
+        "ids_sha256": "3a51bb39770808a7b91a02d6a8bab2befab952adf064fbde14e437e53a5a7e5d",
+        "logits_sha256": "e26d1cdcbb10117ab2f9f06e717401780521050d37567b5a73f1233a9275f19c"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          16.25,
+          18.0,
+          16.875,
+          14.125
+        ],
+        "subject": "korean-history",
+        "row": 22,
+        "token_id": 332,
+        "ids_sha256": "6acc8792e83770fe531953c4809717710779c5247a994cf82ee425814c35957f",
+        "logits_sha256": "8920cfd4673efedf884b42c1290d5fe3c342c0c001b20a865f5109546f8c2e21"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          20.125,
+          15.75,
+          21.0,
+          16.875
+        ],
+        "subject": "korean-history",
+        "row": 23,
+        "token_id": 34,
+        "ids_sha256": "8b2c147cd14d42642dc4f3a56e6f38907ffd28d2c276e7fbe34e5dafc061e15a",
+        "logits_sha256": "df6e57e16ad242e6ada0319953466157bad4c33cf887305a7c62b829f493ff9e"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          17.875,
+          17.875,
+          15.875,
+          15.25
+        ],
+        "subject": "korean-history",
+        "row": 25,
+        "token_id": 32,
+        "ids_sha256": "e4335069fbd5fd4b91c855452bbcfed1820fea68de140a9a9104459d5d169bc4",
+        "logits_sha256": "716c079c57f664ce9c751393a970ec392eb72b39854483f2628d24fbdfffebcd"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          17.625,
+          15.6875,
+          16.0,
+          18.5
+        ],
+        "subject": "korean-history",
+        "row": 31,
+        "token_id": 35,
+        "ids_sha256": "809c425cfc0803b8603b25e413e413837d3d16d5a361623e9d0c5ec450c4a4e7",
+        "logits_sha256": "5665d6d04c74cdb556bc4b5eef373e35c5d0df6df31c5726db4e4fbcae014981"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          17.375,
+          21.625,
+          17.0,
+          9.3125
+        ],
+        "subject": "korean-history",
+        "row": 32,
+        "token_id": 332,
+        "ids_sha256": "533accbd288104e21f0cba5d67e63abe885fa2b5431e8cdc30aa882297661223",
+        "logits_sha256": "ff6288fb35446b98ed5dbfad64930a34c188123b1bf32b40e77b218163e3683c"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.25,
+          12.3125,
+          17.5,
+          13.9375
+        ],
+        "subject": "korean-history",
+        "row": 33,
+        "token_id": 32,
+        "ids_sha256": "83de3a830911ed391d3bff1d08d897a36cb4ba822c96d4ef18e033ff3b4eeef2",
+        "logits_sha256": "27dadd7a8f6977876d199e1eb7fd0abea687c93a32ccfa056ff18237dc45590c"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          17.875,
+          17.0,
+          17.5,
+          17.25
+        ],
+        "subject": "korean-history",
+        "row": 34,
+        "token_id": 332,
+        "ids_sha256": "d6b1a0312670f8e34655f765b73faf6d62e6130067b770d8373669ddefab5dab",
+        "logits_sha256": "be033ebd684aa561fc37d8c9c4b000225aa0b2612f975ceade66ac264518aab0"
+      },
+      {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          16.5,
+          15.9375,
+          16.5,
+          20.125
+        ],
+        "subject": "korean-history",
+        "row": 37,
+        "token_id": 35,
+        "ids_sha256": "3e15d021f7a20fb7f1b63bcece485bb8c32dc9803e5100b61d4c6eccb77777a2",
+        "logits_sha256": "3e75f826bb29abb974b4fe5db2a6603b79d9598ce14285c5b1959f8edacbc17e"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          18.75,
+          17.625,
+          17.625,
+          19.5
+        ],
+        "subject": "korean-history",
+        "row": 38,
+        "token_id": 332,
+        "ids_sha256": "5ba199b1f8dd7253b94f72bf395939434c27e0e26cdd15b6b14110fa428993f7",
+        "logits_sha256": "f4fb13d1d6adcacf7c6e59fe1a0718de5083cb70be1696b993d345b4e78dd486"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.875,
+          20.125,
+          18.5,
+          11.625
+        ],
+        "subject": "korean-history",
+        "row": 43,
+        "token_id": 332,
+        "ids_sha256": "9160c8b350eeacf3a9e8c1941de63a668d56f81f9ba91b2afeb7b046c8d0c0c7",
+        "logits_sha256": "d28d929ef63f7b237e6de5e13a68c81eb3fc08db1c6e62a6a9646fd1d82f60d9"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.25,
+          12.3125,
+          17.5,
+          13.9375
+        ],
+        "subject": "korean-history",
+        "row": 47,
+        "token_id": 32,
+        "ids_sha256": "83de3a830911ed391d3bff1d08d897a36cb4ba822c96d4ef18e033ff3b4eeef2",
+        "logits_sha256": "27dadd7a8f6977876d199e1eb7fd0abea687c93a32ccfa056ff18237dc45590c"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          18.625,
+          15.4375,
+          14.125,
+          6.4375
+        ],
+        "subject": "korean-history",
+        "row": 48,
+        "token_id": 13962,
+        "ids_sha256": "a0e3db9f5e7d2077dbac27eb0df2fb72a761e8320002be799a1bed0a5601ee9e",
+        "logits_sha256": "a075ae291ae19f2a662bae87e23f2abacb1e5ee8cbfe1e3baa20e7773dd8fe9d"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.125,
+          16.875,
+          18.125,
+          15.0625
+        ],
+        "subject": "korean-history",
+        "row": 49,
+        "token_id": 332,
+        "ids_sha256": "f2b8211918d14cf4429782f73fcf9bf9434f02148c28fde728981b8e8b2bdde5",
+        "logits_sha256": "56773d395fc781938320166ac458b064c3e844867f72d44de118a488c285b6ca"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          13.5625,
+          10.3125,
+          12.3125,
+          9.1875
+        ],
+        "subject": "korean-history",
+        "row": 51,
+        "token_id": 332,
+        "ids_sha256": "12ca1b8f7116cd7f269234daa0113b22b4952c2eb2ec4dbc11411bec6e091c14",
+        "logits_sha256": "253cda62e29bae4b3137965181b5bf91445c72c5654edbe0daa603337862d93c"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          18.875,
+          14.0,
+          19.5,
+          17.75
+        ],
+        "subject": "korean-history",
+        "row": 52,
+        "token_id": 34,
+        "ids_sha256": "445d10f24508e701cfb1019f2f79ccfc32274bc3bc49f766908e6ea0f61bb601",
+        "logits_sha256": "000c4874f905b46a16c590b52c48d33b067d017a07197f15eb5c0427a6acde93"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          13.5,
+          13.1875,
+          14.5625,
+          21.5
+        ],
+        "subject": "korean-history",
+        "row": 53,
+        "token_id": 332,
+        "ids_sha256": "858f2ca4bd190a1b38273f8371832ab6b2f48fb9c8b7a9733950bfd38eee5372",
+        "logits_sha256": "d92015b95b6d9ccb8317e95b924e81a209ba1bcea69193f3641a2546f34dedc8"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          18.875,
+          22.125,
+          21.25,
+          16.125
+        ],
+        "subject": "korean-history",
+        "row": 54,
+        "token_id": 33,
+        "ids_sha256": "e1ed37ea4aa817538ff062431d3eca0216fdf5ca4cdadddf3f17809ca394732f",
+        "logits_sha256": "aa9b56988373a2ae010b757f2be4b09e7f01306f25ec1d4c1b1460d0a3d4a004"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          16.875,
+          19.5,
+          17.625,
+          14.25
+        ],
+        "subject": "korean-history",
+        "row": 55,
+        "token_id": 33,
+        "ids_sha256": "fc14213b2e008f620f1c20efe9e75ba89d930eb532b5a88f0f6a06de6c06466b",
+        "logits_sha256": "04ec6bc9d4d1905ab4a84f590af5723dd299c33b27be01f624cf6c4d6f12bd26"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.3125,
+          15.3125,
+          17.875,
+          16.5
+        ],
+        "subject": "korean-history",
+        "row": 56,
+        "token_id": 332,
+        "ids_sha256": "df67776bba5189562194128e211cbe66f2004c5dbc0ec98aed876967f6b2767a",
+        "logits_sha256": "9ed49ebc721ac223ed8e18073ba8a5ddfd623a654a5d0c335b8596470757d40e"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          19.625,
+          20.5,
+          20.125,
+          19.0
+        ],
+        "subject": "korean-history",
+        "row": 58,
+        "token_id": 332,
+        "ids_sha256": "c538c8733413fa1a62ed105b9b30ff13800792bffffaa8df802c93c73a21cf82",
+        "logits_sha256": "bf0974061faca6414343e04b02fd5c44cf63c473bdaada1327954ce3c9f7b736"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          23.875,
+          21.0,
+          15.6875,
+          15.25
+        ],
+        "subject": "korean-history",
+        "row": 59,
+        "token_id": 32,
+        "ids_sha256": "0705a8cd26af89ed6112996df11d318d32765fc942a12079a7120cd04a84037f",
+        "logits_sha256": "c4aa1477d4b68909aca5f1a1574e80bd7e299a5f16e55fc39330a58b0392c270"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          13.9375,
+          15.5625,
+          16.0,
+          17.0
+        ],
+        "subject": "korean-history",
+        "row": 64,
+        "token_id": 332,
+        "ids_sha256": "095e61802237ed2571c51c84b751b9338c39b35e0062ad8d59bd41123900244f",
+        "logits_sha256": "b730173c558383688e322da808732d6b8d1266590d9a076a671591d2a45b502a"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": true,
+        "scores": [
+          12.125,
+          15.0625,
+          14.3125,
+          16.125
+        ],
+        "subject": "korean-history",
+        "row": 66,
+        "token_id": 96304,
+        "ids_sha256": "533c19f3288dac5804522fae899ec7c540e682fb271d7236231ee4ddb9757341",
+        "logits_sha256": "82113e5d55fad380d4656ba987cb255bfed7f97ba6834558957952efbd42cf78"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.0,
+          17.75,
+          17.5,
+          17.125
+        ],
+        "subject": "korean-history",
+        "row": 67,
+        "token_id": 33,
+        "ids_sha256": "58543f4ca04ce81631e6d12311e7671a226105288c3ea0828aad2f56bb7bdcbb",
+        "logits_sha256": "15c929af798585befa5ecc8074cf90e1d9bf0ae1fc43e9ddfac68efff4c45230"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          16.0,
+          13.375,
+          12.1875,
+          10.0625
+        ],
+        "subject": "korean-history",
+        "row": 68,
+        "token_id": 332,
+        "ids_sha256": "ec98d7c21c1dee1508a0510941585696a7a50720d727bda74cf30152bb03ef55",
+        "logits_sha256": "6ad8b36ca84ca0c47c5308678cd9e17f0f6780da00a2dbfacc2950876de035ad"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.75,
+          18.625,
+          20.5,
+          19.875
+        ],
+        "subject": "korean-history",
+        "row": 69,
+        "token_id": 32,
+        "ids_sha256": "e272d19568c7f348fbec6c6dae151b09dafaa947aeab1cc7a205227556fa0190",
+        "logits_sha256": "4b41a1b6b433733ce4e4ea20b52b89597760592d826babebcfaef51e40697990"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          15.5625,
+          20.125,
+          14.6875,
+          12.9375
+        ],
+        "subject": "korean-history",
+        "row": 70,
+        "token_id": 33,
+        "ids_sha256": "23105b59798f4b79028f3d3431f4cc4ccf76b14748e7be29a5a13360e7f6834b",
+        "logits_sha256": "4d75414d46f70de4885b7a7783a9bcbd40bfe3e15fcc5d0f22745b6e57e67dc6"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.625,
+          15.25,
+          20.625,
+          15.625
+        ],
+        "subject": "korean-history",
+        "row": 71,
+        "token_id": 34,
+        "ids_sha256": "03e52852234ccad3696c5bf3a7582556193d5ef52e69189a47c8032ba3621f22",
+        "logits_sha256": "b60435e4b8c1fa5aa2ef6a3576c173dca7838a02e761e6811c33ffd0e3b7b3a5"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          13.375,
+          10.6875,
+          14.1875,
+          13.5
+        ],
+        "subject": "korean-history",
+        "row": 73,
+        "token_id": 27,
+        "ids_sha256": "e599a06dd74f92f792bacef058480fe2c18ebceb63b0e94a65f985cc9530d14c",
+        "logits_sha256": "d9fede1a4dd30dd5bec3dd82c2793f8958bcca39d6b324b382de10d875773b80"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          17.375,
+          15.6875,
+          19.75
+        ],
+        "subject": "korean-history",
+        "row": 75,
+        "token_id": 35,
+        "ids_sha256": "b1ef0c00f9258a1c26c542dd82f1df1d25aa21c095d6a533327265852acb3e27",
+        "logits_sha256": "7a7ff6a9f954a4171674958a5bb8c92a682b758d1de377bae9a4d1a08690dfca"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          12.625,
+          19.625,
+          12.25,
+          7.375
+        ],
+        "subject": "korean-history",
+        "row": 76,
+        "token_id": 332,
+        "ids_sha256": "7b5bbc5e9eebcd39b23d21361cec56c6d1d435746beb74d075edf1fc4ef22d70",
+        "logits_sha256": "6c9df70c5771cc605b19703c361eab808b227489cffdcda898d8b37f92239f27"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          21.125,
+          18.125,
+          22.125
+        ],
+        "subject": "korean-history",
+        "row": 77,
+        "token_id": 35,
+        "ids_sha256": "bd40b3441c49a5e2396a2e7f41447b4818752c2aad0899001384d7852bd16844",
+        "logits_sha256": "ec7a8bf0c7e2132fabd12679421fe1ac7f0f4919b24be7e9e59cb2311a67a7d0"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          13.5,
+          17.875,
+          15.125,
+          10.8125
+        ],
+        "subject": "korean-history",
+        "row": 80,
+        "token_id": 332,
+        "ids_sha256": "cc8dac77554fbea90378ca7894f9c8e7b7f3814bd1cc18cc2742492bcccb09f4",
+        "logits_sha256": "47a181a0757d20f348349a90341a6b1677f7d8d657ecdda94552ab15ffd4d810"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.375,
+          17.875,
+          14.875,
+          14.9375
+        ],
+        "subject": "korean-history",
+        "row": 82,
+        "token_id": 33,
+        "ids_sha256": "faab53c3382f3f8933fbd84ba078fa03afe51dadfc647482b16c2f3707ba27c7",
+        "logits_sha256": "95bf6d2dcbb7534471cba47c6317b4df5372487e75113e9953f0fe37da9e2722"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          14.0625,
+          16.625,
+          16.5,
+          12.4375
+        ],
+        "subject": "korean-history",
+        "row": 84,
+        "token_id": 332,
+        "ids_sha256": "73e3c0fc40a6e80d2f130d3fd9f841fa396aaf4194e9d6b27b506c1d4f1f1201",
+        "logits_sha256": "849df2e11c318ceb11b71ba97025f5c11261b6891682dacc62fe52b3338e6864"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.0,
+          18.5,
+          18.75,
+          14.625
+        ],
+        "subject": "korean-history",
+        "row": 85,
+        "token_id": 332,
+        "ids_sha256": "9a8d19b166c70c6f047771720ec2abbf96b823897ace3847a1a389c3b17103e5",
+        "logits_sha256": "a69f49a7d7e9ad391f8f22cb0f104b4cf28daa86e80bfacd925d056a3e3122ff"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.75,
+          18.0,
+          16.875,
+          16.25
+        ],
+        "subject": "korean-history",
+        "row": 86,
+        "token_id": 32,
+        "ids_sha256": "22e9417056737247aede64dd3e0f58451870b10a15293cad35cafcf9ff14f397",
+        "logits_sha256": "deaa0afb9ab182dac77bfa1e01f71276debf20850560f633471ab9d4a461e571"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          13.5,
+          23.125,
+          15.4375,
+          12.1875
+        ],
+        "subject": "korean-history",
+        "row": 87,
+        "token_id": 33,
+        "ids_sha256": "d55df58336515c55fbcade442391939690180806f6ccc52ec0513aacb1f88cb3",
+        "logits_sha256": "f4bb49655a7d8aff8db55387044a2c6fc7ad8912c180be6b84588a7dd25b18cb"
+      },
+      {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "choice_correct": false,
+        "scores": [
+          16.375,
+          14.4375,
+          16.25,
+          18.75
+        ],
+        "subject": "korean-history",
+        "row": 95,
+        "token_id": 35,
+        "ids_sha256": "02cd1122a49b5a0aa1ccacc9c4d71b4e58ae6fa699053f061b293b3e7681346b",
+        "logits_sha256": "f961012e2ffeb3f988d8f0099d6fbcf1129a8469f74ff58849096dda1a7dc0f7"
+      },
+      {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          19.125,
+          15.8125,
+          17.875,
+          16.625
+        ],
+        "subject": "korean-history",
+        "row": 98,
+        "token_id": 32,
+        "ids_sha256": "c92d82e3d20d7612d7bd6efe7fca4edfe2ab9dbdf332f2744d156fe3cfcd599f",
+        "logits_sha256": "555285e43d7a12a233d1092c087d5af13e90b5ce388d7dc42d1aa667816fa63e"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          12.375,
+          13.0625,
+          17.5,
+          11.25
+        ],
+        "subject": "math",
+        "row": 3,
+        "token_id": 34,
+        "ids_sha256": "2ce37dd1910ee6852fec81398294df8ce79603e5a2abb45a2c2d8a093c57cbb3",
+        "logits_sha256": "b670fc9361ae5b2605daf07dabb00a8674c4a9a7e8771b486a1a766ee882f13a"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          9.5625,
+          10.625,
+          10.9375,
+          10.625
+        ],
+        "subject": "math",
+        "row": 10,
+        "token_id": 56749,
+        "ids_sha256": "a092543a31c39f8c596b2441601e22c7af753a47f9aacbc99dc9b3235d4a752b",
+        "logits_sha256": "6ba1bbb2d43f1fc48e8c02f6eac707fddbb225d23c0b5be7525cb037b22a5419"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          16.75,
+          15.5625,
+          20.25,
+          15.6875
+        ],
+        "subject": "math",
+        "row": 16,
+        "token_id": 34,
+        "ids_sha256": "4c6369be6057750c7f44673eb0cce645d735ffd6473ab32d9a8ea58a01ee124c",
+        "logits_sha256": "cd2fc06cbde2748101e9838672d65c219d463986c6e7108765b3eaa969dd0d53"
+      },
+      {
+        "token": "B",
+        "correct": true,
+        "choice": "B",
+        "choice_correct": true,
+        "scores": [
+          15.9375,
+          18.625,
+          17.25,
+          11.5625
+        ],
+        "subject": "math",
+        "row": 30,
+        "token_id": 33,
+        "ids_sha256": "810ff21c34878c3204258c50833adc8949cd209843a93132809f408b239a5beb",
+        "logits_sha256": "394d4a331f8ebd4246344c7bc950c8ca1c53aa1c177590e7726b949b0d226337"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          10.3125,
+          8.375,
+          14.1875,
+          10.1875
+        ],
+        "subject": "math",
+        "row": 32,
+        "token_id": 47,
+        "ids_sha256": "a3788c91b7c5f7f9674d963150a3c03e493cd6b829a048d0d5b0636f712cbb16",
+        "logits_sha256": "a248e029a27b9439518074db2a3057df39023fc7bff8edee7a24a9e13b9e6066"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          9.6875,
+          10.8125,
+          14.8125,
+          8.875
+        ],
+        "subject": "math",
+        "row": 34,
+        "token_id": 2,
+        "ids_sha256": "69ad6d2e00220da0c45a05a5009dd2e91b17a2abb25d866b475790e442e108c5",
+        "logits_sha256": "1c5754ce2a024ffd7c2d9f7ddfb657b5fcf1af468c2bdb2a032b27aedbb83e5a"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          11.0,
+          8.5,
+          15.8125,
+          13.375
+        ],
+        "subject": "math",
+        "row": 35,
+        "token_id": 34,
+        "ids_sha256": "b52fb59afbf0ffbaae5a853d1ddf62d20bc809d2a497556c4efa52d4992ab172",
+        "logits_sha256": "6afc368c2371f169174b473a6ba0fe227267bc9392f8da80d48e46d8db5a5360"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.4375,
+          13.625,
+          15.8125,
+          14.5
+        ],
+        "subject": "math",
+        "row": 36,
+        "token_id": 2,
+        "ids_sha256": "6a437241df881f15debfe950c87a78118da6ae57ea260cb1e0ee26658e45eed0",
+        "logits_sha256": "6dba1f479e7aeba8a533f4dfd1085521f9b0e51ed8991eeb940d897c1fdba300"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          16.75,
+          19.75,
+          17.125,
+          18.375
+        ],
+        "subject": "math",
+        "row": 40,
+        "token_id": 33,
+        "ids_sha256": "c2cfab981b278395f24fd77523ca36e4af45c448e9137d1c08eadc59548c232b",
+        "logits_sha256": "42072e87eca721c89f6d027a4ba674d04520e021f0e40bf225d5e7c53a7fc0d9"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          15.375,
+          16.25,
+          18.875,
+          11.1875
+        ],
+        "subject": "math",
+        "row": 43,
+        "token_id": 34,
+        "ids_sha256": "71ac46e5f8ddda323ea5085cffc07fe15588a1b107e098c3a3bba80ce0f066bd",
+        "logits_sha256": "702514337935c63f94fbc42906176f820d1d7d72ffd8a31900e4eb87e18f33d2"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          12.6875,
+          11.0625,
+          17.25,
+          10.4375
+        ],
+        "subject": "math",
+        "row": 48,
+        "token_id": 2,
+        "ids_sha256": "95d374fc77bd5eaa32023a510ea93e51fdb6298a3a379e30ec14fdb7f478f7cd",
+        "logits_sha256": "dd14acf348cd2239efe14e9bf625487a50721495a17181139aa1c99ca0510410"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          20.75,
+          17.875,
+          13.4375,
+          10.3125
+        ],
+        "subject": "math",
+        "row": 61,
+        "token_id": 32,
+        "ids_sha256": "5c42b2cbbd05a4dceade23a8901b5350b94ca68ddd56cf5634d6ba4792098073",
+        "logits_sha256": "4e48b63fa8459bc183e690fc1c067d4dfe170452c02d39a54de71e8ac90e3854"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          14.375,
+          7.03125,
+          9.9375,
+          7.6875
+        ],
+        "subject": "math",
+        "row": 64,
+        "token_id": 91932,
+        "ids_sha256": "3cd6159c550592d9b58b3869b6ec90c5364c49179dad64b0ba22d4c0626fd099",
+        "logits_sha256": "54dc1a2857c9b5614d5e28061a16818b41c336778540312d26b2ac5ccda7d504"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          17.5,
+          18.375,
+          19.75,
+          17.375
+        ],
+        "subject": "math",
+        "row": 65,
+        "token_id": 34,
+        "ids_sha256": "e64c25b001f272920214be08be3d5e0ad8c90bed25e586cd7ca97179352ce1bc",
+        "logits_sha256": "599ae29c2e93e3d52cf9c9bef9ac03afa1595ff4408b365e7ae126f06723a5ca"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          12.0625,
+          12.5625,
+          17.0,
+          9.25
+        ],
+        "subject": "math",
+        "row": 67,
+        "token_id": 34,
+        "ids_sha256": "2adb1a74797cb7c6186b519205c1457e9a1f5c0b0e0ba077b84bf0912b22120d",
+        "logits_sha256": "cf90e27a5177700ddbfd7e1f07fa36fc089173c7e719b190d52f14027b0cece9"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          11.75,
+          10.8125,
+          17.875,
+          10.0
+        ],
+        "subject": "math",
+        "row": 84,
+        "token_id": 34,
+        "ids_sha256": "82e11f6d05fd13c5fffb6b4949ba426a4e0cab6e49d05d7d503f43cd0128271b",
+        "logits_sha256": "f59fb7f76f93511e17803b18483a31414ca4d47806f353ae619929ac4473d4b1"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          14.875,
+          16.5,
+          15.0,
+          14.8125
+        ],
+        "subject": "math",
+        "row": 97,
+        "token_id": 14349,
+        "ids_sha256": "66ed46f252b362b0bdd60df65ee74854f9662e7b5128b49cd56ff92e5fe1014f",
+        "logits_sha256": "7c58bfe7ee7899b97c77399f02f62c275412385db67459217c0eb960335f28b5"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.25,
+          13.5,
+          15.25,
+          12.1875
+        ],
+        "subject": "math",
+        "row": 102,
+        "token_id": 34,
+        "ids_sha256": "7644921e28df60dd16f7668702f5097ac590dffdf7db0628c39ef5de93172056",
+        "logits_sha256": "b11009361aa77b7c22b72bbb24c9cdc457cab539a79d85fe7dc98aee5985f608"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          15.375,
+          17.75,
+          19.875,
+          16.375
+        ],
+        "subject": "math",
+        "row": 108,
+        "token_id": 34,
+        "ids_sha256": "bbbd2aedc77abcf6faf67e9098d9009be1022cb9bd43a5a8c700323fc31d7f24",
+        "logits_sha256": "3be8819e4f13d384a085e4963de54db277f50e50d8b95f8c5dee7f2aab3a10ed"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          9.125,
+          10.9375,
+          13.9375,
+          10.625
+        ],
+        "subject": "math",
+        "row": 109,
+        "token_id": 13962,
+        "ids_sha256": "f617a968c8f8375ef8db2053a4172cc95dc078b5208ffcbf5c166e6ac8aa2912",
+        "logits_sha256": "40cb81b04751b39e792f99d6418fbe607f82a9305bf63e13189c945dab74a2a2"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.8125,
+          12.6875,
+          15.5,
+          13.0
+        ],
+        "subject": "math",
+        "row": 112,
+        "token_id": 332,
+        "ids_sha256": "6ab1e144cfacc65015ac23fc20ca3319abfe4ab1c0bb30cc740fe836fd37687d",
+        "logits_sha256": "08942a73aa6276db0dea4dc4f2af84318d0f61a0110e2203564dc4ae7d263c28"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          13.875,
+          9.0625,
+          17.875,
+          14.1875
+        ],
+        "subject": "math",
+        "row": 115,
+        "token_id": 34,
+        "ids_sha256": "cd682f809ce4bfb22af3ea634137207129db0f62902c3cb6ab111ba0e72ecf3c",
+        "logits_sha256": "e0a401c0d68ea66898681c7163b7392a35e642047ec8d54a25ce39cfde1e2008"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          18.0,
+          19.25,
+          18.375,
+          14.75
+        ],
+        "subject": "math",
+        "row": 117,
+        "token_id": 33,
+        "ids_sha256": "e18670494d3b4961c5d922a494cf9f849aa2a3aed44debef7496467ade562bd0",
+        "logits_sha256": "9d96c122b80cf72e5129fc82196e16e724d9822bed06a9b1bc80f080a6f4b8a1"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          8.3125,
+          10.6875,
+          11.6875,
+          5.28125
+        ],
+        "subject": "math",
+        "row": 121,
+        "token_id": 550,
+        "ids_sha256": "2ef5f54cc9e3b856b165e90c9188c560a1d14bba84644e6048ed050ee1a1b84c",
+        "logits_sha256": "6638dfb8ea1a5c45f1fadca8882c325e8f05bee49459a828b12340da494079dd"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          13.0625,
+          12.625,
+          22.0,
+          16.375
+        ],
+        "subject": "math",
+        "row": 124,
+        "token_id": 34,
+        "ids_sha256": "02b06d5978201840a5dbdd3e8effc9b2108d47feceb7342ab521f30d3e6048e4",
+        "logits_sha256": "46d6a2f3a5da23b4651c0bd6e82d6a6796ffc6ae48dd93bb2df911853fa5f212"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          8.5,
+          13.9375,
+          15.8125,
+          8.5625
+        ],
+        "subject": "math",
+        "row": 126,
+        "token_id": 34,
+        "ids_sha256": "3d222f23ba4d4654b76f8c9f71b4bfeb64497680f01e593b0141e8bf58b95e57",
+        "logits_sha256": "f7d18c42fecf35357515f8823304c485713bc92a99e4d9530edd03e6b7e2d9e4"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          12.5,
+          11.875,
+          17.0,
+          14.375
+        ],
+        "subject": "math",
+        "row": 135,
+        "token_id": 34,
+        "ids_sha256": "fb868059b8a432cad5ccdd6989d0aaa0d194add8ef707a829c163aed789976c7",
+        "logits_sha256": "72021ea363ccb1bf527ceea82bc6e00cbbd1875ff13056738e82dd4440eddc52"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          13.1875,
+          12.5625,
+          15.9375,
+          12.625
+        ],
+        "subject": "math",
+        "row": 142,
+        "token_id": 13962,
+        "ids_sha256": "ff208d3e160aa0ba2e597cc927d72f4c086741909b6c507cd415d59e5d20f1ac",
+        "logits_sha256": "e6904e065eac80d1a07a66e01b0648ceeb01725cb2cb1969df27ffd84cf5088e"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.0625,
+          16.75,
+          19.0,
+          16.25
+        ],
+        "subject": "math",
+        "row": 159,
+        "token_id": 34,
+        "ids_sha256": "43862f82f68a4df147255d2bc751a36f5160ef82e8de5db5c50131e27d5c783d",
+        "logits_sha256": "b7a3d6d9e8c59e507da7c26b57e2311412248cdf5cec105c1de1ebf466e67442"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          17.375,
+          19.625,
+          17.375,
+          13.6875
+        ],
+        "subject": "math",
+        "row": 169,
+        "token_id": 33,
+        "ids_sha256": "b65fdc800d1945d9bdd0ed39ced45e3b2d115e7af8fcdd0786f9881b2f8cfc63",
+        "logits_sha256": "7cf51888361e54b0a03ef116eba87a360a164433bc051fd50696d95eaa97e703"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          15.1875,
+          11.75,
+          16.875,
+          11.0
+        ],
+        "subject": "math",
+        "row": 173,
+        "token_id": 34,
+        "ids_sha256": "3b750ea444af09db7c42dba20c48cd2830c5322a3fe1c69cd01e82448497c7d1",
+        "logits_sha256": "a605e737933f8463ab115439d65abcb38d01b5b4bd7cefbfcbc4670a2565f689"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.0,
+          13.9375,
+          14.125,
+          8.3125
+        ],
+        "subject": "math",
+        "row": 191,
+        "token_id": 3758,
+        "ids_sha256": "9e9e7af6b9212059c688dc9970b977489ffbbe01e96629cedeaefdf7bb004946",
+        "logits_sha256": "f405f17daf18c49c4037e10850c9625679aa065b741c6b43ebc971d45e7170cf"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          16.25,
+          19.25,
+          20.75,
+          12.0625
+        ],
+        "subject": "math",
+        "row": 204,
+        "token_id": 34,
+        "ids_sha256": "6518fd4e407d0dfd7b9c6fa6d302dd9ac10fe1cac09418a5772447599265a5c5",
+        "logits_sha256": "7116bfac43382886974077c957120b165ad330730d015d90ef7965e29b719451"
+      },
+      {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "choice_correct": true,
+        "scores": [
+          19.875,
+          13.6875,
+          18.75,
+          12.125
+        ],
+        "subject": "math",
+        "row": 208,
+        "token_id": 32,
+        "ids_sha256": "aaa1bf22ef52c1fab2dedc4fd8df47903472d3b28f90e0cf9e532b941d675c75",
+        "logits_sha256": "3d21b838cac7296e2cc5e52c4bf3fca854c346aabb58f2935c6570a346d40321"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          15.5625,
+          11.5625,
+          18.125,
+          9.125
+        ],
+        "subject": "math",
+        "row": 216,
+        "token_id": 34,
+        "ids_sha256": "b9baa4dd35f767a0936ea8165bf26ccc217cad03889ca315d307b47d5d114c19",
+        "logits_sha256": "33e7417c3def658c03fa5c8e9b02f99b5aa1f898341a861f8217df5918c90bb7"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.375,
+          18.875,
+          21.0,
+          18.5
+        ],
+        "subject": "math",
+        "row": 224,
+        "token_id": 34,
+        "ids_sha256": "651ca4191e47c63b4977d59933b356a06be720e3998aaa74ebb3d552782f0bc7",
+        "logits_sha256": "7a32ab0faa52811a2446a8b243b885fb2551c20d4a7069e9e109b59a26b73cd0"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          15.8125,
+          11.4375,
+          15.0,
+          9.6875
+        ],
+        "subject": "math",
+        "row": 231,
+        "token_id": 64,
+        "ids_sha256": "80365e1405efdde917af5dc694757f1e64a6efc3ecff0c7832613bd420912cfa",
+        "logits_sha256": "b0b0605d9d18cfe14d36820c0b16aaaffce13dff2a0c136006f63dfba2aaf9c9"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.375,
+          11.875,
+          15.3125,
+          11.4375
+        ],
+        "subject": "math",
+        "row": 242,
+        "token_id": 2007,
+        "ids_sha256": "65b57892442efa9a1e15d67690cd854efe0d6ad018e6a49187c96a2291af830d",
+        "logits_sha256": "6f05fd7c6da14ed79cf7d21e76ea440c6492c7b70556c219ad5e1919feda6183"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          16.625,
+          20.375,
+          19.0,
+          16.0
+        ],
+        "subject": "math",
+        "row": 243,
+        "token_id": 33,
+        "ids_sha256": "d2d0908d633e05fcf467e96eaa816040d299fb17d79a053a1a481c8f8572d65a",
+        "logits_sha256": "55fdd6e0d051aea43bb158c9c24f3fdc3d859270dc79eb2d8f3e739fd7a1f120"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          8.4375,
+          12.4375,
+          12.125,
+          9.625
+        ],
+        "subject": "math",
+        "row": 248,
+        "token_id": 2,
+        "ids_sha256": "2ac98cd47b77800cc990b88c689954debbcb18566efc32f48c273cfa3eea6d44",
+        "logits_sha256": "1f27397ef0cb23aaf1dbffec5074ec134471062ecfe9ee6c35e8f79c68cdc9a9"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          9.9375,
+          12.8125,
+          13.1875,
+          9.5
+        ],
+        "subject": "math",
+        "row": 263,
+        "token_id": 550,
+        "ids_sha256": "ec020c2478ae21f44394adc8d67302433da0b1cc5a5bf1ba19155f58685f3052",
+        "logits_sha256": "f029c2015189e7595db58a4ed2af14bd2302785fe507598515954d0ffcccf130"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          15.3125,
+          17.375,
+          17.625,
+          15.875
+        ],
+        "subject": "math",
+        "row": 264,
+        "token_id": 34,
+        "ids_sha256": "c9108d2ce2c3a597503b290a3e73b429d549925aad6398fb618298dd7ba9527c",
+        "logits_sha256": "ca8f6b9b59a50cad64fef412a932025d1c7782d96b9a7907e7e816bdacce9a0d"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.125,
+          12.9375,
+          17.75,
+          11.4375
+        ],
+        "subject": "math",
+        "row": 270,
+        "token_id": 34,
+        "ids_sha256": "d246f63241daa1252256fbe845c1e604f4af658c5d1e8cc254ab9a3ad3bc2c1c",
+        "logits_sha256": "302a66a9e7cdedb83d22eb43ed5e0dd9fbc82d3e70271a47749213e587a66a9f"
+      },
+      {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          16.25,
+          10.5625,
+          18.625,
+          9.375
+        ],
+        "subject": "math",
+        "row": 272,
+        "token_id": 34,
+        "ids_sha256": "256add910f4b2a5a962117efe5b0df49a77046be96cc9c8b65cd766be33c9493",
+        "logits_sha256": "ed71a6afbcd825da29dbee2318aca655b282fb0b3ee8420b4ddebcfe39f94678"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          11.0,
+          12.125,
+          15.3125,
+          13.1875
+        ],
+        "subject": "math",
+        "row": 276,
+        "token_id": 152065,
+        "ids_sha256": "1caac7c0a2dc562045077a0d2505a30c04efe4e903a1fa0c71295c7e4011a096",
+        "logits_sha256": "9ccab88cba37c5178d43f98beffe32c09a5b92c080f86a0d06744ffe689081b6"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "choice_correct": false,
+        "scores": [
+          13.0625,
+          9.8125,
+          12.4375,
+          5.28125
+        ],
+        "subject": "math",
+        "row": 281,
+        "token_id": 925,
+        "ids_sha256": "c56f8511746d4c054940baa4af6cfdf2b0810ca89e4fa9b046dc2d55056268f4",
+        "logits_sha256": "1d86f5b414a8bb3cafbb66e141cdea4025c5eeb0a4dc6d8b5812869d6510ac02"
+      },
+      {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "choice_correct": false,
+        "scores": [
+          13.125,
+          19.0,
+          18.875,
+          12.9375
+        ],
+        "subject": "math",
+        "row": 283,
+        "token_id": 33,
+        "ids_sha256": "c28e9d0402651f6d433b3d5ad101a16b7e1430aae9ca8abf356c2330fc9518d0",
+        "logits_sha256": "016b7bba0ab2a3b326709e49be93151a7cc70db46585a0b9e8607104bface012"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          14.75,
+          11.75,
+          17.5,
+          11.375
+        ],
+        "subject": "math",
+        "row": 290,
+        "token_id": 2,
+        "ids_sha256": "94983980bd7cc5882b212ff026388f3ffc68208194032192189fa7bd032753b5",
+        "logits_sha256": "30297e124e4513274995c1616c73a835f812c95d3a32f995e23dfd5785341e2e"
+      },
+      {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": true,
+        "scores": [
+          10.8125,
+          10.3125,
+          12.8125,
+          6.09375
+        ],
+        "subject": "math",
+        "row": 292,
+        "token_id": 2007,
+        "ids_sha256": "8ec7973922012efe3b0481668f351a9b1637318a1b13689a3088c0305656ff28",
+        "logits_sha256": "336010495d0ca30367151426b5183d028059a13fb69504ecafb38d9ea093b14c"
+      },
+      {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "choice_correct": false,
+        "scores": [
+          14.6875,
+          17.375,
+          17.5,
+          13.8125
+        ],
+        "subject": "math",
+        "row": 295,
+        "token_id": 34,
+        "ids_sha256": "df19a920a51706cc9b229ba0fe07ac66da496e6c58686246bcc3d560a84158b3",
+        "logits_sha256": "762ad2c9ae40865d5c14eb24f3a7017507693b0cd26ffef31eec4c24f8ed51a5"
+      }
+    ],
+    "checks": [
+      {
+        "task": "filter",
+        "ids_sha256": "95e758be826de463ff442aeb455f1a04c0c3b95e9172ee49aea528d63d3530a5",
+        "output": [
+          58,
+          24,
+          16,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "7c546625587185153ac16e4fa64327d59c8b84f75b37a82b6b2fb101868c9536",
+        "correct": true
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "2f0f24fbf492904b6d634b30303dcd10eeefc6060dbc89ba112dcbcd1262a0a6",
+        "output": [
+          58,
+          18,
+          24,
+          11,
+          220,
+          16,
+          18,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "d6b58ee401a04493b9e8a85237360f8a1043d5f7917a0c7eb5d37232286c3d25",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "ed2038d63cb211e1fa60413c0e2c2d4d7f1785b9c3bcb95a9ef2871a07a6ec86",
+        "output": [
+          58,
+          17,
+          11,
+          220,
+          18,
+          11,
+          220,
+          24,
+          11,
+          220,
+          17,
+          11,
+          220,
+          20,
+          11,
+          220,
+          18,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "e5161f34a7c6bf0756d83ffbcb4b071956dc1690f12f7d88bbca9f4052d90c31",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "8fac801afad6000c35a9554455cd641ec9c69a9c6a0ecc7b3e50c911b4681d70",
+        "output": [
+          58,
+          20,
+          11,
+          220,
+          16,
+          11,
+          220,
+          18,
+          11,
+          220,
+          21,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "14775598e91065bf319f873dfd1525df4e9e2c3e5fe6bdb073445706fdb0f4b9",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "37386e889eea582be553ee02d897d2afbd93f07d64fe272587e13a107cd7a926",
+        "output": [
+          58,
+          24,
+          24,
+          11,
+          220,
+          23,
+          20,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "db752e745216978d69532ea6ae97ee1912b60e09ef09fec2ae11ec771d1c06b3",
+        "correct": true
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "0551dc0ae4b6e3dd2d6a96d04ef83f43745d65d518dd4c80e96ff2bcbf717017",
+        "output": [
+          58,
+          16,
+          22,
+          23,
+          11,
+          220,
+          18,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "031506f4f2c0dbf8d47ad19361405936c9d243369f8d63d02534cf1493273b08",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "02c713783312090db73242147d0013e21a0eb8e484a743ab0e6ffe1dfaf4dad2",
+        "output": [
+          58,
+          18,
+          11,
+          220,
+          20,
+          11,
+          220,
+          22,
+          11,
+          220,
+          17,
+          11,
+          220,
+          20,
+          11,
+          220,
+          19,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "c0839acf75829d39b81196e84466d5c1f8e4b7c4edce889b8b63d94a749da521",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "5f23b0a7fe17d93865a9fcfebbbd2499a3d5b196711079d0f5a7ec99d0ea1d3b",
+        "output": [
+          58,
+          19,
+          11,
+          220,
+          23,
+          11,
+          220,
+          18,
+          11,
+          220,
+          21,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "71eece2c69185114becd220b8cc86f5148eac43f5d7e59b16e19adfd97c2c903",
+        "correct": true
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "1f1fc7b1426279a7e500db0bde4c64ab2f63b663970be79968c5a1fa338d8d85",
+        "output": [
+          4754,
+          23,
+          24,
+          2129,
+          23,
+          18,
+          8934,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "d1d9698d105989c29b8d21c46244095e265b940471fa8b2f119b478838d4308e",
+        "correct": false
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "8ddfb332dfd9f6022924824da5ac8f72559f0deb2732f909233d31ae0f691bd7",
+        "output": [
+          58,
+          16,
+          23,
+          15,
+          11,
+          21,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "884d93545b1b2fc00dcfcfdf0907384705e876cf8f996e82d85f430c72c72e28",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "51798de7bdfdb272981f0c8735129abba2ecb302e53c4e30a160fc543331b2a8",
+        "output": [
+          58,
+          23,
+          11,
+          220,
+          16,
+          11,
+          220,
+          23,
+          11,
+          220,
+          17,
+          11,
+          220,
+          23,
+          11,
+          220,
+          23,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "c1164db1f4b9ce4c461a283348aa2faddfff4616a02d3147c5e72ab59c7b3fa9",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "f9323f28d14592e2e855465d469543ac810f871e40a72ad21855425ad9de0306",
+        "output": [
+          58,
+          22,
+          11,
+          220,
+          16,
+          11,
+          220,
+          18,
+          11,
+          220,
+          19,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "eb8cdcfb7a1870473aac173fce1883e03108c7f83a6a36e272dbe8801acd7b8d",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "440b1482e5c3d0562871291bb204634fb1d702a5041499900d2cf11a39ff7e88",
+        "output": [
+          58,
+          24,
+          16,
+          11,
+          220,
+          21,
+          24,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "4567220941cf1f42998dea29dad4b0ce3e4736e9e57b5fdd4671385132ec1062",
+        "correct": true
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "15f51161cab551a960ec91d46b6927c9dec3e6dac881bc77e9b525d8672660e2",
+        "output": [
+          58,
+          16,
+          15,
+          15,
+          11,
+          220,
+          17,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "62353cb7a11cd732634ad6970bfb8c4f5699d908bbb0a1395dc19aa90703be0d",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "13acb089dad7ed52b75767e6250df9111a25a632c1e76e67c791d2db4dc450a3",
+        "output": [
+          58,
+          23,
+          11,
+          220,
+          16,
+          15,
+          11,
+          220,
+          16,
+          11,
+          220,
+          22,
+          11,
+          220,
+          18,
+          11,
+          220,
+          23,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "2af8b6c7c08046e3b7406b29e47030ca027af3c971e4e75f87bc6dc47f9d0864",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "68041c4f59ea0fcab2a01777b43e0e07b3e632e85c106d10936ba973d5ea4368",
+        "output": [
+          58,
+          21,
+          11,
+          220,
+          22,
+          11,
+          220,
+          23,
+          11,
+          220,
+          18,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "5c1aaf14480759aa9ceeb66a086c4cbe84bd83773da8ea1fe84786573610a559",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "a2b509ba1a3f0f882c176a3764934f2e6e8eb81b47b91adaa904d1f286e7b403",
+        "output": [
+          4754,
+          23,
+          16,
+          2129,
+          21,
+          16,
+          2129,
+          19,
+          18,
+          8934,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "b3a214fc1a36a33201a88782fd2e3380def32135cd7c565cb1864882333c5fa2",
+        "correct": false
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "cb3a1d2654cd910990488c4fbadb63cca5e148a134f8cc4423aeb628a3f1d7af",
+        "output": [
+          58,
+          17,
+          20,
+          11,
+          220,
+          16,
+          24,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "fd2a816d1b84baa45f4c8f8453d75abb6062371678c9c2ed0e68e5498c09ee7e",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "325c3fd69db6b39e025cba7fa11621aace952e73217b2d002634d5d7da6e3b29",
+        "output": [
+          58,
+          18,
+          11,
+          220,
+          20,
+          11,
+          220,
+          23,
+          11,
+          220,
+          17,
+          11,
+          220,
+          23,
+          11,
+          220,
+          23,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "13a3d4c2ab9e322b07aeab5fb1489242d48526faa68f4c496378db7a428cd1ff",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "a94490270179d1a0f4a8f3792438253a095cd793bd48ffbd0983be05ec35e2c8",
+        "output": [
+          58,
+          20,
+          11,
+          220,
+          22,
+          11,
+          220,
+          17,
+          11,
+          220,
+          19,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "5eb87e382ebd49e49ac31d25548da41c9eb27ecad35d8faca4e4134d34401107",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "6f0852c59aabd6417c152b53fad79ff9aae641a3546f858cb8d830762f3ed5cd",
+        "output": [
+          58,
+          24,
+          22,
+          11,
+          220,
+          22,
+          22,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "6fae8644dc9bd90e8530d41ef291a20c776f7e1f60314136294ee105691650eb",
+        "correct": true
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "0352a598508f711f16f311ad82e8dbce7ee8c1460eb49e5ef7bbe0f66b567e38",
+        "output": [
+          58,
+          18,
+          17,
+          11,
+          220,
+          16,
+          21,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "c6d988b83cf7394bd25c17663ed8581a5503871a746a340b426b3373eb85f35b",
+        "correct": true
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "542e9e128600440b7bb9ddf8516230562a1202718e3d9a861b79e058cddead15",
+        "output": [
+          58,
+          21,
+          11,
+          16,
+          15,
+          11,
+          15,
+          11,
+          16,
+          11,
+          19,
+          11,
+          24,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "52146e23d8aba22c1959c71d749dae08853a6fb21719d0b62bce46331c7d113d",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "77cc6e7002d7ff56ac7c9bd03cdeb4943b89b921fd1786f7815d0157ca0f47a6",
+        "output": [
+          4754,
+          16,
+          2129,
+          18,
+          2129,
+          20,
+          2129,
+          21,
+          8934,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "3b7eda6cf9cae0e3f9a098fd128217dca02f2d81fde35263fe18847d9975058c",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "c3deafe6173d4b2c90d7043b86b6aea389eda821d7c07a3a05f2898c03835b62",
+        "output": [
+          58,
+          20,
+          22,
+          11,
+          220,
+          22,
+          24,
+          11,
+          220,
+          22,
+          22,
+          11,
+          220,
+          20,
+          16,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "5e42c171353653aaeab79083fe8819e33ee5bfea366b0da87345da8a7b06313d",
+        "correct": false
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "6a946b28d6095a401525af77849d32045310c6fc36519b3a7dbd2b9b227d3e0a",
+        "output": [
+          58,
+          19,
+          21,
+          11,
+          16,
+          17,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "ee416a3ff10b85936930a6d835e2bc9565ac4f3588873212d465be144b2318df",
+        "correct": true
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "857ee6bbccf073435b6b71cdd27389337c25697926e3882b00585e07f0617ac9",
+        "output": [
+          58,
+          23,
+          11,
+          220,
+          16,
+          15,
+          11,
+          220,
+          18,
+          11,
+          220,
+          17,
+          11,
+          220,
+          22,
+          11,
+          220,
+          24,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "45d953323cf44c783a0b1f06f9e103e97fdb52bd650e7f3ef0c24594fb9b04a1",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "ad87a7cc3bd4bb59733fbd81f0ad02230cf9ca4940c28ec5f238eba110ec6307",
+        "output": [
+          58,
+          20,
+          11,
+          220,
+          21,
+          11,
+          220,
+          16,
+          11,
+          220,
+          18,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "cab9c4d99247e2007a372d8ab507c39a655c627c763ad3b48d9f2611eb399608",
+        "correct": false
+      },
+      {
+        "task": "filter",
+        "ids_sha256": "4215dda4fcb66375d1a903534fc2b373d7f3bf71b2fc3b67f0803796f97271fe",
+        "output": [
+          58,
+          23,
+          22,
+          11,
+          220,
+          22,
+          24,
+          11,
+          220,
+          22,
+          22,
+          11,
+          220,
+          19,
+          24,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "c75b84bac0929c142877e2dae8078f4161393231dd3faa0a4d35a0e58eb66aa7",
+        "correct": false
+      },
+      {
+        "task": "packing",
+        "ids_sha256": "20c54150297b938bbbe9149e671252fe75f61c680a24d64886345e5acfd434d4",
+        "output": [
+          4754,
+          17,
+          21624,
+          16,
+          763,
+          23,
+          24,
+          1288,
+          17,
+          763,
+          17,
+          17,
+          3307,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "717487562a1c75006806701dee60d279f2332f74122ae3ad89544399c17f4a84",
+        "correct": false
+      },
+      {
+        "task": "trace",
+        "ids_sha256": "9a6e5d15e309423b76df2eb8b155988edfb9cb6c9615280ba5f1c5f8ec4b34f9",
+        "output": [
+          58,
+          21,
+          11,
+          16,
+          15,
+          11,
+          16,
+          11,
+          20,
+          11,
+          23,
+          11,
+          17,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "fb3f1f3123e4fefc1a9f508e1c638588b22fa6fa189c753641d1b0fca776a066",
+        "correct": true
+      },
+      {
+        "task": "ranking",
+        "ids_sha256": "907489250390f364efe0f1bac22fe8a60bd784f5aef8d0f9f4ee0d1d9dbcd72e",
+        "output": [
+          58,
+          17,
+          11,
+          220,
+          18,
+          11,
+          220,
+          19,
+          11,
+          220,
+          21,
+          60,
+          248046
+        ],
+        "eos": true,
+        "logits_sha256": "61e9a9bcab4fcfda0eedfbb33d6c5c70d3ec8e46fc1038bbd44c1cf589847e42",
+        "correct": false
+      }
+    ]
+  },
+  "verified": "607299dc8fae77ca4881ad919deca39d7096bd25d27b6e04ff519ccd2bc0a72e"
+}

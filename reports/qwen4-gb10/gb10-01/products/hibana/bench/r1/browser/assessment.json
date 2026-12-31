@@ -1,0 +1,56 @@
+{
+  "case": "bench",
+  "turn": 1,
+  "chrome": "159.0.8154.58",
+  "source": "71421db9d6c2a17d33c2dd8d3fcf2c998a33d2d2f672b5eb56f9e21b5e60609e",
+  "document": "71421db9d6c2a17d33c2dd8d3fcf2c998a33d2d2f672b5eb56f9e21b5e60609e",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": false,
+    "persist": false,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "delete": "control-timeout",
+    "persist": "control-timeout"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 9,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "b27e9b69ae11d4dd1b9646f81e41270fd3d73e041f2258becac756669a49afd6"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 994,
+      "controls": 9,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "573ce4e4714510609c4b255eafa30db52ceac1994a0cdb74a6695c12d0026b9c"
+    }
+  },
+  "feedback": [
+    "가운데 행만 삭제하고 나머지 두 건을 재계산",
+    "추가한 항목과 삭제 결과를 새로고침 뒤 복원"
+  ],
+  "eval_ns": 10119403412
+}

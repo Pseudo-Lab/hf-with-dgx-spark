@@ -1,0 +1,6 @@
+case,tokens,ttft_ms_original,ttft_ms_guarded,ttft_ms_device,ttft_ms_original_over_device,ttft_ms_original_min,ttft_ms_original_max,ttft_ms_original_wins_for_device,ttft_ms_guarded_over_device,ttft_ms_guarded_min,ttft_ms_guarded_max,ttft_ms_guarded_wins_for_device,total_ms_original,total_ms_guarded,total_ms_device,total_ms_original_over_device,total_ms_original_min,total_ms_original_max,total_ms_original_wins_for_device,total_ms_guarded_over_device,total_ms_guarded_min,total_ms_guarded_max,total_ms_guarded_wins_for_device
+short,49,139.9938,140.2267,139.1675,1.00838,0.99105,1.0333,4,1.00572,0.99956,1.0133,4,513.5045,511.9796,510.6109,1.00504,0.99882,1.01206,5,1.00174,1.00042,1.00368,6
+code,847,421.8659,420.3526,418.3929,1.00676,0.98067,1.0182,4,0.99994,0.98855,1.01111,3,797.3518,795.9543,795.1335,1.00128,0.99123,1.01287,4,1.00046,0.99501,1.0033,4
+wiki-2k,2044,783.2833,781.8121,786.3566,0.9958,0.98515,1.00261,2,0.99524,0.98926,1.00262,1,1163.6925,1161.4614,1165.1012,0.99917,0.98971,1.00213,2,0.99626,0.99284,1.0015,2
+wiki-4k,3969,1398.0583,1396.1696,1400.4319,0.99936,0.99111,1.00336,2,0.9967,0.99025,1.00266,2,1777.7267,1773.2645,1777.8142,0.99948,0.99319,1.00526,2,0.99744,0.99121,1.00376,2
+wiki-8k,8065,2759.6707,2761.1819,2774.8472,0.99625,0.99004,0.99992,0,0.99649,0.98669,1.00271,1,3141.103,3146.049,3158.3665,0.99587,0.989,0.99964,0,0.99728,0.9865,1.00213,1

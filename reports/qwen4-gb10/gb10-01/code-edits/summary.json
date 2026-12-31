@@ -1,0 +1,4766 @@
+{
+  "w3": {
+    "file": "c0488f3de44bf0054be5cb5e704d65a552bcca3ebeedc2dd1b7fc4d1ea3775fc",
+    "requests": [
+      {
+        "case": "bench",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2521
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5056,
+            "total_ns": 29982527004,
+            "calls": 1068,
+            "offers": 0,
+            "accepted": 3986,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6018,
+            "discarded_rows": 964,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1041740698.5,
+            "ns_by_round": [
+              15841257264,
+              14141269740
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 168.6315,
+            "code_faster": 1,
+            "speedup": 1.059171
+          },
+          "prompt": {
+            "tokens": 5056,
+            "total_ns": 28227733245,
+            "calls": 1068,
+            "offers": 0,
+            "accepted": 3986,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6018,
+            "discarded_rows": 964,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 183984241.0,
+            "ns_by_round": [
+              14109386590,
+              14118346655
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 179.1146,
+            "code_faster": 0,
+            "speedup": 0.997181
+          },
+          "code": {
+            "tokens": 5056,
+            "total_ns": 28307540685,
+            "calls": 1068,
+            "offers": 0,
+            "accepted": 3986,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6018,
+            "discarded_rows": 964,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 184339003.5,
+            "ns_by_round": [
+              14133366043,
+              14174174642
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 178.6097
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "change",
+        "input_windows": [
+          2422,
+          2977
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5968,
+            "total_ns": 28031273303,
+            "calls": 848,
+            "offers": 0,
+            "accepted": 5118,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6290,
+            "discarded_rows": 324,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 700239405.5,
+            "ns_by_round": [
+              14003212187,
+              14028061116
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 212.9051,
+            "code_faster": 2,
+            "speedup": 1.910988
+          },
+          "prompt": {
+            "tokens": 5968,
+            "total_ns": 14990013134,
+            "calls": 324,
+            "offers": 104,
+            "accepted": 5642,
+            "accepted_input": 4636,
+            "drafted_input": 6728,
+            "over_127": 0,
+            "verified_rows": 8230,
+            "discarded_rows": 2264,
+            "discarded_input": 2092,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 733446419.5,
+            "ns_by_round": [
+              7518666753,
+              7471346381
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 398.1317,
+            "code_faster": 2,
+            "speedup": 1.021921
+          },
+          "code": {
+            "tokens": 5968,
+            "total_ns": 14668468832,
+            "calls": 318,
+            "offers": 108,
+            "accepted": 5648,
+            "accepted_input": 4704,
+            "drafted_input": 6628,
+            "over_127": 6,
+            "verified_rows": 8052,
+            "discarded_rows": 2086,
+            "discarded_input": 1924,
+            "long_drafted": 2042,
+            "long_accepted": 1210,
+            "empty_input": 0,
+            "median_first_ns": 703881548.0,
+            "ns_by_round": [
+              7335915611,
+              7332553221
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 406.8591
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "repair",
+        "input_windows": [
+          2976,
+          3037
+        ],
+        "times": {
+          "answer": {
+            "tokens": 6088,
+            "total_ns": 27908631219,
+            "calls": 810,
+            "offers": 0,
+            "accepted": 5276,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6228,
+            "discarded_rows": 142,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 793583294.5,
+            "ns_by_round": [
+              13952927633,
+              13955703586
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 218.1404,
+            "code_faster": 2,
+            "speedup": 3.813534
+          },
+          "prompt": {
+            "tokens": 6088,
+            "total_ns": 8133413680,
+            "calls": 92,
+            "offers": 54,
+            "accepted": 5994,
+            "accepted_input": 5878,
+            "drafted_input": 6026,
+            "over_127": 0,
+            "verified_rows": 6256,
+            "discarded_rows": 170,
+            "discarded_input": 148,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 794400216.5,
+            "ns_by_round": [
+              4061606094,
+              4071807586
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 748.5172,
+            "code_faster": 2,
+            "speedup": 1.111378
+          },
+          "code": {
+            "tokens": 6088,
+            "total_ns": 7318312337,
+            "calls": 62,
+            "offers": 28,
+            "accepted": 6024,
+            "accepted_input": 5924,
+            "drafted_input": 5956,
+            "over_127": 12,
+            "verified_rows": 6140,
+            "discarded_rows": 54,
+            "discarded_input": 32,
+            "long_drafted": 5108,
+            "long_accepted": 5078,
+            "empty_input": 0,
+            "median_first_ns": 796096208.0,
+            "ns_by_round": [
+              3653354640,
+              3664957697
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 831.8858
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2802
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5618,
+            "total_ns": 31457253796,
+            "calls": 1190,
+            "offers": 0,
+            "accepted": 4426,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6736,
+            "discarded_rows": 1120,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 186464282.5,
+            "ns_by_round": [
+              15726578947,
+              15730674849
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 178.5916,
+            "code_faster": 0,
+            "speedup": 0.999371
+          },
+          "prompt": {
+            "tokens": 5618,
+            "total_ns": 31433211657,
+            "calls": 1190,
+            "offers": 0,
+            "accepted": 4426,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6736,
+            "discarded_rows": 1120,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 186959014.0,
+            "ns_by_round": [
+              15717907226,
+              15715304431
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 178.7282,
+            "code_faster": 0,
+            "speedup": 0.998607
+          },
+          "code": {
+            "tokens": 5618,
+            "total_ns": 31477065896,
+            "calls": 1190,
+            "offers": 0,
+            "accepted": 4426,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6736,
+            "discarded_rows": 1120,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 187701688.0,
+            "ns_by_round": [
+              15734205898,
+              15742859998
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 178.4792
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "change",
+        "input_windows": [
+          1493,
+          2883
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5780,
+            "total_ns": 27700559771,
+            "calls": 850,
+            "offers": 0,
+            "accepted": 4928,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6160,
+            "discarded_rows": 382,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 754294592.5,
+            "ns_by_round": [
+              13849742041,
+              13850817730
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 208.66,
+            "code_faster": 2,
+            "speedup": 1.2091
+          },
+          "prompt": {
+            "tokens": 5780,
+            "total_ns": 22269337330,
+            "calls": 612,
+            "offers": 146,
+            "accepted": 5166,
+            "accepted_input": 2720,
+            "drafted_input": 4686,
+            "over_127": 0,
+            "verified_rows": 8000,
+            "discarded_rows": 2222,
+            "discarded_input": 1966,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 756105969.0,
+            "ns_by_round": [
+              11122930967,
+              11146406363
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 259.5497,
+            "code_faster": 0,
+            "speedup": 0.972033
+          },
+          "code": {
+            "tokens": 5780,
+            "total_ns": 22910066338,
+            "calls": 614,
+            "offers": 162,
+            "accepted": 5164,
+            "accepted_input": 2822,
+            "drafted_input": 5726,
+            "over_127": 6,
+            "verified_rows": 8944,
+            "discarded_rows": 3166,
+            "discarded_input": 2904,
+            "long_drafted": 2042,
+            "long_accepted": 832,
+            "empty_input": 0,
+            "median_first_ns": 757345065.0,
+            "ns_by_round": [
+              11451248773,
+              11458817565
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 252.2908
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "repair",
+        "input_windows": [
+          2775,
+          2843
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5700,
+            "total_ns": 25867239627,
+            "calls": 746,
+            "offers": 0,
+            "accepted": 4952,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5850,
+            "discarded_rows": 152,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 773919571.0,
+            "ns_by_round": [
+              12937718915,
+              12929520712
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 220.3559,
+            "code_faster": 2,
+            "speedup": 3.064548
+          },
+          "prompt": {
+            "tokens": 5700,
+            "total_ns": 8441048232,
+            "calls": 94,
+            "offers": 68,
+            "accepted": 5604,
+            "accepted_input": 5472,
+            "drafted_input": 6332,
+            "over_127": 0,
+            "verified_rows": 6590,
+            "discarded_rows": 892,
+            "discarded_input": 860,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 776119802.5,
+            "ns_by_round": [
+              4219400390,
+              4221647842
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 675.2716,
+            "code_faster": 1,
+            "speedup": 1.000029
+          },
+          "code": {
+            "tokens": 5700,
+            "total_ns": 8440800686,
+            "calls": 74,
+            "offers": 48,
+            "accepted": 5624,
+            "accepted_input": 5492,
+            "drafted_input": 6992,
+            "over_127": 14,
+            "verified_rows": 7230,
+            "discarded_rows": 1532,
+            "discarded_input": 1500,
+            "long_drafted": 5106,
+            "long_accepted": 3834,
+            "empty_input": 0,
+            "median_first_ns": 775109152.5,
+            "ns_by_round": [
+              4221320747,
+              4219479939
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 675.2914
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2650
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5314,
+            "total_ns": 28782070989,
+            "calls": 1064,
+            "offers": 0,
+            "accepted": 4248,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6246,
+            "discarded_rows": 934,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 174805535.5,
+            "ns_by_round": [
+              14324740568,
+              14457330421
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 184.6288,
+            "code_faster": 2,
+            "speedup": 1.004818
+          },
+          "prompt": {
+            "tokens": 5314,
+            "total_ns": 28621162418,
+            "calls": 1064,
+            "offers": 0,
+            "accepted": 4248,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6246,
+            "discarded_rows": 934,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 174065628.0,
+            "ns_by_round": [
+              14312152179,
+              14309010239
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 185.6668,
+            "code_faster": 1,
+            "speedup": 0.999201
+          },
+          "code": {
+            "tokens": 5314,
+            "total_ns": 28644060287,
+            "calls": 1064,
+            "offers": 0,
+            "accepted": 4248,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6246,
+            "discarded_rows": 934,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 174712509.5,
+            "ns_by_round": [
+              14304971213,
+              14339089074
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 185.5184
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "change",
+        "input_windows": [
+          2009,
+          2919
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5852,
+            "total_ns": 26938340465,
+            "calls": 804,
+            "offers": 0,
+            "accepted": 5046,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6152,
+            "discarded_rows": 302,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 714349114.0,
+            "ns_by_round": [
+              13468945928,
+              13469394537
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 217.2368,
+            "code_faster": 2,
+            "speedup": 1.413855
+          },
+          "prompt": {
+            "tokens": 5852,
+            "total_ns": 18079705343,
+            "calls": 440,
+            "offers": 150,
+            "accepted": 5410,
+            "accepted_input": 3740,
+            "drafted_input": 5690,
+            "over_127": 0,
+            "verified_rows": 7958,
+            "discarded_rows": 2108,
+            "discarded_input": 1950,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 715730499.5,
+            "ns_by_round": [
+              9035107104,
+              9044598239
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 323.6778,
+            "code_faster": 0,
+            "speedup": 0.948911
+          },
+          "code": {
+            "tokens": 5852,
+            "total_ns": 19053111852,
+            "calls": 442,
+            "offers": 166,
+            "accepted": 5408,
+            "accepted_input": 3822,
+            "drafted_input": 7114,
+            "over_127": 8,
+            "verified_rows": 9310,
+            "discarded_rows": 3460,
+            "discarded_input": 3292,
+            "long_drafted": 2552,
+            "long_accepted": 1006,
+            "empty_input": 0,
+            "median_first_ns": 716419746.5,
+            "ns_by_round": [
+              9519916020,
+              9533195832
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 307.1414
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "repair",
+        "input_windows": [
+          2918,
+          2919
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5852,
+            "total_ns": 26498974534,
+            "calls": 756,
+            "offers": 0,
+            "accepted": 5094,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6006,
+            "discarded_rows": 156,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 777062767.0,
+            "ns_by_round": [
+              13246027913,
+              13252946621
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 220.8387,
+            "code_faster": 2,
+            "speedup": 4.24342
+          },
+          "prompt": {
+            "tokens": 5852,
+            "total_ns": 7023875517,
+            "calls": 52,
+            "offers": 50,
+            "accepted": 5798,
+            "accepted_input": 5784,
+            "drafted_input": 5934,
+            "over_127": 0,
+            "verified_rows": 6000,
+            "discarded_rows": 150,
+            "discarded_input": 150,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 780127120.0,
+            "ns_by_round": [
+              3510139456,
+              3513736061
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 833.1583,
+            "code_faster": 2,
+            "speedup": 1.12477
+          },
+          "code": {
+            "tokens": 5852,
+            "total_ns": 6244721595,
+            "calls": 20,
+            "offers": 18,
+            "accepted": 5830,
+            "accepted_input": 5816,
+            "drafted_input": 5966,
+            "over_127": 12,
+            "verified_rows": 6000,
+            "discarded_rows": 150,
+            "discarded_input": 150,
+            "long_drafted": 5620,
+            "long_accepted": 5470,
+            "empty_input": 0,
+            "median_first_ns": 777235487.0,
+            "ns_by_round": [
+              3116453307,
+              3128268288
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 937.1114
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "handoff",
+        "input_windows": [
+          2655,
+          2796
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5606,
+            "total_ns": 27135298785,
+            "calls": 752,
+            "offers": 0,
+            "accepted": 4852,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5732,
+            "discarded_rows": 128,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1258541215.0,
+            "ns_by_round": [
+              13621066521,
+              13514232264
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 206.5944,
+            "code_faster": 2,
+            "speedup": 2.261042
+          },
+          "prompt": {
+            "tokens": 5606,
+            "total_ns": 11742331169,
+            "calls": 180,
+            "offers": 98,
+            "accepted": 5424,
+            "accepted_input": 5102,
+            "drafted_input": 5982,
+            "over_127": 0,
+            "verified_rows": 6558,
+            "discarded_rows": 954,
+            "discarded_input": 880,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1258128292.0,
+            "ns_by_round": [
+              5867556041,
+              5874775128
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 477.418,
+            "code_faster": 0,
+            "speedup": 0.978427
+          },
+          "code": {
+            "tokens": 5606,
+            "total_ns": 12001236042,
+            "calls": 148,
+            "offers": 80,
+            "accepted": 5456,
+            "accepted_input": 5208,
+            "drafted_input": 7536,
+            "over_127": 12,
+            "verified_rows": 7994,
+            "discarded_rows": 2390,
+            "discarded_input": 2328,
+            "long_drafted": 4596,
+            "long_accepted": 3172,
+            "empty_input": 0,
+            "median_first_ns": 1256117722.0,
+            "ns_by_round": [
+              5997662448,
+              6003573594
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 467.1186
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "handoff",
+        "input_windows": [
+          2436,
+          2974
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5962,
+            "total_ns": 29994365234,
+            "calls": 872,
+            "offers": 0,
+            "accepted": 5088,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6300,
+            "discarded_rows": 340,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1275850711.0,
+            "ns_by_round": [
+              15004169326,
+              14990195908
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 198.7707,
+            "code_faster": 2,
+            "speedup": 1.713648
+          },
+          "prompt": {
+            "tokens": 5962,
+            "total_ns": 16440545575,
+            "calls": 354,
+            "offers": 96,
+            "accepted": 5606,
+            "accepted_input": 4606,
+            "drafted_input": 5760,
+            "over_127": 0,
+            "verified_rows": 7354,
+            "discarded_rows": 1394,
+            "discarded_input": 1154,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1275052841.0,
+            "ns_by_round": [
+              8216242841,
+              8224302734
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 362.64,
+            "code_faster": 0,
+            "speedup": 0.939286
+          },
+          "code": {
+            "tokens": 5962,
+            "total_ns": 17503228317,
+            "calls": 344,
+            "offers": 98,
+            "accepted": 5616,
+            "accepted_input": 4734,
+            "drafted_input": 7614,
+            "over_127": 14,
+            "verified_rows": 9110,
+            "discarded_rows": 3150,
+            "discarded_input": 2880,
+            "long_drafted": 4082,
+            "long_accepted": 2118,
+            "empty_input": 0,
+            "median_first_ns": 1279185984.0,
+            "ns_by_round": [
+              8754191785,
+              8749036532
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 340.6229
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "handoff",
+        "input_windows": [
+          2135,
+          2947
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5908,
+            "total_ns": 29711334573,
+            "calls": 866,
+            "offers": 0,
+            "accepted": 5040,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6276,
+            "discarded_rows": 370,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1272677088.5,
+            "ns_by_round": [
+              14862107819,
+              14849226754
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 198.8467,
+            "code_faster": 2,
+            "speedup": 1.43381
+          },
+          "prompt": {
+            "tokens": 5908,
+            "total_ns": 20370235395,
+            "calls": 484,
+            "offers": 154,
+            "accepted": 5422,
+            "accepted_input": 3872,
+            "drafted_input": 5686,
+            "over_127": 0,
+            "verified_rows": 7946,
+            "discarded_rows": 2040,
+            "discarded_input": 1814,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1279825583.5,
+            "ns_by_round": [
+              10175554321,
+              10194681074
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 290.031,
+            "code_faster": 0,
+            "speedup": 0.983027
+          },
+          "code": {
+            "tokens": 5908,
+            "total_ns": 20721940000,
+            "calls": 482,
+            "offers": 172,
+            "accepted": 5424,
+            "accepted_input": 3990,
+            "drafted_input": 6356,
+            "over_127": 2,
+            "verified_rows": 8484,
+            "discarded_rows": 2578,
+            "discarded_input": 2366,
+            "long_drafted": 510,
+            "long_accepted": 510,
+            "empty_input": 0,
+            "median_first_ns": 1276173440.5,
+            "ns_by_round": [
+              10363907262,
+              10358032738
+            ],
+            "n": 2,
+            "largest_input": 255,
+            "tps": 285.1084
+          }
+        }
+      }
+    ],
+    "groups": {
+      "all": {
+        "answer": {
+          "tokens": 68704,
+          "total_ns": 340007869300,
+          "calls": 10626,
+          "offers": 0,
+          "accepted": 58054,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 73994,
+          "discarded_rows": 5314,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 773919571.0,
+          "ns_by_round": [
+            170838495062,
+            169169374238
+          ],
+          "n": 24,
+          "largest_input": 0,
+          "tps": 202.0659,
+          "code_faster": 21,
+          "speedup": 1.564761
+        },
+        "prompt": {
+          "tokens": 68704,
+          "total_ns": 215772612695,
+          "calls": 5954,
+          "offers": 920,
+          "accepted": 62726,
+          "accepted_input": 41810,
+          "drafted_input": 52824,
+          "over_127": 0,
+          "verified_rows": 83892,
+          "discarded_rows": 15212,
+          "discarded_input": 11014,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 771008228.0,
+          "ns_by_round": [
+            107866649962,
+            107905962733
+          ],
+          "n": 24,
+          "largest_input": 127,
+          "tps": 318.4093,
+          "code_faster": 8,
+          "speedup": 0.993014
+        },
+        "code": {
+          "tokens": 68704,
+          "total_ns": 217290552867,
+          "calls": 5826,
+          "offers": 880,
+          "accepted": 62854,
+          "accepted_input": 42512,
+          "drafted_input": 59888,
+          "over_127": 86,
+          "verified_rows": 90264,
+          "discarded_rows": 21584,
+          "discarded_input": 17376,
+          "long_drafted": 31658,
+          "long_accepted": 23230,
+          "empty_input": 0,
+          "median_first_ns": 765227161.5,
+          "ns_by_round": [
+            108586513747,
+            108704039120
+          ],
+          "n": 24,
+          "largest_input": 511,
+          "tps": 316.1849
+        }
+      },
+      "development": {
+        "answer": {
+          "tokens": 51228,
+          "total_ns": 253166870708,
+          "calls": 8136,
+          "offers": 0,
+          "accepted": 43074,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 55686,
+          "discarded_rows": 4476,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 733938761.0,
+          "ns_by_round": [
+            127351151396,
+            125815719312
+          ],
+          "n": 18,
+          "largest_input": 0,
+          "tps": 202.3488,
+          "code_faster": 15,
+          "speedup": 1.515387
+        },
+        "prompt": {
+          "tokens": 51228,
+          "total_ns": 167219500556,
+          "calls": 4936,
+          "offers": 572,
+          "accepted": 46274,
+          "accepted_input": 28230,
+          "drafted_input": 35396,
+          "over_127": 0,
+          "verified_rows": 62034,
+          "discarded_rows": 10824,
+          "discarded_input": 7166,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 735972690.0,
+          "ns_by_round": [
+            83607296759,
+            83612203797
+          ],
+          "n": 18,
+          "largest_input": 127,
+          "tps": 306.3518,
+          "code_faster": 8,
+          "speedup": 1.00093
+        },
+        "code": {
+          "tokens": 51228,
+          "total_ns": 167064148508,
+          "calls": 4852,
+          "offers": 530,
+          "accepted": 46358,
+          "accepted_input": 28580,
+          "drafted_input": 38382,
+          "over_127": 58,
+          "verified_rows": 64676,
+          "discarded_rows": 13466,
+          "discarded_input": 9802,
+          "long_drafted": 22470,
+          "long_accepted": 17430,
+          "empty_input": 0,
+          "median_first_ns": 716419746.5,
+          "ns_by_round": [
+            83470752252,
+            83593396256
+          ],
+          "n": 18,
+          "largest_input": 511,
+          "tps": 306.6367
+        }
+      },
+      "revisions": {
+        "answer": {
+          "tokens": 35240,
+          "total_ns": 162945018919,
+          "calls": 4814,
+          "offers": 0,
+          "accepted": 30414,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 36686,
+          "discarded_rows": 1458,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 764886800.0,
+          "ns_by_round": [
+            81458574617,
+            81486444302
+          ],
+          "n": 12,
+          "largest_input": 0,
+          "tps": 216.2693,
+          "code_faster": 12,
+          "speedup": 2.072156
+        },
+        "prompt": {
+          "tokens": 35240,
+          "total_ns": 78937393236,
+          "calls": 1614,
+          "offers": 572,
+          "accepted": 33614,
+          "accepted_input": 28230,
+          "drafted_input": 35396,
+          "over_127": 0,
+          "verified_rows": 43034,
+          "discarded_rows": 7806,
+          "discarded_input": 7166,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 771008228.0,
+          "ns_by_round": [
+            39467850764,
+            39469542472
+          ],
+          "n": 12,
+          "largest_input": 127,
+          "tps": 446.4297,
+          "code_faster": 7,
+          "speedup": 1.003839
+        },
+        "code": {
+          "tokens": 35240,
+          "total_ns": 78635481640,
+          "calls": 1530,
+          "offers": 530,
+          "accepted": 33698,
+          "accepted_input": 28580,
+          "drafted_input": 38382,
+          "over_127": 58,
+          "verified_rows": 45676,
+          "discarded_rows": 10448,
+          "discarded_input": 9802,
+          "long_drafted": 22470,
+          "long_accepted": 17430,
+          "empty_input": 0,
+          "median_first_ns": 765227161.5,
+          "ns_by_round": [
+            39298209098,
+            39337272542
+          ],
+          "n": 12,
+          "largest_input": 511,
+          "tps": 448.1438
+        }
+      },
+      "first": {
+        "answer": {
+          "tokens": 15988,
+          "total_ns": 90221851789,
+          "calls": 3322,
+          "offers": 0,
+          "accepted": 12660,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 19000,
+          "discarded_rows": 3018,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 185776408.5,
+          "ns_by_round": [
+            45892576779,
+            44329275010
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 177.2076,
+          "code_faster": 3,
+          "speedup": 1.020278
+        },
+        "prompt": {
+          "tokens": 15988,
+          "total_ns": 88282107320,
+          "calls": 3322,
+          "offers": 0,
+          "accepted": 12660,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 19000,
+          "discarded_rows": 3018,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 183984241.0,
+          "ns_by_round": [
+            44139445995,
+            44142661325
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 181.1013,
+          "code_faster": 1,
+          "speedup": 0.998343
+        },
+        "code": {
+          "tokens": 15988,
+          "total_ns": 88428666868,
+          "calls": 3322,
+          "offers": 0,
+          "accepted": 12660,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 19000,
+          "discarded_rows": 3018,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 184339003.5,
+          "ns_by_round": [
+            44172543154,
+            44256123714
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 180.8011
+        }
+      },
+      "change": {
+        "answer": {
+          "tokens": 17600,
+          "total_ns": 82670173539,
+          "calls": 2502,
+          "offers": 0,
+          "accepted": 15092,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18602,
+          "discarded_rows": 1008,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 714349114.0,
+          "ns_by_round": [
+            41321900156,
+            41348273383
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 212.8942,
+          "code_faster": 6,
+          "speedup": 1.459788
+        },
+        "prompt": {
+          "tokens": 17600,
+          "total_ns": 55339055807,
+          "calls": 1376,
+          "offers": 400,
+          "accepted": 16218,
+          "accepted_input": 11096,
+          "drafted_input": 17104,
+          "over_127": 0,
+          "verified_rows": 24188,
+          "discarded_rows": 6594,
+          "discarded_input": 6008,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 735972690.0,
+          "ns_by_round": [
+            27676704824,
+            27662350983
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 318.0394,
+          "code_faster": 2,
+          "speedup": 0.977175
+        },
+        "code": {
+          "tokens": 17600,
+          "total_ns": 56631647022,
+          "calls": 1374,
+          "offers": 436,
+          "accepted": 16220,
+          "accepted_input": 11348,
+          "drafted_input": 19468,
+          "over_127": 20,
+          "verified_rows": 26306,
+          "discarded_rows": 8712,
+          "discarded_input": 8120,
+          "long_drafted": 6636,
+          "long_accepted": 3048,
+          "empty_input": 0,
+          "median_first_ns": 716419746.5,
+          "ns_by_round": [
+            28307080404,
+            28324566618
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 310.7803
+        }
+      },
+      "repair": {
+        "answer": {
+          "tokens": 17640,
+          "total_ns": 80274845380,
+          "calls": 2312,
+          "offers": 0,
+          "accepted": 15322,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18084,
+          "discarded_rows": 450,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 777062767.0,
+          "ns_by_round": [
+            40136674461,
+            40138170919
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 219.7451,
+          "code_faster": 6,
+          "speedup": 3.648221
+        },
+        "prompt": {
+          "tokens": 17640,
+          "total_ns": 23598337429,
+          "calls": 238,
+          "offers": 172,
+          "accepted": 17396,
+          "accepted_input": 17134,
+          "drafted_input": 18292,
+          "over_127": 0,
+          "verified_rows": 18846,
+          "discarded_rows": 1212,
+          "discarded_input": 1158,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 780127120.0,
+          "ns_by_round": [
+            11791145940,
+            11807191489
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 747.5103,
+          "code_faster": 5,
+          "speedup": 1.072465
+        },
+        "code": {
+          "tokens": 17640,
+          "total_ns": 22003834618,
+          "calls": 156,
+          "offers": 94,
+          "accepted": 17478,
+          "accepted_input": 17232,
+          "drafted_input": 18914,
+          "over_127": 38,
+          "verified_rows": 19370,
+          "discarded_rows": 1736,
+          "discarded_input": 1682,
+          "long_drafted": 15834,
+          "long_accepted": 14382,
+          "empty_input": 0,
+          "median_first_ns": 777908385.0,
+          "ns_by_round": [
+            10991128694,
+            11012705924
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 801.6784
+        }
+      },
+      "handoff": {
+        "answer": {
+          "tokens": 17476,
+          "total_ns": 86840998592,
+          "calls": 2490,
+          "offers": 0,
+          "accepted": 14980,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18308,
+          "discarded_rows": 838,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1272677088.5,
+          "ns_by_round": [
+            43487343666,
+            43353654926
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 201.2414,
+          "code_faster": 6,
+          "speedup": 1.728991
+        },
+        "prompt": {
+          "tokens": 17476,
+          "total_ns": 48553112139,
+          "calls": 1018,
+          "offers": 348,
+          "accepted": 16452,
+          "accepted_input": 13580,
+          "drafted_input": 17428,
+          "over_127": 0,
+          "verified_rows": 21858,
+          "discarded_rows": 4388,
+          "discarded_input": 3848,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1274883376.0,
+          "ns_by_round": [
+            24259353203,
+            24293758936
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 359.9357,
+          "code_faster": 0,
+          "speedup": 0.966685
+        },
+        "code": {
+          "tokens": 17476,
+          "total_ns": 50226404359,
+          "calls": 974,
+          "offers": 350,
+          "accepted": 16496,
+          "accepted_input": 13932,
+          "drafted_input": 21506,
+          "over_127": 28,
+          "verified_rows": 25588,
+          "discarded_rows": 8118,
+          "discarded_input": 7574,
+          "long_drafted": 9188,
+          "long_accepted": 5800,
+          "empty_input": 0,
+          "median_first_ns": 1276034612.0,
+          "ns_by_round": [
+            25115761495,
+            25110642864
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 347.9445
+        }
+      }
+    },
+    "unique_tokens": 34352,
+    "unique_logits": 8530288640,
+    "unique_cache": 1015843200
+  },
+  "bf16": {
+    "file": "54482dd27cbb2a8d286d1a5f2a94c5a16c79e68ffe3658cf5d3192e7e9e69855",
+    "requests": [
+      {
+        "case": "bench",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2311
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4636,
+            "total_ns": 48000330474,
+            "calls": 980,
+            "offers": 0,
+            "accepted": 3654,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5574,
+            "discarded_rows": 940,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 548938301.0,
+            "ns_by_round": [
+              24265648097,
+              23734682377
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 96.5827,
+            "code_faster": 2,
+            "speedup": 1.011993
+          },
+          "prompt": {
+            "tokens": 4636,
+            "total_ns": 47481650662,
+            "calls": 980,
+            "offers": 0,
+            "accepted": 3654,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5574,
+            "discarded_rows": 940,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 395306721.0,
+            "ns_by_round": [
+              23735535513,
+              23746115149
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 97.6377,
+            "code_faster": 2,
+            "speedup": 1.001057
+          },
+          "code": {
+            "tokens": 4636,
+            "total_ns": 47431498135,
+            "calls": 980,
+            "offers": 0,
+            "accepted": 3654,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5574,
+            "discarded_rows": 940,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 395644250.0,
+            "ns_by_round": [
+              23703608596,
+              23727889539
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 97.741
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "change",
+        "input_windows": [
+          2130,
+          2757
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5528,
+            "total_ns": 48130395467,
+            "calls": 812,
+            "offers": 0,
+            "accepted": 4714,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5894,
+            "discarded_rows": 368,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1130536469.5,
+            "ns_by_round": [
+              24131232669,
+              23999162798
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 114.8547,
+            "code_faster": 2,
+            "speedup": 1.629465
+          },
+          "prompt": {
+            "tokens": 5528,
+            "total_ns": 28793909048,
+            "calls": 364,
+            "offers": 114,
+            "accepted": 5162,
+            "accepted_input": 4062,
+            "drafted_input": 5710,
+            "over_127": 0,
+            "verified_rows": 7408,
+            "discarded_rows": 1882,
+            "discarded_input": 1648,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1201371482.0,
+            "ns_by_round": [
+              14597682740,
+              14196226308
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 191.985,
+            "code_faster": 0,
+            "speedup": 0.974824
+          },
+          "code": {
+            "tokens": 5528,
+            "total_ns": 29537551327,
+            "calls": 364,
+            "offers": 126,
+            "accepted": 5162,
+            "accepted_input": 4124,
+            "drafted_input": 6914,
+            "over_127": 8,
+            "verified_rows": 8536,
+            "discarded_rows": 3010,
+            "discarded_input": 2790,
+            "long_drafted": 2552,
+            "long_accepted": 1152,
+            "empty_input": 2,
+            "median_first_ns": 1141320012.5,
+            "ns_by_round": [
+              14768283701,
+              14769267626
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 187.1516
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "repair",
+        "input_windows": [
+          2683,
+          2774
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5562,
+            "total_ns": 46621254006,
+            "calls": 720,
+            "offers": 0,
+            "accepted": 4840,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5694,
+            "discarded_rows": 134,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1279313962.0,
+            "ns_by_round": [
+              23336699967,
+              23284554039
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 119.3018,
+            "code_faster": 2,
+            "speedup": 3.5802
+          },
+          "prompt": {
+            "tokens": 5562,
+            "total_ns": 15309037936,
+            "calls": 96,
+            "offers": 60,
+            "accepted": 5464,
+            "accepted_input": 5254,
+            "drafted_input": 5828,
+            "over_127": 0,
+            "verified_rows": 6158,
+            "discarded_rows": 598,
+            "discarded_input": 574,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1280799871.5,
+            "ns_by_round": [
+              7639057250,
+              7669980686
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 363.3148,
+            "code_faster": 2,
+            "speedup": 1.175632
+          },
+          "code": {
+            "tokens": 5562,
+            "total_ns": 13021969303,
+            "calls": 66,
+            "offers": 44,
+            "accepted": 5494,
+            "accepted_input": 5364,
+            "drafted_input": 6100,
+            "over_127": 12,
+            "verified_rows": 6316,
+            "discarded_rows": 756,
+            "discarded_input": 736,
+            "long_drafted": 5108,
+            "long_accepted": 4620,
+            "empty_input": 0,
+            "median_first_ns": 1281057103.5,
+            "ns_by_round": [
+              6546617259,
+              6475352044
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 427.1243
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2381
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4776,
+            "total_ns": 47354712031,
+            "calls": 968,
+            "offers": 0,
+            "accepted": 3806,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5598,
+            "discarded_rows": 824,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 399033220.5,
+            "ns_by_round": [
+              23673287381,
+              23681424650
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 100.8559,
+            "code_faster": 1,
+            "speedup": 0.999887
+          },
+          "prompt": {
+            "tokens": 4776,
+            "total_ns": 47816583870,
+            "calls": 968,
+            "offers": 0,
+            "accepted": 3806,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5598,
+            "discarded_rows": 824,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 412563540.5,
+            "ns_by_round": [
+              24158273876,
+              23658309994
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 99.8817,
+            "code_faster": 1,
+            "speedup": 1.00964
+          },
+          "code": {
+            "tokens": 4776,
+            "total_ns": 47360043193,
+            "calls": 968,
+            "offers": 0,
+            "accepted": 3806,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5598,
+            "discarded_rows": 824,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 404710395.0,
+            "ns_by_round": [
+              23672871290,
+              23687171903
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 100.8445
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "change",
+        "input_windows": [
+          2247,
+          2834
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5682,
+            "total_ns": 50419894545,
+            "calls": 796,
+            "offers": 0,
+            "accepted": 4884,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 8000,
+            "discarded_rows": 2320,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1158577093.0,
+            "ns_by_round": [
+              25263605794,
+              25156288751
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 112.6936,
+            "code_faster": 2,
+            "speedup": 1.818805
+          },
+          "prompt": {
+            "tokens": 5682,
+            "total_ns": 26049069455,
+            "calls": 318,
+            "offers": 94,
+            "accepted": 5362,
+            "accepted_input": 4346,
+            "drafted_input": 5666,
+            "over_127": 0,
+            "verified_rows": 7172,
+            "discarded_rows": 1492,
+            "discarded_input": 1320,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1160690181.5,
+            "ns_by_round": [
+              13030302781,
+              13018766674
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 218.1268,
+            "code_faster": 0,
+            "speedup": 0.939672
+          },
+          "code": {
+            "tokens": 5682,
+            "total_ns": 27721444391,
+            "calls": 318,
+            "offers": 102,
+            "accepted": 5362,
+            "accepted_input": 4404,
+            "drafted_input": 7194,
+            "over_127": 10,
+            "verified_rows": 8640,
+            "discarded_rows": 2960,
+            "discarded_input": 2790,
+            "long_drafted": 3062,
+            "long_accepted": 1000,
+            "empty_input": 0,
+            "median_first_ns": 1168335832.5,
+            "ns_by_round": [
+              13946363390,
+              13775081001
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 204.9677
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "repair",
+        "input_windows": [
+          2649,
+          2823
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5660,
+            "total_ns": 47875100123,
+            "calls": 754,
+            "offers": 0,
+            "accepted": 4904,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5840,
+            "discarded_rows": 182,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1338095852.5,
+            "ns_by_round": [
+              23986594764,
+              23888505359
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 118.2243,
+            "code_faster": 2,
+            "speedup": 2.667323
+          },
+          "prompt": {
+            "tokens": 5660,
+            "total_ns": 17743171693,
+            "calls": 144,
+            "offers": 76,
+            "accepted": 5514,
+            "accepted_input": 5180,
+            "drafted_input": 5876,
+            "over_127": 0,
+            "verified_rows": 6404,
+            "discarded_rows": 746,
+            "discarded_input": 696,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1333470402.0,
+            "ns_by_round": [
+              8884175495,
+              8858996198
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 318.996,
+            "code_faster": 0,
+            "speedup": 0.988547
+          },
+          "code": {
+            "tokens": 5660,
+            "total_ns": 17948744260,
+            "calls": 132,
+            "offers": 72,
+            "accepted": 5526,
+            "accepted_input": 5222,
+            "drafted_input": 7000,
+            "over_127": 12,
+            "verified_rows": 7484,
+            "discarded_rows": 1826,
+            "discarded_input": 1778,
+            "long_drafted": 4084,
+            "long_accepted": 2818,
+            "empty_input": 0,
+            "median_first_ns": 1331126425.5,
+            "ns_by_round": [
+              8968379215,
+              8980365045
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 315.3424
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2414
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4842,
+            "total_ns": 48251638292,
+            "calls": 986,
+            "offers": 0,
+            "accepted": 3854,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5770,
+            "discarded_rows": 930,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 382926840.0,
+            "ns_by_round": [
+              24118612257,
+              24133026035
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 100.3489,
+            "code_faster": 0,
+            "speedup": 0.988585
+          },
+          "prompt": {
+            "tokens": 4842,
+            "total_ns": 48231584655,
+            "calls": 986,
+            "offers": 0,
+            "accepted": 3854,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5770,
+            "discarded_rows": 930,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 378581816.5,
+            "ns_by_round": [
+              24129626798,
+              24101957857
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 100.3906,
+            "code_faster": 0,
+            "speedup": 0.988174
+          },
+          "code": {
+            "tokens": 4842,
+            "total_ns": 48808783976,
+            "calls": 986,
+            "offers": 0,
+            "accepted": 3854,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5770,
+            "discarded_rows": 930,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 391120921.0,
+            "ns_by_round": [
+              24672538669,
+              24136245307
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 99.2035
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "change",
+        "input_windows": [
+          2261,
+          2820
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5654,
+            "total_ns": 48262798436,
+            "calls": 788,
+            "offers": 0,
+            "accepted": 4864,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5934,
+            "discarded_rows": 282,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1158475036.0,
+            "ns_by_round": [
+              24298581524,
+              23964216912
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 117.1503,
+            "code_faster": 2,
+            "speedup": 1.577577
+          },
+          "prompt": {
+            "tokens": 5654,
+            "total_ns": 30681284996,
+            "calls": 350,
+            "offers": 148,
+            "accepted": 5302,
+            "accepted_input": 4288,
+            "drafted_input": 7500,
+            "over_127": 0,
+            "verified_rows": 9032,
+            "discarded_rows": 3380,
+            "discarded_input": 3212,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1149407608.0,
+            "ns_by_round": [
+              15310357602,
+              15370927394
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 184.2817,
+            "code_faster": 2,
+            "speedup": 1.002886
+          },
+          "code": {
+            "tokens": 5654,
+            "total_ns": 30592994115,
+            "calls": 346,
+            "offers": 158,
+            "accepted": 5306,
+            "accepted_input": 4354,
+            "drafted_input": 7762,
+            "over_127": 8,
+            "verified_rows": 9208,
+            "discarded_rows": 3556,
+            "discarded_input": 3408,
+            "long_drafted": 2040,
+            "long_accepted": 610,
+            "empty_input": 0,
+            "median_first_ns": 1148040279.5,
+            "ns_by_round": [
+              15306487793,
+              15286506322
+            ],
+            "n": 2,
+            "largest_input": 255,
+            "tps": 184.8136
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "repair",
+        "input_windows": [
+          2700,
+          2806
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5626,
+            "total_ns": 47948500305,
+            "calls": 746,
+            "offers": 0,
+            "accepted": 4878,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5768,
+            "discarded_rows": 144,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1290981257.0,
+            "ns_by_round": [
+              24093895614,
+              23854604691
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 117.3342,
+            "code_faster": 2,
+            "speedup": 3.10629
+          },
+          "prompt": {
+            "tokens": 5626,
+            "total_ns": 17174788301,
+            "calls": 120,
+            "offers": 78,
+            "accepted": 5504,
+            "accepted_input": 5298,
+            "drafted_input": 6386,
+            "over_127": 0,
+            "verified_rows": 6728,
+            "discarded_rows": 1104,
+            "discarded_input": 1088,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1301375348.0,
+            "ns_by_round": [
+              8623510077,
+              8551278224
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 327.5732,
+            "code_faster": 2,
+            "speedup": 1.112649
+          },
+          "code": {
+            "tokens": 5626,
+            "total_ns": 15435939069,
+            "calls": 98,
+            "offers": 60,
+            "accepted": 5526,
+            "accepted_input": 5336,
+            "drafted_input": 6564,
+            "over_127": 12,
+            "verified_rows": 6866,
+            "discarded_rows": 1242,
+            "discarded_input": 1228,
+            "long_drafted": 4596,
+            "long_accepted": 3948,
+            "empty_input": 0,
+            "median_first_ns": 1292010111.0,
+            "ns_by_round": [
+              7718476458,
+              7717462611
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 364.4741
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "handoff",
+        "input_windows": [
+          2628,
+          2926
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5866,
+            "total_ns": 52098467988,
+            "calls": 808,
+            "offers": 0,
+            "accepted": 5056,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6032,
+            "discarded_rows": 168,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2110386742.5,
+            "ns_by_round": [
+              26206571036,
+              25891896952
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 112.5945,
+            "code_faster": 2,
+            "speedup": 2.306407
+          },
+          "prompt": {
+            "tokens": 5866,
+            "total_ns": 24309703391,
+            "calls": 242,
+            "offers": 96,
+            "accepted": 5622,
+            "accepted_input": 5044,
+            "drafted_input": 5904,
+            "over_127": 0,
+            "verified_rows": 6832,
+            "discarded_rows": 968,
+            "discarded_input": 860,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2064877478.5,
+            "ns_by_round": [
+              12165553678,
+              12144149713
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 241.3028,
+            "code_faster": 2,
+            "speedup": 1.076194
+          },
+          "code": {
+            "tokens": 5866,
+            "total_ns": 22588583722,
+            "calls": 210,
+            "offers": 76,
+            "accepted": 5654,
+            "accepted_input": 5130,
+            "drafted_input": 6388,
+            "over_127": 10,
+            "verified_rows": 7200,
+            "discarded_rows": 1336,
+            "discarded_input": 1258,
+            "long_drafted": 3574,
+            "long_accepted": 3030,
+            "empty_input": 0,
+            "median_first_ns": 2065174565.0,
+            "ns_by_round": [
+              11300552135,
+              11288031587
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 259.6887
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "handoff",
+        "input_windows": [
+          2395,
+          2928
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5870,
+            "total_ns": 53023589675,
+            "calls": 836,
+            "offers": 0,
+            "accepted": 5032,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6190,
+            "discarded_rows": 322,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2087518126.5,
+            "ns_by_round": [
+              26516192111,
+              26507397564
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 110.7054,
+            "code_faster": 2,
+            "speedup": 1.754015
+          },
+          "prompt": {
+            "tokens": 5870,
+            "total_ns": 30519862520,
+            "calls": 352,
+            "offers": 114,
+            "accepted": 5516,
+            "accepted_input": 4464,
+            "drafted_input": 5598,
+            "over_127": 0,
+            "verified_rows": 7192,
+            "discarded_rows": 1324,
+            "discarded_input": 1134,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2095984780.0,
+            "ns_by_round": [
+              15354777146,
+              15165085374
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 192.3338,
+            "code_faster": 2,
+            "speedup": 1.009594
+          },
+          "code": {
+            "tokens": 5870,
+            "total_ns": 30229832359,
+            "calls": 332,
+            "offers": 118,
+            "accepted": 5536,
+            "accepted_input": 4616,
+            "drafted_input": 6938,
+            "over_127": 10,
+            "verified_rows": 8348,
+            "discarded_rows": 2480,
+            "discarded_input": 2322,
+            "long_drafted": 3062,
+            "long_accepted": 1862,
+            "empty_input": 2,
+            "median_first_ns": 2088020391.5,
+            "ns_by_round": [
+              15119175719,
+              15110656640
+            ],
+            "n": 2,
+            "largest_input": 511,
+            "tps": 194.179
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "handoff",
+        "input_windows": [
+          2546,
+          2864
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5742,
+            "total_ns": 50789036869,
+            "calls": 782,
+            "offers": 0,
+            "accepted": 4958,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5926,
+            "discarded_rows": 186,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2084702001.0,
+            "ns_by_round": [
+              25416326032,
+              25372710837
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 113.0559,
+            "code_faster": 2,
+            "speedup": 2.023548
+          },
+          "prompt": {
+            "tokens": 5742,
+            "total_ns": 24623343646,
+            "calls": 244,
+            "offers": 96,
+            "accepted": 5496,
+            "accepted_input": 4802,
+            "drafted_input": 5632,
+            "over_127": 0,
+            "verified_rows": 6672,
+            "discarded_rows": 932,
+            "discarded_input": 830,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 2086379661.5,
+            "ns_by_round": [
+              12304653756,
+              12318689890
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 233.1934,
+            "code_faster": 0,
+            "speedup": 0.981049
+          },
+          "code": {
+            "tokens": 5742,
+            "total_ns": 25098999605,
+            "calls": 224,
+            "offers": 90,
+            "accepted": 5516,
+            "accepted_input": 4900,
+            "drafted_input": 7126,
+            "over_127": 14,
+            "verified_rows": 8058,
+            "discarded_rows": 2318,
+            "discarded_input": 2226,
+            "long_drafted": 3570,
+            "long_accepted": 1948,
+            "empty_input": 0,
+            "median_first_ns": 2091359078.0,
+            "ns_by_round": [
+              12602256548,
+              12496743057
+            ],
+            "n": 2,
+            "largest_input": 255,
+            "tps": 228.7741
+          }
+        }
+      }
+    ],
+    "groups": {
+      "all": {
+        "answer": {
+          "tokens": 65444,
+          "total_ns": 588775718211,
+          "calls": 9976,
+          "offers": 0,
+          "accepted": 55444,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 72220,
+          "discarded_rows": 6800,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1221699097.0,
+          "ns_by_round": [
+            295307247246,
+            293468470965
+          ],
+          "n": 24,
+          "largest_input": 0,
+          "tps": 111.1527,
+          "code_faster": 21,
+          "speedup": 1.654904
+        },
+        "prompt": {
+          "tokens": 65444,
+          "total_ns": 358733990173,
+          "calls": 5164,
+          "offers": 876,
+          "accepted": 60256,
+          "accepted_input": 42738,
+          "drafted_input": 54100,
+          "over_127": 0,
+          "verified_rows": 80540,
+          "discarded_rows": 15120,
+          "discarded_input": 11362,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1271692978.5,
+          "ns_by_round": [
+            179933506712,
+            178800483461
+          ],
+          "n": 24,
+          "largest_input": 127,
+          "tps": 182.4304,
+          "code_faster": 13,
+          "speedup": 1.008313
+        },
+        "code": {
+          "tokens": 65444,
+          "total_ns": 355776383455,
+          "calls": 5024,
+          "offers": 846,
+          "accepted": 60396,
+          "accepted_input": 43450,
+          "drafted_input": 61986,
+          "over_127": 96,
+          "verified_rows": 87598,
+          "discarded_rows": 22178,
+          "discarded_input": 18536,
+          "long_drafted": 31648,
+          "long_accepted": 20988,
+          "empty_input": 4,
+          "median_first_ns": 1222679490.0,
+          "ns_by_round": [
+            178325610773,
+            177450772682
+          ],
+          "n": 24,
+          "largest_input": 511,
+          "tps": 183.947
+        }
+      },
+      "development": {
+        "answer": {
+          "tokens": 47966,
+          "total_ns": 432864623679,
+          "calls": 7550,
+          "offers": 0,
+          "accepted": 40398,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 54072,
+          "discarded_rows": 6124,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1151339063.5,
+          "ns_by_round": [
+            217168158067,
+            215696465612
+          ],
+          "n": 18,
+          "largest_input": 0,
+          "tps": 110.8106,
+          "code_faster": 15,
+          "speedup": 1.557857
+        },
+        "prompt": {
+          "tokens": 47966,
+          "total_ns": 279281080616,
+          "calls": 4326,
+          "offers": 570,
+          "accepted": 43622,
+          "accepted_input": 28428,
+          "drafted_input": 36966,
+          "over_127": 0,
+          "verified_rows": 59844,
+          "discarded_rows": 11896,
+          "discarded_input": 8538,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1154148751.5,
+          "ns_by_round": [
+            140108522132,
+            139172558484
+          ],
+          "n": 18,
+          "largest_input": 127,
+          "tps": 171.7481,
+          "code_faster": 9,
+          "speedup": 1.005118
+        },
+        "code": {
+          "tokens": 47966,
+          "total_ns": 277858967769,
+          "calls": 4258,
+          "offers": 562,
+          "accepted": 43690,
+          "accepted_input": 28804,
+          "drafted_input": 41534,
+          "over_127": 62,
+          "verified_rows": 63992,
+          "discarded_rows": 16044,
+          "discarded_input": 12730,
+          "long_drafted": 21442,
+          "long_accepted": 14148,
+          "empty_input": 2,
+          "median_first_ns": 1149065940.5,
+          "ns_by_round": [
+            139303626371,
+            138555341398
+          ],
+          "n": 18,
+          "largest_input": 511,
+          "tps": 172.6271
+        }
+      },
+      "revisions": {
+        "answer": {
+          "tokens": 33712,
+          "total_ns": 289257942882,
+          "calls": 4616,
+          "offers": 0,
+          "accepted": 29084,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 37130,
+          "discarded_rows": 3430,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1221699097.0,
+          "ns_by_round": [
+            145110610332,
+            144147332550
+          ],
+          "n": 12,
+          "largest_input": 0,
+          "tps": 116.5465,
+          "code_faster": 12,
+          "speedup": 2.154483
+        },
+        "prompt": {
+          "tokens": 33712,
+          "total_ns": 135751261429,
+          "calls": 1392,
+          "offers": 570,
+          "accepted": 32308,
+          "accepted_input": 28428,
+          "drafted_input": 36966,
+          "over_127": 0,
+          "verified_rows": 42902,
+          "discarded_rows": 9202,
+          "discarded_input": 8538,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1271692978.5,
+          "ns_by_round": [
+            68085085945,
+            67666175484
+          ],
+          "n": 12,
+          "largest_input": 127,
+          "tps": 248.3366,
+          "code_faster": 6,
+          "speedup": 1.011117
+        },
+        "code": {
+          "tokens": 33712,
+          "total_ns": 134258642465,
+          "calls": 1324,
+          "offers": 562,
+          "accepted": 32376,
+          "accepted_input": 28804,
+          "drafted_input": 41534,
+          "over_127": 62,
+          "verified_rows": 47050,
+          "discarded_rows": 13350,
+          "discarded_input": 12730,
+          "long_drafted": 21442,
+          "long_accepted": 14148,
+          "empty_input": 2,
+          "median_first_ns": 1222679490.0,
+          "ns_by_round": [
+            67254607816,
+            67004034649
+          ],
+          "n": 12,
+          "largest_input": 511,
+          "tps": 251.0974
+        }
+      },
+      "first": {
+        "answer": {
+          "tokens": 14254,
+          "total_ns": 143606680797,
+          "calls": 2934,
+          "offers": 0,
+          "accepted": 11314,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 16942,
+          "discarded_rows": 2694,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 399033220.5,
+          "ns_by_round": [
+            72057547735,
+            71549133062
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 99.2572,
+          "code_faster": 3,
+          "speedup": 1.000044
+        },
+        "prompt": {
+          "tokens": 14254,
+          "total_ns": 143529819187,
+          "calls": 2934,
+          "offers": 0,
+          "accepted": 11314,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 16942,
+          "discarded_rows": 2694,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 393938975.0,
+          "ns_by_round": [
+            72023436187,
+            71506383000
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 99.3104,
+          "code_faster": 3,
+          "speedup": 0.999509
+        },
+        "code": {
+          "tokens": 14254,
+          "total_ns": 143600325304,
+          "calls": 2934,
+          "offers": 0,
+          "accepted": 11314,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 16942,
+          "discarded_rows": 2694,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 397818415.5,
+          "ns_by_round": [
+            72049018555,
+            71551306749
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 99.2616
+        }
+      },
+      "change": {
+        "answer": {
+          "tokens": 16864,
+          "total_ns": 146813088448,
+          "calls": 2396,
+          "offers": 0,
+          "accepted": 14462,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 19828,
+          "discarded_rows": 2970,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1151339063.5,
+          "ns_by_round": [
+            73693419987,
+            73119668461
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 114.8671,
+          "code_faster": 6,
+          "speedup": 1.671141
+        },
+        "prompt": {
+          "tokens": 16864,
+          "total_ns": 85524263499,
+          "calls": 1032,
+          "offers": 356,
+          "accepted": 15826,
+          "accepted_input": 12696,
+          "drafted_input": 18876,
+          "over_127": 0,
+          "verified_rows": 23612,
+          "discarded_rows": 6754,
+          "discarded_input": 6180,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1154148751.5,
+          "ns_by_round": [
+            42938343123,
+            42585920376
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 197.1838,
+          "code_faster": 2,
+          "speedup": 0.973504
+        },
+        "code": {
+          "tokens": 16864,
+          "total_ns": 87851989833,
+          "calls": 1028,
+          "offers": 386,
+          "accepted": 15830,
+          "accepted_input": 12882,
+          "drafted_input": 21870,
+          "over_127": 26,
+          "verified_rows": 26384,
+          "discarded_rows": 9526,
+          "discarded_input": 8988,
+          "long_drafted": 7654,
+          "long_accepted": 2762,
+          "empty_input": 2,
+          "median_first_ns": 1149065940.5,
+          "ns_by_round": [
+            44021134884,
+            43830854949
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 191.9592
+        }
+      },
+      "repair": {
+        "answer": {
+          "tokens": 16848,
+          "total_ns": 142444854434,
+          "calls": 2220,
+          "offers": 0,
+          "accepted": 14622,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 17302,
+          "discarded_rows": 460,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1290981257.0,
+          "ns_by_round": [
+            71417190345,
+            71027664089
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 118.2774,
+          "code_faster": 6,
+          "speedup": 3.069492
+        },
+        "prompt": {
+          "tokens": 16848,
+          "total_ns": 50226997930,
+          "calls": 360,
+          "offers": 214,
+          "accepted": 16482,
+          "accepted_input": 15732,
+          "drafted_input": 18090,
+          "over_127": 0,
+          "verified_rows": 19290,
+          "discarded_rows": 2448,
+          "discarded_input": 2358,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1302152370.0,
+          "ns_by_round": [
+            25146742822,
+            25080255108
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 335.4371,
+          "code_faster": 4,
+          "speedup": 1.082323
+        },
+        "code": {
+          "tokens": 16848,
+          "total_ns": 46406652632,
+          "calls": 296,
+          "offers": 176,
+          "accepted": 16546,
+          "accepted_input": 15922,
+          "drafted_input": 19664,
+          "over_127": 36,
+          "verified_rows": 20666,
+          "discarded_rows": 3824,
+          "discarded_input": 3742,
+          "long_drafted": 13788,
+          "long_accepted": 11386,
+          "empty_input": 0,
+          "median_first_ns": 1292271852.0,
+          "ns_by_round": [
+            23233472932,
+            23173179700
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 363.0514
+        }
+      },
+      "handoff": {
+        "answer": {
+          "tokens": 17478,
+          "total_ns": 155911094532,
+          "calls": 2426,
+          "offers": 0,
+          "accepted": 15046,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18148,
+          "discarded_rows": 676,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 2085913809.0,
+          "ns_by_round": [
+            78139089179,
+            77772005353
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 112.1023,
+          "code_faster": 6,
+          "speedup": 2.000979
+        },
+        "prompt": {
+          "tokens": 17478,
+          "total_ns": 79452909557,
+          "calls": 838,
+          "offers": 306,
+          "accepted": 16634,
+          "accepted_input": 14310,
+          "drafted_input": 17134,
+          "over_127": 0,
+          "verified_rows": 20696,
+          "discarded_rows": 3224,
+          "discarded_input": 2824,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 2086234639.5,
+          "ns_by_round": [
+            39824984580,
+            39627924977
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 219.9794,
+          "code_faster": 4,
+          "speedup": 1.019707
+        },
+        "code": {
+          "tokens": 17478,
+          "total_ns": 77917415686,
+          "calls": 766,
+          "offers": 284,
+          "accepted": 16706,
+          "accepted_input": 14646,
+          "drafted_input": 20452,
+          "over_127": 34,
+          "verified_rows": 23606,
+          "discarded_rows": 6134,
+          "discarded_input": 5806,
+          "long_drafted": 10206,
+          "long_accepted": 6840,
+          "empty_input": 2,
+          "median_first_ns": 2086331044.0,
+          "ns_by_round": [
+            39021984402,
+            38895431284
+          ],
+          "n": 6,
+          "largest_input": 511,
+          "tps": 224.3144
+        }
+      }
+    },
+    "unique_tokens": 32722,
+    "unique_logits": 8125527040,
+    "unique_cache": 986501760
+  },
+  "channel4": {
+    "file": "92f124727ff7da97f3a7c955b1cb8e70bfdf9e26c5fe3fd9848b4782035a5d0e",
+    "requests": [
+      {
+        "case": "bench",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2324
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4662,
+            "total_ns": 27875346666,
+            "calls": 976,
+            "offers": 0,
+            "accepted": 3684,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6118,
+            "discarded_rows": 1458,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 269327025.5,
+            "ns_by_round": [
+              13939207084,
+              13936139582
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 167.2446,
+            "code_faster": 2,
+            "speedup": 1.003141
+          },
+          "prompt": {
+            "tokens": 4662,
+            "total_ns": 27883677458,
+            "calls": 976,
+            "offers": 0,
+            "accepted": 3684,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6118,
+            "discarded_rows": 1458,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 245124523.0,
+            "ns_by_round": [
+              13971102116,
+              13912575342
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 167.1946,
+            "code_faster": 1,
+            "speedup": 1.003441
+          },
+          "code": {
+            "tokens": 4662,
+            "total_ns": 27788060569,
+            "calls": 976,
+            "offers": 0,
+            "accepted": 3684,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6118,
+            "discarded_rows": 1458,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 245528653.5,
+            "ns_by_round": [
+              13860942468,
+              13927118101
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 167.7699
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "change",
+        "input_windows": [
+          2116,
+          2711
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5436,
+            "total_ns": 26657945174,
+            "calls": 770,
+            "offers": 0,
+            "accepted": 4664,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5846,
+            "discarded_rows": 412,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 953081976.5,
+            "ns_by_round": [
+              13315283558,
+              13342661616
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 203.9167,
+            "code_faster": 2,
+            "speedup": 1.666161
+          },
+          "prompt": {
+            "tokens": 5436,
+            "total_ns": 16819017253,
+            "calls": 316,
+            "offers": 94,
+            "accepted": 5118,
+            "accepted_input": 3992,
+            "drafted_input": 5826,
+            "over_127": 0,
+            "verified_rows": 7494,
+            "discarded_rows": 2060,
+            "discarded_input": 1834,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 984027727.0,
+            "ns_by_round": [
+              8430674559,
+              8388342694
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 323.2056,
+            "code_faster": 2,
+            "speedup": 1.051213
+          },
+          "code": {
+            "tokens": 5436,
+            "total_ns": 15999625723,
+            "calls": 306,
+            "offers": 106,
+            "accepted": 5128,
+            "accepted_input": 4126,
+            "drafted_input": 5430,
+            "over_127": 0,
+            "verified_rows": 6950,
+            "discarded_rows": 1516,
+            "discarded_input": 1304,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 958088956.5,
+            "ns_by_round": [
+              7987112043,
+              8012513680
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 339.7579
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "repair",
+        "input_windows": [
+          2696,
+          2719
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5452,
+            "total_ns": 26348296696,
+            "calls": 732,
+            "offers": 0,
+            "accepted": 4718,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5668,
+            "discarded_rows": 218,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1076838352.0,
+            "ns_by_round": [
+              13138932322,
+              13209364374
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 206.9204,
+            "code_faster": 2,
+            "speedup": 2.811717
+          },
+          "prompt": {
+            "tokens": 5452,
+            "total_ns": 9606874717,
+            "calls": 64,
+            "offers": 52,
+            "accepted": 5386,
+            "accepted_input": 5318,
+            "drafted_input": 5804,
+            "over_127": 0,
+            "verified_rows": 5948,
+            "discarded_rows": 498,
+            "discarded_input": 486,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1076741426.5,
+            "ns_by_round": [
+              4796531948,
+              4810342769
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 567.5103,
+            "code_faster": 2,
+            "speedup": 1.025183
+          },
+          "code": {
+            "tokens": 5452,
+            "total_ns": 9370891412,
+            "calls": 64,
+            "offers": 56,
+            "accepted": 5386,
+            "accepted_input": 5346,
+            "drafted_input": 5576,
+            "over_127": 0,
+            "verified_rows": 5692,
+            "discarded_rows": 242,
+            "discarded_input": 230,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1076097548.5,
+            "ns_by_round": [
+              4679409716,
+              4691481696
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 581.8016
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2395
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4804,
+            "total_ns": 28754139381,
+            "calls": 998,
+            "offers": 0,
+            "accepted": 3804,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6354,
+            "discarded_rows": 1552,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 249059888.5,
+            "ns_by_round": [
+              14363674510,
+              14390464871
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 167.0716,
+            "code_faster": 0,
+            "speedup": 0.999037
+          },
+          "prompt": {
+            "tokens": 4804,
+            "total_ns": 28733112142,
+            "calls": 998,
+            "offers": 0,
+            "accepted": 3804,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6354,
+            "discarded_rows": 1552,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 250180214.0,
+            "ns_by_round": [
+              14367450106,
+              14365662036
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 167.1939,
+            "code_faster": 0,
+            "speedup": 0.998307
+          },
+          "code": {
+            "tokens": 4804,
+            "total_ns": 28781854157,
+            "calls": 998,
+            "offers": 0,
+            "accepted": 3804,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6354,
+            "discarded_rows": 1552,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 249425158.5,
+            "ns_by_round": [
+              14388078760,
+              14393775397
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 166.9107
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "change",
+        "input_windows": [
+          2321,
+          2982
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5978,
+            "total_ns": 30169847614,
+            "calls": 880,
+            "offers": 0,
+            "accepted": 5096,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6614,
+            "discarded_rows": 638,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 974371836.0,
+            "ns_by_round": [
+              15081345802,
+              15088501812
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 198.1449,
+            "code_faster": 2,
+            "speedup": 1.686995
+          },
+          "prompt": {
+            "tokens": 5978,
+            "total_ns": 18139370405,
+            "calls": 352,
+            "offers": 94,
+            "accepted": 5624,
+            "accepted_input": 4446,
+            "drafted_input": 6114,
+            "over_127": 0,
+            "verified_rows": 7970,
+            "discarded_rows": 1994,
+            "discarded_input": 1668,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 975897035.5,
+            "ns_by_round": [
+              9077984244,
+              9061386161
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 329.5594,
+            "code_faster": 2,
+            "speedup": 1.014292
+          },
+          "code": {
+            "tokens": 5978,
+            "total_ns": 17883776468,
+            "calls": 356,
+            "offers": 110,
+            "accepted": 5620,
+            "accepted_input": 4514,
+            "drafted_input": 5810,
+            "over_127": 0,
+            "verified_rows": 7608,
+            "discarded_rows": 1632,
+            "discarded_input": 1296,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 977167338.0,
+            "ns_by_round": [
+              8938684177,
+              8945092291
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 334.2694
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "repair",
+        "input_windows": [
+          2981,
+          2982
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5978,
+            "total_ns": 29500516675,
+            "calls": 816,
+            "offers": 0,
+            "accepted": 5160,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6304,
+            "discarded_rows": 328,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1169830456.0,
+            "ns_by_round": [
+              14752946116,
+              14747570559
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 202.6405,
+            "code_faster": 2,
+            "speedup": 3.048394
+          },
+          "prompt": {
+            "tokens": 5978,
+            "total_ns": 9686227008,
+            "calls": 52,
+            "offers": 50,
+            "accepted": 5924,
+            "accepted_input": 5910,
+            "drafted_input": 5934,
+            "over_127": 0,
+            "verified_rows": 6000,
+            "discarded_rows": 24,
+            "discarded_input": 24,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1176406783.5,
+            "ns_by_round": [
+              4838680065,
+              4847546943
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 617.165,
+            "code_faster": 2,
+            "speedup": 1.000913
+          },
+          "code": {
+            "tokens": 5978,
+            "total_ns": 9677394960,
+            "calls": 52,
+            "offers": 50,
+            "accepted": 5924,
+            "accepted_input": 5910,
+            "drafted_input": 5934,
+            "over_127": 0,
+            "verified_rows": 6000,
+            "discarded_rows": 24,
+            "discarded_input": 24,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1174096883.5,
+            "ns_by_round": [
+              4834432819,
+              4842962141
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 617.7282
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "first",
+        "input_windows": [
+          0,
+          2376
+        ],
+        "times": {
+          "answer": {
+            "tokens": 4766,
+            "total_ns": 27117380672,
+            "calls": 940,
+            "offers": 0,
+            "accepted": 3824,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5998,
+            "discarded_rows": 1234,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 229737281.5,
+            "ns_by_round": [
+              13557930756,
+              13559449916
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 175.7544,
+            "code_faster": 0,
+            "speedup": 0.999055
+          },
+          "prompt": {
+            "tokens": 4766,
+            "total_ns": 27073960214,
+            "calls": 940,
+            "offers": 0,
+            "accepted": 3824,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5998,
+            "discarded_rows": 1234,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 231500816.5,
+            "ns_by_round": [
+              13546280301,
+              13527679913
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 176.0363,
+            "code_faster": 0,
+            "speedup": 0.997456
+          },
+          "code": {
+            "tokens": 4766,
+            "total_ns": 27143024282,
+            "calls": 940,
+            "offers": 0,
+            "accepted": 3824,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5998,
+            "discarded_rows": 1234,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 232300457.0,
+            "ns_by_round": [
+              13567067227,
+              13575957055
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 175.5884
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "change",
+        "input_windows": [
+          2306,
+          2747
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5508,
+            "total_ns": 27041412971,
+            "calls": 772,
+            "offers": 0,
+            "accepted": 4734,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 5938,
+            "discarded_rows": 432,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 954268854.5,
+            "ns_by_round": [
+              13534193695,
+              13507219276
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 203.6876,
+            "code_faster": 2,
+            "speedup": 1.691796
+          },
+          "prompt": {
+            "tokens": 5508,
+            "total_ns": 15470860284,
+            "calls": 266,
+            "offers": 104,
+            "accepted": 5240,
+            "accepted_input": 4392,
+            "drafted_input": 6040,
+            "over_127": 0,
+            "verified_rows": 7316,
+            "discarded_rows": 1810,
+            "discarded_input": 1648,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 955934737.5,
+            "ns_by_round": [
+              7728740928,
+              7742119356
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 356.0242,
+            "code_faster": 0,
+            "speedup": 0.967906
+          },
+          "code": {
+            "tokens": 5508,
+            "total_ns": 15983847391,
+            "calls": 272,
+            "offers": 122,
+            "accepted": 5234,
+            "accepted_input": 4462,
+            "drafted_input": 6438,
+            "over_127": 0,
+            "verified_rows": 7634,
+            "discarded_rows": 2128,
+            "discarded_input": 1976,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 956318772.5,
+            "ns_by_round": [
+              7985964262,
+              7997883129
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 344.5979
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "repair",
+        "input_windows": [
+          2665,
+          2832
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5678,
+            "total_ns": 28166334561,
+            "calls": 792,
+            "offers": 0,
+            "accepted": 4884,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6076,
+            "discarded_rows": 400,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1081200704.5,
+            "ns_by_round": [
+              14069910114,
+              14096424447
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 201.5882,
+            "code_faster": 2,
+            "speedup": 2.436838
+          },
+          "prompt": {
+            "tokens": 5678,
+            "total_ns": 11866626708,
+            "calls": 136,
+            "offers": 68,
+            "accepted": 5540,
+            "accepted_input": 5242,
+            "drafted_input": 5884,
+            "over_127": 0,
+            "verified_rows": 6412,
+            "discarded_rows": 736,
+            "discarded_input": 642,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1082235756.5,
+            "ns_by_round": [
+              5974964420,
+              5891662288
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 478.4848,
+            "code_faster": 2,
+            "speedup": 1.026653
+          },
+          "code": {
+            "tokens": 5678,
+            "total_ns": 11558559103,
+            "calls": 136,
+            "offers": 68,
+            "accepted": 5540,
+            "accepted_input": 5242,
+            "drafted_input": 5628,
+            "over_127": 0,
+            "verified_rows": 6156,
+            "discarded_rows": 480,
+            "discarded_input": 386,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1083606866.5,
+            "ns_by_round": [
+              5777668468,
+              5780890635
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 491.2377
+          }
+        }
+      },
+      {
+        "case": "bench",
+        "kind": "handoff",
+        "input_windows": [
+          2596,
+          3023
+        ],
+        "times": {
+          "answer": {
+            "tokens": 6060,
+            "total_ns": 33176393025,
+            "calls": 908,
+            "offers": 0,
+            "accepted": 5150,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6650,
+            "discarded_rows": 592,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1837809973.5,
+            "ns_by_round": [
+              16607050938,
+              16569342087
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 182.66,
+            "code_faster": 2,
+            "speedup": 1.805316
+          },
+          "prompt": {
+            "tokens": 6060,
+            "total_ns": 18554645730,
+            "calls": 308,
+            "offers": 106,
+            "accepted": 5750,
+            "accepted_input": 4978,
+            "drafted_input": 6070,
+            "over_127": 0,
+            "verified_rows": 7438,
+            "discarded_rows": 1380,
+            "discarded_input": 1092,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1835160119.5,
+            "ns_by_round": [
+              9280870031,
+              9273775699
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 326.6028,
+            "code_faster": 2,
+            "speedup": 1.009663
+          },
+          "code": {
+            "tokens": 6060,
+            "total_ns": 18377059383,
+            "calls": 290,
+            "offers": 106,
+            "accepted": 5768,
+            "accepted_input": 5074,
+            "drafted_input": 6358,
+            "over_127": 0,
+            "verified_rows": 7576,
+            "discarded_rows": 1518,
+            "discarded_input": 1284,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1833455747.0,
+            "ns_by_round": [
+              9136286218,
+              9240773165
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 329.759
+          }
+        }
+      },
+      {
+        "case": "trip",
+        "kind": "handoff",
+        "input_windows": [
+          2415,
+          2967
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5948,
+            "total_ns": 32349227524,
+            "calls": 882,
+            "offers": 0,
+            "accepted": 5064,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6536,
+            "discarded_rows": 590,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1866178070.0,
+            "ns_by_round": [
+              16167750749,
+              16181476775
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 183.8684,
+            "code_faster": 2,
+            "speedup": 1.619396
+          },
+          "prompt": {
+            "tokens": 5948,
+            "total_ns": 20164958315,
+            "calls": 368,
+            "offers": 106,
+            "accepted": 5578,
+            "accepted_input": 4542,
+            "drafted_input": 5686,
+            "over_127": 0,
+            "verified_rows": 7480,
+            "discarded_rows": 1534,
+            "discarded_input": 1144,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1875626231.0,
+            "ns_by_round": [
+              10095743483,
+              10069214832
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 294.9671,
+            "code_faster": 2,
+            "speedup": 1.009454
+          },
+          "code": {
+            "tokens": 5948,
+            "total_ns": 19976109104,
+            "calls": 350,
+            "offers": 106,
+            "accepted": 5596,
+            "accepted_input": 4678,
+            "drafted_input": 6134,
+            "over_127": 0,
+            "verified_rows": 7776,
+            "discarded_rows": 1830,
+            "discarded_input": 1456,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1872125998.0,
+            "ns_by_round": [
+              9986138488,
+              9989970616
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 297.7557
+          }
+        }
+      },
+      {
+        "case": "stock",
+        "kind": "handoff",
+        "input_windows": [
+          2411,
+          2824
+        ],
+        "times": {
+          "answer": {
+            "tokens": 5662,
+            "total_ns": 30431450879,
+            "calls": 814,
+            "offers": 0,
+            "accepted": 4846,
+            "accepted_input": 0,
+            "drafted_input": 0,
+            "over_127": 0,
+            "verified_rows": 6164,
+            "discarded_rows": 504,
+            "discarded_input": 0,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 0,
+            "median_first_ns": 1859408266.0,
+            "ns_by_round": [
+              15228489519,
+              15202961360
+            ],
+            "n": 2,
+            "largest_input": 0,
+            "tps": 186.0575,
+            "code_faster": 2,
+            "speedup": 1.566552
+          },
+          "prompt": {
+            "tokens": 5662,
+            "total_ns": 18982624941,
+            "calls": 318,
+            "offers": 130,
+            "accepted": 5342,
+            "accepted_input": 4410,
+            "drafted_input": 5966,
+            "over_127": 0,
+            "verified_rows": 7428,
+            "discarded_rows": 1768,
+            "discarded_input": 1556,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 2,
+            "median_first_ns": 1866989937.5,
+            "ns_by_round": [
+              9496626745,
+              9485998196
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 298.2728,
+            "code_faster": 0,
+            "speedup": 0.977188
+          },
+          "code": {
+            "tokens": 5662,
+            "total_ns": 19425755944,
+            "calls": 312,
+            "offers": 156,
+            "accepted": 5348,
+            "accepted_input": 4554,
+            "drafted_input": 6676,
+            "over_127": 0,
+            "verified_rows": 7930,
+            "discarded_rows": 2270,
+            "discarded_input": 2122,
+            "long_drafted": 0,
+            "long_accepted": 0,
+            "empty_input": 2,
+            "median_first_ns": 1864575303.5,
+            "ns_by_round": [
+              9720584026,
+              9705171918
+            ],
+            "n": 2,
+            "largest_input": 127,
+            "tps": 291.4687
+          }
+        }
+      }
+    ],
+    "groups": {
+      "all": {
+        "answer": {
+          "tokens": 65932,
+          "total_ns": 347588291838,
+          "calls": 10280,
+          "offers": 0,
+          "accepted": 55628,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 74266,
+          "discarded_rows": 8358,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1025832496.0,
+          "ns_by_round": [
+            173756715163,
+            173831576675
+          ],
+          "n": 24,
+          "largest_input": 0,
+          "tps": 189.6842,
+          "code_faster": 20,
+          "speedup": 1.565953
+        },
+        "prompt": {
+          "tokens": 65932,
+          "total_ns": 222981955175,
+          "calls": 5094,
+          "offers": 804,
+          "accepted": 60814,
+          "accepted_input": 43230,
+          "drafted_input": 53324,
+          "over_127": 0,
+          "verified_rows": 81956,
+          "discarded_rows": 16048,
+          "discarded_input": 10094,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 2,
+          "median_first_ns": 1043491165.0,
+          "ns_by_round": [
+            111605648946,
+            111376306229
+          ],
+          "n": 24,
+          "largest_input": 127,
+          "tps": 295.6831,
+          "code_faster": 15,
+          "speedup": 1.004577
+        },
+        "code": {
+          "tokens": 65932,
+          "total_ns": 221965958496,
+          "calls": 5052,
+          "offers": 880,
+          "accepted": 60856,
+          "accepted_input": 43906,
+          "drafted_input": 53984,
+          "over_127": 0,
+          "verified_rows": 81792,
+          "discarded_rows": 15884,
+          "discarded_input": 10078,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 2,
+          "median_first_ns": 1025028624.0,
+          "ns_by_round": [
+            110862368672,
+            111103589824
+          ],
+          "n": 24,
+          "largest_input": 127,
+          "tps": 297.0365
+        }
+      },
+      "development": {
+        "answer": {
+          "tokens": 48262,
+          "total_ns": 251631220410,
+          "calls": 7676,
+          "offers": 0,
+          "accepted": 40568,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 54916,
+          "discarded_rows": 6672,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 954268854.5,
+          "ns_by_round": [
+            125753423957,
+            125877796453
+          ],
+          "n": 18,
+          "largest_input": 0,
+          "tps": 191.7966,
+          "code_faster": 14,
+          "speedup": 1.532589
+        },
+        "prompt": {
+          "tokens": 48262,
+          "total_ns": 165279726189,
+          "calls": 4100,
+          "offers": 462,
+          "accepted": 44144,
+          "accepted_input": 29300,
+          "drafted_input": 35602,
+          "over_127": 0,
+          "verified_rows": 59610,
+          "discarded_rows": 11366,
+          "discarded_input": 6302,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 965000830.0,
+          "ns_by_round": [
+            82732408687,
+            82547317502
+          ],
+          "n": 18,
+          "largest_input": 127,
+          "tps": 292.0019,
+          "code_faster": 11,
+          "speedup": 1.006655
+        },
+        "code": {
+          "tokens": 48262,
+          "total_ns": 164187034065,
+          "calls": 4100,
+          "offers": 512,
+          "accepted": 44144,
+          "accepted_input": 29600,
+          "drafted_input": 34816,
+          "over_127": 0,
+          "verified_rows": 58510,
+          "discarded_rows": 10266,
+          "discarded_input": 5216,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 958782831.5,
+          "ns_by_round": [
+            82019359940,
+            82167674125
+          ],
+          "n": 18,
+          "largest_input": 127,
+          "tps": 293.9453
+        }
+      },
+      "revisions": {
+        "answer": {
+          "tokens": 34030,
+          "total_ns": 167884353691,
+          "calls": 4762,
+          "offers": 0,
+          "accepted": 29256,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 36446,
+          "discarded_rows": 2428,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1025832496.0,
+          "ns_by_round": [
+            83892611607,
+            83991742084
+          ],
+          "n": 12,
+          "largest_input": 0,
+          "tps": 202.6991,
+          "code_faster": 12,
+          "speedup": 2.086191
+        },
+        "prompt": {
+          "tokens": 34030,
+          "total_ns": 81588976375,
+          "calls": 1186,
+          "offers": 462,
+          "accepted": 32832,
+          "accepted_input": 29300,
+          "drafted_input": 35602,
+          "over_127": 0,
+          "verified_rows": 41140,
+          "discarded_rows": 7122,
+          "discarded_input": 6302,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1043491165.0,
+          "ns_by_round": [
+            40847576164,
+            40741400211
+          ],
+          "n": 12,
+          "largest_input": 127,
+          "tps": 417.0907,
+          "code_faster": 10,
+          "speedup": 1.013854
+        },
+        "code": {
+          "tokens": 34030,
+          "total_ns": 80474095057,
+          "calls": 1186,
+          "offers": 512,
+          "accepted": 32832,
+          "accepted_input": 29600,
+          "drafted_input": 34816,
+          "over_127": 0,
+          "verified_rows": 40040,
+          "discarded_rows": 6022,
+          "discarded_input": 5216,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1025028624.0,
+          "ns_by_round": [
+            40203271485,
+            40270823572
+          ],
+          "n": 12,
+          "largest_input": 127,
+          "tps": 422.869
+        }
+      },
+      "first": {
+        "answer": {
+          "tokens": 14232,
+          "total_ns": 83746866719,
+          "calls": 2914,
+          "offers": 0,
+          "accepted": 11312,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18470,
+          "discarded_rows": 4244,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 248700158.5,
+          "ns_by_round": [
+            41860812350,
+            41886054369
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 169.9407,
+          "code_faster": 2,
+          "speedup": 1.000405
+        },
+        "prompt": {
+          "tokens": 14232,
+          "total_ns": 83690749814,
+          "calls": 2914,
+          "offers": 0,
+          "accepted": 11312,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18470,
+          "discarded_rows": 4244,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 245124523.0,
+          "ns_by_round": [
+            41884832523,
+            41805917291
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 170.0546,
+          "code_faster": 1,
+          "speedup": 0.999735
+        },
+        "code": {
+          "tokens": 14232,
+          "total_ns": 83712939008,
+          "calls": 2914,
+          "offers": 0,
+          "accepted": 11312,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18470,
+          "discarded_rows": 4244,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 245528653.5,
+          "ns_by_round": [
+            41816088455,
+            41896850553
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 170.0096
+        }
+      },
+      "change": {
+        "answer": {
+          "tokens": 16922,
+          "total_ns": 83869205759,
+          "calls": 2422,
+          "offers": 0,
+          "accepted": 14494,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18398,
+          "discarded_rows": 1482,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 954268854.5,
+          "ns_by_round": [
+            41930823055,
+            41938382704
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 201.7665,
+          "code_faster": 6,
+          "speedup": 1.681849
+        },
+        "prompt": {
+          "tokens": 16922,
+          "total_ns": 50429247942,
+          "calls": 934,
+          "offers": 292,
+          "accepted": 15982,
+          "accepted_input": 12830,
+          "drafted_input": 17980,
+          "over_127": 0,
+          "verified_rows": 22780,
+          "discarded_rows": 5864,
+          "discarded_input": 5150,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 965000830.0,
+          "ns_by_round": [
+            25237399731,
+            25191848211
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 335.5592,
+          "code_faster": 4,
+          "speedup": 1.01127
+        },
+        "code": {
+          "tokens": 16922,
+          "total_ns": 49867249582,
+          "calls": 934,
+          "offers": 338,
+          "accepted": 15982,
+          "accepted_input": 13102,
+          "drafted_input": 17678,
+          "over_127": 0,
+          "verified_rows": 22192,
+          "discarded_rows": 5276,
+          "discarded_input": 4576,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 958782831.5,
+          "ns_by_round": [
+            24911760482,
+            24955489100
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 339.341
+        }
+      },
+      "repair": {
+        "answer": {
+          "tokens": 17108,
+          "total_ns": 84015147932,
+          "calls": 2340,
+          "offers": 0,
+          "accepted": 14762,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 18048,
+          "discarded_rows": 946,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1081200704.5,
+          "ns_by_round": [
+            41961788552,
+            42053359380
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 203.6299,
+          "code_faster": 6,
+          "speedup": 2.744979
+        },
+        "prompt": {
+          "tokens": 17108,
+          "total_ns": 31159728433,
+          "calls": 252,
+          "offers": 170,
+          "accepted": 16850,
+          "accepted_input": 16470,
+          "drafted_input": 17622,
+          "over_127": 0,
+          "verified_rows": 18360,
+          "discarded_rows": 1258,
+          "discarded_input": 1152,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1082235756.5,
+          "ns_by_round": [
+            15610176433,
+            15549552000
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 549.042,
+          "code_faster": 6,
+          "speedup": 1.018064
+        },
+        "code": {
+          "tokens": 17108,
+          "total_ns": 30606845475,
+          "calls": 252,
+          "offers": 174,
+          "accepted": 16850,
+          "accepted_input": 16498,
+          "drafted_input": 17138,
+          "over_127": 0,
+          "verified_rows": 17848,
+          "discarded_rows": 746,
+          "discarded_input": 640,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1083606866.5,
+          "ns_by_round": [
+            15291511003,
+            15315334472
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 558.9599
+        }
+      },
+      "handoff": {
+        "answer": {
+          "tokens": 17670,
+          "total_ns": 95957071428,
+          "calls": 2604,
+          "offers": 0,
+          "accepted": 15060,
+          "accepted_input": 0,
+          "drafted_input": 0,
+          "over_127": 0,
+          "verified_rows": 19350,
+          "discarded_rows": 1686,
+          "discarded_input": 0,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 0,
+          "median_first_ns": 1859408266.0,
+          "ns_by_round": [
+            48003291206,
+            47953780222
+          ],
+          "n": 6,
+          "largest_input": 0,
+          "tps": 184.1448,
+          "code_faster": 6,
+          "speedup": 1.660763
+        },
+        "prompt": {
+          "tokens": 17670,
+          "total_ns": 57702228986,
+          "calls": 994,
+          "offers": 342,
+          "accepted": 16670,
+          "accepted_input": 13930,
+          "drafted_input": 17722,
+          "over_127": 0,
+          "verified_rows": 22346,
+          "discarded_rows": 4682,
+          "discarded_input": 3792,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 2,
+          "median_first_ns": 1864386079.0,
+          "ns_by_round": [
+            28873240259,
+            28828988727
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 306.2273,
+          "code_faster": 4,
+          "speedup": 0.998673
+        },
+        "code": {
+          "tokens": 17670,
+          "total_ns": 57778924431,
+          "calls": 952,
+          "offers": 368,
+          "accepted": 16712,
+          "accepted_input": 14306,
+          "drafted_input": 19168,
+          "over_127": 0,
+          "verified_rows": 23282,
+          "discarded_rows": 5618,
+          "discarded_input": 4862,
+          "long_drafted": 0,
+          "long_accepted": 0,
+          "empty_input": 2,
+          "median_first_ns": 1864575303.5,
+          "ns_by_round": [
+            28843008732,
+            28935915699
+          ],
+          "n": 6,
+          "largest_input": 127,
+          "tps": 305.8209
+        }
+      }
+    },
+    "unique_tokens": 32966,
+    "unique_logits": 8186117120,
+    "unique_cache": 988503680
+  }
+}

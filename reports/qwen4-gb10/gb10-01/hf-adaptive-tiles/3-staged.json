@@ -1,0 +1,5692 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "fc4a9afc380ed058ff6add24b7142c204650c6e5eef071ab8263392f677ac4e1",
+    "ranked_inputs.py": "0d4d6e5cb83357f564092172879a1ec48123f36f396cb9f8c7bf5e65c8b9e2ba",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_loopback.py": "dcfcfc49adec323efd94db982d1ddfa05a68241a280de5fba3cbd04c7d53bc74",
+    "spark_profile.py": "885dda436fb843c8f09398c48972d5cdc4dffa76a5ba98fea7a04e69eb741b4b",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "spark_receipts.py": "1e6752fcbd298c77af25b1ef2c87e1ae1d02f992616af3f1da97411085c66dff",
+    "src/exponent.rs": "70d84713372aa77d63feca1832444cd4f1a8ffc1a259641bde70532bb567e0ba",
+    "src/exponent_stage.rs": "e145bfc88243f72776d7cdea57d641103098f54277725089bf6f4a6915343956",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/prefill.rs": "0fd3d815323c98a4cab9137108a5ec6e6d570de2cc1a2843f8ec1ffe5ddf3749",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/staged_prefill.rs": "cb3649d31dcf93ea4e55ee4a41aa6fbf0ab5db75d8d1afc33812dfef2f76abbe",
+    "torch-ext/gb10_qwen4_lowbit/decoder.py": "7afc50b234f58ad7d23e885792b1df581b9da7f3209f3ef3a0cfba4e30b8fe5b",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "4f74f56a038404e15ce05ff2d3e290304c52e7eb749820e91509ccf66005648b",
+    "torch-ext/gb10_qwen4_lowbit/exponent_stage.py": "f865d3f5dedd7fb7c42a93cb80d89161eb55d302472ade79acca67b779954482",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "3cf85bd139cf34d5556e83299a7f09e2311f37fc3ef5f415f3633ee3580af04f",
+    "torch-ext/gb10_qwen4_lowbit/kernels.py": "418dcd367d3f7023431164ed67acb66a3d843f37ce47ef7b0f32e597d43ef801",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/prompt_mix.py": "bd0c9d532c0a708ccd9b3911f42945aa355dea07e3fc0e2a77a7db16b1f95516",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "3fc3061aed69fe6db40ad5448110f141e8574f646ceda29b119229247144a399",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "404054a8f6c36e1d967f81de00faba53cb1eb28151349f792f1e49b751238823",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 3,
+  "mode": "bf16",
+  "arm": "staged",
+  "command": [
+    "--spark-1024",
+    "bf16",
+    "--bf16-prefill",
+    "staged",
+    "--grouped-query-prefill",
+    "--qsa-prompt-tiles",
+    "adaptive8"
+  ],
+  "anchor": "3813208aceb81c52651d34cf8c421163072c30ab48708f3c3df1da90bd76f76c",
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": null,
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "35cf1a71f7e5aca4d6bc510b8dcd53310961adf3",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "35cf1a71f7e5aca4d6bc510b8dcd53310961adf3",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "35cf1a71f7e5aca4d6bc510b8dcd53310961adf3",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "35cf1a71f7e5aca4d6bc510b8dcd53310961adf3",
+        "dirty": false
+      }
+    }
+  },
+  "drivers": {
+    "check_hf_prefill.py": "a66accf34515f5dbc7ce62d4a3aa0d8cc6c39ccc2832e841d4a13393a7040b38",
+    "check_hf_wide.py": "bd56c38960a84f81e56e6e509b966baf6c03eab2b22f92a451ba5172cf33e376",
+    "check_hf_panels.py": "c1ce56696d6f499c0062e696bbd2323ecb9129e2ad4e8ecdf60549877b603b0b",
+    "check_hf_cold.py": "5d248d212a440d56d47964e942076795eb034174c3550ff1038725b3cec6d33e",
+    "check_hf_qsa_activity.py": "545536dc2b9a7ac71e1b3cbff2228e8735be7706d197a0aadc6a0377d0f30f9c",
+    "check_hf_qsa_tiles.py": "244c65880618ccbf7ba8e3a8a240982f323e6e34e9da1a0fc9b702195cfcc32b",
+    "check_hf_value_tiles.py": "80cbc92ab268e79a2e7454fc5f014d5c0ad350ea5b9f65adfc8b5e5868a992e1",
+    "check_hf_adaptive_tiles.py": "6dd5c0dec00fc9dcdeda72ea0a6d896ec27aef70927ed8bce8fe3f9d56872547"
+  },
+  "prompt": {
+    "cold2-16384": {
+      "input": "32d7f150b67db8911a5265813c25a5ec48bc0fe4b734168476ae072b7cf1753c",
+      "id": 11,
+      "logits": "1b774a4761d52fc9745762a057f773396e889d6c13886b53b5021252258bd4d6",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "2a9db6b4a604a1a62eb68dffdcc2d5ab89ba62672a6237d0d5543446a9b92443"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "a513efbf5f5a35cb7bc0754eaeb4fa06042dad804b468c96397ff304421684a8"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "5b314c48f0c6ae7ae9f0ad3deb3cb434e89699835c7a4c3768de924e27132043"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 83886080,
+          "sha256": "cbd436081cc1ea2be26af0d9cfb34138bdb7fe000a0e2ed9c2afe00d66b90732"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 83886080,
+          "sha256": "a3437666d1d88d91d3c05d872093b2bcfe4be20774d763f31cd271981e659709"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 5242880,
+          "sha256": "54bac2df668e81f73a840a5b77e2d2f9b7e188583f97b71cea6fe5068db9f555"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "3e00c901510303000000070109007c0304006a02d6051900010200000200000075031e03280100006804000025035100c7001c031100440044048b01000036010a00040002008c199801000000000000360000000100800001000e0000000000da040300030006001f05e5010000a50700000000000000002c030000000074001409230107000c00a80a0d00aa07010000002f0236039802db0311010000962804001200070002002602020112000f011e01eb0100004500000000000000970309005a0148005c03b301ae04590101005900000004001800050002000c0000007d0302000000000000000100a702000000000000a307000000000300010000000000020716000200080010000000151494010d00000000001f01010001000a000800c6050000f80791010c00cb0000001e000000030000001e009400000002002c060805420106000000020068010c0001001e001300040095009b04770ba600000018001400010200000f00000002030b0000000000bf000904a803700312000300f7141b0002000f000000dc0e550091010507000000005804af15030000000b0029080b00d6020000090017001907d10966011300ef003a006e05f3000100a80103000000e40500003200aa103a004800c605360065000000d501bd0613002b030500650045004900c1014d06180b1300910cbd0a00002b00760100000e01",
+      "routes": "8b5d4b5ba6321ad15b56615e748202ba99b9b98f56f9488d1a24c69a80e4c4e3"
+    },
+    "table-18432": {
+      "input": "8c0c21ce2abef2b395e838e509ddc0b9ab8d3fe1ebe172152a3a73a05082bb27",
+      "id": 220,
+      "logits": "ba76d6f21a590b024244b8efb3236d59d6bd4ebf341ad5dbbea1a0acea040ad8",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "65716b151cad238e7f1dccacd6999c639a81c2ce619259d3bcf9b8cc8cef0644"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "70098bc67c6bb234cc9e838389532e32706b93771b576fc12cbf7e5b836c4536"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "591596c9dc56c414ee2def7de1f908c1055b6e90c223fb2853d21c21c583ada0"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 94371840,
+          "sha256": "4d8f0162992ab7a02c9602a3872c79dd1ef63d3880d41ccb58a61675d7ecb6a2"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 94371840,
+          "sha256": "e499ac3f41672b9ff9d4bee0dac47064b8f84edd5f632b568fd65fe05ad2b670"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 5898240,
+          "sha256": "55e80453a2c318d497d5518f33ee073cb6bf40796d914d69b33d122734432d13"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "7c00120000000100850297038300f6000d00db01cf394c00b20d70002500a7022000f8070e1e010008000000a5000f000000020a4c00050100000e0000006704600000002b16670001000000000000000300000000002a000c00fe0c90066b050400d2009f000000a60065000000250005000500a2001e00a731000000007f00010018003a003c0000001e006501000053000000a102d807560290000000901b1608c40000000c0083010a009e00120001000d00290080010000000037029500080002002500470045000c00a7000b0001002b000b00a20100001900250003000900cd0100000600650462002d0001000e000000140000000000ff005a00120000001400b300420000008a002e0153030100a8000c00190010040400030050003a0028050000730a5f0000000800c6005c002e002900370065003e00310218004a00020071240100000002001700bf0214009e010000010032005a013200ef027f156f04270200000000000092003f0012000000a70dd9033f00de061b00170213072b0402000300350001000800c8080000b815a10000001d0377010b00010001002e0000007e0035005a0044007f1180062d00d9007600ca00e107000012002100250278007b0000002f019700320207003000e10000000000c300010004000600bf0190190000a2007f02020005001a0033005b0000000300d7008d052600",
+      "routes": "bd979df20170baf61c895b8fa24d7112495ab4e2a0ae7e1b1864cf0fd093beba"
+    },
+    "shift-20479": {
+      "input": "a4da8ccbadeca0562c352617bfe522fb8c4d6efdd78c124ea480a7b23b39770b",
+      "id": 197,
+      "logits": "38e4656fa494602935908b8eadb1e3d2bd797f6999e6bb943c36e7dad101648a",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "4b04d88e09bd3ee75f22de3a3e49593348913d30540dfe30baeef589ba15dbf8"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "abd065597a7804ef6d3e6e49e91f4a710345c714a16ff51f6e95c48956dd5c6a"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "17799726d43915e3ee6ac0b1a70d8dd812d9446739b291b4b53cbf7955a386f1"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 104852480,
+          "sha256": "dfee0531792b9652cde7302266de3beca5584e8eddfb97dfedf5cae2009b50c2"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 104852480,
+          "sha256": "c7d24ecf6dcbc13f0b27e83aaa36f08a75f3dea903fe5669d25afda4b760b113"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 6553600,
+          "sha256": "29ba613c7e65f69821472aef2fc6c2a576c12959d8bb678842635effde114235"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "0ce6d0b2212ed3c7005ab4bf158b4a3741a7a21a9bae2f90df598377a8fd0d61"
+        }
+      },
+      "layer17": "8e00b7020000f605c40041068701200181003c07d901d111441212002200e800fb0057003606660003001b00bb0321009a007f073e0106000000e50049008f032f0075005102d203000000008e002400db00e6010000d6002d01770033000500bb00ca002f003700b102000002001701150000000600fd005207e01603006a02040f53011e0033013913030058010a086200100002000e06d5019e010300a5090a0022005f00cc0200009201520048009f007e002c008b009200010013000000170000002801000099057f06650073008400760145009602020080007b0600003b00420400004000e90009004d02290001000e00e40b000000009607410007000000ea0be902e4004d000600020418038c0112023c033b00b6066401530b8b005400b8030000f702ae05ba02000021014a04b209170032004002d00a0000680031022c014006010008007403e8006608ec001f002c0da4002f00c0008b005b01da044805ad011d005600cd130c0092003e080200a800bf01b50983026700070267003b0a5b0105002900000075066f031f00350d9a000000930651015b01270044067d010400c502a70002000800b404761230105e00010094010f00a4008100e3020e006a000000060091037f02020100001200760002000700000029007300ae03050186122b00a2011c0000005e00df007419b8070200bb0145005501ec01",
+      "routes": "6177f4f9c8c34e41194e7282a026d58133f49e3cc88ccb55c91cd2c1bea7927a"
+    },
+    "cold3-20480": {
+      "input": "a3b0dd9af791888156cb056ecd9c34b5f3bff6d54a9153813d8eb6ae00e77e45",
+      "id": 5435,
+      "logits": "91cbb4c1ffd69436fb598be5d4278537f1dc7e5adb1c6ccdfdc877aa498aa330",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "aa21a1bd1a42d9e3a3b591a2ed0b32b474bc9526fb17eda8b6e187b1130ae970"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "8172e1e44c195edca8e6895bef31eda1a46302fd10d36184888cda26180b058f"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "0221c91cc350f43734e6b17a709223a689f28af876637e95fdd8272170b312cb"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 104857600,
+          "sha256": "5be93b3677dc7c5b86058c0c38c9e056bbd92dc7613ee66fd814341fc2171f63"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 104857600,
+          "sha256": "6390b4ed7d77f00a25f3e0ed7bbbea25a315c9e0a1f65fbbe0646172849c3d79"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 6553600,
+          "sha256": "f1d25748eb17025249726aa827f051e0c6f43efb69e7b262ad7ec9fa70cdee4f"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "3f001502ea050300000032010b001b04010017020b071800bf0100000100000070033803a80100004a040000e0034f005501110313003300bb07630201000501070008000100df213d01000000000100440000000100a40002000e0000005e003c06040003000f0092063d030000b60700000000000000002604000000009500b80a0b0108000900560ba200ba0703000000d00488066b0358052f010000392e020010000700020074031f011f00cc0039034502000058000000030000001c07060046014b00a1047f01ce05400100005a0000000b001400040001000c0000005a070100000000000000020073020000000000008b09000000000000000001000000f408180002000500050000009218a80208000100000010010000020009000800f4070000070846020e006e03000019000000010000002100d700000002009a08cf093f010a0000001d0085010b000000190013000300b900b804a00a8b000000250052007004000005000500bb031600000000002e01d903930417041600030025180800010011000000310de20063018207000000005505b91f040000001100970a5c00a7020000090012006c088707a2013700fb0042006d09590201005e0105000000e70900003400e413460045018f053300500100004f03bc0b0b00ed026800ab002d006000c4010309e90d17007b0b6f10000034000a0200000301",
+      "routes": "02b3500ce7731fb03dd4eee61e9f69eff17fe891d02f9be895ae0b7709201db7"
+    },
+    "table-20481": {
+      "input": "858b468279c894438093517dd3600affab96ee49c44d5977a8f4975d65f14659",
+      "id": 735,
+      "logits": "0f6658f6ce40964599f06d5474823eda30da0f9ad755637c1b2cf7ab7e0acae6",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9a9db4c81b3b9c5b37f239c64a039ad4b4831c06dc8a04794d8abcef8ed8c87c"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "51c0d0eac404449ef94c3d2736a89b640243b0a3b1bd4d0b35de1b7eaeda6031"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "8db11d70ecb6ca2741b6c2b3b1826e9c10023602a2f1671adeb8ae285887b823"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 104862720,
+          "sha256": "c6f1cbae4df8a97b7cf7bcd8efdff2896921da065708d310b1751e051d640ea0"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 104862720,
+          "sha256": "b019e9651c25e4e03cc057980272c2407f5c783a85ca0441669ae34b221deb10"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 6554880,
+          "sha256": "7cdf4aa4e7af8dc740ae31d266cf9d8745e4358d6abe9b489dc4a7def876455a"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "4ceff08cd81638f54eea2dcd5d09447629cc23708430c5864386171bdcd6b8c7"
+        }
+      },
+      "layer17": "9c001f0000000400a102fa038a0023010c00f601753f4900131080003700cf0229009009ca1f050011000000aa0019000000860b4a00380100000f000000c30459000000c8176700000000000000000005000000000027000e00bf0ef006e1050900db00aa000000c6005f0000002c000300060097001d00de35000000007f000000180041004a00010021009e01000049000000c0022d09d4029e000000b3207d08c30001000c00b40115009a001200000008003100ba01010000004c029d00060002002400410052001500ce00050003002d001300b10100001b001c0006000900bb0100000800b70462003f00010011000000180000000000e5004600140000001e00a300470000009b004901fc030000900010001e00f8040600000067006200df050000310c630000000800cc0070002e002e003f0067005900430217005e0002005a270000000002002f00cd022000e601000001002e00b9013e00180348171b05eb01000000000000c7005600140000005c0f21043b00db072c001502c707e504010004003e00050008002a0a0000cf18900000004f04a7011000000000001d000000870035005d004200971431083500f3009000b900800800001200320028028700910000006c01c900340207005300e50000000000e600020006000600e901781c0000ba00c5020400050019002f00670000000300f300b6051d00",
+      "routes": "f7aa3a445e582c2437610bd3b8d6d5db330c97fdbea6c30cef7e095485faedb8"
+    },
+    "shift-22528": {
+      "input": "256d8cbd08a2f7c731337d565192b6f05d27472fb57a9778d059fb0ea79d29ac",
+      "id": 248044,
+      "logits": "2581c134898c51bbd3499dca8ade360e0af5c5996be6bc8375b38daada0efc9c",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "f974a8a74f4f66239b921702bf83c9988fd3a93df63a9d4464d532b526aac7f3"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "6ce2eb67a475274527a912e94872ffd0903ba1d5d0b2b4b46c9e2118af439b37"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "2f45858179aee7170dabc0a1372c70e216cf5111f0d3b45ea72098dbd1e46fa9"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 115343360,
+          "sha256": "c9b3b96e766cc07011a8ffc72ed55a254047d8779091ef5d195c4c069254d345"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 115343360,
+          "sha256": "a5d3fc90ebb90e55e9cf21a979cbc3cbcfe220502bcd68a58129021eb0669dd5"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 7208960,
+          "sha256": "8896da9bd912d157b02fe8b656e7e5959112be399c0749ecc6c2145657d84bd2"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "b000a602000081060701a807bd015a01ab0013091b027412be131f0027003b0104015d0077066a0003001c00c1031d00e7003509550107000000e3004900fb032e007700c6021d040000000091002100eb00f40100000d012c01780056000900f600070147003b00d802000002009e012500000007003101ec07db1602004802af11820130003501551401008d013b08aa00110004000207d801c5010400db090c0027007600d00200009b016f006f00c600710031000101920003001700000022000000550102008e06cc067a00900089008d015000e5020400d5008d0600005400220500005900e900090068023d0001000c00c20c00000000c707670008000000dc0c220332017000060082050003a0011a03b2044d00f006a601c00bbb005200ef03000083033c06be020000af017604ee0928004900a3037d0b00008e0065024b01fc0702000700af032201ce0814013000040ea2003300f8009e00bc011e05ca05aa011e005400af130e008e00f6080200b900cc015509a2025d0003037700200b630105002a000000230767032c00b50d9a000000a6064901dc012d009a06fb010d00f502a900030014004c059a18ff1073000100d1010e00a90087000a031000d200000006009b0518037b0100001a00ce0004000a00000034008e00d90305012a152d00c401400000006b0005015c19b807010008024f00e101ff01",
+      "routes": "06752b25235bb2dfb01d680001d378f6cce464a7c08d23f67ca2fce75193c1b3"
+    },
+    "cold3-24576": {
+      "input": "f66bd035ba05c75412c2db24bebc1badf35b9b6e8910c0d715fd5b1261fa6774",
+      "id": 11,
+      "logits": "0d5c9ac28b1e55223aaba7a7b2b03586710908ba7fdee8b116b7a998eb914f1b",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "69acb0a6aff7c2a4da85aac77baef47e01ca137a60c1bf222266cfda6974fa85"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "5a6ae8131b11660f01de0e124957d27fcedbac94e040010c6318f1996ebedfaf"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "c7d2045737b29db5d1170322a1ae2598c7b4a6f2811b5022c12032f00acea618"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 125829120,
+          "sha256": "c8cb03d3a74eeb4c319c5c86ddd93c840428e268d8ccdb1b4d3f9dc6d59cba25"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 125829120,
+          "sha256": "1a9f6c9e996514f2b46bed71857eb7b24195161c168a8e9cbaebdca0b48d9dd3"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 7864320,
+          "sha256": "07900ef23f6326c4ba9d0001675692ff4be2de576813eb3282f3998e2c0bc309"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "4600dd023a0806000000550109008d0402004f023308140036020000030001005d03160397010000bd0400001f044b002c029703170044005b0bf70202000d01080005000200f52843010000000004004e0000000200ed00020010000000ce004f06030004001500f6071205000060070000000000000000e104000000009100490c0c0106000800770d40017b0802000000bc076b094904c9062001000081330700130008000200ac0485011d00df00dd048c02000061000000020000005b0a040085014e005305d2010706860100005c0000000c001200040000000c0000009b0a020000000000000002001203000000000000000a0000000001000000010000009e0a17000400080008000000b01918040700010000001f01000003000c000900c5080000ab0831030e005e0602002f000000010000002700ce00000002009b09020e41010b0000002600d1010c0000001900150004004901e6045f0b830000002300340070060100070004005a052400000000001701f6037f05e704120005005b1b0a00030016000000c60e09017401970800000000a906ef29060000000b00370c0d016502000008000f00520915086402330040013d00590d8d030100630104000000e70d00003800e8184400f301e9053600c30100000405d20f0c0059037300be0036005f000f02620be90f19004d0c0f1200004e00fb0100000101",
+      "routes": "4057201b144b43b89c18e68a063a7027ce3b0c040558a11f4226bbb951820df8"
+    },
+    "table-28672": {
+      "input": "a5c5990163a466a10ceedb32cdd4d0c6779d202ea0af6949e0528dfbda6d7ead",
+      "id": 248044,
+      "logits": "d8854c715ed3ead3ee780598adfcaa2a15a795b7de5baf3aff4d393f12af7f90",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "1841c7175f091bf948b0a945e1927da095a4c725293987ce775f8ec36a019fd1"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "2a552e75ed416a476d5169a197a34c7565c8829a9d9bf8ef69fe6fae87eed156"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "46fc405d6590dda9a38fd6361bcfac286b8737e014e0929d7dd491325e6bcc49"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 146800640,
+          "sha256": "8181f04fedd7399df83f49274c81fe2ccebe5ebbcf61d65a9f99758d9cbcab42"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 146800640,
+          "sha256": "679de37612d43e9791491f2a51ac7c775ddce4cffce2b3369e41de294768326a"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9175040,
+          "sha256": "5d93c857d7c8f18e484b21a6219cca259b897c8ce61e7806ad0a84cdbc87a25b"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "layer17": "2d013c00000003002703a006c600ec011500cc024f575c001c18a900510046037700a60de32a030015000000b0004a0000002c1064009d01000013000000c30670000000441e900000000000000003000400000000004a000d006c16e008df070200dd001e010000a40179000000470004000600af0020009e4a00000000ad0008001e0088005b00030028006c02020052000000e003d60dd903d000000045305a0c0d0100000b004a021500a7001000010014003800b30201000000ee02db000d00030023005c009a002c0044010600020034001b003c02020026001d0007000800350200000a005806ad00500001001100000027000000000008015c001d0000007800db0059000000d800790171060200b60015001f003407060003007a00dd00ba0800006e0f8e000000090001011a01470033004400af00cc00f0021c006600060038340100000002003900ff0354006102000001004900a6026200c4032a201d07a2020000000000001c01650023000000a71604065f009e0a6000c0021109020708000400540007000700d90f010013218e000000d4071d021300000003002e000000b4003f005f00510046208e0c6300a301d300e500f70b000014005e0052029b00c40000006002e800d30210007300f800010000001e0103001100060097022c290000e80036030c0006003e00a300b00000000300690182064700",
+      "routes": "f6d3ff68337d4ce1d48f14fc3354fda091ac3a0a86b8c996e388b7eafefc253d"
+    },
+    "shift-30719": {
+      "input": "bff4179ab2ad3bac69f50c0486927d0d7170672e2329476007fc00016d4612e4",
+      "id": 7041,
+      "logits": "ac69eec8a0dfe1ce70035bc0c6d070550c622bcb7915218f1f889a6dd3eeeafd",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "c73b4028f48b60b4edc18a9808b6864fcc7065dbcf81e35259c4524feb6281b9"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "b285837c331240e62b008bf602f67f74ee88d0290e05c3679a833267b1f9e1d4"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "c9dc78edfc2bf164a90bb96765a93b71056fe660eb9a2cdac0d6b8fd93f3f9e6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 157281280,
+          "sha256": "53987ffbd49174851169d4d692775e4a36750e32aa221888142315431c9c0ed4"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 157281280,
+          "sha256": "565c511ef44bdb72fa1d9a63fdf18c548d3f2a4fab5646442b60d32df6384fa9"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9830400,
+          "sha256": "77187e48d169a9e4902779436ce95d6ece6dd931061e2e7e65bbde62b9f24f9b"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "334c0d1db5ae20f4b7bdb7cfdf8722577e00e24d0bc6109c255ed278d0a5b999"
+        }
+      },
+      "layer17": "020198020000a6068501ad0dc401db04030144127e026013001c22002c00d30129018a005b066d002701160043043c000e02cc147301070000005101440062053100850075036505010000008c0026005c01ee0100006201290178005f000800ce02ea01ee003d00f10400000200a3047a000000040070016909d71604008f026b1ab6019800320106160200f8023508fe0011000400520e1702ff010400c40c0e006700c400d0020000c101010113015401f1003900fa039b0005002900000035000000c8010000410ba90988019c008c009d014d001f0308004901a70600009e00cd0500008900ef00140073023e0001000c00b20f00000000c1077a000800000095120804f101360206000a06400bcf016408030aa7007a0982026b0c47017c007e0400001a0bdb09c10200007802b405fa09690054004108230d0000d00088038602070902000900b0039901d608bc019d00490e9e0044009904b102f3022a051807f90125005700c7130e00a900550901008401d601330b430392009004a800690e8a0104008e0000001808a80437003a1496000000ac0c8501cb023b00c90892031400cc03bb000300270057093628d910910004009c021700a4002a016f0317003201000007007b0e820966020000fb0010010b000800000037009b00c7041b018f1c3600f701e10000006a008201dd1a0e080200920253004102f002",
+      "routes": "4439ad0a7d5ed4c64d96d6bbcff36820c70ebd46828e38b096573bc1c78ac527"
+    }
+  },
+  "events": {
+    "cold2-16384": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "table-18432": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "shift-20479": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "cold3-20480": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "table-20481": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "shift-22528": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "cold3-24576": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "table-28672": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 40,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 40,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    },
+    "shift-30719": {
+      "residual": 80,
+      "job_transfer": 40,
+      "w3_inverse": 40,
+      "exp_fused_one_up": 34,
+      "exp_fused_short_up": 40,
+      "exp_fused_mid_up": 40,
+      "exp_fused_long_up": 40,
+      "exp_one_down": 34,
+      "exp_fused_short_down": 40,
+      "exp_fused_mid_down": 40,
+      "exp_fused_long_down": 40,
+      "exp_staged": 40,
+      "routed": 40
+    }
+  },
+  "answer": {},
+  "calls": [],
+  "complete": [],
+  "first": {
+    "cold2-16384": [
+      {
+        "policy": "adaptive8",
+        "id": 11,
+        "ns": 3408898008,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 11,
+        "ns": 3410113669,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 11,
+        "ns": 3409594492,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 11,
+        "ns": 3405927157,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "table-18432": [
+      {
+        "policy": "values8",
+        "id": 220,
+        "ns": 3903934423,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 220,
+        "ns": 3899505369,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 220,
+        "ns": 3907125018,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 220,
+        "ns": 3907586976,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "shift-20479": [
+      {
+        "policy": "adaptive8",
+        "id": 197,
+        "ns": 4300751861,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 197,
+        "ns": 4299701040,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 197,
+        "ns": 4294693373,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 197,
+        "ns": 4303979010,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "cold3-20480": [
+      {
+        "policy": "values8",
+        "id": 5435,
+        "ns": 4303387003,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 5435,
+        "ns": 4303824608,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 5435,
+        "ns": 4307667777,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 5435,
+        "ns": 4305491996,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "table-20481": [
+      {
+        "policy": "adaptive8",
+        "id": 735,
+        "ns": 4310027525,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 735,
+        "ns": 4328141086,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 735,
+        "ns": 4320126308,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 735,
+        "ns": 4315102408,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      }
+    ],
+    "shift-22528": [
+      {
+        "policy": "values8",
+        "id": 248044,
+        "ns": 4740386452,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 248044,
+        "ns": 4726354578,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 248044,
+        "ns": 4733786528,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 248044,
+        "ns": 4730494759,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "cold3-24576": [
+      {
+        "policy": "adaptive8",
+        "id": 11,
+        "ns": 5164259617,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 11,
+        "ns": 5191836805,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 11,
+        "ns": 5197099928,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 11,
+        "ns": 5175443259,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      }
+    ],
+    "table-28672": [
+      {
+        "policy": "values8",
+        "id": 248044,
+        "ns": 6132978725,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 248044,
+        "ns": 6063876747,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 248044,
+        "ns": 6075341725,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 248044,
+        "ns": 6145165821,
+        "calls": {
+          "attend_bands8": 10
+        }
+      }
+    ],
+    "shift-30719": [
+      {
+        "policy": "adaptive8",
+        "id": 7041,
+        "ns": 6456689499,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 7041,
+        "ns": 6524310239,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "values8",
+        "id": 7041,
+        "ns": 6517876403,
+        "calls": {
+          "attend_bands8": 10
+        }
+      },
+      {
+        "policy": "adaptive8",
+        "id": 7041,
+        "ns": 6494966143,
+        "calls": {
+          "attend_pairs8": 10
+        }
+      }
+    ]
+  },
+  "cli": {
+    "engine": "stream",
+    "profile": "lossless-plus",
+    "prompt_tokens": 38,
+    "generated_ids": [
+      2
+    ],
+    "draft_graphs": 23,
+    "linked_commit_plans": 8,
+    "prefill_dispatch": {
+      "scan": {},
+      "fusion": {},
+      "qsa": {},
+      "join": {},
+      "mixer": {}
+    },
+    "bf16_prefill": "staged",
+    "bf16_expert_layers": 40,
+    "reuse_preflight": true,
+    "device_preflight": true,
+    "fused_delta_prepare_requested": true,
+    "pipelined_qsa_requested": true,
+    "sparse_values_requested": true,
+    "fused_residual_requested": true,
+    "rust_scan_requested": true
+  },
+  "samples": {
+    "cold2-16384": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_bands8": 10
+      },
+      "baseline": "a3e15062adb3a2d670e80f0430afa14d7e7e792eec048a4a7c16f2b785011f7c",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              33.85891342163086,
+              34.356224060058594,
+              34.10236740112305,
+              34.389183044433594,
+              34.07788848876953,
+              34.52211380004883
+            ],
+            "attend_pairs8": [
+              34.971649169921875,
+              34.9167366027832,
+              35.25718307495117,
+              34.68729782104492,
+              35.00457763671875,
+              34.48451232910156
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "ef703d63bdcb4340ee71eb9f8290b12ed89d8835e57fafc225babb3c4921300f",
+          "out": "cdee5aa79f3e50b6ca2c5e36c489b793b7d118fd084a4c41737eadcaf95ff879"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              34.29417419433594,
+              34.15740966796875,
+              33.87392044067383,
+              34.0398063659668,
+              33.452545166015625,
+              34.330623626708984
+            ],
+            "attend_bands8": [
+              33.63942337036133,
+              33.31532669067383,
+              33.34345626831055,
+              33.26188659667969,
+              33.57081604003906,
+              33.01385498046875
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "24357ad5b4928b52d06183a274bafa92c6898d297a5eedb4328803775cccbaf8",
+          "out": "1a2e40a95045fe8a182f78ca27bc5fcaad727d3818328464dd2c64cf12d66c08"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              35.819679260253906,
+              36.170753479003906,
+              35.64723205566406,
+              35.89324951171875,
+              35.809471130371094,
+              35.899391174316406
+            ],
+            "attend_pairs8": [
+              36.40537643432617,
+              36.623809814453125,
+              36.403167724609375,
+              36.40553665161133,
+              36.356990814208984,
+              36.00630569458008
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "4e50c30826b598ff53fc0323d8215248fa4b74a6e98cbc5e830388c1ba8221ed",
+          "out": "ee0d61d89561d4bf5103a5a486a8449848d844144a6e77570b43f3a85aadba07"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              36.4450569152832,
+              36.12259292602539,
+              36.45337677001953,
+              36.63872146606445,
+              36.32156753540039,
+              36.522335052490234
+            ],
+            "attend_bands8": [
+              35.721248626708984,
+              35.493247985839844,
+              35.9997444152832,
+              35.40591812133789,
+              35.771392822265625,
+              35.708927154541016
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "dd0390f73f0fc9a692c3e579e7dccbabd8219343012afad111af52e32b6101e3",
+          "out": "1d4686f46a6f6ce1183774abebf0f9add512e240b162de2942540ecf73d2bb5b"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              29.025184631347656,
+              29.446048736572266,
+              29.061248779296875,
+              29.477888107299805,
+              29.66499137878418,
+              29.692895889282227
+            ],
+            "attend_pairs8": [
+              32.80179214477539,
+              32.268768310546875,
+              32.69929504394531,
+              32.69865417480469,
+              32.76268768310547,
+              32.678367614746094
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "bb4d497fe0694a0232e11c05706e6bc29ca7fe1b62eebdf749bef125ef8403f1",
+          "out": "5c3ec6f1d8aacca1dd0a88b41852c49fd28c145871dd3deba49ee2af83cfbc90"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              36.6157112121582,
+              36.73350524902344,
+              36.04316711425781,
+              36.61209487915039,
+              36.52140808105469,
+              36.60287857055664
+            ],
+            "attend_bands8": [
+              35.75600051879883,
+              35.64390563964844,
+              35.52345657348633,
+              35.65302276611328,
+              35.94960021972656,
+              35.89683151245117
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "891934714fa6aa8969c385d4833c8c61316c67be8db3d67740c8636f32c0bd88",
+          "out": "a061a441282cbb27d3231229a3167bdd17728f1d1c28c0f72aaaf7d28ce4b325"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              34.837886810302734,
+              34.97779083251953,
+              34.40748977661133,
+              34.790401458740234,
+              34.20284652709961,
+              34.97983932495117
+            ],
+            "attend_pairs8": [
+              35.361793518066406,
+              35.13862228393555,
+              35.248191833496094,
+              35.22111892700195,
+              35.24710464477539,
+              35.24156951904297
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "da7cec616db195c48e97952acfc52b89cce20e56ae390c62472ca9e8585b8b3e",
+          "out": "99d5740a08cb30cd78117b083b1ec75dc38b3f1dd91f2b7383c050c25c5b5ca3"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              33.8513298034668,
+              34.21696090698242,
+              34.198368072509766,
+              34.289249420166016,
+              33.41011047363281,
+              34.31321716308594
+            ],
+            "attend_bands8": [
+              33.170433044433594,
+              33.038944244384766,
+              33.41107177734375,
+              32.93843078613281,
+              33.551361083984375,
+              33.29859161376953
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "6dbfba31c8501558024a8fbd96a76b000c94f058e9abf46fa6d900904636bffc",
+          "out": "b3fa1ee7907f869060b1079514af3d6ab8695f0e70ff5a8df5480408b827decb"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              34.34796905517578,
+              34.2927360534668,
+              33.96742248535156,
+              34.42483139038086,
+              33.754337310791016,
+              34.392127990722656
+            ],
+            "attend_pairs8": [
+              35.00979232788086,
+              34.45616149902344,
+              35.09244918823242,
+              34.7973747253418,
+              34.87948989868164,
+              34.80217742919922
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "2bfb23822955f9a021ca95537d9de9426da0d02cbee2bb31e8d92868cf1161e8",
+          "out": "c189beac1f9dade8a3fd167d6beca502e8f47f20bd29bdcf57ec98a99ad98062"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              34.72876739501953,
+              34.714622497558594,
+              34.62508773803711,
+              34.68902587890625,
+              34.16057586669922,
+              35.069950103759766
+            ],
+            "attend_bands8": [
+              33.904640197753906,
+              33.21468734741211,
+              33.728511810302734,
+              33.422367095947266,
+              33.988609313964844,
+              33.69993591308594
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "230dae089027c107c8f659fe2afb6798b05b9927466118e807701d08865c2e62",
+          "out": "4560d5b110c2e438e7ed2a90cf508496536805b3d996cfe8a0efe735c1f01dd5"
+        }
+      ]
+    },
+    "table-18432": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_bands8": 10
+      },
+      "baseline": "99b6cbc858c103b998b37b49a2a5f0ebebb44b07d7ca81a51fcfa567c25cee2d",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              41.88550567626953,
+              41.6440315246582,
+              41.55952072143555,
+              41.851905822753906,
+              41.49398422241211,
+              42.02694320678711
+            ],
+            "attend_bands8": [
+              42.73052978515625,
+              41.90278244018555,
+              42.5195198059082,
+              41.89072036743164,
+              42.42844772338867,
+              42.51728057861328
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "cb78f1fd9ae6e99ff026c2a714a98d7c8a429bd99efa9e61e1c4da6847cb88c2",
+          "out": "c5414b58c0856a1baded41a522573573c766096fe9667be0712396a71942e290"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              39.89353561401367,
+              40.07302474975586,
+              39.84339141845703,
+              40.12953567504883,
+              39.65225601196289,
+              39.90835189819336
+            ],
+            "attend_pairs8": [
+              39.87558364868164,
+              39.796958923339844,
+              39.98310470581055,
+              39.29721450805664,
+              39.753726959228516,
+              39.07120132446289
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "6b0dec047f0131c77077695291f179a55cb5297d5fa01fb33cbe07b6919aa45a",
+          "out": "ad5c23b3c0613ac6342be5b3bb220934c41787b4cad35a2dc7a6e1fa3d79f3b3"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              40.174495697021484,
+              39.7762565612793,
+              39.69558334350586,
+              39.81520080566406,
+              39.47529602050781,
+              39.790592193603516
+            ],
+            "attend_bands8": [
+              40.02864074707031,
+              39.89273452758789,
+              40.12543869018555,
+              39.86368179321289,
+              40.21129608154297,
+              39.41164779663086
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "4b9067c76c9d59928e63dd844f0aacabb268f6116dbed3f11ef707250b14623c",
+          "out": "594f4b0d14a7bd2cf4b0d1aa37fe887231afbe490d680cb04b177a02e993f10c"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              40.524513244628906,
+              40.35993576049805,
+              40.15907287597656,
+              40.51968002319336,
+              40.200096130371094,
+              40.69887924194336
+            ],
+            "attend_pairs8": [
+              39.87968063354492,
+              39.26947021484375,
+              39.84998321533203,
+              39.77376174926758,
+              39.8284797668457,
+              39.825950622558594
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "1174f815b3e01ca3164765d301a0018cfec7262ded730f86312315063679bbc7",
+          "out": "541c08a353473dab21a1e350607993cd25242e2ea0524ccbf01f5b5f19fee7ce"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              42.1563835144043,
+              42.422176361083984,
+              42.03619384765625,
+              42.433536529541016,
+              41.82851028442383,
+              42.426368713378906
+            ],
+            "attend_bands8": [
+              42.69055938720703,
+              42.12623977661133,
+              42.88307189941406,
+              42.39244842529297,
+              42.698848724365234,
+              42.60243225097656
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "672570b00bf4ed1003678a32266c1bcd42738590a5a494e1b03dd12b2060090c",
+          "out": "1a8d8e8570599eacc2664e61a80c56a73bdae575388e1b064dd8dedae6eb1131"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              42.884769439697266,
+              43.13600158691406,
+              42.74537658691406,
+              43.29401779174805,
+              42.76192092895508,
+              43.20665740966797
+            ],
+            "attend_pairs8": [
+              42.224639892578125,
+              41.651039123535156,
+              42.72742462158203,
+              41.95724868774414,
+              42.46732711791992,
+              41.951454162597656
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "9e2f7a97e729d3edb719cdf6549b5b666b51a56a26c19ee64c48b53d96a4c88b",
+          "out": "bef6e900247174a45d7d7bb5cb546927e8c62449f6189b599e2c69749006164a"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              43.26793670654297,
+              43.4923210144043,
+              42.877471923828125,
+              43.72684860229492,
+              42.86848068237305,
+              43.482078552246094
+            ],
+            "attend_bands8": [
+              44.91779327392578,
+              44.6907844543457,
+              44.58492660522461,
+              44.4345588684082,
+              44.5747184753418,
+              44.46476745605469
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "e4d83da97923744c5c0b32f2da8ce17d4d8bd831f64db6717082cdc7efd44fbb",
+          "out": "c23e81d0dccca89c4197c94128c4f99976b8c8835dab53af5a15f280d504e5cc"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              44.12838363647461,
+              44.28492736816406,
+              43.71811294555664,
+              44.056575775146484,
+              43.93155288696289,
+              44.4139518737793
+            ],
+            "attend_pairs8": [
+              43.31315231323242,
+              43.273502349853516,
+              43.52819061279297,
+              43.302398681640625,
+              43.60124969482422,
+              43.658111572265625
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "60b0a5d728a7ff750ebab590ed536a335a73d7438294898193125537a0ce54d5",
+          "out": "d3358f27e0299c67b182ddd14bf1bdc35e01d2fe34bfe8dd37f347b992626bea"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              44.12489700317383,
+              43.809791564941406,
+              43.44732666015625,
+              44.117984771728516,
+              43.593055725097656,
+              43.73606491088867
+            ],
+            "attend_bands8": [
+              44.57164764404297,
+              44.374366760253906,
+              44.768287658691406,
+              44.47350311279297,
+              44.550174713134766,
+              43.975040435791016
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "73a01c4b181c01cd49e19b5370ca3ef260b78e3842fec3493c721d982797f941",
+          "out": "42e7cf38ced649079467adf07031165619e3203d8b04b6f110d4f358d4646627"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              43.127201080322266,
+              43.914241790771484,
+              43.18201446533203,
+              43.742305755615234,
+              43.17612838745117,
+              43.70640182495117
+            ],
+            "attend_pairs8": [
+              42.707969665527344,
+              42.57004928588867,
+              42.69363021850586,
+              42.60377502441406,
+              42.71830368041992,
+              42.609886169433594
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "f178d83e4538f1e0472312e29fd247d11a2f924aa28630584c5e70fecece99a6",
+          "out": "f5aa99cbfaf0453ca0babae5836366af9a64f9e130aa7bbe28eb5325dd9ccdf9"
+        }
+      ]
+    },
+    "shift-20479": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_bands8": 10
+      },
+      "baseline": "bf5544f520a72c6d4500e92f4aa1ba8783c80865a3cb08ec4cae7d91cfeb251f",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              50.518272399902344,
+              50.78425598144531,
+              49.911041259765625,
+              50.37177658081055,
+              50.50502395629883,
+              50.569217681884766
+            ],
+            "attend_pairs8": [
+              48.70550537109375,
+              48.56208038330078,
+              48.859134674072266,
+              48.53132629394531,
+              49.219425201416016,
+              48.820735931396484
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "12f1d9a8422efbe9d5294d6f1a2bf6f4ecd9eaa7ed836dfe0d661a43fc034d16",
+          "out": "bcbad53c0408c0ed31739efefd90b76a212946af6f56a856d47315201e75d5c8"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              47.60185623168945,
+              47.959232330322266,
+              47.771934509277344,
+              48.454654693603516,
+              47.71062469482422,
+              48.30704116821289
+            ],
+            "attend_bands8": [
+              49.087486267089844,
+              48.56217575073242,
+              49.09465789794922,
+              48.854400634765625,
+              49.095680236816406,
+              49.18793487548828
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "ff1258eaf52fd8fa41c20cee6f1f79b023d6df97e8372a279ab68b3466b71f81",
+          "out": "8f16bbebd846892b83cb3a3bbd418d25ef281a17cf3db5970aa19e4ccb2655da"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              45.840545654296875,
+              46.25408172607422,
+              45.83123016357422,
+              46.160926818847656,
+              45.47520065307617,
+              46.1635856628418
+            ],
+            "attend_pairs8": [
+              46.0840950012207,
+              45.94559860229492,
+              46.0871696472168,
+              45.43574523925781,
+              46.3073616027832,
+              46.09254455566406
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "53f3106e6d2e46cc6bf1456ae21d0a76052877a76e3bd8c78c7bd8aff3b86f97",
+          "out": "9b6bb498611207117229b2c1331c975bf2e184e47943ef15d44730ed197e71f7"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              44.61360168457031,
+              45.460479736328125,
+              44.8322868347168,
+              44.69452667236328,
+              44.5682258605957,
+              44.7723503112793
+            ],
+            "attend_bands8": [
+              44.88809585571289,
+              44.885921478271484,
+              44.94441604614258,
+              44.44041442871094,
+              45.068641662597656,
+              44.85481643676758
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "2231a4617d01d26551c5036850933b1d4178e8db1803c3a378d3a83197921ea1",
+          "out": "87f875c55f048330bfb01ed9a8c695766ecd1eb3f022cf804e25b78588a65698"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              44.9192008972168,
+              44.99846267700195,
+              44.82508850097656,
+              45.20025634765625,
+              44.91459274291992,
+              44.96588897705078
+            ],
+            "attend_pairs8": [
+              44.98838424682617,
+              44.76732635498047,
+              44.93414306640625,
+              44.82508850097656,
+              45.38675308227539,
+              44.81407928466797
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "61a5bfc3336238bb016000488b717f66984412a8a915709a699801024f3114e6",
+          "out": "1eba2417e19e9362f98d0ffd08b8d11aef9235fa9e1b5686e5e576d234e4d2a1"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              45.25027084350586,
+              45.418495178222656,
+              45.079742431640625,
+              45.26233673095703,
+              45.00092697143555,
+              45.29558563232422
+            ],
+            "attend_bands8": [
+              45.41334533691406,
+              45.43132781982422,
+              45.32329559326172,
+              45.399166107177734,
+              45.51375961303711,
+              45.26665496826172
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "4244fe528ea7d56b1fb5093c0d21c4ea7a3fcc5a0da27f840e16e501e52ac83d",
+          "out": "e59c58d8a089c3ad3e70457f5a5c84605336bad6ab9da18c9d4865bd4859f9cb"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              45.32291030883789,
+              45.667999267578125,
+              45.14467239379883,
+              45.511680603027344,
+              44.82511901855469,
+              45.656063079833984
+            ],
+            "attend_pairs8": [
+              45.36713409423828,
+              45.327327728271484,
+              45.728702545166016,
+              45.26134490966797,
+              45.3551025390625,
+              45.25020980834961
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "453c5abee56e6302b3887d0493a97dc6bf6da791cde71dca7c4dab149e446513",
+          "out": "1584eab1de62afc5f31fca8b39c070f9b970b31ee1e48868e16ecfec1349186f"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              43.951934814453125,
+              43.95929718017578,
+              43.83273696899414,
+              43.88966369628906,
+              44.07206344604492,
+              44.281856536865234
+            ],
+            "attend_bands8": [
+              43.661312103271484,
+              43.188385009765625,
+              44.075008392333984,
+              43.62451171875,
+              43.837249755859375,
+              43.54326248168945
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "40265fe932df6608b92d258d93f32846c25798c27bfa1a1626a0086030c0e647",
+          "out": "fbe74ccdbe1f86fc7f84a95a6f806a3ad1f846b8948c7f12bdceaf35b5047423"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_bands8": [
+              46.24070358276367,
+              45.82400131225586,
+              45.666465759277344,
+              45.60383987426758,
+              45.87343978881836,
+              46.088191986083984
+            ],
+            "attend_pairs8": [
+              46.520320892333984,
+              45.74982452392578,
+              45.87315368652344,
+              45.49718475341797,
+              45.94278335571289,
+              46.02444839477539
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "c9476d1dcf91fa956935d3fe4b51e755f5aaf0e2f07dcfaedd74a2a0e006b24b",
+          "out": "b3e29140bd15d7eec0cc3d1e71de781ba027e8f2bc233e2ecdbf0047be5e3a44"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_bands8",
+          "ms": {
+            "attend_pairs8": [
+              46.687713623046875,
+              46.32060623168945,
+              46.12044906616211,
+              46.6229133605957,
+              45.6063346862793,
+              46.56639862060547
+            ],
+            "attend_bands8": [
+              46.77529525756836,
+              46.74585723876953,
+              47.01491165161133,
+              46.562400817871094,
+              46.930782318115234,
+              46.25321578979492
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "529e142b1d066230541950c13c2b7a0fc3e69ee9deac05f4679769ec8a8ff051",
+          "out": "a7d2d0edf59764b8e89221c3348abaa5a97350cc042b32f84441ce865a5eadb4"
+        }
+      ]
+    },
+    "cold3-20480": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "15250137e08322a1daf7b5f608ba3aed6555491f25d2de931b3b2622bde9cd32",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              47.904510498046875,
+              48.60115051269531,
+              47.69891357421875,
+              48.09916687011719,
+              47.461185455322266,
+              48.519168853759766
+            ],
+            "attend_bands8": [
+              49.27692794799805,
+              48.46665573120117,
+              49.293312072753906,
+              48.46323013305664,
+              49.172481536865234,
+              48.98099136352539
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "d3b91ea7a4cff5393035407533d8a1563469d02db8555d568b8dd1ed4f17a8f0",
+          "out": "582ff378dac8a9743f20c8b1b62984be57086aa2c17d3affb219be9bb0743994"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              48.1478385925293,
+              47.99795150756836,
+              47.71311950683594,
+              48.09318542480469,
+              47.70822525024414,
+              48.12799835205078
+            ],
+            "attend_pairs8": [
+              47.14393615722656,
+              46.91641616821289,
+              47.49427032470703,
+              46.928287506103516,
+              47.448062896728516,
+              47.21273422241211
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "accb5a414d78cbb15d766e5f212e7923b9c8ff9f9d8196665fbb42d8be442856",
+          "out": "4138e678092afdc548ee5bf9239cf55e9cf4f72b060493cf81a9a38a5bdd1bde"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              50.29955291748047,
+              50.7955207824707,
+              50.31702423095703,
+              50.72073745727539,
+              49.91139221191406,
+              50.48134231567383
+            ],
+            "attend_bands8": [
+              52.08063888549805,
+              51.575584411621094,
+              51.66899108886719,
+              51.16118240356445,
+              51.82668685913086,
+              52.07164764404297
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "c6fea2204a01a3faca164e4c7cb4c5eaad77e38a965194d8653588872c57d2a8",
+          "out": "510b15d339e699723570aaae4d44c1f7218f743cb350cf7af3b274158a155991"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              49.76224136352539,
+              50.20048141479492,
+              49.95443344116211,
+              50.09920120239258,
+              50.0206413269043,
+              50.0582389831543
+            ],
+            "attend_pairs8": [
+              49.41209411621094,
+              48.62688064575195,
+              49.542144775390625,
+              49.07619094848633,
+              49.265663146972656,
+              49.384735107421875
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "2b220e05f434850d4de64d0a55517f3d7f23cfbe51b0f7c43d09588930a4bbcf",
+          "out": "ce671f8aef0a0f6ac3166a9922b0fbebc4561da818bffdfe229068286edb3aec"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              42.976417541503906,
+              42.77862548828125,
+              42.67599868774414,
+              42.77542495727539,
+              42.20547103881836,
+              42.780574798583984
+            ],
+            "attend_bands8": [
+              39.653377532958984,
+              38.93824005126953,
+              39.539710998535156,
+              39.47248077392578,
+              39.735294342041016,
+              39.27686309814453
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "bf11f65c30068b2c14f8471c9828d08eeddfbcbfeb4982c32d5e99e6c72666ee",
+          "out": "36f57d5321fc88bc723c9220cb4f26086c9a6884a3096331674cfb083ef45071"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              51.55152130126953,
+              51.96083068847656,
+              51.73100662231445,
+              51.701759338378906,
+              51.54972839355469,
+              51.69152069091797
+            ],
+            "attend_pairs8": [
+              50.74348831176758,
+              50.10812759399414,
+              51.32281494140625,
+              50.828224182128906,
+              50.87424087524414,
+              50.54163360595703
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "ec80614185f576a6182c9ffb3ca6f85a9c25ad62c8a80581f5dec606e34c73c8",
+          "out": "7c33c701c0d45a47b9565f7daaa94a2271a1107c8a7723c17c00392ef8a8b74a"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              49.302913665771484,
+              49.49913787841797,
+              49.41664123535156,
+              49.50124740600586,
+              49.131744384765625,
+              49.351905822753906
+            ],
+            "attend_bands8": [
+              50.824161529541016,
+              50.637054443359375,
+              50.870174407958984,
+              50.388126373291016,
+              50.855934143066406,
+              50.85414505004883
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "da2c390975c131c25aba853216fc4fd0f73271bddf097301a4506d7ec8bff8f1",
+          "out": "8f83bc14a65ea92428274f11c092ada7c96bec7de66cc4708bea16a6a8f56ff3"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              47.771392822265625,
+              48.008575439453125,
+              47.700958251953125,
+              47.85561752319336,
+              47.77414321899414,
+              47.8812141418457
+            ],
+            "attend_pairs8": [
+              46.9738883972168,
+              47.05583953857422,
+              46.93708801269531,
+              46.77926254272461,
+              47.6558723449707,
+              46.73299026489258
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "4ca81f00986a9f4bde4cd969d83d603ed7561231d1c6d40be5b9850f9a23c850",
+          "out": "9507b250210b401154f994445c6ac3acf72cd49a956d6ace00be09aa32e65bd9"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              48.688961029052734,
+              48.755550384521484,
+              48.58534240722656,
+              48.735233306884766,
+              48.34182357788086,
+              48.686912536621094
+            ],
+            "attend_bands8": [
+              49.62918472290039,
+              49.60675048828125,
+              49.44998550415039,
+              49.365089416503906,
+              49.405982971191406,
+              49.75436782836914
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "2920901eaed1810969f5634f7395928044d7fe2bd16121d6dddf06839c0a1785",
+          "out": "bc10ac7eadec8d78c0636ccd9d3a2cc684579d6b3e2b173462640b004712ff81"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              48.7151985168457,
+              49.01590347290039,
+              48.36656188964844,
+              49.06496047973633,
+              48.79145431518555,
+              49.09689712524414
+            ],
+            "attend_pairs8": [
+              48.40550231933594,
+              47.96342468261719,
+              48.71696090698242,
+              47.82572937011719,
+              48.456703186035156,
+              48.06150436401367
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "04e07b9aa31415737ebb1a10746797161a48abe651681349f7f28481142898a3",
+          "out": "31d3223e9ded8a8e568161f21c179df8a6eb30c4385e3087cd7961e19c8323c3"
+        }
+      ]
+    },
+    "table-20481": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "becdf1db366596697f268207484a068b70c23066ecb16ae335801bbfe9637337",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              50.90924835205078,
+              50.80064010620117,
+              50.29043197631836,
+              50.62144088745117,
+              50.42665481567383,
+              50.54057693481445
+            ],
+            "attend_pairs8": [
+              48.743648529052734,
+              48.70662307739258,
+              48.73625564575195,
+              48.39363098144531,
+              49.4090576171875,
+              48.63468933105469
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "3e37f72237ba6a4219b6c3a45781cbf1ddf07a80ba84e7f449a788636385ea5b",
+          "out": "30b7df17e1f3a94db033733fe84f76e24d65ed653bad3d2fe5946b88ee38cb8a"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              46.14761734008789,
+              46.53977584838867,
+              45.75241470336914,
+              46.330848693847656,
+              46.02579116821289,
+              46.41177749633789
+            ],
+            "attend_bands8": [
+              47.62419128417969,
+              47.07929611206055,
+              47.289344787597656,
+              46.98972702026367,
+              47.276031494140625,
+              46.70048141479492
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "b46d7f3e21d41310160e7664b20ea5ab352ffa2bbb515d84523336768907317c",
+          "out": "f7c5ecdf5ea72d8047da2a0cc778aa3c01cddb4669ea4a91764fb5bbe3a35792"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              47.33763122558594,
+              47.56790542602539,
+              47.14912033081055,
+              47.59446334838867,
+              46.950401306152344,
+              47.438846588134766
+            ],
+            "attend_pairs8": [
+              46.590049743652344,
+              46.03753662109375,
+              46.476318359375,
+              45.61056137084961,
+              46.56003189086914,
+              46.07484817504883
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "f44cfb90bbc3b6bdd60741f9217d4040e128ba07b49734330a6906b09debb4b1",
+          "out": "ec3883227de479d7c72af01bc884fbbce58a1f20d0e14d420505228c4e1d9c25"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              45.903873443603516,
+              46.30323028564453,
+              45.529598236083984,
+              46.11276626586914,
+              46.16892623901367,
+              46.37081527709961
+            ],
+            "attend_bands8": [
+              47.8474235534668,
+              47.15475082397461,
+              47.935489654541016,
+              47.1354866027832,
+              47.94425582885742,
+              47.68297576904297
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "346b657afdce6e59cd3ca575c92d9af4f87d7c7af9438dcc3d8f6d72e156b892",
+          "out": "61d97ebcecf9515c97d24d08ccef560fc59d6079e7ead15648f846c2ab865767"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              50.64924621582031,
+              51.21958541870117,
+              50.30051040649414,
+              50.80268859863281,
+              50.892127990722656,
+              50.84262466430664
+            ],
+            "attend_pairs8": [
+              48.93724822998047,
+              48.317569732666016,
+              48.99225616455078,
+              48.749664306640625,
+              49.09737777709961,
+              49.07283020019531
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "91ef169b1ffce70c1c98d57e3c069cee8d39222b7b68f48d36d7031ad078c50e",
+          "out": "02c74ff206d3de899c4be1ff6f9692c0d398da484fb6572c93053629d84ad9ff"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              48.98169708251953,
+              49.44384002685547,
+              48.99750518798828,
+              49.22470474243164,
+              49.14508819580078,
+              49.02195358276367
+            ],
+            "attend_bands8": [
+              50.87129592895508,
+              50.57270431518555,
+              50.84364700317383,
+              50.20790481567383,
+              51.309566497802734,
+              50.64262390136719
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "c79960ab36fca707f0ed013a873842469da64b9fc2f6f212f0a09d930e4b169e",
+          "out": "d5fe87df5d29c0d301556e3057191f912eaa60eb8b80f00a35d49471b71dff6e"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              52.64147186279297,
+              52.819969177246094,
+              52.98227310180664,
+              53.10553741455078,
+              52.95235061645508,
+              52.80646514892578
+            ],
+            "attend_pairs8": [
+              50.502784729003906,
+              50.29033660888672,
+              50.51388931274414,
+              49.83631896972656,
+              50.61609649658203,
+              50.50032043457031
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "eb2fea6b110604de859846d4ff6c740b02e70b44e2e085cc0bb0e24927dfd41d",
+          "out": "2abb7fa6fb5aa8da022155794d976c7f32c0f54c0f6298085f1c482bdf553408"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              50.01814270019531,
+              50.04800033569336,
+              49.341312408447266,
+              50.67174530029297,
+              49.99212646484375,
+              50.44627380371094
+            ],
+            "attend_bands8": [
+              52.44617462158203,
+              51.93366241455078,
+              52.43596649169922,
+              52.53036880493164,
+              52.67251205444336,
+              52.27046585083008
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "9a923657ccae81ef898713706088ebde46ac3f5e3f8eb67206de0866c08e90eb",
+          "out": "802949fb01419e64421e0af2c44067cf35cbc5d8018fa19efd04ccec24cc2e58"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              52.9150390625,
+              53.008384704589844,
+              53.05753707885742,
+              52.621280670166016,
+              52.7872314453125,
+              52.33049774169922
+            ],
+            "attend_pairs8": [
+              50.65929412841797,
+              50.519710540771484,
+              51.08607864379883,
+              50.53260803222656,
+              50.92860794067383,
+              50.3919677734375
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "0e731073afc2ba7e0110af99483d4851fc819288e5c207651fedf30eb3578320",
+          "out": "7c22798546df98a1abeb772e96d044143a08286f56d054f9d019546805dd8233"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              49.17484664916992,
+              49.39574432373047,
+              49.23497772216797,
+              49.43257522583008,
+              49.009918212890625,
+              49.82060623168945
+            ],
+            "attend_bands8": [
+              51.06790542602539,
+              51.19996643066406,
+              50.93494415283203,
+              50.393184661865234,
+              50.94281768798828,
+              51.05593490600586
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "7847e077dd7dfa9479b88d72e3671ad1e0c28221f395f16999b333c6c3f7c644",
+          "out": "cc875d10aa8194e42b658d20cb60f78934a12d5896e6252a70d41fa1a80440f4"
+        }
+      ]
+    },
+    "shift-22528": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "8b50f4a8c30fcda6ca037ac32e74a41fe5b4356dae698a12738e0266682ea328",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              55.12940979003906,
+              55.372703552246094,
+              54.493377685546875,
+              55.400447845458984,
+              54.9672966003418,
+              55.18950271606445
+            ],
+            "attend_bands8": [
+              57.9521598815918,
+              58.07680130004883,
+              57.95635223388672,
+              57.3902702331543,
+              58.001407623291016,
+              57.83647918701172
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "3696aa9b1e816e5ce9f780e319012fb4d60c8161ea5db46ae2f7f7ea28a7c849",
+          "out": "b809a4e18969364d8549270954a9c8a065abf35ef4aa4eb78c5baa28971b92a6"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              55.125953674316406,
+              55.64112091064453,
+              55.603233337402344,
+              55.33900833129883,
+              55.46527862548828,
+              55.131103515625
+            ],
+            "attend_pairs8": [
+              53.59833526611328,
+              53.86793518066406,
+              53.96275329589844,
+              52.93439865112305,
+              53.89603042602539,
+              53.45888137817383
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "c5f275ff9f2c968eda66e94d416b605987348c3ccddd2dd90336d7bd065acabf",
+          "out": "cd5cd9012bb504d315980c3e5e23fc907b5aae597340c3ba14487188b0149c4c"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              51.556800842285156,
+              51.134464263916016,
+              50.5816650390625,
+              51.502079010009766,
+              50.51337432861328,
+              51.538944244384766
+            ],
+            "attend_bands8": [
+              51.85638427734375,
+              51.727264404296875,
+              51.9659538269043,
+              51.92396926879883,
+              52.148094177246094,
+              52.13430404663086
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "98ad2752e2c874cc1839d7a2997cba9e4e4f61183b08984b20bbfdbc50775884",
+          "out": "25188c9cd2945b387b4c8fa8dde36e9b16a1642de71a35f6dc30dbb3587642d9"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              50.43724822998047,
+              51.00339126586914,
+              50.731040954589844,
+              50.99216079711914,
+              50.64236831665039,
+              50.63167953491211
+            ],
+            "attend_pairs8": [
+              49.967105865478516,
+              49.70518493652344,
+              50.19955062866211,
+              49.22991943359375,
+              50.02342224121094,
+              49.80428695678711
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "e96875aec4aa7e5cc30c6ff03bd871b5def0030658a3b8c91c4ec6a3871323c5",
+          "out": "f227bdeeb48132ce7bda06cc0d8c6752e58ffe8f7f3ec152241df1d42fc29813"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              50.09008026123047,
+              50.08486557006836,
+              50.22694396972656,
+              50.335777282714844,
+              50.270111083984375,
+              50.45248031616211
+            ],
+            "attend_bands8": [
+              50.927616119384766,
+              50.514366149902344,
+              50.93891143798828,
+              50.90409469604492,
+              51.42630386352539,
+              50.882240295410156
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "0e6f258adaffb28be9f53bf1e4e5000b4702e52925c248c603228b9348f82200",
+          "out": "885e9f7779a682687cc228e2a7a5e0f19da83dca71160041822469bcef51fe46"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              50.966270446777344,
+              51.180545806884766,
+              50.768001556396484,
+              51.195743560791016,
+              51.443519592285156,
+              51.671905517578125
+            ],
+            "attend_pairs8": [
+              50.51494216918945,
+              50.847808837890625,
+              50.78623962402344,
+              50.083553314208984,
+              50.794464111328125,
+              50.37811279296875
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "858027a053b4d6a57bc7026492c800805624efc39347f48dea647f3727b7afc1",
+          "out": "dca74c1ce65ea1f9e8f1d711fc07f99eeaf0c11e86baeb871e5ad159f15c2281"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              51.535072326660156,
+              51.49187088012695,
+              50.82876968383789,
+              51.49388885498047,
+              51.9354248046875,
+              51.82563018798828
+            ],
+            "attend_bands8": [
+              52.45030212402344,
+              52.07465744018555,
+              52.406272888183594,
+              52.11977767944336,
+              52.4031982421875,
+              52.06745529174805
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "13a45ad34d56f564c75078b6a928879995c8c56046ab0ccb565dc1bc3dce2d93",
+          "out": "41fab15ac7c0b292d80eaa2fb683752184da2c53af422f01bb9ae94325556e2b"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              49.87587356567383,
+              50.43916702270508,
+              50.0318717956543,
+              50.37971115112305,
+              49.7237434387207,
+              50.343841552734375
+            ],
+            "attend_pairs8": [
+              49.61894226074219,
+              49.658241271972656,
+              49.8073616027832,
+              49.392032623291016,
+              49.83193588256836,
+              49.397727966308594
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "ca326a1acdce4a09a64d7d13554db5514eadb3e8bc1f2088923a0d2a4fef2e2b",
+          "out": "f8229e6c357d40ba6f66e9190dfc8ddc8c2f71948f588398b0d348425c31119b"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              52.061790466308594,
+              52.48716735839844,
+              51.600318908691406,
+              52.47590255737305,
+              51.57583999633789,
+              52.66329574584961
+            ],
+            "attend_bands8": [
+              53.186431884765625,
+              52.75494384765625,
+              53.0964469909668,
+              52.72275161743164,
+              53.085182189941406,
+              52.91427230834961
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "f5cf42cc2b37aee3784165fdf9532a38fdbe96db9d6d2e819ab1de64661cc401",
+          "out": "587019a0d14eaa72e51208d31adcafbd5cdbe9e837ef41025a6de86ffe21bc63"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              53.85987091064453,
+              53.9607048034668,
+              53.67670440673828,
+              53.756927490234375,
+              53.35433578491211,
+              53.775360107421875
+            ],
+            "attend_pairs8": [
+              53.48758316040039,
+              53.0362548828125,
+              52.47590255737305,
+              52.2916145324707,
+              52.94083023071289,
+              51.99647903442383
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "d1162e4e2030cb7df0fa77ecb987d771c8a20cadd36df64ba9cc6f12a9ea6d5b",
+          "out": "d4fc8d0b8df7456226ab93b7a041688574a1ed38c05787235ddce7d47194b7c4"
+        }
+      ]
+    },
+    "cold3-24576": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "cacc5b8036fcf57bbb48cd2339d67195abe72b92a51f5c5f68e096bbdb809650",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              64.31788635253906,
+              64.47513580322266,
+              65.05779266357422,
+              64.4352035522461,
+              63.890750885009766,
+              64.77005004882812
+            ],
+            "attend_pairs8": [
+              61.415550231933594,
+              61.403297424316406,
+              61.451263427734375,
+              61.35004806518555,
+              61.718528747558594,
+              61.56915283203125
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "ace07579f8bc3cc59b50801932fa6385f8334c221c5efa0a281238cbd565b19a",
+          "out": "4f3051c319f68d18c1bc66f9a68b47f6b4a5de2d767b0a21314950255b1dec44"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              60.249183654785156,
+              60.85740661621094,
+              60.40822219848633,
+              60.81536102294922,
+              60.98204803466797,
+              60.95872116088867
+            ],
+            "attend_bands8": [
+              63.54636764526367,
+              63.27088165283203,
+              63.37539291381836,
+              63.35606384277344,
+              63.39583969116211,
+              63.51023864746094
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "21f9bbd9811c53b07f34a3fe7ed27b73b8b9307f12af6a2fd691cb741b455963",
+          "out": "059e95be521a4fa7fdb4f7b201834f3b43fa36cb54727385c93a6fda70115af5"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              68.27776336669922,
+              68.49222564697266,
+              68.39356994628906,
+              68.54041290283203,
+              68.34230041503906,
+              68.589599609375
+            ],
+            "attend_pairs8": [
+              64.93798065185547,
+              64.9086685180664,
+              65.185791015625,
+              65.17670440673828,
+              65.13664245605469,
+              64.9260482788086
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "548021eadb6e746cba028e66242a63c79edfa2d1b38f309b1122e16b6c888d01",
+          "out": "e3c4972a0491b843c7e2fd45ecc259bfb8bcad4e823d19b1367dfc6b593f8771"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              62.16387176513672,
+              62.37184143066406,
+              61.52524948120117,
+              62.69132614135742,
+              62.24076843261719,
+              62.3185920715332
+            ],
+            "attend_bands8": [
+              65.34041595458984,
+              64.82093048095703,
+              65.0107192993164,
+              65.03321838378906,
+              65.45203399658203,
+              65.09689331054688
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "8351654e98dd1069a66bf1cab00d1d0500230a57e4b483defbdbdd79b7e63133",
+          "out": "7429447d20ec8a1aeb4f4da2735a51fc87ae155bab7bc6583cfad5cc130b8648"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              48.722686767578125,
+              48.703487396240234,
+              48.391231536865234,
+              48.703487396240234,
+              48.01955032348633,
+              48.64915084838867
+            ],
+            "attend_pairs8": [
+              52.74816131591797,
+              52.10438537597656,
+              52.38374328613281,
+              52.42403030395508,
+              52.501502990722656,
+              51.648094177246094
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "bf9a4a6b0d1db6dd068ef8bc90aa41b19ba7b2d2cee1cce6680f9a912adcfd42",
+          "out": "4f5e81c5a0c35b4b073d27458da774a420e6cca1f7a58ed616a7811d567e9477"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              64.8785629272461,
+              65.31072235107422,
+              65.16320037841797,
+              65.22675323486328,
+              64.9373779296875,
+              65.52678680419922
+            ],
+            "attend_bands8": [
+              68.26496124267578,
+              68.37872314453125,
+              69.10771179199219,
+              68.35533142089844,
+              68.2772445678711,
+              68.3892822265625
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "b30cf4b513727378ef33c68fe0397b92836bc4e04b378dd356f9a4bd69ca6e4f",
+          "out": "62b1c1e6ef8bdb2bf68f0e5d308608047346d668187fd7b261ab1d4c391b8099"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              68.63763427734375,
+              68.21993255615234,
+              68.4578857421875,
+              68.51904296875,
+              68.802978515625,
+              68.28134155273438
+            ],
+            "attend_pairs8": [
+              64.66681671142578,
+              64.35660552978516,
+              64.43536376953125,
+              64.27254486083984,
+              64.4352035522461,
+              63.58086395263672
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "0f7363067f2ae29afea31ba2606d3b2092a0ca9cca4bbd309dcf71984b1c08ef",
+          "out": "4ec3e2fa11b412d64e7c7d549e9ab18ce8977f1120138a193ad50153a48868fb"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              59.801761627197266,
+              60.1497917175293,
+              59.824737548828125,
+              59.98681640625,
+              59.670623779296875,
+              59.79750442504883
+            ],
+            "attend_bands8": [
+              62.40256118774414,
+              62.77763366699219,
+              62.73539352416992,
+              62.6506233215332,
+              62.68860626220703,
+              61.823551177978516
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "38d2581b27fe0452b8beeef19d499e788ce1cd342ce0d1af49fc5c8b6cac2e76",
+          "out": "285ce20ab3f4775533ec2fc584ff868ebec30c6479a50e428c8be129921c75d7"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              65.18224334716797,
+              65.31788635253906,
+              65.16441345214844,
+              65.52166748046875,
+              65.1860122680664,
+              65.55651092529297
+            ],
+            "attend_pairs8": [
+              62.607521057128906,
+              62.15817642211914,
+              62.078975677490234,
+              61.39686584472656,
+              62.59404754638672,
+              61.9835205078125
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "4fcac81b60de59069e73f50062868b68ba68726565d33169a7b03aeb3228d72d",
+          "out": "aa888cb9dc168577d88b495d000c3ee00934a4520dc1d1aaace56b8622571628"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              61.9730224609375,
+              62.522369384765625,
+              62.415584564208984,
+              62.324703216552734,
+              62.35017776489258,
+              62.51619338989258
+            ],
+            "attend_bands8": [
+              64.93891143798828,
+              64.74732971191406,
+              66.01526641845703,
+              65.22854614257812,
+              64.83657836914062,
+              65.02825927734375
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "95c57a09f90ab492197aeca403a5b3c2610db41c3a0af7d38fafd878695d1917",
+          "out": "3ad0fa1f7d84e9b19d75b156eb075351fb807d85bfaaeedd8009fd086692307c"
+        }
+      ]
+    },
+    "table-28672": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "e5ff1a01f3e4fe7b5d2d40bb556e027c7827e40f3430dd4bd44663a6ae0a3670",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              77.0308837890625,
+              76.92185974121094,
+              77.33606719970703,
+              77.23725128173828,
+              77.0646743774414,
+              77.35603332519531
+            ],
+            "attend_bands8": [
+              83.5409927368164,
+              83.5732192993164,
+              83.2327651977539,
+              83.13568115234375,
+              83.67718505859375,
+              83.86067199707031
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "60714c2fd9eacd6982aa6d4c63ae7eb63cc31431672106196e2b1b28e41a9886",
+          "out": "6059e027e692a7a90bffbbc124c9f07fb4602f40fce3d758f64e9541f7b5f623"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              77.98957061767578,
+              77.32428741455078,
+              77.16239929199219,
+              77.28540802001953,
+              77.5302734375,
+              77.61100769042969
+            ],
+            "attend_pairs8": [
+              72.7510757446289,
+              72.57984161376953,
+              72.42137908935547,
+              72.01577758789062,
+              72.79411315917969,
+              72.2655029296875
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "cf3451a39a420cd0d8305d8add43ca61f81921d98524cc5fc96c1f91f2d5a0b2",
+          "out": "399461bce088106abaf7ec44426bf64bfd84112f4a4441943deee325a3c0687b"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              72.4997787475586,
+              72.88204956054688,
+              72.5289306640625,
+              72.52777862548828,
+              71.77145385742188,
+              72.78594970703125
+            ],
+            "attend_bands8": [
+              78.58995056152344,
+              78.02604675292969,
+              77.56082916259766,
+              77.30716705322266,
+              77.7628173828125,
+              77.43682861328125
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "23af4b0f6a6b15b9ca5b4fd3127df093c3ef372324ccac02392b340d7a00a026",
+          "out": "82cea26cc78a04c4933f7cefb0d1d56bf5c9ee3cc6f7063615f4cd1b90676636"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              78.76070404052734,
+              78.98214721679688,
+              78.57279968261719,
+              78.84172821044922,
+              78.7396469116211,
+              78.8121566772461
+            ],
+            "attend_pairs8": [
+              72.98355102539062,
+              72.75273895263672,
+              72.63225555419922,
+              73.41270446777344,
+              73.12175750732422,
+              72.24451446533203
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "c18bf5f11c503f6b193d3a7ddb3eff0d072f2909044f2f3e0c2dd896094a0c8d",
+          "out": "17b8b43a129641172dd516ba7c72ec26c19937bd1d07c0be3a4a77492a5fe13e"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              77.38931274414062,
+              77.97049713134766,
+              77.18883514404297,
+              77.44306945800781,
+              77.68006134033203,
+              77.29666900634766
+            ],
+            "attend_bands8": [
+              84.71449279785156,
+              84.79017639160156,
+              84.80358123779297,
+              84.27635192871094,
+              84.67145538330078,
+              84.44348907470703
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "51908f2b290a5d664a28dcaad03c929174505a6da229c29f21dea6188d6265ca",
+          "out": "b986a7e85f4c6470beac2b44267d257f7b5505952432bdedd68b46d80ce93ae6"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              85.49622344970703,
+              85.2010269165039,
+              85.30438232421875,
+              85.1415023803711,
+              85.44073486328125,
+              84.88047790527344
+            ],
+            "attend_pairs8": [
+              78.19264221191406,
+              77.67871856689453,
+              78.08319854736328,
+              76.91177368164062,
+              78.49878692626953,
+              76.8853759765625
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "9899817705d1baafb6f62134d7f1673154dd9d1739274d492616d110f66e561d",
+          "out": "9945e0fad786409fdaa632fd3c5fa66656a4035da2dedb0da53426d6533897d7"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              79.901123046875,
+              80.27750396728516,
+              80.4886703491211,
+              81.51856231689453,
+              79.33715057373047,
+              80.10953521728516
+            ],
+            "attend_bands8": [
+              88.11827087402344,
+              88.16365051269531,
+              88.23260498046875,
+              88.32931518554688,
+              88.54217529296875,
+              88.73948669433594
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "e3aee8a7531cf8fba68c2793dc8daa2eb8f88c49b3993a812c086e0bff66dc40",
+          "out": "324d2f23728b6fc3b49e9c1ff3f90092174678c7c069a09801ceccbe9248d7c6"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              87.82848358154297,
+              87.21308898925781,
+              87.47650909423828,
+              87.18345642089844,
+              87.9958724975586,
+              87.98617553710938
+            ],
+            "attend_pairs8": [
+              80.03788757324219,
+              79.88409423828125,
+              80.06658935546875,
+              79.0868148803711,
+              79.76454162597656,
+              80.0665283203125
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "4b2238f46e2925af16346c712ed076b3fc2d05946435f82b35236f1b570c04f4",
+          "out": "83a0c918c09d1fa470f0d25001c75a25f5864984c6d2b84c173f51ff20a64817"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              80.8437728881836,
+              80.96656036376953,
+              81.03974151611328,
+              81.20626831054688,
+              80.37184143066406,
+              80.98713684082031
+            ],
+            "attend_bands8": [
+              88.416259765625,
+              88.59894561767578,
+              88.70697784423828,
+              88.74870300292969,
+              88.07341003417969,
+              88.6937255859375
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "4fa3cb4e5bb0daff81bb507283aa6d7cf5f14112b6ea40fb76cf58e0d88d229d",
+          "out": "6bb361a1394da0cc11460fc4bafcb84b386adac99286ec8f6cd8ebc2ac9c8f12"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              85.10626983642578,
+              84.91532897949219,
+              85.61321258544922,
+              85.21218872070312,
+              85.88729858398438,
+              85.2305908203125
+            ],
+            "attend_pairs8": [
+              78.58697509765625,
+              77.84588623046875,
+              78.6431655883789,
+              77.51692962646484,
+              78.33897399902344,
+              77.52623748779297
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "446d685e77816dc6d0c87be71edac7bf32afc9377632193872464cf61ea20c8e",
+          "out": "7370175077d590e345da1eaa6f534b4040a98307a1c788e1d5d983c72f19dc78"
+        }
+      ]
+    },
+    "shift-30719": {
+      "original": {
+        "attend_bands8": 10
+      },
+      "candidate": {
+        "attend_pairs8": 10
+      },
+      "baseline": "34779abbbe6cef86ca413e956af25e09c940c231e67a706b81dbaa63bea8caa9",
+      "layers": [
+        {
+          "layer": 3,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              94.6638412475586,
+              95.13164520263672,
+              95.2610855102539,
+              95.37059020996094,
+              95.22128295898438,
+              94.98419189453125
+            ],
+            "attend_pairs8": [
+              85.76614379882812,
+              85.90528106689453,
+              86.27305603027344,
+              85.35254669189453,
+              85.81629180908203,
+              86.05436706542969
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "03e442bd77fb2c8d93c193ccc13132d9fad1a42f52de3742d98e297e3e1e6f53",
+          "out": "574d96e0281aa1249da484fa11754a8298a1b3405e5c361cff3f4ae4bae13cf5"
+        },
+        {
+          "layer": 7,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              81.68204498291016,
+              81.3055648803711,
+              80.63948822021484,
+              81.37830352783203,
+              81.42806243896484,
+              81.8124771118164
+            ],
+            "attend_bands8": [
+              87.99136352539062,
+              87.46297454833984,
+              87.74134063720703,
+              88.17302703857422,
+              88.0578842163086,
+              88.02662658691406
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "56c51ec7ba317f6e8efd0f64a0fe3ca1f5453d7e93a2ae94150c49462124a562",
+          "out": "5a9d4984eb75c7a5558a2e830e57e0173ed113c2d81e1a9615bda1705e2a5c36"
+        },
+        {
+          "layer": 11,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              82.18185424804688,
+              82.28355407714844,
+              81.95113372802734,
+              82.45555114746094,
+              82.65711975097656,
+              82.2824935913086
+            ],
+            "attend_pairs8": [
+              78.07488250732422,
+              77.23641967773438,
+              77.93968200683594,
+              77.75193786621094,
+              78.02998352050781,
+              78.06793975830078
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "616ec5e602c3cc572f86aabd25bce8d81290fad982768cea49be406fd086c5d7",
+          "out": "d8018fa7202adc1c63a64324ed2f0884ddec7bc9ba75e7c1860e5064989183d8"
+        },
+        {
+          "layer": 15,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              75.02870178222656,
+              75.20358276367188,
+              74.66429138183594,
+              75.67587280273438,
+              74.41292572021484,
+              75.51385498046875
+            ],
+            "attend_bands8": [
+              79.41321563720703,
+              79.37712097167969,
+              79.42758178710938,
+              79.340576171875,
+              79.46646118164062,
+              79.50428771972656
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "9e460024e45baac8556598bea045e2029659862e180af55b0a3076f93baada76",
+          "out": "d22f63301b956d645d1a301c8c20de43a157171b210e76458c7a3a18c87583e6"
+        },
+        {
+          "layer": 19,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              82.88438415527344,
+              82.06639862060547,
+              82.82796478271484,
+              82.5110092163086,
+              82.4557113647461,
+              82.62963104248047
+            ],
+            "attend_pairs8": [
+              77.77804565429688,
+              77.51872253417969,
+              77.96018981933594,
+              76.9744644165039,
+              78.23567962646484,
+              77.69554901123047
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "b60df5732784cb8fd6a5eb12b5a1174be8395c076e7970353204415405050f97",
+          "out": "aa9bcf82ffe4a74f32fb43ba5da7ff9dcae71b26b24ac69e514a814b0a0989b7"
+        },
+        {
+          "layer": 23,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              78.53164672851562,
+              78.15984344482422,
+              78.40924835205078,
+              78.78451538085938,
+              78.07987213134766,
+              78.64627075195312
+            ],
+            "attend_bands8": [
+              83.81849670410156,
+              83.55388641357422,
+              83.50822448730469,
+              83.6949462890625,
+              83.28912353515625,
+              83.86784362792969
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "d228418e47ac05df29e14965b14faaa6ae390ee76b27fe881fef86fee26e5fe3",
+          "out": "b850e02fb50b55178d91221c31bb46204e1024ce109a06ecf14d53cd190e40cd"
+        },
+        {
+          "layer": 27,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              86.4501724243164,
+              86.80748748779297,
+              87.001953125,
+              86.74713897705078,
+              86.91222381591797,
+              86.82498931884766
+            ],
+            "attend_pairs8": [
+              81.17964935302734,
+              80.4540786743164,
+              80.66365051269531,
+              80.39862060546875,
+              80.68608093261719,
+              80.81452941894531
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "b5b255ebf88b8c4349ab7700b6688b4af5a6b38b498a4a124319b8fda7d4c6fc",
+          "out": "0f9176bcacd85353779c93ee66c68f864eb841d0575a0deddd05e1e877c7ca7d"
+        },
+        {
+          "layer": 31,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              78.64825439453125,
+              78.15580749511719,
+              78.15872192382812,
+              78.21206665039062,
+              78.1297607421875,
+              78.0829086303711
+            ],
+            "attend_bands8": [
+              83.17842864990234,
+              82.77257537841797,
+              82.88358306884766,
+              83.19574737548828,
+              83.10454559326172,
+              83.43116760253906
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "3ecde6d05ff46372702ad34b051aa973e4d5bfe760eff26ba4420681c8b5bb08",
+          "out": "cbc65faa587dd8a75936adbda5167292b97af907583185419073ff67e7d63538"
+        },
+        {
+          "layer": 35,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_bands8": [
+              87.2708511352539,
+              87.36764526367188,
+              87.90850830078125,
+              87.75679779052734,
+              87.6725082397461,
+              87.75885009765625
+            ],
+            "attend_pairs8": [
+              82.59686279296875,
+              81.84854125976562,
+              82.31120300292969,
+              82.06578826904297,
+              82.13504028320312,
+              81.32450866699219
+            ]
+          },
+          "order": [
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ]
+          ],
+          "mask": "b2d256059bb6cf68178d270e0acbaeb1658040c57d669abb909043228794b933",
+          "out": "3ccb987c78ce2fdde221d17c1227dd325932fe1e8badc5365b942d25175b522c"
+        },
+        {
+          "layer": 39,
+          "selected": "attend_pairs8",
+          "ms": {
+            "attend_pairs8": [
+              81.06400299072266,
+              81.39485168457031,
+              81.9089584350586,
+              81.797119140625,
+              81.37379455566406,
+              81.86573028564453
+            ],
+            "attend_bands8": [
+              87.59497833251953,
+              87.68230438232422,
+              87.5909423828125,
+              87.97388458251953,
+              88.1049575805664,
+              87.4202880859375
+            ]
+          },
+          "order": [
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ],
+            [
+              "attend_pairs8",
+              "attend_bands8"
+            ],
+            [
+              "attend_bands8",
+              "attend_pairs8"
+            ]
+          ],
+          "mask": "23b76f6b027bb039bed349624ef0bb7dd2ab57841a974e78fc1c7f8df4cf3b2b",
+          "out": "ebbc44b10e8ced5cead2c116cd1111716086a0f718e5020f563c71cd6dcbf0c9"
+        }
+      ]
+    }
+  },
+  "tokenizer": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+  "hub": {
+    "pin": "version",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "35cf1a71f7e5aca4d6bc510b8dcd53310961adf3",
+    "counts": {
+      "gb10-qwen4-lowbit": 126,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "7bc39a7fc2ad9a4bb5b7b58954cdeaa4ae10b32ef478b638266d77225e4d5dc1",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "902bf80bea6dfe2a2773fa80d3d7c8e39c2e9ec4ed0f11acb9b9bcc2b468afc2",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 80085465088,
+  "reserved": 83034636288,
+  "verified": "ab9f477922105e2a278c4714e04461ceb3b927a49e0f1d6e784b27e27d66205a"
+}

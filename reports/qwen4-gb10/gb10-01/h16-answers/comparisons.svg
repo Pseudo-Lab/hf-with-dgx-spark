@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="736" viewBox="0 0 1136 736" role="img" aria-labelledby="title desc">
+<title id="title">GB10 한 대에서 같은 450문항을 끝낸 경로별 정답 처리량</title>
+<desc id="desc">막대 길이는 틀린 응답과 첫 토큰 대기를 포함한 분당 정답 수다. 오른쪽에 정답당 초, 정답 수, BF16 원본과 생성 토큰열 전체가 일치하는 응답 수를 구분해 표시한다.</desc>
+<rect width="1136" height="736" fill="#ffffff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<text x="30" y="44" text-anchor="start" font-size="28" fill="#152e44" font-weight="700">같은 450문항에서 1분에 얻은 정답 수</text>
+<text x="1106" y="43" text-anchor="end" font-size="16" fill="#4b6172" font-weight="600">Qwen4-35B-A3B   /   NVIDIA GB10</text>
+<text x="30" y="81" text-anchor="start" font-size="17" fill="#4b6172" font-weight="400">오답에 쓴 시간과 첫 토큰 대기를 포함했다. 긴 막대일수록 같은 시간에 더 많은 정답을 얻었다.</text>
+<rect x="28" y="103" width="1080" height="43" rx="4" fill="#edf3f6"/>
+<text x="43" y="131" text-anchor="start" font-size="16" fill="#152e44" font-weight="700">가중치와 실행 경로</text>
+<text x="285" y="131" text-anchor="start" font-size="16" fill="#152e44" font-weight="700">분당 정답 수</text>
+<text x="816" y="131" text-anchor="end" font-size="16" fill="#152e44" font-weight="700">정답당 초</text>
+<text x="946" y="131" text-anchor="end" font-size="16" fill="#152e44" font-weight="700">정답 수</text>
+<text x="1093" y="131" text-anchor="end" font-size="16" fill="#152e44" font-weight="700">같은 토큰열</text>
+<rect x="285.0" y="178" width="1" height="431" rx="0" fill="#d8e1e7"/>
+<text x="285.0" y="169" text-anchor="middle" font-size="13" fill="#4b6172" font-weight="500">0</text>
+<rect x="375.5" y="178" width="1" height="431" rx="0" fill="#d8e1e7"/>
+<text x="375.5" y="169" text-anchor="middle" font-size="13" fill="#4b6172" font-weight="500">30</text>
+<rect x="466.0" y="178" width="1" height="431" rx="0" fill="#d8e1e7"/>
+<text x="466.0" y="169" text-anchor="middle" font-size="13" fill="#4b6172" font-weight="500">60</text>
+<rect x="556.5" y="178" width="1" height="431" rx="0" fill="#d8e1e7"/>
+<text x="556.5" y="169" text-anchor="middle" font-size="13" fill="#4b6172" font-weight="500">90</text>
+<rect x="647.0" y="178" width="1" height="431" rx="0" fill="#d8e1e7"/>
+<text x="647.0" y="169" text-anchor="middle" font-size="13" fill="#4b6172" font-weight="500">120</text>
+<text x="43" y="205" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">Transformers BF16</text>
+<rect x="285" y="189" width="24.13" height="19" rx="2" fill="#476883"/>
+<rect x="315.13" y="188" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="319.13" y="205" text-anchor="start" font-size="16" fill="#476883" font-weight="700">8.00</text>
+<text x="816" y="205" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">7.501</text>
+<text x="946" y="205" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">306</text>
+<text x="1093" y="205" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">450</text>
+<text x="43" y="252" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">KREW 무손실</text>
+<rect x="285" y="236" width="138.35" height="19" rx="2" fill="#476883"/>
+<rect x="429.35" y="235" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="433.35" y="252" text-anchor="start" font-size="16" fill="#476883" font-weight="700">45.86</text>
+<text x="816" y="252" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.308</text>
+<text x="946" y="252" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">306</text>
+<text x="1093" y="252" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">450</text>
+<text x="43" y="299" text-anchor="start" font-size="17" fill="#152e44" font-weight="600">KREW W3</text>
+<rect x="285" y="283" width="212.45" height="19" rx="2" fill="#00766a"/>
+<rect x="503.45" y="282" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="507.45" y="299" text-anchor="start" font-size="16" fill="#00766a" font-weight="700">70.43</text>
+<text x="816" y="299" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">0.852</text>
+<text x="946" y="299" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">310</text>
+<text x="1093" y="299" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">144</text>
+<text x="43" y="346" text-anchor="start" font-size="17" fill="#152e44" font-weight="600">KREW W3 H16</text>
+<rect x="285" y="330" width="163.39" height="19" rx="2" fill="#00766a"/>
+<rect x="454.39" y="329" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="458.39" y="346" text-anchor="start" font-size="16" fill="#00766a" font-weight="700">54.16</text>
+<text x="816" y="346" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.108</text>
+<text x="946" y="346" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">304</text>
+<text x="1093" y="346" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">168</text>
+<text x="43" y="403" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">llama.cpp Q4</text>
+<rect x="285" y="387" width="97.26" height="19" rx="2" fill="#93491a"/>
+<rect x="388.26" y="386" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="392.26" y="403" text-anchor="start" font-size="16" fill="#93491a" font-weight="700">32.24</text>
+<text x="816" y="403" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.861</text>
+<text x="946" y="403" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">321</text>
+<text x="1093" y="403" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">154</text>
+<text x="43" y="450" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">llama.cpp Q4 + MTP</text>
+<rect x="285" y="434" width="164.66" height="19" rx="2" fill="#93491a"/>
+<rect x="455.66" y="433" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="459.66" y="450" text-anchor="start" font-size="16" fill="#93491a" font-weight="700">54.58</text>
+<text x="816" y="450" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.099</text>
+<text x="946" y="450" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">323</text>
+<text x="1093" y="450" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">156</text>
+<text x="43" y="497" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">Hibana NVFP4</text>
+<rect x="285" y="481" width="168.96" height="19" rx="2" fill="#93491a"/>
+<rect x="459.96" y="480" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="463.96" y="497" text-anchor="start" font-size="16" fill="#93491a" font-weight="700">56.01</text>
+<text x="816" y="497" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.071</text>
+<text x="946" y="497" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">310</text>
+<text x="1093" y="497" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">140</text>
+<text x="43" y="544" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">vLLM NVFP4</text>
+<rect x="285" y="528" width="160.72" height="19" rx="2" fill="#93491a"/>
+<rect x="451.72" y="527" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="455.72" y="544" text-anchor="start" font-size="16" fill="#93491a" font-weight="700">53.28</text>
+<text x="816" y="544" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">1.126</text>
+<text x="946" y="544" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">310</text>
+<text x="1093" y="544" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">164</text>
+<text x="43" y="591" text-anchor="start" font-size="17" fill="#152e44" font-weight="500">Hibana fast W3</text>
+<rect x="285" y="575" width="305.41" height="19" rx="2" fill="#93491a"/>
+<rect x="596.41" y="574" width="69" height="23" rx="0" fill="#ffffff"/>
+<text x="600.41" y="591" text-anchor="start" font-size="16" fill="#93491a" font-weight="700">101.24</text>
+<text x="816" y="591" text-anchor="end" font-size="17" fill="#152e44" font-weight="500">0.593</text>
+<text x="946" y="591" text-anchor="end" font-size="17" fill="#152e44" font-weight="600">299</text>
+<text x="1093" y="591" text-anchor="end" font-size="17" fill="#4b6172" font-weight="500">120</text>
+<rect x="30" y="369" width="1076" height="1" rx="0" fill="#d8e1e7"/>
+<rect x="28" y="624" width="1080" height="91" rx="5" fill="#f1f5f7"/>
+<text x="45" y="658" text-anchor="start" font-size="16" fill="#152e44" font-weight="500">같은 토큰열은 BF16 원본과 종료를 포함해 생성 ID가 모두 일치한 응답 수다. 정답 여부와 별개다.</text>
+<text x="45" y="689" text-anchor="start" font-size="16" fill="#4b6172" font-weight="400">한 번에 요청 하나를 실행했다. 외부 구현마다 가중치와 호출 방식이 달라 개별 커널의 효과는 분리할 수 없다.</text>
+</g></svg>

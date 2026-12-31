@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1096 604" width="1096" height="604" role="img" aria-labelledby="title desc">
+<title id="title">GB10의 혼합 정밀도와 50슬롯 처리량</title>
+<desc id="desc">두 회차의 총시간으로 계산한 토큰과 정답 처리량, 프롬프트 처리를 시작하기 전후의 평균 대기 시간.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="34" y="43" font-weight="700" text-anchor="start" font-size="26" fill="#122e41">GB10 한 대에서 450문항을 얼마나 빨리 처리했나</text>
+<text x="34" y="78" font-weight="400" text-anchor="start" font-size="17" fill="#486073">Qwen4-35B-A3B   /   객관식 250 · 수학 200   /   50슬롯   /   정순과 역순 각 한 번</text>
+<text x="34" y="127" font-weight="700" text-anchor="start" font-size="17" fill="#486073">가중치 배치</text>
+<text x="202" y="127" font-weight="700" text-anchor="start" font-size="18" fill="#2167aa">초당 생성 토큰</text>
+<text x="662" y="127" font-weight="700" text-anchor="start" font-size="18" fill="#007265">분당 정답</text>
+<text x="34" y="170" font-weight="700" text-anchor="start" font-size="19" fill="#122e41">Spread4</text>
+<rect x="202.00" y="150" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="202.00" y="150" width="261.69" height="26" fill="#2167aa"/>
+<text x="594" y="171" font-weight="700" text-anchor="end" font-size="19" fill="#2167aa">228.32</text>
+<rect x="662.00" y="150" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="662.00" y="150" width="248.84" height="26" fill="#007265"/>
+<text x="1054" y="171" font-weight="700" text-anchor="end" font-size="19" fill="#007265">150.31</text>
+<text x="34" y="222" font-weight="700" text-anchor="start" font-size="19" fill="#122e41">Blend4</text>
+<rect x="202.00" y="202" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="202.00" y="202" width="268.18" height="26" fill="#2167aa"/>
+<text x="594" y="223" font-weight="700" text-anchor="end" font-size="19" fill="#2167aa">233.98</text>
+<rect x="662.00" y="202" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="662.00" y="202" width="236.77" height="26" fill="#007265"/>
+<text x="1054" y="223" font-weight="700" text-anchor="end" font-size="19" fill="#007265">143.01</text>
+<text x="34" y="274" font-weight="700" text-anchor="start" font-size="19" fill="#122e41">Channel4</text>
+<rect x="202.00" y="254" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="202.00" y="254" width="262.44" height="26" fill="#2167aa"/>
+<text x="594" y="275" font-weight="700" text-anchor="end" font-size="19" fill="#2167aa">228.98</text>
+<rect x="662.00" y="254" width="298.00" height="26" fill="#e8f0f4"/>
+<rect x="662.00" y="254" width="254.16" height="26" fill="#007265"/>
+<text x="1054" y="275" font-weight="700" text-anchor="end" font-size="19" fill="#007265">153.52</text>
+<rect x="34.00" y="318" width="1022.00" height="1" fill="#cad9e0"/>
+<text x="34" y="365" font-weight="700" text-anchor="start" font-size="21" fill="#122e41">한 요청의 첫 토큰까지 걸린 평균 시간</text>
+<rect x="556.00" y="350" width="15.00" height="15" fill="#596f8e"/>
+<text x="580" y="364" font-weight="400" text-anchor="start" font-size="16" fill="#486073">프롬프트 처리 전</text>
+<rect x="768.00" y="350" width="15.00" height="15" fill="#c46724"/>
+<text x="792" y="364" font-weight="400" text-anchor="start" font-size="16" fill="#486073">처리 시작 후 첫 ID 수신까지</text>
+<text x="34" y="411" font-weight="700" text-anchor="start" font-size="18" fill="#122e41">Spread4</text>
+<rect x="202.00" y="392" width="540.00" height="23" fill="#e8f0f4"/>
+<rect x="202.00" y="392" width="333.82" height="23" fill="#596f8e"/>
+<rect x="535.82" y="392" width="21.40" height="23" fill="#c46724"/>
+<text x="1054" y="411" font-weight="400" text-anchor="end" font-size="18" fill="#122e41">21.64 + 1.39 ≈ 23.02초</text>
+<text x="34" y="458" font-weight="700" text-anchor="start" font-size="18" fill="#122e41">Blend4</text>
+<rect x="202.00" y="439" width="540.00" height="23" fill="#e8f0f4"/>
+<rect x="202.00" y="439" width="344.15" height="23" fill="#596f8e"/>
+<rect x="546.15" y="439" width="17.59" height="23" fill="#c46724"/>
+<text x="1054" y="458" font-weight="400" text-anchor="end" font-size="18" fill="#122e41">22.31 + 1.14 ≈ 23.45초</text>
+<text x="34" y="505" font-weight="700" text-anchor="start" font-size="18" fill="#122e41">Channel4</text>
+<rect x="202.00" y="486" width="540.00" height="23" fill="#e8f0f4"/>
+<rect x="202.00" y="486" width="332.58" height="23" fill="#596f8e"/>
+<rect x="534.58" y="486" width="20.70" height="23" fill="#c46724"/>
+<text x="1054" y="505" font-weight="400" text-anchor="end" font-size="18" fill="#122e41">21.56 + 1.34 ≈ 22.90초</text>
+<text x="34" y="570" font-weight="400" text-anchor="start" font-size="17" fill="#486073">대기는 각 과제를 한꺼번에 제출한 시점부터 측정했다. 생성 길이는 가중치마다 다르다.</text>
+</g></svg>

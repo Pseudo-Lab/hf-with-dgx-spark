@@ -1,0 +1,3724 @@
+{
+  "base": "2755813040e6e56acba58368a4b863ed8b84b692177050d90aa48f85ff6f629b",
+  "commit": "a0ecc1c19817b3f444268a8fc01eaf3f0803851c",
+  "index": "f9cd25a01d424a72c91fdc86e484037ca576c1b73662d658783699edc9c534fb",
+  "new": [
+    {
+      "checkpoint": "as_shipped",
+      "cold": {
+        "32768": {
+          "ttft": 8.11,
+          "verified": true
+        },
+        "8192": {
+          "ttft": 1.977,
+          "verified": true
+        }
+      },
+      "comparison": "sparkmodelbench-v1",
+      "concurrency": {
+        "1": {
+          "input_tokens": [
+            155,
+            153,
+            152
+          ],
+          "rate": 57.163,
+          "rates": [
+            57.163,
+            53.1,
+            57.168
+          ],
+          "stream": 59.601,
+          "ttft": 0.228,
+          "wall": [
+            4.4784,
+            4.821057,
+            4.478053
+          ]
+        },
+        "2": {
+          "input_tokens": [
+            152,
+            152,
+            155,
+            154,
+            153,
+            152
+          ],
+          "rate": 84.031,
+          "rates": [
+            84.031,
+            86.286,
+            81.196
+          ],
+          "stream": 43.931,
+          "ttft": 0.22,
+          "wall": [
+            6.093006,
+            5.93374,
+            6.305731
+          ]
+        },
+        "4": {
+          "input_tokens": [
+            151,
+            157,
+            153,
+            152,
+            153,
+            155,
+            152,
+            155,
+            150,
+            156,
+            152,
+            153
+          ],
+          "rate": 123.672,
+          "rates": [
+            128.073,
+            123.672,
+            118.359
+          ],
+          "stream": 32.077,
+          "ttft": 0.286,
+          "wall": [
+            7.99541,
+            8.279944,
+            8.651675
+          ]
+        },
+        "8": {
+          "input_tokens": [
+            154,
+            150,
+            149,
+            156,
+            152,
+            154,
+            154,
+            155,
+            153,
+            154,
+            157,
+            153,
+            153,
+            156,
+            156,
+            157,
+            156,
+            149,
+            153,
+            155,
+            155,
+            155,
+            154,
+            156
+          ],
+          "rate": 178.668,
+          "rates": [
+            175.941,
+            179.89,
+            178.668
+          ],
+          "stream": 23.495,
+          "ttft": 0.379,
+          "wall": [
+            11.640246,
+            11.384719,
+            11.46257
+          ]
+        }
+      },
+      "date": "2026-12-21",
+      "decode": {
+        "code": {
+          "passed": 5,
+          "rate": 59.734,
+          "tokens": 7066
+        },
+        "prose": {
+          "passed": 5,
+          "rate": 53.012,
+          "tokens": 1730
+        },
+        "structured": {
+          "passed": 5,
+          "rate": 62.789,
+          "tokens": 997
+        }
+      },
+      "files": {
+        "concurrency": "9f3795b67d48d35490c5728f56d462e36aad7666acce3007d98bc1d2b301de7a",
+        "entry": "d9e5b486ffa49397512d3596759ec727632760b8bb2214828a8c157c59ca093b",
+        "result": "42416bc27497f39df18dacfc9599ab9b95ef9e9e6faf03a5e37501f3fcb721c4"
+      },
+      "id": "qwen4-35b-a3b-runtimenotes-vllm-mtp-20261221",
+      "kv": "fp8",
+      "nll": {
+        "long_32k": 0.608073,
+        "short": 1.316542
+      },
+      "package": "qwen4-35b-a3b-runtimenotes-vllm-mtp",
+      "passed": [
+        0,
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "selected": true,
+      "source": "rounds",
+      "suite": "8077f15f3a459d0cd780d704a9a595289e750675",
+      "target": "native",
+      "tp": 1,
+      "vendor": "Runtime Notes"
+    },
+    {
+      "checkpoint": "modified",
+      "cold": {
+        "32768": {
+          "ttft": 4.309,
+          "verified": true
+        },
+        "8192": {
+          "ttft": 1.042,
+          "verified": true
+        }
+      },
+      "comparison": "sparkmodelbench-v1",
+      "concurrency": {
+        "1": {
+          "input_tokens": [
+            155,
+            153,
+            152
+          ],
+          "rate": 150.321,
+          "rates": [
+            134.044,
+            157.816,
+            150.321
+          ],
+          "stream": 161.077,
+          "ttft": 0.119,
+          "wall": [
+            1.909826,
+            1.622143,
+            1.703026
+          ]
+        },
+        "2": {
+          "input_tokens": [
+            152,
+            152,
+            155,
+            154,
+            153,
+            152
+          ],
+          "rate": 186.733,
+          "rates": [
+            186.733,
+            182.847,
+            193.277
+          ],
+          "stream": 100.9,
+          "ttft": 0.136,
+          "wall": [
+            2.741877,
+            2.800152,
+            2.649054
+          ]
+        },
+        "4": {
+          "input_tokens": [
+            151,
+            157,
+            153,
+            152,
+            153,
+            155,
+            152,
+            155,
+            150,
+            156,
+            152,
+            153
+          ],
+          "rate": 273.417,
+          "rates": [
+            273.417,
+            247.368,
+            302.311
+          ],
+          "stream": 77.197,
+          "ttft": 0.163,
+          "wall": [
+            3.745192,
+            4.139578,
+            3.387237
+          ]
+        },
+        "8": {
+          "input_tokens": [
+            154,
+            150,
+            149,
+            156,
+            152,
+            154,
+            154,
+            155,
+            153,
+            154,
+            157,
+            153,
+            153,
+            156,
+            156,
+            157,
+            156,
+            149,
+            153,
+            155,
+            155,
+            155,
+            154,
+            156
+          ],
+          "rate": 373.207,
+          "rates": [
+            402.02,
+            373.207,
+            369.764
+          ],
+          "stream": 50.795,
+          "ttft": 0.219,
+          "wall": [
+            5.094268,
+            5.487577,
+            5.53867
+          ]
+        }
+      },
+      "date": "2026-12-20",
+      "decode": {
+        "code": {
+          "passed": 2,
+          "rate": 178.375,
+          "tokens": 8192
+        },
+        "prose": {
+          "passed": 5,
+          "rate": 115.275,
+          "tokens": 1600
+        },
+        "structured": {
+          "passed": 5,
+          "rate": 295.513,
+          "tokens": 1099
+        }
+      },
+      "files": {
+        "concurrency": "934a120ce20ed1a869f8dbec87f17c8f89d20c7cf5c00db90373187036432bb2",
+        "entry": "8af571b025878849942c9017c7cc68332c593a793b83abf2bbc9cd66d9378dd2",
+        "result": "f0652bb67f8e67684c98c4eb00eb8d8d05e408290a0470e653c511649b3b6582"
+      },
+      "id": "qwen4-35b-a3b-sparkles-12bbc09-dgx-spark-tp1",
+      "kv": "nvfp4",
+      "nll": {
+        "long_32k": 0.616852,
+        "short": 1.322225
+      },
+      "package": "devteapot/sparkles",
+      "passed": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "selected": false,
+      "source": "rounds",
+      "suite": "eea6c278c8195e219cff76e1f59881af25932d15",
+      "target": "reduced",
+      "tp": 1,
+      "vendor": "devteapot"
+    },
+    {
+      "checkpoint": "modified",
+      "cold": {
+        "32768": {
+          "ttft": 4.52,
+          "verified": true
+        },
+        "8192": {
+          "ttft": 1.128,
+          "verified": true
+        }
+      },
+      "comparison": "sparkmodelbench-v1",
+      "concurrency": {
+        "1": {
+          "input_tokens": [
+            155,
+            153,
+            152
+          ],
+          "rate": 137.895,
+          "rates": [
+            151.153,
+            137.895,
+            134.128
+          ],
+          "stream": 148.474,
+          "ttft": 0.138,
+          "wall": [
+            1.693649,
+            1.856485,
+            1.90863
+          ]
+        },
+        "2": {
+          "input_tokens": [
+            152,
+            152,
+            155,
+            154,
+            153,
+            152
+          ],
+          "rate": 200.088,
+          "rates": [
+            216.961,
+            200.088,
+            195.185
+          ],
+          "stream": 110.857,
+          "ttft": 0.156,
+          "wall": [
+            2.359869,
+            2.558873,
+            2.623158
+          ]
+        },
+        "4": {
+          "input_tokens": [
+            151,
+            157,
+            153,
+            152,
+            153,
+            155,
+            152,
+            155,
+            150,
+            156,
+            152,
+            153
+          ],
+          "rate": 290.753,
+          "rates": [
+            277.074,
+            292.132,
+            290.753
+          ],
+          "stream": 85.434,
+          "ttft": 0.188,
+          "wall": [
+            3.695766,
+            3.505264,
+            3.52189
+          ]
+        },
+        "8": {
+          "input_tokens": [
+            154,
+            150,
+            149,
+            156,
+            152,
+            154,
+            154,
+            155,
+            153,
+            154,
+            157,
+            153,
+            153,
+            156,
+            156,
+            157,
+            156,
+            149,
+            153,
+            155,
+            155,
+            155,
+            154,
+            156
+          ],
+          "rate": 380.119,
+          "rates": [
+            380.119,
+            370.671,
+            384.648
+          ],
+          "stream": 51.324,
+          "ttft": 0.248,
+          "wall": [
+            5.387792,
+            5.525109,
+            5.324345
+          ]
+        }
+      },
+      "date": "2026-12-19",
+      "decode": {
+        "code": {
+          "passed": 5,
+          "rate": 181.685,
+          "tokens": 4742
+        },
+        "prose": {
+          "passed": 5,
+          "rate": 113.055,
+          "tokens": 1875
+        },
+        "structured": {
+          "passed": 5,
+          "rate": 298.334,
+          "tokens": 997
+        }
+      },
+      "files": {
+        "concurrency": "c460a6d675eee0c4c734756d32fbac9ba56d1fc9484d33844a6953a80ea65254",
+        "entry": "493cc9c0348192ded4b2771c3d4780995c4d7ae29f1d6325be6efd84c6269470",
+        "result": "3009a7d25247e8121db619460c207dd1c1e0ea1cdc361aadf71aed4b7631db46"
+      },
+      "id": "qwen4-35b-a3b-sparkles-58ddf88-dgx-spark-tp1",
+      "kv": "nvfp4",
+      "nll": {
+        "long_32k": 0.617367,
+        "short": 1.324506
+      },
+      "package": "devteapot/sparkles",
+      "passed": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "selected": false,
+      "source": "rounds",
+      "suite": "665391d2f289de89049ed81269ea4897a2c8c520",
+      "target": "reduced",
+      "tp": 1,
+      "vendor": "devteapot"
+    },
+    {
+      "checkpoint": "modified",
+      "cold": {
+        "32768": {
+          "ttft": 4.27,
+          "verified": true
+        },
+        "8192": {
+          "ttft": 1.039,
+          "verified": true
+        }
+      },
+      "comparison": "sparkmodelbench-v1",
+      "concurrency": {
+        "1": {
+          "input_tokens": [
+            155,
+            153,
+            152
+          ],
+          "rate": 153.729,
+          "rates": [
+            153.729,
+            130.338,
+            159.543
+          ],
+          "stream": 169.028,
+          "ttft": 0.117,
+          "wall": [
+            1.665268,
+            1.964119,
+            1.604581
+          ]
+        },
+        "2": {
+          "input_tokens": [
+            152,
+            152,
+            155,
+            154,
+            153,
+            152
+          ],
+          "rate": 213.222,
+          "rates": [
+            213.222,
+            216.575,
+            205.094
+          ],
+          "stream": 113.087,
+          "ttft": 0.128,
+          "wall": [
+            2.401258,
+            2.36408,
+            2.496422
+          ]
+        },
+        "4": {
+          "input_tokens": [
+            151,
+            157,
+            153,
+            152,
+            153,
+            155,
+            152,
+            155,
+            150,
+            156,
+            152,
+            153
+          ],
+          "rate": 280.784,
+          "rates": [
+            280.784,
+            300.021,
+            264.163
+          ],
+          "stream": 83.829,
+          "ttft": 0.162,
+          "wall": [
+            3.646932,
+            3.413097,
+            3.87639
+          ]
+        },
+        "8": {
+          "input_tokens": [
+            154,
+            150,
+            149,
+            156,
+            152,
+            154,
+            154,
+            155,
+            153,
+            154,
+            157,
+            153,
+            153,
+            156,
+            156,
+            157,
+            156,
+            149,
+            153,
+            155,
+            155,
+            155,
+            154,
+            156
+          ],
+          "rate": 384.673,
+          "rates": [
+            400.474,
+            375.472,
+            384.673
+          ],
+          "stream": 51.691,
+          "ttft": 0.211,
+          "wall": [
+            5.113936,
+            5.45447,
+            5.323996
+          ]
+        }
+      },
+      "date": "2026-12-20",
+      "decode": {
+        "code": {
+          "passed": 4,
+          "rate": 178.385,
+          "tokens": 4849
+        },
+        "prose": {
+          "passed": 5,
+          "rate": 112.581,
+          "tokens": 1968
+        },
+        "structured": {
+          "passed": 5,
+          "rate": 294.494,
+          "tokens": 1099
+        }
+      },
+      "files": {
+        "concurrency": "d54a6ed4c3f7c78e2bf7e8e7dd95b99be93652f38e9868221d94621f5a3150d8",
+        "entry": "aea77ed44fbbf3081cf89d1087ba3081e0ec5098bf1d52be5970c4cbeb9345d1",
+        "result": "7908caf48e8fdf7d7afc5e0df408653da79d671ce67ac3a38deac2276a9bba8f"
+      },
+      "id": "qwen4-35b-a3b-sparkles-v310-dgx-spark-tp1",
+      "kv": "nvfp4",
+      "nll": {
+        "long_32k": 0.616914,
+        "short": 1.322844
+      },
+      "package": "devteapot/sparkles",
+      "passed": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "selected": false,
+      "source": "rounds",
+      "suite": "afc6d6c4f4b07798faf7300ec54e8f437cd1d74a",
+      "target": "reduced",
+      "tp": 1,
+      "vendor": "devteapot"
+    },
+    {
+      "checkpoint": "modified",
+      "cold": {
+        "32768": {
+          "ttft": 3.773,
+          "verified": true
+        },
+        "8192": {
+          "ttft": 0.916,
+          "verified": true
+        }
+      },
+      "comparison": "sparkmodelbench-v1",
+      "concurrency": {
+        "1": {
+          "input_tokens": [
+            155,
+            153,
+            152
+          ],
+          "rate": 141.444,
+          "rates": [
+            141.444,
+            127.627,
+            145.703
+          ],
+          "stream": 155.524,
+          "ttft": 0.132,
+          "wall": [
+            1.80991,
+            2.005848,
+            1.756999
+          ]
+        },
+        "2": {
+          "input_tokens": [
+            152,
+            152,
+            155,
+            154,
+            153,
+            152
+          ],
+          "rate": 194.788,
+          "rates": [
+            198.932,
+            194.788,
+            180.791
+          ],
+          "stream": 108.181,
+          "ttft": 0.151,
+          "wall": [
+            2.573746,
+            2.6285,
+            2.832006
+          ]
+        },
+        "4": {
+          "input_tokens": [
+            151,
+            157,
+            153,
+            152,
+            153,
+            155,
+            152,
+            155,
+            150,
+            156,
+            152,
+            153
+          ],
+          "rate": 294.451,
+          "rates": [
+            309.966,
+            294.451,
+            291.474
+          ],
+          "stream": 82.583,
+          "ttft": 0.184,
+          "wall": [
+            3.303584,
+            3.477654,
+            3.513174
+          ]
+        },
+        "8": {
+          "input_tokens": [
+            154,
+            150,
+            149,
+            156,
+            152,
+            154,
+            154,
+            155,
+            153,
+            154,
+            157,
+            153,
+            153,
+            156,
+            156,
+            157,
+            156,
+            149,
+            153,
+            155,
+            155,
+            155,
+            154,
+            156
+          ],
+          "rate": 372.499,
+          "rates": [
+            370.858,
+            376.194,
+            372.499
+          ],
+          "stream": 49.653,
+          "ttft": 0.238,
+          "wall": [
+            5.522324,
+            5.443995,
+            5.497996
+          ]
+        }
+      },
+      "date": "2026-12-20",
+      "decode": {
+        "code": {
+          "passed": 5,
+          "rate": 188.847,
+          "tokens": 5797
+        },
+        "prose": {
+          "passed": 5,
+          "rate": 108.372,
+          "tokens": 1248
+        },
+        "structured": {
+          "passed": 5,
+          "rate": 284.926,
+          "tokens": 1099
+        }
+      },
+      "files": {
+        "concurrency": "a6d904de937e00cbec16d561f0b7c5eaa2793e44fe1c2bc10719dc24c0a17046",
+        "entry": "b58bda12a87faed8a1008f5a760c37298e76583d0206145502292ec8553d7c25",
+        "result": "5d238a81edeac7dac8d4dba0c83143fcdf56b003df7fbae8248fdd13469048d7"
+      },
+      "id": "qwen4-35b-a3b-sparkles-v340-dgx-spark-tp1",
+      "kv": "nvfp4",
+      "nll": {
+        "long_32k": 0.616393,
+        "short": 1.326371
+      },
+      "package": "devteapot/sparkles",
+      "passed": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "selected": true,
+      "source": "rounds",
+      "suite": "1e3dfb2950a02f1c25368d3a244e71664df6cb62",
+      "target": "reduced",
+      "tp": 1,
+      "vendor": "devteapot"
+    }
+  ],
+  "plan": "93538adaee3c3f03f4031d0d6b176478f2ea9b410fe8c5a9b1b01fbd178bf4cc",
+  "reads": {
+    "qwen4-35b-a3b-aarsh21-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5303.304,
+          "ttft_s": 6.179
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32640,
+            32640,
+            32640
+          ],
+          "tokens_s": 419269.401,
+          "ttft_s": 0.078
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6273.654,
+          "ttft_s": 1.306
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            6528,
+            6528,
+            6528
+          ],
+          "tokens_s": 24672.469,
+          "ttft_s": 0.332
+        }
+      }
+    },
+    "qwen4-35b-a3b-aktor-basalt-rc2": {},
+    "qwen4-35b-a3b-aldrise-v59": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7974.717,
+          "ttft_s": 4.109
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1888210.211,
+          "ttft_s": 0.017
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7884.413,
+          "ttft_s": 1.039
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 513959.47,
+          "ttft_s": 0.016
+        }
+      }
+    },
+    "qwen4-35b-a3b-aldrise-v592": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9992.209,
+          "ttft_s": 3.279
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1197310.728,
+          "ttft_s": 0.027
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9685.791,
+          "ttft_s": 0.846
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 325790.416,
+          "ttft_s": 0.025
+        }
+      }
+    },
+    "qwen4-35b-a3b-aldrise-v80": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 15046.246,
+          "ttft_s": 2.178
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 7332289.103,
+          "ttft_s": 0.004
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 14012.425,
+          "ttft_s": 0.585
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 3013980.868,
+          "ttft_s": 0.003
+        }
+      }
+    },
+    "qwen4-35b-a3b-aldrise-v81": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 15662.903,
+          "ttft_s": 2.092
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 6523591.479,
+          "ttft_s": 0.005
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 15115.284,
+          "ttft_s": 0.542
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 2106995.885,
+          "ttft_s": 0.004
+        }
+      }
+    },
+    "qwen4-35b-a3b-alssndr0-sglang": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3889.419,
+          "ttft_s": 8.425
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            24576,
+            24576,
+            24576
+          ],
+          "tokens_s": 15240.413,
+          "ttft_s": 2.15
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3802.523,
+          "ttft_s": 2.154
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3797.614,
+          "ttft_s": 2.157
+        }
+      }
+    },
+    "qwen4-35b-a3b-alssndr0-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6193.7,
+          "ttft_s": 5.291
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32256,
+            32256,
+            32256
+          ],
+          "tokens_s": 218069.531,
+          "ttft_s": 0.15
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6057.294,
+          "ttft_s": 1.352
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8064,
+            8064,
+            8064
+          ],
+          "tokens_s": 92147.445,
+          "ttft_s": 0.089
+        }
+      }
+    },
+    "qwen4-35b-a3b-atlas-pr483-maplepaladin73": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5420.089,
+          "ttft_s": 6.046
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 387759.449,
+          "ttft_s": 0.085
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5327.936,
+          "ttft_s": 1.538
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 105660.961,
+          "ttft_s": 0.078
+        }
+      }
+    },
+    "qwen4-35b-a3b-beastllama-cyberfrost-r7-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5351.809,
+          "ttft_s": 6.123
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5297.389,
+          "ttft_s": 6.186
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5704.136,
+          "ttft_s": 1.436
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5535.906,
+          "ttft_s": 1.48
+        }
+      }
+    },
+    "qwen4-35b-a3b-beastllama-cyberfrost-r8-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3813.139,
+          "ttft_s": 8.593
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 343016.257,
+          "ttft_s": 0.096
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3784.367,
+          "ttft_s": 2.165
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 110773.059,
+          "ttft_s": 0.074
+        }
+      }
+    },
+    "qwen4-35b-a3b-blackwellboy-basalt": {},
+    "qwen4-35b-a3b-brane-cuda-v7": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4948.157,
+          "ttft_s": 6.622
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 437659.441,
+          "ttft_s": 0.075
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5147.507,
+          "ttft_s": 1.591
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 129932.75,
+          "ttft_s": 0.063
+        }
+      }
+    },
+    "qwen4-35b-a3b-cfkydev-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6415.145,
+          "ttft_s": 5.108
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            28672,
+            28672,
+            28672
+          ],
+          "tokens_s": 52343.041,
+          "ttft_s": 0.626
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6634.439,
+          "ttft_s": 1.235
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            4096,
+            4096,
+            4096
+          ],
+          "tokens_s": 14017.892,
+          "ttft_s": 0.584
+        }
+      }
+    },
+    "qwen4-35b-a3b-coolcrisys-llamacpp": {},
+    "qwen4-35b-a3b-diffbot-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 6910.195,
+          "ttft_s": 4.742
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 285661.979,
+          "ttft_s": 0.115
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 6422.65,
+          "ttft_s": 1.275
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 25834.529,
+          "ttft_s": 0.317
+        }
+      }
+    },
+    "qwen4-35b-a3b-gsq-rco-iq3-xxs-mtp": {},
+    "qwen4-35b-a3b-kindling-tessera": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3754.296,
+          "ttft_s": 8.728
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 606646.302,
+          "ttft_s": 0.054
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3666.515,
+          "ttft_s": 2.234
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 162814.27,
+          "ttft_s": 0.05
+        }
+      }
+    },
+    "qwen4-35b-a3b-kindling-tessera-v060": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3649.619,
+          "ttft_s": 8.978
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 527189.652,
+          "ttft_s": 0.062
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3582.631,
+          "ttft_s": 2.287
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 142410.124,
+          "ttft_s": 0.058
+        }
+      }
+    },
+    "qwen4-35b-a3b-kindlingai-tessera-v080-bit350": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4773.976,
+          "ttft_s": 6.864
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 646656.01,
+          "ttft_s": 0.051
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4681.806,
+          "ttft_s": 1.75
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 173998.003,
+          "ttft_s": 0.047
+        }
+      }
+    },
+    "qwen4-35b-a3b-kindlingai-tessera-v080-bit350-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5583.859,
+          "ttft_s": 5.868
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 827328.503,
+          "ttft_s": 0.04
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5446.635,
+          "ttft_s": 1.504
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 240220.515,
+          "ttft_s": 0.034
+        }
+      }
+    },
+    "qwen4-35b-a3b-kindlingai-tessera-v080-k4-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6986.231,
+          "ttft_s": 4.69
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 453825.273,
+          "ttft_s": 0.072
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7113.383,
+          "ttft_s": 1.152
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 139936.113,
+          "ttft_s": 0.059
+        }
+      }
+    },
+    "qwen4-35b-a3b-lex4-v3": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5928.057,
+          "ttft_s": 5.528
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 364032.262,
+          "ttft_s": 0.09
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5721.593,
+          "ttft_s": 1.432
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 93456.238,
+          "ttft_s": 0.088
+        }
+      }
+    },
+    "qwen4-35b-a3b-lex4-v3-mma16": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7087.515,
+          "ttft_s": 4.623
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 367383.091,
+          "ttft_s": 0.089
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6828.146,
+          "ttft_s": 1.2
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 95418.914,
+          "ttft_s": 0.086
+        }
+      }
+    },
+    "qwen4-35b-a3b-lex4-v3-mma21": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 8473.452,
+          "ttft_s": 3.867
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 422415.016,
+          "ttft_s": 0.078
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 8353.737,
+          "ttft_s": 0.981
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 104986.608,
+          "ttft_s": 0.078
+        }
+      }
+    },
+    "qwen4-35b-a3b-maxrio9-basalt": {},
+    "qwen4-35b-a3b-miaai-tf-fp8": {},
+    "qwen4-35b-a3b-michaels1011-llamacpp": {},
+    "qwen4-35b-a3b-myllmbox-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5849.431,
+          "ttft_s": 5.602
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32256,
+            32256,
+            32256
+          ],
+          "tokens_s": 194378.863,
+          "ttft_s": 0.169
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5652.205,
+          "ttft_s": 1.449
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8064,
+            8064,
+            8064
+          ],
+          "tokens_s": 72755.693,
+          "ttft_s": 0.113
+        }
+      }
+    },
+    "qwen4-35b-a3b-nosia": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4614.676,
+          "ttft_s": 7.101
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 495816.248,
+          "ttft_s": 0.066
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4415.601,
+          "ttft_s": 1.855
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 188269.903,
+          "ttft_s": 0.044
+        }
+      }
+    },
+    "qwen4-35b-a3b-nosia-v2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4625.354,
+          "ttft_s": 7.084
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 478099.74,
+          "ttft_s": 0.069
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4417.637,
+          "ttft_s": 1.854
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 186631.43,
+          "ttft_s": 0.044
+        }
+      }
+    },
+    "qwen4-35b-a3b-nosia-v3": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5081.563,
+          "ttft_s": 6.448
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 486200.961,
+          "ttft_s": 0.067
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4826.469,
+          "ttft_s": 1.697
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 183323.636,
+          "ttft_s": 0.045
+        }
+      }
+    },
+    "qwen4-35b-a3b-picom-sglang-bf16kv": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 3955.482,
+          "ttft_s": 8.284
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 3964.245,
+          "ttft_s": 8.266
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 3982.567,
+          "ttft_s": 2.057
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 3970.398,
+          "ttft_s": 2.063
+        }
+      }
+    },
+    "qwen4-35b-a3b-prestonlogan-v180-hibana-fast": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6457.899,
+          "ttft_s": 5.074
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32704,
+            32704,
+            32704
+          ],
+          "tokens_s": 426661.111,
+          "ttft_s": 0.077
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6584.849,
+          "ttft_s": 1.244
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8128,
+            8128,
+            8128
+          ],
+          "tokens_s": 120013.478,
+          "ttft_s": 0.068
+        }
+      }
+    },
+    "qwen4-35b-a3b-prestonlogan-v180-standard": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 5718.504,
+          "ttft_s": 5.73
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 456099.326,
+          "ttft_s": 0.072
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 5587.663,
+          "ttft_s": 1.466
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 124061.061,
+          "ttft_s": 0.066
+        }
+      }
+    },
+    "qwen4-35b-a3b-prestonlogan-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4711.091,
+          "ttft_s": 6.956
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 353713.299,
+          "ttft_s": 0.093
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4792.072,
+          "ttft_s": 1.709
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 51319.639,
+          "ttft_s": 0.16
+        }
+      }
+    },
+    "qwen4-35b-a3b-project-maya-128-udq4-mtp": {},
+    "qwen4-35b-a3b-rad": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4476.622,
+          "ttft_s": 7.32
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 755127.437,
+          "ttft_s": 0.043
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4403.129,
+          "ttft_s": 1.86
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 188734.017,
+          "ttft_s": 0.043
+        }
+      }
+    },
+    "qwen4-35b-a3b-rad-v066": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6199.724,
+          "ttft_s": 5.285
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 758272.782,
+          "ttft_s": 0.043
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6385.314,
+          "ttft_s": 1.283
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 185452.652,
+          "ttft_s": 0.044
+        }
+      }
+    },
+    "qwen4-35b-a3b-rad-v077": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6695.894,
+          "ttft_s": 4.894
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 749754.033,
+          "ttft_s": 0.044
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6826.109,
+          "ttft_s": 1.2
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 182210.458,
+          "ttft_s": 0.045
+        }
+      }
+    },
+    "qwen4-35b-a3b-rad-v077-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4266.392,
+          "ttft_s": 7.68
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 736343.004,
+          "ttft_s": 0.045
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4203.854,
+          "ttft_s": 1.949
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 194123.223,
+          "ttft_s": 0.042
+        }
+      }
+    },
+    "qwen4-35b-a3b-runtimenotes-vllm-dflash": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4140.362,
+          "ttft_s": 7.914
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 195595.986,
+          "ttft_s": 0.168
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4193.48,
+          "ttft_s": 1.954
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 21549.842,
+          "ttft_s": 0.38
+        }
+      }
+    },
+    "qwen4-35b-a3b-runtimenotes-vllm-mtp": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4031.865,
+          "ttft_s": 8.127
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 118220.487,
+          "ttft_s": 0.277
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 4120.865,
+          "ttft_s": 1.988
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            null,
+            null,
+            null
+          ],
+          "tokens_s": 21171.679,
+          "ttft_s": 0.387
+        }
+      }
+    },
+    "qwen4-35b-a3b-runtimenotes-vllm-mtp-20261221": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4040.319,
+          "ttft_s": 8.11
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            31680,
+            31680,
+            31680
+          ],
+          "tokens_s": 119701.768,
+          "ttft_s": 0.274
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4143.08,
+          "ttft_s": 1.977
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            6336,
+            6336,
+            6336
+          ],
+          "tokens_s": 21417.385,
+          "ttft_s": 0.382
+        }
+      }
+    },
+    "qwen4-35b-a3b-sfxnz-fp8-dflash2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6457.855,
+          "ttft_s": 5.074
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            31616,
+            31616,
+            31616
+          ],
+          "tokens_s": 112526.313,
+          "ttft_s": 0.291
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6880.484,
+          "ttft_s": 1.191
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            7296,
+            7296,
+            7296
+          ],
+          "tokens_s": 34422.916,
+          "ttft_s": 0.238
+        }
+      }
+    },
+    "qwen4-35b-a3b-sfxnz-fp8-mtp": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6326.136,
+          "ttft_s": 5.18
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32640,
+            32640,
+            32640
+          ],
+          "tokens_s": 324763.623,
+          "ttft_s": 0.101
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6870.61,
+          "ttft_s": 1.192
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            7616,
+            7616,
+            7616
+          ],
+          "tokens_s": 45252.418,
+          "ttft_s": 0.181
+        }
+      }
+    },
+    "qwen4-35b-a3b-sojufx-sglang": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4129.277,
+          "ttft_s": 7.936
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4115.76,
+          "ttft_s": 7.962
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4064.633,
+          "ttft_s": 2.015
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3940.978,
+          "ttft_s": 2.079
+        }
+      }
+    },
+    "qwen4-35b-a3b-sojufx-sglang-fast": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4020.765,
+          "ttft_s": 8.15
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            24576,
+            24576,
+            24576
+          ],
+          "tokens_s": 15235.084,
+          "ttft_s": 2.151
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3925.141,
+          "ttft_s": 2.087
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3806.948,
+          "ttft_s": 2.152
+        }
+      }
+    },
+    "qwen4-35b-a3b-sojufx-sglang-v2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4221.943,
+          "ttft_s": 7.761
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4201.282,
+          "ttft_s": 7.8
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4142.368,
+          "ttft_s": 1.978
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4032.21,
+          "ttft_s": 2.032
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkles-12bbc09-dgx-spark-tp1": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7604.097,
+          "ttft_s": 4.309
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1054684.734,
+          "ttft_s": 0.031
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7861.917,
+          "ttft_s": 1.042
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 316537.867,
+          "ttft_s": 0.026
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkles-58ddf88-dgx-spark-tp1": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7249.694,
+          "ttft_s": 4.52
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32720,
+            32720,
+            32720
+          ],
+          "tokens_s": 376513.846,
+          "ttft_s": 0.087
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7259.477,
+          "ttft_s": 1.128
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8144,
+            8144,
+            8144
+          ],
+          "tokens_s": 112663.659,
+          "ttft_s": 0.073
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkles-v310-dgx-spark-tp1": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7674.122,
+          "ttft_s": 4.27
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1130515.784,
+          "ttft_s": 0.029
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7888.224,
+          "ttft_s": 1.039
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 318668.067,
+          "ttft_s": 0.026
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkles-v340-dgx-spark-tp1": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 8685.122,
+          "ttft_s": 3.773
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1507683.813,
+          "ttft_s": 0.022
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 8940.655,
+          "ttft_s": 0.916
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 456124.722,
+          "ttft_s": 0.018
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkqwen-spark": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5447.695,
+          "ttft_s": 6.015
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32752,
+            32752,
+            32752
+          ],
+          "tokens_s": 393486.719,
+          "ttft_s": 0.083
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5361.583,
+          "ttft_s": 1.528
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8176,
+            8176,
+            8176
+          ],
+          "tokens_s": 108418.587,
+          "ttft_s": 0.076
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkqwen-spark-091": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5701.0,
+          "ttft_s": 5.748
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32752,
+            32752,
+            32752
+          ],
+          "tokens_s": 405138.413,
+          "ttft_s": 0.081
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5437.575,
+          "ttft_s": 1.507
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8176,
+            8176,
+            8176
+          ],
+          "tokens_s": 108152.353,
+          "ttft_s": 0.076
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkqwen-spark-093": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 10846.0,
+          "ttft_s": 3.021
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 1216468.055,
+          "ttft_s": 0.027
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 10322.451,
+          "ttft_s": 0.794
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 337299.79,
+          "ttft_s": 0.024
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkqwen-strict": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4024.984,
+          "ttft_s": 8.141
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32752,
+            32752,
+            32752
+          ],
+          "tokens_s": 296068.741,
+          "ttft_s": 0.111
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3900.08,
+          "ttft_s": 2.1
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8176,
+            8176,
+            8176
+          ],
+          "tokens_s": 80969.419,
+          "ttft_s": 0.101
+        }
+      }
+    },
+    "qwen4-35b-a3b-sparkqwen-strict-093": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5257.108,
+          "ttft_s": 6.233
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 1253605.723,
+          "ttft_s": 0.026
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5107.347,
+          "ttft_s": 1.604
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 345260.673,
+          "ttft_s": 0.024
+        }
+      }
+    },
+    "qwen4-35b-a3b-strata-ultra-0176": {},
+    "qwen4-35b-a3b-swift-getaway": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9582.189,
+          "ttft_s": 3.42
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1513463.581,
+          "ttft_s": 0.022
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9320.063,
+          "ttft_s": 0.879
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 447797.092,
+          "ttft_s": 0.018
+        }
+      }
+    },
+    "qwen4-35b-a3b-tandemengine-0200-nvfp4": {},
+    "qwen4-35b-a3b-theapathy-flux-v130": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7174.205,
+          "ttft_s": 4.567
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 1460640.1,
+          "ttft_s": 0.022
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 7420.25,
+          "ttft_s": 1.104
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 420879.573,
+          "ttft_s": 0.019
+        }
+      }
+    },
+    "qwen4-35b-a3b-theapathy-flux-v132": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9172.899,
+          "ttft_s": 3.572
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 1396105.833,
+          "ttft_s": 0.023
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 9652.216,
+          "ttft_s": 0.849
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 382196.51,
+          "ttft_s": 0.021
+        }
+      }
+    },
+    "qwen4-35b-a3b-theapathy-flux-v133": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 11863.901,
+          "ttft_s": 2.762
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 1428608.798,
+          "ttft_s": 0.023
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 11690.615,
+          "ttft_s": 0.701
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 348254.899,
+          "ttft_s": 0.024
+        }
+      }
+    },
+    "qwen4-35b-a3b-tonyd2wild-tf": {},
+    "qwen4-35b-a3b-tortoise-v0114": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5010.624,
+          "ttft_s": 6.54
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1167242.546,
+          "ttft_s": 0.028
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4969.285,
+          "ttft_s": 1.649
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 358888.986,
+          "ttft_s": 0.023
+        }
+      }
+    },
+    "qwen4-35b-a3b-tortoise-v0115": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5164.544,
+          "ttft_s": 6.345
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1307842.746,
+          "ttft_s": 0.025
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5118.819,
+          "ttft_s": 1.6
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 413716.479,
+          "ttft_s": 0.02
+        }
+      }
+    },
+    "qwen4-35b-a3b-tortoise-v0119": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6131.252,
+          "ttft_s": 5.344
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1367783.946,
+          "ttft_s": 0.024
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5914.161,
+          "ttft_s": 1.385
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 437069.839,
+          "ttft_s": 0.019
+        }
+      }
+    },
+    "qwen4-35b-a3b-tortoise-v014": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3997.926,
+          "ttft_s": 8.196
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1496460.702,
+          "ttft_s": 0.022
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3796.088,
+          "ttft_s": 2.158
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 343091.678,
+          "ttft_s": 0.024
+        }
+      }
+    },
+    "qwen4-35b-a3b-tortoise-v016": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4027.93,
+          "ttft_s": 8.135
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1280950.706,
+          "ttft_s": 0.026
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3801.468,
+          "ttft_s": 2.155
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 361933.375,
+          "ttft_s": 0.023
+        }
+      }
+    },
+    "qwen4-35b-a3b-tortoise-v018": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4706.019,
+          "ttft_s": 6.963
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32767,
+            32767,
+            32767
+          ],
+          "tokens_s": 1255382.729,
+          "ttft_s": 0.026
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4577.403,
+          "ttft_s": 1.79
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8191,
+            8191,
+            8191
+          ],
+          "tokens_s": 368411.585,
+          "ttft_s": 0.022
+        }
+      }
+    },
+    "qwen4-35b-a3b-unsloth-udq4-xl-mtp": {},
+    "qwen4-35b-a3b-vade-v0210": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3744.478,
+          "ttft_s": 8.751
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 788830.043,
+          "ttft_s": 0.042
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 3664.765,
+          "ttft_s": 2.235
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 321898.699,
+          "ttft_s": 0.025
+        }
+      }
+    },
+    "qwen4-35b-a3b-vade-v030-default": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4529.572,
+          "ttft_s": 7.234
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 6047988.188,
+          "ttft_s": 0.005
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4550.042,
+          "ttft_s": 1.8
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 2985422.741,
+          "ttft_s": 0.003
+        }
+      }
+    },
+    "qwen4-35b-a3b-vade-v030-dflash2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4662.164,
+          "ttft_s": 7.028
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 6032400.589,
+          "ttft_s": 0.005
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4676.215,
+          "ttft_s": 1.752
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 3180124.224,
+          "ttft_s": 0.003
+        }
+      }
+    },
+    "qwen4-35b-a3b-vade-v030-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4929.411,
+          "ttft_s": 6.647
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 4549215.605,
+          "ttft_s": 0.007
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4909.214,
+          "ttft_s": 1.669
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 1520980.319,
+          "ttft_s": 0.005
+        }
+      }
+    },
+    "qwen4-35b-a3b-vade-v031-nvfp4-preview": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4156.568,
+          "ttft_s": 7.883
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 6151304.674,
+          "ttft_s": 0.005
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4162.454,
+          "ttft_s": 1.968
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 2791141.397,
+          "ttft_s": 0.003
+        }
+      }
+    },
+    "qwen4-35b-a3b-vade-v040-tp2": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4811.276,
+          "ttft_s": 6.811
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32768,
+            32768,
+            32768
+          ],
+          "tokens_s": 5935156.675,
+          "ttft_s": 0.006
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 4822.003,
+          "ttft_s": 1.699
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8192,
+            8192,
+            8192
+          ],
+          "tokens_s": 2150695.721,
+          "ttft_s": 0.004
+        }
+      }
+    },
+    "qwen4-35b-a3b-wiveb-vllm": {
+      "32768": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 6034.188,
+          "ttft_s": 5.43
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            32256,
+            32256,
+            32256
+          ],
+          "tokens_s": 156987.496,
+          "ttft_s": 0.209
+        }
+      },
+      "8192": {
+        "cold": {
+          "cached_tokens": [
+            0,
+            0,
+            0
+          ],
+          "tokens_s": 5752.789,
+          "ttft_s": 1.424
+        },
+        "warm_replay": {
+          "cached_tokens": [
+            8064,
+            8064,
+            8064
+          ],
+          "tokens_s": 54587.132,
+          "ttft_s": 0.15
+        }
+      }
+    },
+    "qwen4-35b-drowzeys-tf138": {}
+  },
+  "retired": [
+    "qwen4-35b-a3b-runtimenotes-vllm-mtp"
+  ]
+}

@@ -1,0 +1,1552 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+    "docs/check_hf_inline_load.py": "8b786f263622ecd05ba31577d2e3272eae5c48bb7744b6cdfcdf38cc9343b0db",
+    "kernels/gb10-qwen4-attention/CARD.md": "f143f0d2dbb76753e728d20e76e99e523989a0218c8256523da370175b4d6844",
+    "kernels/gb10-qwen4-attention/compile.sh": "e1e36fa8b51fdded7c547ebb68c3ac45318c9ba60e3582e966cfd8f7fccf829d",
+    "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "f917114a2a745240755b4170130a91df2358f126ac8655c0491c8a86b7f5639c",
+    "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/fused.py": "66b9b92184d87b6b258fc2823c2aeaa77da8f0b41f63dcce9e35f679dd52938a",
+    "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/chunk_scan.py": "1fe8cc52d0e152509b6e08db097435c3d2d7d553d254563214b397dca01d9a28",
+    "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/integration.py": "bfdcf8a8eae0ca7424b0fc61414cf0ec364014b036e4998d297371150adbc8ae",
+    "kernels/gb10-qwen4-lowbit/record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "kernels/gb10-qwen4-lowbit/accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "kernels/gb10-rmsnorm-gated/quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "kernels/gb10-rmsnorm-gated/benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea"
+  },
+  "repository": "huggingface-KREW/gb10-qwen4-attention",
+  "build": "93bd67ca84f68f59921eefa75e22c5c254eae4ab",
+  "files": {
+    "gb10-rmsnorm-gated": 10,
+    "gb10-qwen4-attention": 45,
+    "gb10-binary-draft": 10,
+    "gb10-qwen4-lowbit": 107
+  },
+  "loads": {
+    "version": {
+      "pin": 1,
+      "counts": {
+        "short": {
+          "card": {
+            "prepare": {},
+            "scan": {}
+          },
+          "generation": {
+            "prepare": {},
+            "scan": {}
+          }
+        },
+        "code": {
+          "card": {
+            "prepare": {
+              "fused_delta_inline": 30
+            },
+            "scan": {
+              "delta_scan": 30
+            }
+          },
+          "generation": {
+            "prepare": {
+              "fused_delta_inline": 30
+            },
+            "scan": {
+              "delta_scan": 30
+            }
+          }
+        }
+      },
+      "forward": {
+        "short": {
+          "shape": [
+            1,
+            1,
+            248320
+          ],
+          "length": 49,
+          "logits": "263bb411189326f887499a30cee84263e7a81f42375e792727bf2d8109652c29",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "845affc89182ec1d5735b9f42b95e56823a2fbc5165da3ef67c213eaf26b79e8"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "d8399ec0f630753ba9df9abbbb6f5244181bc0f64a888d4f887f211d346b148b"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "80d87937c99e63d1ad0f84f1582596e29fa69836049acae0e3d5ba7fd80dfe8e"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 250880,
+              "sha256": "77162c5dce318714068857f9884d60988d6cfc441cabb5ac51391fcd198e0126"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 250880,
+              "sha256": "ca04557b9b0011f0d734754d5a3dccc8c7530eddd0c96f6ab3c3e94af2eb8958"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 16640,
+              "sha256": "ff32fcb5b07a72036671a9fee25cfde7bb9dc2b735ab1137c25b8be085e932eb"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "62af25e77a983620ddee5ba9a6ce985922d1f3751d6c72d4052c6e62e682b361"
+            }
+          }
+        },
+        "code": {
+          "shape": [
+            1,
+            1,
+            248320
+          ],
+          "length": 847,
+          "logits": "378261c1b4fafc667060af1e6754c8d7abf2bd6405cfad29907634a170aa1954",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "8bae40f963068075fc26afb29fbca1f4dd2c9f8e7a3680237f0abe4986580663"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "66c268c014cfcce946e90d49ddda718c0fdb2c330026138ae7fdfd41ed6ea3cd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "24a7152f2a6a20aa5806a0836e931d317516b05065d43f3623f7127a8ca47109"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 4336640,
+              "sha256": "e23639c814a0811ceeba93498ee7b3bdfac4bb26695f0da0616452d7ed998c56"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 4336640,
+              "sha256": "b72c7bcec6dc82627fd5cd86dfd3956f7a8294a8135ffdcc411fdb49100a80a7"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 271360,
+              "sha256": "fcda65ab88de145214c39fec86ddab651430fc8341298e2c20284b89195c8e70"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "c67489263aa970114269a95efc2e81e5d4022429cf71205638ea0782d7a083f2"
+            }
+          }
+        }
+      },
+      "traces": {
+        "short": {
+          "output": [
+            2,
+            204376,
+            197107,
+            220,
+            16,
+            182035,
+            160610,
+            54581,
+            157151,
+            158737,
+            5136,
+            1062,
+            473,
+            8,
+            51879,
+            151524,
+            149754,
+            169063,
+            7,
+            4741,
+            3574,
+            8,
+            19779,
+            208143,
+            271,
+            550,
+            10838,
+            241,
+            234,
+            172464,
+            204231,
+            202512,
+            271,
+            71093,
+            198,
+            58,
+            148925,
+            169455,
+            154248,
+            40943,
+            60,
+            11069,
+            157151,
+            158737,
+            98007,
+            11069,
+            498,
+            169018,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            50171,
+            60,
+            11069,
+            151524,
+            149754,
+            169063,
+            98007,
+            11069,
+            498,
+            152031,
+            177122,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            50171,
+            60,
+            11069,
+            2423,
+            193904,
+            198,
+            71093,
+            271,
+            4277,
+            271,
+            550,
+            220,
+            16,
+            13,
+            157151,
+            158737,
+            318,
+            28999,
+            473,
+            8,
+            180582,
+            271,
+            13962,
+            181428,
+            198,
+            193611,
+            159345,
+            40943,
+            22836,
+            2972,
+            148925,
+            169455,
+            154248,
+            7,
+            63643,
+            47878,
+            40943,
+            43040,
+            155007,
+            222,
+            24107,
+            8,
+            17862,
+            59228,
+            81700,
+            18803,
+            78264,
+            332,
+            79355,
+            11,
+            159734,
+            177122,
+            207917,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            17343
+          ],
+          "raw_sha256": "9de2644f03fc0adcf9164cd45e200daa328d54d48321aaf028ac2316104dce9c",
+          "scores_sha256": "21636dfb0864112ebd693a2d27e0655ba372c6e79e37f2b409689ca7b924821a",
+          "shape": [
+            128,
+            248320
+          ],
+          "dtype": "torch.float32",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "9c13fcad2ce2782224543f20ff1fbb010c14d538177ed83d995912d23b44aafa"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "64b07835ac83a8bb3de835ef57b7b6dc0bc4152ce3c38db6a9865c9e8b885489"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "e33f8d214f236e0ecb51d57a1f3e27b25344d5a0083fef8399ce0c289fbc83d8"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 901120,
+              "sha256": "bfe6d0075191418d3fb008d16974991cdaedf70d829782758efe68b134202ad2"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 901120,
+              "sha256": "e8b9ec3bd9cb45753e7a930a991bd47e79bf6cfbb5bf647729507f4110f51472"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 56320,
+              "sha256": "c9e654e4ca252e861c0b99db4162d846d39a2303b09932daaf8f5bffe72add8a"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+            }
+          }
+        },
+        "code": {
+          "output": [
+            2,
+            21966,
+            27985,
+            43198,
+            49551,
+            225500,
+            149011,
+            19862,
+            180833,
+            185459,
+            173018,
+            271,
+            12434,
+            152200,
+            160458,
+            2972,
+            51,
+            971,
+            263,
+            153441,
+            152088,
+            17343,
+            221725,
+            219089,
+            225500,
+            7584,
+            544,
+            7683,
+            31230,
+            77792,
+            2972,
+            13432,
+            51,
+            20923,
+            156054,
+            74706,
+            194334,
+            181388,
+            157188,
+            154862,
+            225500,
+            7584,
+            3310,
+            7683,
+            31230,
+            155095,
+            159402,
+            27985,
+            43198,
+            49551,
+            41693,
+            200106,
+            34335,
+            189386,
+            13,
+            271,
+            4277,
+            271,
+            550,
+            172464,
+            176869,
+            271,
+            71093,
+            198,
+            87740,
+            18601,
+            1824,
+            639,
+            363,
+            198,
+            11287,
+            250,
+            16493,
+            220,
+            16,
+            189324,
+            25,
+            40943,
+            35834,
+            225502,
+            101,
+            31743,
+            183306,
+            318,
+            75448,
+            149356,
+            8,
+            198,
+            11287,
+            250,
+            16493,
+            220,
+            17,
+            189324,
+            25,
+            180833,
+            60959,
+            149011,
+            19862,
+            318,
+            31114,
+            7683,
+            5972,
+            426,
+            3310,
+            7683,
+            8,
+            198,
+            70410,
+            256,
+            77717,
+            189551,
+            16778,
+            7683,
+            25,
+            81280,
+            263,
+            21966,
+            153441,
+            152088,
+            88461,
+            70,
+            639,
+            1650,
+            977,
+            63,
+            27985,
+            43198
+          ],
+          "raw_sha256": "8d354bb0cda67b8b87b61af2ad3d53e73ed417dd3eb32871f0f5114a21986c31",
+          "scores_sha256": "4aea19038ddd12de6a838c3c7a353f6ee9738a13a421b494fa668be07cb071c4",
+          "shape": [
+            128,
+            248320
+          ],
+          "dtype": "torch.float32",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "bb80c25be505128a23c7fe98c6756340e64a0d1a4394308147d29bf3c7906e93"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "f0546fb73e23d5458d8244ad434fa3d726d7163e3db9a5dd49763ccf83bb4236"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "7799beca59916de570f5ae894e86e6ff838c31ba833fcfe1fee1fd0e45a998d6"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 4986880,
+              "sha256": "bde616f3901ddfc0440e836a9b63b5cdddf01f135aa6dd6c719ac167ba6b8378"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 4986880,
+              "sha256": "929ad4a32bc0bd779585265ea3ca609c557fe43c4d30c6ba4e6dc1229956ddf9"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 312320,
+              "sha256": "2ec9da6c5c15457abaec5a33335cf56ef71400fd0ddf1da19ae6321952a09c87"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "d91f1d288aad36ed4484e0637605fa207776de8a1b16a11b060d0ceabc912f44"
+            }
+          }
+        }
+      }
+    },
+    "revision": {
+      "pin": "93bd67ca84f68f59921eefa75e22c5c254eae4ab",
+      "counts": {
+        "short": {
+          "card": {
+            "prepare": {},
+            "scan": {}
+          },
+          "generation": {
+            "prepare": {},
+            "scan": {}
+          }
+        },
+        "code": {
+          "card": {
+            "prepare": {
+              "fused_delta_inline": 30
+            },
+            "scan": {
+              "delta_scan": 30
+            }
+          },
+          "generation": {
+            "prepare": {
+              "fused_delta_inline": 30
+            },
+            "scan": {
+              "delta_scan": 30
+            }
+          }
+        }
+      },
+      "forward": {
+        "short": {
+          "shape": [
+            1,
+            1,
+            248320
+          ],
+          "length": 49,
+          "logits": "263bb411189326f887499a30cee84263e7a81f42375e792727bf2d8109652c29",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "845affc89182ec1d5735b9f42b95e56823a2fbc5165da3ef67c213eaf26b79e8"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "d8399ec0f630753ba9df9abbbb6f5244181bc0f64a888d4f887f211d346b148b"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "80d87937c99e63d1ad0f84f1582596e29fa69836049acae0e3d5ba7fd80dfe8e"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 250880,
+              "sha256": "77162c5dce318714068857f9884d60988d6cfc441cabb5ac51391fcd198e0126"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 250880,
+              "sha256": "ca04557b9b0011f0d734754d5a3dccc8c7530eddd0c96f6ab3c3e94af2eb8958"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 16640,
+              "sha256": "ff32fcb5b07a72036671a9fee25cfde7bb9dc2b735ab1137c25b8be085e932eb"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "62af25e77a983620ddee5ba9a6ce985922d1f3751d6c72d4052c6e62e682b361"
+            }
+          }
+        },
+        "code": {
+          "shape": [
+            1,
+            1,
+            248320
+          ],
+          "length": 847,
+          "logits": "378261c1b4fafc667060af1e6754c8d7abf2bd6405cfad29907634a170aa1954",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "8bae40f963068075fc26afb29fbca1f4dd2c9f8e7a3680237f0abe4986580663"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "66c268c014cfcce946e90d49ddda718c0fdb2c330026138ae7fdfd41ed6ea3cd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "24a7152f2a6a20aa5806a0836e931d317516b05065d43f3623f7127a8ca47109"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 4336640,
+              "sha256": "e23639c814a0811ceeba93498ee7b3bdfac4bb26695f0da0616452d7ed998c56"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 4336640,
+              "sha256": "b72c7bcec6dc82627fd5cd86dfd3956f7a8294a8135ffdcc411fdb49100a80a7"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 271360,
+              "sha256": "fcda65ab88de145214c39fec86ddab651430fc8341298e2c20284b89195c8e70"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "c67489263aa970114269a95efc2e81e5d4022429cf71205638ea0782d7a083f2"
+            }
+          }
+        }
+      },
+      "traces": {
+        "short": {
+          "output": [
+            2,
+            204376,
+            197107,
+            220,
+            16,
+            182035,
+            160610,
+            54581,
+            157151,
+            158737,
+            5136,
+            1062,
+            473,
+            8,
+            51879,
+            151524,
+            149754,
+            169063,
+            7,
+            4741,
+            3574,
+            8,
+            19779,
+            208143,
+            271,
+            550,
+            10838,
+            241,
+            234,
+            172464,
+            204231,
+            202512,
+            271,
+            71093,
+            198,
+            58,
+            148925,
+            169455,
+            154248,
+            40943,
+            60,
+            11069,
+            157151,
+            158737,
+            98007,
+            11069,
+            498,
+            169018,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            50171,
+            60,
+            11069,
+            151524,
+            149754,
+            169063,
+            98007,
+            11069,
+            498,
+            152031,
+            177122,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            50171,
+            60,
+            11069,
+            2423,
+            193904,
+            198,
+            71093,
+            271,
+            4277,
+            271,
+            550,
+            220,
+            16,
+            13,
+            157151,
+            158737,
+            318,
+            28999,
+            473,
+            8,
+            180582,
+            271,
+            13962,
+            181428,
+            198,
+            193611,
+            159345,
+            40943,
+            22836,
+            2972,
+            148925,
+            169455,
+            154248,
+            7,
+            63643,
+            47878,
+            40943,
+            43040,
+            155007,
+            222,
+            24107,
+            8,
+            17862,
+            59228,
+            81700,
+            18803,
+            78264,
+            332,
+            79355,
+            11,
+            159734,
+            177122,
+            207917,
+            10448,
+            228,
+            55246,
+            223,
+            108,
+            17343
+          ],
+          "raw_sha256": "9de2644f03fc0adcf9164cd45e200daa328d54d48321aaf028ac2316104dce9c",
+          "scores_sha256": "21636dfb0864112ebd693a2d27e0655ba372c6e79e37f2b409689ca7b924821a",
+          "shape": [
+            128,
+            248320
+          ],
+          "dtype": "torch.float32",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "9c13fcad2ce2782224543f20ff1fbb010c14d538177ed83d995912d23b44aafa"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "64b07835ac83a8bb3de835ef57b7b6dc0bc4152ce3c38db6a9865c9e8b885489"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "e33f8d214f236e0ecb51d57a1f3e27b25344d5a0083fef8399ce0c289fbc83d8"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 901120,
+              "sha256": "bfe6d0075191418d3fb008d16974991cdaedf70d829782758efe68b134202ad2"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 901120,
+              "sha256": "e8b9ec3bd9cb45753e7a930a991bd47e79bf6cfbb5bf647729507f4110f51472"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 56320,
+              "sha256": "c9e654e4ca252e861c0b99db4162d846d39a2303b09932daaf8f5bffe72add8a"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+            }
+          }
+        },
+        "code": {
+          "output": [
+            2,
+            21966,
+            27985,
+            43198,
+            49551,
+            225500,
+            149011,
+            19862,
+            180833,
+            185459,
+            173018,
+            271,
+            12434,
+            152200,
+            160458,
+            2972,
+            51,
+            971,
+            263,
+            153441,
+            152088,
+            17343,
+            221725,
+            219089,
+            225500,
+            7584,
+            544,
+            7683,
+            31230,
+            77792,
+            2972,
+            13432,
+            51,
+            20923,
+            156054,
+            74706,
+            194334,
+            181388,
+            157188,
+            154862,
+            225500,
+            7584,
+            3310,
+            7683,
+            31230,
+            155095,
+            159402,
+            27985,
+            43198,
+            49551,
+            41693,
+            200106,
+            34335,
+            189386,
+            13,
+            271,
+            4277,
+            271,
+            550,
+            172464,
+            176869,
+            271,
+            71093,
+            198,
+            87740,
+            18601,
+            1824,
+            639,
+            363,
+            198,
+            11287,
+            250,
+            16493,
+            220,
+            16,
+            189324,
+            25,
+            40943,
+            35834,
+            225502,
+            101,
+            31743,
+            183306,
+            318,
+            75448,
+            149356,
+            8,
+            198,
+            11287,
+            250,
+            16493,
+            220,
+            17,
+            189324,
+            25,
+            180833,
+            60959,
+            149011,
+            19862,
+            318,
+            31114,
+            7683,
+            5972,
+            426,
+            3310,
+            7683,
+            8,
+            198,
+            70410,
+            256,
+            77717,
+            189551,
+            16778,
+            7683,
+            25,
+            81280,
+            263,
+            21966,
+            153441,
+            152088,
+            88461,
+            70,
+            639,
+            1650,
+            977,
+            63,
+            27985,
+            43198
+          ],
+          "raw_sha256": "8d354bb0cda67b8b87b61af2ad3d53e73ed417dd3eb32871f0f5114a21986c31",
+          "scores_sha256": "4aea19038ddd12de6a838c3c7a353f6ee9738a13a421b494fa668be07cb071c4",
+          "shape": [
+            128,
+            248320
+          ],
+          "dtype": "torch.float32",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "bb80c25be505128a23c7fe98c6756340e64a0d1a4394308147d29bf3c7906e93"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "f0546fb73e23d5458d8244ad434fa3d726d7163e3db9a5dd49763ccf83bb4236"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "7799beca59916de570f5ae894e86e6ff838c31ba833fcfe1fee1fd0e45a998d6"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 4986880,
+              "sha256": "bde616f3901ddfc0440e836a9b63b5cdddf01f135aa6dd6c719ac167ba6b8378"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 4986880,
+              "sha256": "929ad4a32bc0bd779585265ea3ca609c557fe43c4d30c6ba4e6dc1229956ddf9"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 312320,
+              "sha256": "2ec9da6c5c15457abaec5a33335cf56ef71400fd0ddf1da19ae6321952a09c87"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "d91f1d288aad36ed4484e0637605fa207776de8a1b16a11b060d0ceabc912f44"
+            }
+          }
+        }
+      }
+    }
+  },
+  "forward": {
+    "short": {
+      "shape": [
+        1,
+        1,
+        248320
+      ],
+      "length": 49,
+      "logits": "263bb411189326f887499a30cee84263e7a81f42375e792727bf2d8109652c29",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "845affc89182ec1d5735b9f42b95e56823a2fbc5165da3ef67c213eaf26b79e8"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "d8399ec0f630753ba9df9abbbb6f5244181bc0f64a888d4f887f211d346b148b"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "80d87937c99e63d1ad0f84f1582596e29fa69836049acae0e3d5ba7fd80dfe8e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 250880,
+          "sha256": "77162c5dce318714068857f9884d60988d6cfc441cabb5ac51391fcd198e0126"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 250880,
+          "sha256": "ca04557b9b0011f0d734754d5a3dccc8c7530eddd0c96f6ab3c3e94af2eb8958"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 16640,
+          "sha256": "ff32fcb5b07a72036671a9fee25cfde7bb9dc2b735ab1137c25b8be085e932eb"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "62af25e77a983620ddee5ba9a6ce985922d1f3751d6c72d4052c6e62e682b361"
+        }
+      }
+    },
+    "code": {
+      "shape": [
+        1,
+        1,
+        248320
+      ],
+      "length": 847,
+      "logits": "378261c1b4fafc667060af1e6754c8d7abf2bd6405cfad29907634a170aa1954",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "8bae40f963068075fc26afb29fbca1f4dd2c9f8e7a3680237f0abe4986580663"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "66c268c014cfcce946e90d49ddda718c0fdb2c330026138ae7fdfd41ed6ea3cd"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "24a7152f2a6a20aa5806a0836e931d317516b05065d43f3623f7127a8ca47109"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4336640,
+          "sha256": "e23639c814a0811ceeba93498ee7b3bdfac4bb26695f0da0616452d7ed998c56"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4336640,
+          "sha256": "b72c7bcec6dc82627fd5cd86dfd3956f7a8294a8135ffdcc411fdb49100a80a7"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 271360,
+          "sha256": "fcda65ab88de145214c39fec86ddab651430fc8341298e2c20284b89195c8e70"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "c67489263aa970114269a95efc2e81e5d4022429cf71205638ea0782d7a083f2"
+        }
+      }
+    }
+  },
+  "traces": {
+    "short": {
+      "output": [
+        2,
+        204376,
+        197107,
+        220,
+        16,
+        182035,
+        160610,
+        54581,
+        157151,
+        158737,
+        5136,
+        1062,
+        473,
+        8,
+        51879,
+        151524,
+        149754,
+        169063,
+        7,
+        4741,
+        3574,
+        8,
+        19779,
+        208143,
+        271,
+        550,
+        10838,
+        241,
+        234,
+        172464,
+        204231,
+        202512,
+        271,
+        71093,
+        198,
+        58,
+        148925,
+        169455,
+        154248,
+        40943,
+        60,
+        11069,
+        157151,
+        158737,
+        98007,
+        11069,
+        498,
+        169018,
+        10448,
+        228,
+        55246,
+        223,
+        108,
+        50171,
+        60,
+        11069,
+        151524,
+        149754,
+        169063,
+        98007,
+        11069,
+        498,
+        152031,
+        177122,
+        10448,
+        228,
+        55246,
+        223,
+        108,
+        50171,
+        60,
+        11069,
+        2423,
+        193904,
+        198,
+        71093,
+        271,
+        4277,
+        271,
+        550,
+        220,
+        16,
+        13,
+        157151,
+        158737,
+        318,
+        28999,
+        473,
+        8,
+        180582,
+        271,
+        13962,
+        181428,
+        198,
+        193611,
+        159345,
+        40943,
+        22836,
+        2972,
+        148925,
+        169455,
+        154248,
+        7,
+        63643,
+        47878,
+        40943,
+        43040,
+        155007,
+        222,
+        24107,
+        8,
+        17862,
+        59228,
+        81700,
+        18803,
+        78264,
+        332,
+        79355,
+        11,
+        159734,
+        177122,
+        207917,
+        10448,
+        228,
+        55246,
+        223,
+        108,
+        17343
+      ],
+      "raw_sha256": "9de2644f03fc0adcf9164cd45e200daa328d54d48321aaf028ac2316104dce9c",
+      "scores_sha256": "21636dfb0864112ebd693a2d27e0655ba372c6e79e37f2b409689ca7b924821a",
+      "shape": [
+        128,
+        248320
+      ],
+      "dtype": "torch.float32",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9c13fcad2ce2782224543f20ff1fbb010c14d538177ed83d995912d23b44aafa"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "64b07835ac83a8bb3de835ef57b7b6dc0bc4152ce3c38db6a9865c9e8b885489"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "e33f8d214f236e0ecb51d57a1f3e27b25344d5a0083fef8399ce0c289fbc83d8"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 901120,
+          "sha256": "bfe6d0075191418d3fb008d16974991cdaedf70d829782758efe68b134202ad2"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 901120,
+          "sha256": "e8b9ec3bd9cb45753e7a930a991bd47e79bf6cfbb5bf647729507f4110f51472"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 56320,
+          "sha256": "c9e654e4ca252e861c0b99db4162d846d39a2303b09932daaf8f5bffe72add8a"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      }
+    },
+    "code": {
+      "output": [
+        2,
+        21966,
+        27985,
+        43198,
+        49551,
+        225500,
+        149011,
+        19862,
+        180833,
+        185459,
+        173018,
+        271,
+        12434,
+        152200,
+        160458,
+        2972,
+        51,
+        971,
+        263,
+        153441,
+        152088,
+        17343,
+        221725,
+        219089,
+        225500,
+        7584,
+        544,
+        7683,
+        31230,
+        77792,
+        2972,
+        13432,
+        51,
+        20923,
+        156054,
+        74706,
+        194334,
+        181388,
+        157188,
+        154862,
+        225500,
+        7584,
+        3310,
+        7683,
+        31230,
+        155095,
+        159402,
+        27985,
+        43198,
+        49551,
+        41693,
+        200106,
+        34335,
+        189386,
+        13,
+        271,
+        4277,
+        271,
+        550,
+        172464,
+        176869,
+        271,
+        71093,
+        198,
+        87740,
+        18601,
+        1824,
+        639,
+        363,
+        198,
+        11287,
+        250,
+        16493,
+        220,
+        16,
+        189324,
+        25,
+        40943,
+        35834,
+        225502,
+        101,
+        31743,
+        183306,
+        318,
+        75448,
+        149356,
+        8,
+        198,
+        11287,
+        250,
+        16493,
+        220,
+        17,
+        189324,
+        25,
+        180833,
+        60959,
+        149011,
+        19862,
+        318,
+        31114,
+        7683,
+        5972,
+        426,
+        3310,
+        7683,
+        8,
+        198,
+        70410,
+        256,
+        77717,
+        189551,
+        16778,
+        7683,
+        25,
+        81280,
+        263,
+        21966,
+        153441,
+        152088,
+        88461,
+        70,
+        639,
+        1650,
+        977,
+        63,
+        27985,
+        43198
+      ],
+      "raw_sha256": "8d354bb0cda67b8b87b61af2ad3d53e73ed417dd3eb32871f0f5114a21986c31",
+      "scores_sha256": "4aea19038ddd12de6a838c3c7a353f6ee9738a13a421b494fa668be07cb071c4",
+      "shape": [
+        128,
+        248320
+      ],
+      "dtype": "torch.float32",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "bb80c25be505128a23c7fe98c6756340e64a0d1a4394308147d29bf3c7906e93"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "f0546fb73e23d5458d8244ad434fa3d726d7163e3db9a5dd49763ccf83bb4236"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "7799beca59916de570f5ae894e86e6ff838c31ba833fcfe1fee1fd0e45a998d6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4986880,
+          "sha256": "bde616f3901ddfc0440e836a9b63b5cdddf01f135aa6dd6c719ac167ba6b8378"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4986880,
+          "sha256": "929ad4a32bc0bd779585265ea3ca609c557fe43c4d30c6ba4e6dc1229956ddf9"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 312320,
+          "sha256": "2ec9da6c5c15457abaec5a33335cf56ef71400fd0ddf1da19ae6321952a09c87"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "d91f1d288aad36ed4484e0637605fa207776de8a1b16a11b060d0ceabc912f44"
+        }
+      }
+    }
+  },
+  "restored": {
+    "short": {
+      "shape": [
+        1,
+        1,
+        248320
+      ],
+      "length": 49,
+      "logits": "263bb411189326f887499a30cee84263e7a81f42375e792727bf2d8109652c29",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "845affc89182ec1d5735b9f42b95e56823a2fbc5165da3ef67c213eaf26b79e8"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "d8399ec0f630753ba9df9abbbb6f5244181bc0f64a888d4f887f211d346b148b"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "80d87937c99e63d1ad0f84f1582596e29fa69836049acae0e3d5ba7fd80dfe8e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 250880,
+          "sha256": "77162c5dce318714068857f9884d60988d6cfc441cabb5ac51391fcd198e0126"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 250880,
+          "sha256": "ca04557b9b0011f0d734754d5a3dccc8c7530eddd0c96f6ab3c3e94af2eb8958"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 16640,
+          "sha256": "ff32fcb5b07a72036671a9fee25cfde7bb9dc2b735ab1137c25b8be085e932eb"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "62af25e77a983620ddee5ba9a6ce985922d1f3751d6c72d4052c6e62e682b361"
+        }
+      }
+    },
+    "code": {
+      "shape": [
+        1,
+        1,
+        248320
+      ],
+      "length": 847,
+      "logits": "378261c1b4fafc667060af1e6754c8d7abf2bd6405cfad29907634a170aa1954",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "8bae40f963068075fc26afb29fbca1f4dd2c9f8e7a3680237f0abe4986580663"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "66c268c014cfcce946e90d49ddda718c0fdb2c330026138ae7fdfd41ed6ea3cd"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "24a7152f2a6a20aa5806a0836e931d317516b05065d43f3623f7127a8ca47109"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4336640,
+          "sha256": "e23639c814a0811ceeba93498ee7b3bdfac4bb26695f0da0616452d7ed998c56"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4336640,
+          "sha256": "b72c7bcec6dc82627fd5cd86dfd3956f7a8294a8135ffdcc411fdb49100a80a7"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 271360,
+          "sha256": "fcda65ab88de145214c39fec86ddab651430fc8341298e2c20284b89195c8e70"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "c67489263aa970114269a95efc2e81e5d4022429cf71205638ea0782d7a083f2"
+        }
+      }
+    }
+  },
+  "verified": "0cda9cef045bb0333234806652e852fef338f91c3e61f3b2eadf8d35d0c32f81"
+}

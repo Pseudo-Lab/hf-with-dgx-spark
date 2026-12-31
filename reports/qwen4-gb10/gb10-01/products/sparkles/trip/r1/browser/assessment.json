@@ -1,0 +1,54 @@
+{
+  "case": "trip",
+  "turn": 1,
+  "chrome": "159.0.8154.58",
+  "source": "1defd828d344338cf73024120fee46638ea460e809ab250ed108e1174576ed83",
+  "document": "1defd828d344338cf73024120fee46638ea460e809ab250ed108e1174576ed83",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "domain": "row-list"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 7,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "3818c8c0d4ad5893233a7331d01ec1a72c31f87569986c2af7ec78117ce2e3d9"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1118,
+      "controls": 7,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "f5f630242d71a11b1340423d7d33b357529f8c145529f72730c6383ff6804d6b"
+    }
+  },
+  "feedback": [
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제"
+  ],
+  "eval_ns": 5861108051
+}

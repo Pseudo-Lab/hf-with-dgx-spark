@@ -1,0 +1,56 @@
+{
+  "tokens_per_pass": 65536,
+  "logits_per_pass": 16273899520,
+  "elapsed_ns": [
+    108596955899,
+    88378888255,
+    88366444364,
+    108683833538
+  ],
+  "pairs": [
+    1.2287658064408404,
+    1.2299219949408442
+  ],
+  "base": {
+    "tps": 603.2378671838542,
+    "first_ms": 9337.511916,
+    "first_s": 9.337511916,
+    "decode_tps": 658.6717137919114,
+    "rates": [
+      603.4791625370365,
+      602.9967647128137
+    ]
+  },
+  "routes": {
+    "tps": 741.5867681357366,
+    "first_ms": 7261.1642905,
+    "first_s": 7.2611642905,
+    "decode_tps": 806.396113644628,
+    "rates": [
+      741.5345598250647,
+      741.6389837984588
+    ]
+  },
+  "speedup": 1.2293438599896724,
+  "profiles": {
+    "base": {
+      "panels": "both",
+      "state": "p8w16",
+      "vector_tiles": true,
+      "rust_vocab32": true,
+      "join": null
+    },
+    "routes": {
+      "panels": "both",
+      "state": "p8w16",
+      "vector_tiles": true,
+      "rust_vocab32": true,
+      "wave": "fused",
+      "grouped": true,
+      "interleaved": true,
+      "join": 16
+    }
+  },
+  "peak": 59980905984,
+  "hash_bytes": 65095598080
+}

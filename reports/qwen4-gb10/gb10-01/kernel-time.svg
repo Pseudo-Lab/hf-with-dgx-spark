@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="610" viewBox="0 0 950 610" role="img" aria-labelledby="heading description">
+<title id="heading">GB10에서 실행한 Qwen 4의 CUDA 커널 시간 비중</title>
+<desc id="description">초안을 사용하면 전문가 투영이 디코딩 커널의 약 40%를 차지한다. 초안이 없으면 어텐션 입출력 투영이 약 36%를 차지한다.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif" fill="#142936">
+<text x="28.00" y="38.00" font-size="23" font-weight="700" text-anchor="start" fill="#142936">Qwen 4  ·  GB10에서 측정한 CUDA 커널 시간</text>
+<text x="28.00" y="65.00" font-size="14" font-weight="400" text-anchor="start" fill="#495E6D">가로 막대는 각 구간에서 실행된 커널 시간의 합을 100%로 표시합니다.</text>
+<rect x="28" y="87" width="16" height="16" rx="2" fill="#005D66"/>
+<text x="52.00" y="101.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">전문가 투영</text>
+<rect x="200" y="87" width="16" height="16" rx="2" fill="#287DAB"/>
+<text x="224.00" y="101.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">어텐션 입출력 투영</text>
+<rect x="407" y="87" width="16" height="16" rx="2" fill="#8469AC"/>
+<text x="431.00" y="101.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">잔차 혼합 투영</text>
+<rect x="599" y="87" width="16" height="16" rx="2" fill="#CA6417"/>
+<text x="623.00" y="101.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">게이트·K/V</text>
+<rect x="765" y="87" width="16" height="16" rx="2" fill="#D7DFE8"/>
+<text x="789.00" y="101.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">그 외</text>
+<text x="28.00" y="141.00" font-size="17" font-weight="700" text-anchor="start" fill="#142936">첫 토큰까지</text>
+<text x="920.00" y="141.00" font-size="13" font-weight="500" text-anchor="end" fill="#495E6D">합계 (ms)</text>
+<text x="28.00" y="176.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">초안 없음</text>
+<text x="165.00" y="176.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">49토큰</text>
+<g><title>전문가 투영 68.35%</title><rect x="180.00" y="156" width="440.87" height="29" fill="#005D66"/></g>
+<text x="400.44" y="176.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">68.4</text>
+<g><title>그 외 31.65%</title><rect x="620.87" y="156" width="204.13" height="29" fill="#D7DFE8"/></g>
+<text x="722.94" y="176.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">31.6</text>
+<text x="920.00" y="176.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">120.4</text>
+<text x="28.00" y="215.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">초안 없음</text>
+<text x="165.00" y="215.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">847토큰</text>
+<g><title>전문가 투영 54.83%</title><rect x="180.00" y="195" width="353.63" height="29" fill="#005D66"/></g>
+<text x="356.81" y="215.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">54.8</text>
+<g><title>그 외 45.17%</title><rect x="533.63" y="195" width="291.37" height="29" fill="#D7DFE8"/></g>
+<text x="679.31" y="215.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">45.2</text>
+<text x="920.00" y="215.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">417.1</text>
+<text x="28.00" y="254.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">MTP 7</text>
+<text x="165.00" y="254.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">49토큰</text>
+<g><title>전문가 투영 68.09%</title><rect x="180.00" y="234" width="439.19" height="29" fill="#005D66"/></g>
+<text x="399.59" y="254.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">68.1</text>
+<g><title>그 외 31.91%</title><rect x="619.19" y="234" width="205.81" height="29" fill="#D7DFE8"/></g>
+<text x="722.09" y="254.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">31.9</text>
+<text x="920.00" y="254.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">122.2</text>
+<text x="28.00" y="293.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">MTP 7</text>
+<text x="165.00" y="293.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">847토큰</text>
+<g><title>전문가 투영 54.41%</title><rect x="180.00" y="273" width="350.96" height="29" fill="#005D66"/></g>
+<text x="355.48" y="293.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">54.4</text>
+<g><title>그 외 45.59%</title><rect x="530.96" y="273" width="294.04" height="29" fill="#D7DFE8"/></g>
+<text x="677.98" y="293.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">45.6</text>
+<text x="920.00" y="293.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">410.1</text>
+<text x="28.00" y="355.00" font-size="17" font-weight="700" text-anchor="start" fill="#142936">이후 127토큰</text>
+<text x="920.00" y="355.00" font-size="13" font-weight="500" text-anchor="end" fill="#495E6D">합계 (ms)</text>
+<text x="28.00" y="390.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">초안 없음</text>
+<text x="165.00" y="390.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">49토큰</text>
+<g><title>전문가 투영 30.58%</title><rect x="180.00" y="370" width="197.25" height="29" fill="#005D66"/></g>
+<text x="278.62" y="390.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">30.6</text>
+<g><title>어텐션 입출력 투영 36.10%</title><rect x="377.25" y="370" width="232.86" height="29" fill="#287DAB"/></g>
+<text x="493.68" y="390.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">36.1</text>
+<g><title>잔차 혼합 투영 10.79%</title><rect x="610.11" y="370" width="69.57" height="29" fill="#8469AC"/></g>
+<text x="644.90" y="390.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">10.8</text>
+<g><title>게이트·K/V 4.34%</title><rect x="679.68" y="370" width="27.97" height="29" fill="#CA6417"/></g>
+<g><title>그 외 18.19%</title><rect x="707.65" y="370" width="117.35" height="29" fill="#D7DFE8"/></g>
+<text x="766.32" y="390.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">18.2</text>
+<text x="920.00" y="390.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">3,081.3</text>
+<text x="28.00" y="429.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">초안 없음</text>
+<text x="165.00" y="429.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">847토큰</text>
+<g><title>전문가 투영 30.05%</title><rect x="180.00" y="409" width="193.79" height="29" fill="#005D66"/></g>
+<text x="276.90" y="429.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">30.0</text>
+<g><title>어텐션 입출력 투영 35.95%</title><rect x="373.79" y="409" width="231.88" height="29" fill="#287DAB"/></g>
+<text x="489.73" y="429.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">36.0</text>
+<g><title>잔차 혼합 투영 10.69%</title><rect x="605.67" y="409" width="68.95" height="29" fill="#8469AC"/></g>
+<text x="640.15" y="429.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">10.7</text>
+<g><title>게이트·K/V 4.17%</title><rect x="674.62" y="409" width="26.92" height="29" fill="#CA6417"/></g>
+<g><title>그 외 19.14%</title><rect x="701.55" y="409" width="123.45" height="29" fill="#D7DFE8"/></g>
+<text x="763.27" y="429.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">19.1</text>
+<text x="920.00" y="429.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">3,118.7</text>
+<text x="28.00" y="468.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">MTP 7</text>
+<text x="165.00" y="468.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">49토큰</text>
+<g><title>전문가 투영 40.74%</title><rect x="180.00" y="448" width="262.79" height="29" fill="#005D66"/></g>
+<text x="311.40" y="468.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">40.7</text>
+<g><title>어텐션 입출력 투영 24.12%</title><rect x="442.79" y="448" width="155.59" height="29" fill="#287DAB"/></g>
+<text x="520.59" y="468.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">24.1</text>
+<g><title>잔차 혼합 투영 7.48%</title><rect x="598.39" y="448" width="48.27" height="29" fill="#8469AC"/></g>
+<text x="622.52" y="468.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">7.5</text>
+<g><title>게이트·K/V 2.94%</title><rect x="646.65" y="448" width="18.98" height="29" fill="#CA6417"/></g>
+<g><title>그 외 24.71%</title><rect x="665.63" y="448" width="159.37" height="29" fill="#D7DFE8"/></g>
+<text x="745.32" y="468.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">24.7</text>
+<text x="920.00" y="468.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">1,754.8</text>
+<text x="28.00" y="507.00" font-size="14" font-weight="600" text-anchor="start" fill="#142936">MTP 7</text>
+<text x="165.00" y="507.00" font-size="13" font-weight="400" text-anchor="end" fill="#142936">847토큰</text>
+<g><title>전문가 투영 40.00%</title><rect x="180.00" y="487" width="257.97" height="29" fill="#005D66"/></g>
+<text x="308.99" y="507.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">40.0</text>
+<g><title>어텐션 입출력 투영 24.28%</title><rect x="437.97" y="487" width="156.60" height="29" fill="#287DAB"/></g>
+<text x="516.27" y="507.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">24.3</text>
+<g><title>잔차 혼합 투영 7.52%</title><rect x="594.57" y="487" width="48.53" height="29" fill="#8469AC"/></g>
+<text x="618.84" y="507.00" font-size="14" font-weight="600" text-anchor="middle" fill="#FFFFFF">7.5</text>
+<g><title>게이트·K/V 2.96%</title><rect x="643.10" y="487" width="19.12" height="29" fill="#CA6417"/></g>
+<g><title>그 외 25.24%</title><rect x="662.22" y="487" width="162.78" height="29" fill="#D7DFE8"/></g>
+<text x="743.61" y="507.00" font-size="14" font-weight="600" text-anchor="middle" fill="#142936">25.2</text>
+<text x="920.00" y="507.00" font-size="14" font-weight="600" text-anchor="end" fill="#142936">1,823.8</text>
+<path d="M28 542H922" stroke="#D7DFE8"/>
+<text x="28.00" y="568.00" font-size="14" font-weight="400" text-anchor="start" fill="#495E6D">입력 길이는 각각 49토큰과 847토큰입니다. 각 조건에서 128토큰을 생성했습니다.</text>
+<text x="28.00" y="590.00" font-size="14" font-weight="400" text-anchor="start" fill="#495E6D">동시에 실행된 커널의 시간도 각각 더했습니다. 합계는 사용자가 기다린 시간과 다릅니다.</text>
+</g>
+</svg>

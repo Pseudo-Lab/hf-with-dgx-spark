@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="1036" viewBox="0 0 1160 1036" role="img" aria-labelledby="title desc">
+<title id="title">450개 요청에서 정답 한 개를 얻는 데 걸린 시간</title>
+<desc id="desc">각 막대는 전체 호출 시간을 정답 수로 나눈 값이다. 정답과 오답을 만드는 데 쓴 시간을 색으로 나눈다. 짧을수록 시간이 적게 든다.</desc>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<rect x="0" y="0" width="1160" height="1036" fill="#FCFEFF"/>
+<rect x="0" y="0" width="8" height="1036" fill="#087464"/>
+<text x="34" y="44" font-size="28" fill="#102D43" font-weight="700" text-anchor="start">오답까지 포함해 정답 한 개를 얻는 데 든 시간</text>
+<text x="34" y="80" font-size="18" fill="#486471" font-weight="400" text-anchor="start">GB10 한 대  ·  한국어 객관식 250개와 수학 100문제의 한글·영문 쌍</text>
+<rect x="785" y="65" width="16" height="16" fill="#087464"/>
+<text x="810" y="80" font-size="17" fill="#087464" font-weight="400" text-anchor="start">정답 생성 시간</text>
+<rect x="965" y="65" width="16" height="16" fill="#B34A1F"/>
+<text x="990" y="80" font-size="17" fill="#B34A1F" font-weight="400" text-anchor="start">오답 생성 시간</text>
+<text x="34" y="123" font-size="17" fill="#102D43" font-weight="700" text-anchor="start">실행 경로</text>
+<text x="305" y="123" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">원본 ID 일치</text>
+<text x="436" y="123" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">정답 수</text>
+<text x="755" y="123" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">정답당 초  ·  짧을수록 빠름</text>
+<text x="1075" y="123" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">오답 시간 비중</text>
+<rect x="24" y="139" width="1114" height="36" fill="#E7EFF4"/>
+<text x="34" y="163" font-size="16" fill="#486471" font-weight="700" text-anchor="start">목표 모델의 BF16 비트 보존</text>
+<text x="500" y="163" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">0</text>
+<text x="695" y="163" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">4</text>
+<text x="890" y="163" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">8초</text>
+<rect x="500" y="175" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="175" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="175" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="202" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">Transformers 원본</text>
+<text x="305" y="202" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="202" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="188" width="266.341" height="16" fill="#087464"/>
+<rect x="766.341" y="188" width="99.3347" height="16" fill="#B34A1F"/>
+<text x="970" y="202" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">7.501</text>
+<text x="1075" y="202" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">27.2%</text>
+<rect x="24" y="217" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="217" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="217" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="217" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="244" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">KREW 무손실 · MTP 2</text>
+<text x="305" y="244" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="244" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="230" width="58.3567" height="16" fill="#087464"/>
+<rect x="558.357" y="230" width="23.8245" height="16" fill="#B34A1F"/>
+<text x="970" y="244" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.686</text>
+<text x="1075" y="244" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">29.0%</text>
+<rect x="500" y="259" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="259" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="259" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="286" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">W1A8 초안 검색</text>
+<text x="305" y="286" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="286" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="272" width="48.6201" height="16" fill="#087464"/>
+<rect x="548.62" y="272" width="21.1709" height="16" fill="#B34A1F"/>
+<text x="970" y="286" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.432</text>
+<text x="1075" y="286" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.3%</text>
+<rect x="24" y="301" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="301" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="301" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="301" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="328" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">전문가 압축과 저비트 초안</text>
+<text x="305" y="328" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="328" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="314" width="46.7821" height="16" fill="#087464"/>
+<rect x="546.782" y="314" width="20.3511" height="16" fill="#B34A1F"/>
+<text x="970" y="328" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.377</text>
+<text x="1075" y="328" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.3%</text>
+<rect x="500" y="343" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="343" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="343" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="370" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">최대 일곱 후보</text>
+<text x="305" y="370" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="370" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="356" width="45.2031" height="16" fill="#087464"/>
+<rect x="545.203" y="356" width="20.0771" height="16" fill="#B34A1F"/>
+<text x="970" y="370" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.339</text>
+<text x="1075" y="370" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.8%</text>
+<rect x="24" y="385" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="385" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="385" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="385" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="412" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">W4 후보와 QKV</text>
+<text x="305" y="412" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="412" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="398" width="44.9153" height="16" fill="#087464"/>
+<rect x="544.915" y="398" width="19.9985" height="16" fill="#B34A1F"/>
+<text x="970" y="412" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.332</text>
+<text x="1075" y="412" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.8%</text>
+<rect x="500" y="427" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="427" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="427" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="454" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">공유 게이트와 희소 KV</text>
+<text x="305" y="454" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="454" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="440" width="44.9978" height="16" fill="#087464"/>
+<rect x="544.998" y="440" width="20.0596" height="16" fill="#B34A1F"/>
+<text x="970" y="454" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.335</text>
+<text x="1075" y="454" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.8%</text>
+<rect x="24" y="469" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="469" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="469" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="469" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="496" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">추가 투영과 QKV+Z</text>
+<text x="305" y="496" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">450</text>
+<text x="436" y="496" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="482" width="44.1233" height="16" fill="#087464"/>
+<rect x="544.123" y="482" width="19.656" height="16" fill="#B34A1F"/>
+<text x="970" y="496" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.308</text>
+<text x="1075" y="496" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.8%</text>
+<rect x="24" y="511" width="1114" height="36" fill="#E7EFF4"/>
+<text x="34" y="535" font-size="16" fill="#486471" font-weight="700" text-anchor="start">KREW · 가중치만으로 양자화</text>
+<text x="500" y="535" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">0</text>
+<text x="695" y="535" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">4</text>
+<text x="890" y="535" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">8초</text>
+<rect x="500" y="547" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="547" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="547" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="574" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">KREW compact-fast</text>
+<text x="305" y="574" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">80</text>
+<text x="436" y="574" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">295</text>
+<rect x="500" y="560" width="34.6738" height="16" fill="#087464"/>
+<rect x="534.674" y="560" width="15.1407" height="16" fill="#B34A1F"/>
+<text x="970" y="574" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.022</text>
+<text x="1075" y="574" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">30.4%</text>
+<rect x="24" y="589" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="589" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="589" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="589" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="616" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">KREW channel-3</text>
+<text x="305" y="616" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">87</text>
+<text x="436" y="616" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">292</text>
+<rect x="500" y="602" width="33.5641" height="16" fill="#087464"/>
+<rect x="533.564" y="602" width="12.1552" height="16" fill="#B34A1F"/>
+<text x="970" y="616" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">0.938</text>
+<text x="1075" y="616" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">26.6%</text>
+<rect x="500" y="631" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="631" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="631" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="658" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">KREW channel-4</text>
+<text x="305" y="658" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">156</text>
+<text x="436" y="658" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">306</text>
+<rect x="500" y="644" width="37.2376" height="16" fill="#087464"/>
+<rect x="537.238" y="644" width="14.6369" height="16" fill="#B34A1F"/>
+<text x="970" y="658" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.064</text>
+<text x="1075" y="658" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">28.2%</text>
+<rect x="24" y="673" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="673" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="673" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="673" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="700" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">KREW coupled-4</text>
+<text x="305" y="700" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">152</text>
+<text x="436" y="700" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">308</text>
+<rect x="500" y="686" width="35.798" height="16" fill="#087464"/>
+<rect x="535.798" y="686" width="14.887" height="16" fill="#B34A1F"/>
+<text x="970" y="700" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.040</text>
+<text x="1075" y="700" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">29.4%</text>
+<rect x="24" y="715" width="1114" height="36" fill="#E7EFF4"/>
+<text x="34" y="739" font-size="16" fill="#486471" font-weight="700" text-anchor="start">다른 구현 · 호출 방식과 가중치가 다름</text>
+<text x="500" y="739" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">0</text>
+<text x="695" y="739" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">4</text>
+<text x="890" y="739" font-size="15" fill="#486471" font-weight="400" text-anchor="middle">8초</text>
+<rect x="500" y="751" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="751" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="751" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="778" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">llama.cpp Q4</text>
+<text x="305" y="778" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">154</text>
+<text x="436" y="778" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">321</text>
+<rect x="500" y="764" width="68.6322" height="16" fill="#087464"/>
+<rect x="568.632" y="764" width="22.0956" height="16" fill="#B34A1F"/>
+<text x="970" y="778" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.861</text>
+<text x="1075" y="778" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">24.4%</text>
+<rect x="24" y="793" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="793" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="793" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="793" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="820" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">llama.cpp Q4 · MTP</text>
+<text x="305" y="820" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">156</text>
+<text x="436" y="820" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">323</text>
+<rect x="500" y="806" width="40.3188" height="16" fill="#087464"/>
+<rect x="540.319" y="806" width="13.2675" height="16" fill="#B34A1F"/>
+<text x="970" y="820" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.099</text>
+<text x="1075" y="820" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">24.8%</text>
+<rect x="500" y="835" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="835" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="835" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="862" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">Hibana NVFP4 · DFlash2</text>
+<text x="305" y="862" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">140</text>
+<text x="436" y="862" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">310</text>
+<rect x="500" y="848" width="37.4955" height="16" fill="#087464"/>
+<rect x="537.496" y="848" width="14.7288" height="16" fill="#B34A1F"/>
+<text x="970" y="862" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.071</text>
+<text x="1075" y="862" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">28.2%</text>
+<rect x="24" y="877" width="1114" height="42" fill="#F3F7FA"/>
+<rect x="500" y="877" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="877" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="877" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="904" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">vLLM NVFP4 · DFlash2</text>
+<text x="305" y="904" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">164</text>
+<text x="436" y="904" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">310</text>
+<rect x="500" y="890" width="39.4144" height="16" fill="#087464"/>
+<rect x="539.414" y="890" width="15.4873" height="16" fill="#B34A1F"/>
+<text x="970" y="904" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">1.126</text>
+<text x="1075" y="904" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">28.2%</text>
+<rect x="500" y="919" width="1" height="42" fill="#C0D2DC"/>
+<rect x="695" y="919" width="1" height="42" fill="#C0D2DC"/>
+<rect x="890" y="919" width="1" height="42" fill="#C0D2DC"/>
+<text x="34" y="946" font-size="16" fill="#102D43" font-weight="400" text-anchor="start">Hibana fast W3</text>
+<text x="305" y="946" font-size="17" fill="#102D43" font-weight="400" text-anchor="middle">120</text>
+<text x="436" y="946" font-size="17" fill="#102D43" font-weight="700" text-anchor="middle">299</text>
+<rect x="500" y="932" width="19.7496" height="16" fill="#087464"/>
+<rect x="519.75" y="932" width="9.14163" height="16" fill="#B34A1F"/>
+<text x="970" y="946" font-size="17" fill="#102D43" font-weight="700" text-anchor="end">0.593</text>
+<text x="1075" y="946" font-size="17" fill="#486471" font-weight="400" text-anchor="middle">31.6%</text>
+<text x="34" y="990" font-size="16" fill="#486471" font-weight="400" text-anchor="start">모든 경로에 같은 입력 ID를 넣었다. 첫 토큰과 오답 시간을 포함하며, 생성한 토큰 수는 경로마다 다를 수 있다.</text>
+<text x="34" y="1016" font-size="16" fill="#486471" font-weight="400" text-anchor="start">원본 ID 일치는 생성한 토큰열 전체가 같은 요청 수다. 로짓 비트와 언어별 점수는 별도의 검사로 확인한다.</text>
+</g></svg>

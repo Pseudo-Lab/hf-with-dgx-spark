@@ -1,0 +1,288 @@
+diff --git a/docs/source/cli-download.md b/docs/source/cli-download.md
+index bcbbec6..36f7cb2 100644
+--- a/docs/source/cli-download.md
++++ b/docs/source/cli-download.md
+@@ -7,5 +7,5 @@ Use `kernels download` to download kernels that have been locked in a project's
+
+ ```bash
+-kernels download <project_dir> [--all-variants]
++kernels download <project_dir> [--all-variants | --cuda-capability MAJOR.MINOR]
+ ```
+
+@@ -37,4 +37,18 @@ kernels download /path/to/my-project
+ ```
+
++To prepare a cache for a CUDA machine with compute capability 12.1, run
++
++```bash
++kernels download . --cuda-capability 12.1
++```
++
++This checks the selected builds for every entry in the lock file before
++requesting any build payload. It still fetches the variant listings and
++metadata. The current environment must select CUDA builds, but the target
++GPU does not need to be present. The option keeps the existing platform,
++ABI and variant preference. It cannot split a binary by architecture.
++As at load time, a missing or entirely unrecognized architecture list
++is allowed. The normal device check still runs when loading a kernel.
++
+ ## Options
+
+@@ -42,4 +56,5 @@ kernels download /path/to/my-project
+ | ---------------- | ----------------------------------------------------------------------------------------- |
+ | `--all-variants` | Download all build variants of each kernel instead of just the current platform's variant |
++| `--cuda-capability MAJOR.MINOR` | Check the selected builds for a specific CUDA compute capability |
+
+ ## Prerequisites
+diff --git a/kernels/src/kernels/_internals/archs.py b/kernels/src/kernels/_internals/archs.py
+index 97e3a2d..1761bad 100644
+--- a/kernels/src/kernels/_internals/archs.py
++++ b/kernels/src/kernels/_internals/archs.py
+@@ -68,4 +68,26 @@ def _supports_cuda_capability(archs: list[str], capability: tuple[int, int]) ->
+
+
++class CudaCapabilityValidator:
++    """Check the selected build for a specific target, even without a visible GPU."""
++
++    def __init__(self, capability: str) -> None:
++        parsed = _parse_cuda_arch(capability) if isinstance(capability, str) and capability.isascii() else None
++        if parsed is None or parsed[0] == 0 or parsed[2] or parsed[3]:
++            raise ValueError("Expected a CUDA capability such as 12.1")
++        self.capability = (parsed[0], parsed[1])
++
++    def validate_metadata(self, *, metadata: Metadata, variant: str) -> None:
++        label = f"Kernel '{metadata.name}' variant '{variant}'"
++        if metadata.backend.backend_type != Backend.CUDA:
++            raise ValueError(f"{label} is not a CUDA build")
++        archs = metadata.backend.archs
++        if archs and not _supports_cuda_capability(archs, self.capability):
++            major, minor = self.capability
++            raise ValueError(
++                f"{label} does not support CUDA capability {major}.{minor} "
++                f"(declared architectures: {', '.join(archs)})"
++            )
++
++
+ def _check_arch_incompatibility(metadata: Metadata, variant: str) -> None:
+     """Check a kernel build against the architecture of the current device.
+diff --git a/kernels/src/kernels/_internals/cli/__init__.py b/kernels/src/kernels/_internals/cli/__init__.py
+index 1a313ab..6196edc 100644
+--- a/kernels/src/kernels/_internals/cli/__init__.py
++++ b/kernels/src/kernels/_internals/cli/__init__.py
+@@ -8,5 +8,5 @@ from huggingface_hub.utils._parsing import parse_duration
+ from kernels._internals.cli.cache import print_cached_kernels
+ from kernels._internals.cli.describe_api import print_kernel_api
+-from kernels._internals.cli.download import download_kernels
++from kernels._internals.cli.download import download_kernels, parse_cuda_capability
+ from kernels._internals.cli.info import print_kernel_info
+ from kernels._internals.cli.lock import lock_kernels
+@@ -40,5 +40,12 @@ def main():
+         help="The project directory",
+     )
+-    download_parser.add_argument(
++    selection = download_parser.add_mutually_exclusive_group()
++    selection.add_argument(
++        "--cuda-capability",
++        metavar="MAJOR.MINOR",
++        type=parse_cuda_capability,
++        help="Check all locked CUDA builds against this target before downloading payloads",
++    )
++    selection.add_argument(
+         "--all-variants",
+         action="store_true",
+diff --git a/kernels/src/kernels/_internals/cli/download.py b/kernels/src/kernels/_internals/cli/download.py
+index 2809af7..290a7ac 100644
+--- a/kernels/src/kernels/_internals/cli/download.py
++++ b/kernels/src/kernels/_internals/cli/download.py
+@@ -1,4 +1,6 @@
++import argparse
+ import sys
+
++from kernels._internals.archs import CudaCapabilityValidator
+ from kernels._internals.hf_hub import _get_cache_dir, _get_hf_api
+ from kernels._internals.resolver import _BYTECODE_IGNORE_PATTERNS, resolve_hub_kernel
+@@ -6,4 +8,11 @@ from kernels._rust import KernelLocks
+
+
++def parse_cuda_capability(value: str) -> CudaCapabilityValidator:
++    try:
++        return CudaCapabilityValidator(value)
++    except ValueError as e:
++        raise argparse.ArgumentTypeError(str(e)) from e
++
++
+ def download_kernels(args):
+     lock_path = args.project_dir / "kernels.lock"
+@@ -19,4 +28,26 @@ def download_kernels(args):
+
+     api = _get_hf_api()
++    if args.cuda_capability is not None:
++        # Check the whole lock first. An incompatible dependency should
++        # prevent requests for build payloads, even for earlier entries.
++        pending = []
++        try:
++            for dep, lock in kernel_locks.items():
++                location = resolve_hub_kernel(dep.repo_id, api=api, backend=None, revision=lock.commit)
++                args.cuda_capability.validate_metadata(metadata=location.metadata, variant=location.variant_str)
++                pending.append(location)
++        except (FileNotFoundError, ValueError) as e:
++            print(e, file=sys.stderr)
++            sys.exit(1)
++
++        for location in pending:
++            print(f"Downloading kernel: {location.repo_id} (revision: {location.revision})", file=sys.stderr)
++            try:
++                location.install(api=api)
++            except FileNotFoundError as e:
++                print(e, file=sys.stderr)
++                sys.exit(1)
++        return
++
+     for dep, lock in kernel_locks.items():
+         print(
+diff --git a/kernels/src/kernels/_internals/install.py b/kernels/src/kernels/_internals/install.py
+index 75dd3f4..95c97e4 100644
+--- a/kernels/src/kernels/_internals/install.py
++++ b/kernels/src/kernels/_internals/install.py
+@@ -2,4 +2,5 @@ from pathlib import Path
+
+ from kernels._internals._versions import revision_or_version
++from kernels._internals.archs import CudaCapabilityValidator
+ from kernels._internals.deps import resolve_kernel_tree
+ from kernels._internals.hf_hub import _get_cache_dir, _get_hf_api
+@@ -15,4 +16,5 @@ def install_kernel(
+     version: int | None = None,
+     backend: str | None = None,
++    cuda_capability: str | None = None,
+     local_files_only: bool = False,
+     user_agent: str | dict | None = None,
+@@ -35,4 +37,8 @@ def install_kernel(
+             The backend to load the kernel for. Can only be `cpu` or the backend that Torch is compiled for.
+             The backend will be detected automatically if not provided.
++        cuda_capability (`str`, *optional*):
++            Target compute capability, e.g. `"12.1"`. Check the selected CUDA builds of the kernel and
++            its dependencies before downloading their payloads. This keeps platform and ABI selection
++            unchanged and does not require a visible GPU. Missing or unrecognized arch lists are allowed.
+         local_files_only (`bool`, *optional*, defaults to `False`):
+             Whether to only use local files and not download from the Hub.
+@@ -48,4 +54,7 @@ def install_kernel(
+         `Path`: The path to the variant directory.
+     """
++    target = CudaCapabilityValidator(cuda_capability) if cuda_capability is not None else None
++    if target is not None and backend not in (None, "cuda"):
++        raise ValueError("A CUDA capability requires a CUDA backend")
+     api = _get_hf_api(user_agent=user_agent)
+
+@@ -65,4 +74,6 @@ def install_kernel(
+     )
+
++    if target is not None:
++        tree.validate_metadata(target)
+     return tree.install(api=api).location.variant_path
+
+diff --git a/kernels/tests/test_archs.py b/kernels/tests/test_archs.py
+index c5a43e8..c19c9cb 100644
+--- a/kernels/tests/test_archs.py
++++ b/kernels/tests/test_archs.py
+@@ -196,2 +196,101 @@ def test_loaders_skip_arch_check_preserves_other_validation(
+         kernel_loader(check_arch=False)
+     install.assert_not_called()
++
++
++@pytest.mark.parametrize(
++    "capability, archs, allowed",
++    [
++        (None, ["12.1"], True),
++        ("12.1", ["12.1"], True),
++        ("12.1", ["12.0f"], True),
++        ("12.1", ["12.0a"], False),
++        ("12.1", ["9.0+PTX"], True),
++        ("12.1", ["9.0"], False),
++        ("12.1", None, True),
++        ("12.1", ["unknown"], True),
++        ("12.0", ["12.1"], False),
++    ],
++)
++def test_install_target(monkeypatch, tmp_path, make_metadata, capability, archs, allowed):
++    # Check dependencies before installing anything, including when no GPU
++    # is visible on the machine preparing the cache.
++    def node(archs, **deps):
++        location = LocalKernel(variant_path=tmp_path, metadata=make_metadata("cuda", archs))
++        return DepTreeNode(location=location, deps=deps)
++
++    tree = node(None, child=node(None, leaf=node(archs)))
++    install = Mock(return_value=tree)
++    monkeypatch.setattr(tree, "install", install)
++    monkeypatch.setattr(torch.cuda, "get_device_capability", Mock(side_effect=AssertionError))
++    monkeypatch.setattr("kernels._internals.install._get_hf_api", lambda **kwargs: None)
++    monkeypatch.setattr("kernels._internals.install.resolve_kernel_tree", lambda **kwargs: tree)
++    kwargs = {} if capability is None else {"cuda_capability": capability}
++    if allowed:
++        assert install_kernel("kernels-community/example", version=1, **kwargs) == tmp_path
++        install.assert_called_once()
++    else:
++        with pytest.raises(ValueError, match="CUDA capability"):
++            install_kernel("kernels-community/example", version=1, **kwargs)
++        install.assert_not_called()
++
++
++@pytest.mark.parametrize("value", ["12.1a", "12.1+PTX", "12", "12.-1", " 12.1", "0.1", "12.1.1", ""])
++def test_install_bad_cuda_target(monkeypatch, value):
++    api = Mock(side_effect=AssertionError)
++    monkeypatch.setattr("kernels._internals.install._get_hf_api", api)
++    with pytest.raises(ValueError, match="CUDA capability"):
++        install_kernel("kernels-community/example", version=1, cuda_capability=value)
++    api.assert_not_called()
++
++
++def test_download_cuda_target(monkeypatch, tmp_path, make_metadata):
++    from kernels._internals.cli import main
++    from kernels._rust import KernelDependency, KernelLock, KernelLocks, KernelVersion
++
++    locks = KernelLocks(
++        {
++            KernelDependency(repo_id=f"kernels-community/{name}", version=KernelVersion.Version(1)): KernelLock(
++                "a" * 40
++            )
++            for name in ["a", "b"]
++        }
++    )
++    (tmp_path / "kernels.lock").write_text(locks.to_json())
++    api = Mock()
++    monkeypatch.setattr("kernels._internals.cli.download._get_hf_api", lambda: api)
++    ok = Mock(metadata=make_metadata("cuda", ["12.0"]), variant_str="torch-cuda")
++    newer = Mock(metadata=make_metadata("cuda", ["12.1"]), variant_str="torch-cuda")
++    resolve = Mock(side_effect=[ok, newer, ok, newer])
++    monkeypatch.setattr("kernels._internals.cli.download.resolve_hub_kernel", resolve)
++    argv = ["kernels", "download", str(tmp_path), "--cuda-capability"]
++    monkeypatch.setattr("sys.argv", [*argv, "12.0"])
++    with pytest.raises(SystemExit) as failed:
++        main()
++    assert failed.value.code == 1
++    ok.install.assert_not_called()
++    newer.install.assert_not_called()
++
++    monkeypatch.setattr("sys.argv", [*argv, "12.1"])
++    main()
++    ok.install.assert_called_once_with(api=api)
++    newer.install.assert_called_once_with(api=api)
++
++    for flags in [["12.1", "--all-variants"], ["12.1a"]]:
++        monkeypatch.setattr("sys.argv", [*argv, *flags])
++        with pytest.raises(SystemExit) as bad_flags:
++            main()
++        assert bad_flags.value.code == 2
++    assert resolve.call_count == 4
++
++
++def test_install_target_requires_cuda(monkeypatch, tmp_path, make_metadata):
++    tree = DepTreeNode(location=LocalKernel(variant_path=tmp_path, metadata=make_metadata("cpu", None)), deps={})
++    install = Mock(side_effect=AssertionError)
++    monkeypatch.setattr(tree, "install", install)
++    monkeypatch.setattr("kernels._internals.install._get_hf_api", lambda **kwargs: None)
++    monkeypatch.setattr("kernels._internals.install.resolve_kernel_tree", lambda **kwargs: tree)
++    with pytest.raises(ValueError, match="requires a CUDA backend"):
++        install_kernel("kernels-community/example", version=1, backend="cpu", cuda_capability="12.1")
++    with pytest.raises(ValueError, match="not a CUDA build"):
++        install_kernel("kernels-community/example", version=1, cuda_capability="12.1")
++    install.assert_not_called()

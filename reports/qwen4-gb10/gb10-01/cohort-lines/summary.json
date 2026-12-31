@@ -1,0 +1,46 @@
+{
+  "ring-mid": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 30
+    },
+    "total": 11342,
+    "setup": 19.272264817962423,
+    "first_s": 27.367155165,
+    "later_s": [
+      8.468406629,
+      8.36147607,
+      8.481211004,
+      8.356288547,
+      8.083095952
+    ],
+    "process_s": 70.335492066,
+    "generation_s": 49.810423227143474,
+    "generation_tps": 227.7033453074404,
+    "process_tps": 161.25571410458213
+  },
+  "lossless-plus": {
+    "requests": 48,
+    "independent_tokens": 11264,
+    "extra_tokens": {
+      "short": 9,
+      "mixed": 31
+    },
+    "total": 11344,
+    "setup": 58.51259009598289,
+    "first_s": 87.46060782,
+    "later_s": [
+      15.940368845,
+      15.764040117,
+      15.875814155,
+      15.789738144,
+      14.858082103
+    ],
+    "process_s": 167.206846603,
+    "generation_s": 107.12753011623863,
+    "generation_tps": 105.89248149090344,
+    "process_tps": 67.84411183194018
+  }
+}

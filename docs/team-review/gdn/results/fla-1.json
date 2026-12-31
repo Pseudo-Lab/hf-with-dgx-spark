@@ -1,0 +1,671 @@
+{
+  "adapter_tensors": 400,
+  "arch": "aarch64",
+  "arm": "fla",
+  "artifacts": "cc4c0f9da61d7e9e5f7aec55026589537adb636bad8f0a3f278a1a69fd10a6cf",
+  "cache": [
+    {
+      "cached": {
+        "sha256": "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "top1": 220,
+        "values": 248320
+      },
+      "layers": [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "length": 512,
+      "recomputed": {
+        "sha256": "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "top1": 220,
+        "values": 248320
+      },
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "1f989eb29ec18cb7aa7bd7959ce2e15c55f932595b045b0e16f2997e046d0c59",
+        "top1": 11,
+        "values": 248320
+      },
+      "layers": [
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513
+      ],
+      "length": 513,
+      "recomputed": {
+        "sha256": "6d373f7014c0591c83340f27c993dc3c6deabe1a78b66b4f817a63fd51398557",
+        "top1": 11,
+        "values": 248320
+      },
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/fused_recurrent.py#fused_recurrent_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_update": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "64c4bba2f62ccb7cc84784db962dc876ad7ecd174cff61e4113ebb8850be8b27",
+        "top1": 198,
+        "values": 248320
+      },
+      "layers": [
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514
+      ],
+      "length": 514,
+      "recomputed": {
+        "sha256": "bc502d239412ee3e20372ba21fc07359152c2b34a2d0d8b573d8ff26f909d450",
+        "top1": 198,
+        "values": 248320
+      },
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/fused_recurrent.py#fused_recurrent_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_update": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "ef4c6b3dfe05d3fd7b74f23eca7e7dcd03bc2e459c5be8f17446db432b24763a",
+        "top1": 220,
+        "values": 248320
+      },
+      "layers": [
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515
+      ],
+      "length": 515,
+      "recomputed": {
+        "sha256": "d31c135007a0a5acda30adf59ec056d8fe202619b66ce0d39558d532a3013b62",
+        "top1": 220,
+        "values": 248320
+      },
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/fused_recurrent.py#fused_recurrent_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_update": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "67571b746d419f03f6283c37f8b402129aa976ae6b99d3d9cba4be36484192a1",
+        "top1": 11,
+        "values": 248320
+      },
+      "layers": [
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516
+      ],
+      "length": 516,
+      "recomputed": {
+        "sha256": "6f8460294b207bf76ae32127f4d24e5d520d199a0da9bf412279ab9931fc0c6d",
+        "top1": 286,
+        "values": 248320
+      },
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/fused_recurrent.py#fused_recurrent_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_update": 24
+      }
+    }
+  ],
+  "cuda": "13.0",
+  "decisions": [
+    {
+      "expected": 1,
+      "input": "0f638a16e56c987bfed2cd6dbc868f5c30fdfea0ccae620ecd7449e2ab42daf7",
+      "kind": "noul",
+      "length": 41,
+      "p": [
+        0.3095381557941437,
+        0.6904618144035339
+      ],
+      "top1": 1,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "00592013e1b01b470688072b79980a022b583422c8a564d82e4a84df2d8c470d",
+      "kind": "noul",
+      "length": 39,
+      "p": [
+        0.9914773106575012,
+        0.008522710762917995
+      ],
+      "top1": 0,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 1,
+      "input": "5738a28cba1f8b980a9e1c1dad4dd9bbb7c6a679a4bcfaab061ff559ac25e60d",
+      "kind": "noul",
+      "length": 55,
+      "p": [
+        0.6087119579315186,
+        0.39128807187080383
+      ],
+      "top1": 0,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "35fb2488b7b62826a9ecfb3f734eddf4ac1d815b6ced966d924c046c760dd5cd",
+      "kind": "noul",
+      "length": 41,
+      "p": [
+        0.9928101301193237,
+        0.007189861964434385
+      ],
+      "top1": 0,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "fb277c56f039c5f90341d0b47404c1a23e25bfe315382634aa24e037ce4680a4",
+      "kind": "choice",
+      "length": 50,
+      "p": [
+        9.23135012271814e-05,
+        1.531128327769693e-05,
+        0.9998924732208252
+      ],
+      "top1": 2,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "27fabf2eb86d1e6a4c22e33df8570424bbf0864d751474ff7d0e4e057354412b",
+      "kind": "choice",
+      "length": 69,
+      "p": [
+        0.9541438817977905,
+        0.045242100954055786,
+        0.0006140299956314266
+      ],
+      "top1": 0,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 1,
+      "input": "1e6ccc993bef5be07e036001e7c3d7701bf944965b47ea94e8d75446183d5950",
+      "kind": "choice",
+      "length": 65,
+      "p": [
+        1.6701103788818727e-07,
+        0.9997811913490295,
+        0.00021865504095330834
+      ],
+      "top1": 1,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "f9aa637b39403adedbfac3d32b46bd6e9aef843797892897eedd74e8488dd651",
+      "kind": "choice",
+      "length": 59,
+      "p": [
+        0.043878260999917984,
+        0.0034655930940061808,
+        0.9526561498641968
+      ],
+      "top1": 2,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 3,
+      "input": "ecfbaf2d75c60f492a7113662a3535cb08ba69ada9059736f26ceaf9a145761f",
+      "kind": "score",
+      "length": 53,
+      "p": [
+        0.00025540863862261176,
+        0.0003429090138524771,
+        0.002545163966715336,
+        0.9935484528541565,
+        0.003187524387612939,
+        0.00012052573583787307
+      ],
+      "top1": 3,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "c0bb1cca40cbf59d7fd1c28cb13b8eedc63382187587336baa3234dbb323e243",
+      "kind": "score",
+      "length": 48,
+      "p": [
+        0.955390214920044,
+        0.00793547835201025,
+        0.011582126840949059,
+        0.011515751481056213,
+        0.010133218951523304,
+        0.0034431852400302887
+      ],
+      "top1": 0,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 5,
+      "input": "73858b2e21cf7166fb364d2829b016a903d8aa8c6a8f976dd54eced8de82b26e",
+      "kind": "score",
+      "length": 55,
+      "p": [
+        0.009963455609977245,
+        0.007821952924132347,
+        0.004859580658376217,
+        0.018177635967731476,
+        0.016362715512514114,
+        0.9428147077560425
+      ],
+      "top1": 5,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "8124119d2d1fefddb105fe2f099c5c45139c3654dc0d62b4ff515d797d317bda",
+      "kind": "score",
+      "length": 63,
+      "p": [
+        0.0005530804046429694,
+        0.002743537537753582,
+        0.8985142111778259,
+        0.08809605985879898,
+        0.008506888523697853,
+        0.001586207770742476
+      ],
+      "top1": 2,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      }
+    }
+  ],
+  "decode": {
+    "hashes": [
+      "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7",
+      "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7",
+      "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7",
+      "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7",
+      "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7"
+    ],
+    "input": "4c16947ecfee818129cb3b69d013d5eca5ba68e136b4cc6b9949550ae75e9828",
+    "last": {
+      "sha256": "adfb17ba77d773e1e8a5b6365b4e2bca1191aafe2648cb58435540497fa3e8e7",
+      "top1": 13,
+      "values": 248320
+    },
+    "layers": [
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528
+    ],
+    "ns": [
+      1448472874,
+      1448522677,
+      1448678416,
+      1448948877,
+      1448489573
+    ],
+    "steps": 16,
+    "suffix": "302bb38b77b6abc6d90a1eb101be65b85b7ed706d1b53ea7b3ae7e96d468d5ca",
+    "trace": {
+      "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/fused_recurrent.py#fused_recurrent_gated_delta_rule": 384,
+      "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_update": 384
+    }
+  },
+  "device": "cuda:0",
+  "driver": "580.196.07",
+  "gpu": "NVIDIA GB10",
+  "greedy": [
+    220,
+    16,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+  ],
+  "mapping": {
+    "mapped": "7f064fcd95d78738918f1f52894699e6566249c3",
+    "removed": true
+  },
+  "merged": true,
+  "model": "autotrust/AutoTrust-Decider-Mini-9B",
+  "parameters": {
+    "bytes": 17907606528,
+    "count": 427,
+    "elements": 8953803264,
+    "sha256": "6e799f9fb7175de30a7d10ec214724bdb472b5b5dc8e0ac88d5d45dff653cd04"
+  },
+  "python": "3.12.14",
+  "release_sources": {
+    "transformers/integrations/hub_kernels.py": "17a15a6cede97e3189bdd5e1549b251c781decee",
+    "transformers/models/qwen3_5/modeling_qwen3_5.py": "55a9db3ec23325e18ded5013f94321a41a627beb"
+  },
+  "revision": "7ac669b8fb476ba926491e3d1c39f9330d68dbed",
+  "samples": [
+    {
+      "hashes": [
+        "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a"
+      ],
+      "input": "4c16947ecfee818129cb3b69d013d5eca5ba68e136b4cc6b9949550ae75e9828",
+      "last": {
+        "sha256": "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 512,
+      "ns": [
+        148337473,
+        151415442,
+        148348864,
+        150838430,
+        152523799
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      },
+      "trace_sha256": "9f1311109c449c0f4bc526c7a78c02935d9dbbe855624aeb80cc3c946a19d58a"
+    },
+    {
+      "hashes": [
+        "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b",
+        "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b",
+        "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b",
+        "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b",
+        "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b"
+      ],
+      "input": "a4daf03bdeac263b4702282b0a19be9377e0b514a836555ee9af823a076108da",
+      "last": {
+        "sha256": "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 2048,
+      "ns": [
+        548309448,
+        553204658,
+        552534317,
+        553164001,
+        551023284
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      },
+      "trace_sha256": "821131aa12602a4091b94993d094413a8457720f16269040508408dc54f4a87b"
+    },
+    {
+      "hashes": [
+        "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433",
+        "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433",
+        "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433",
+        "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433",
+        "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433"
+      ],
+      "input": "820d1ee7ac93f97106b005773f49e299def448342a7a64bac7b39bfdd0dcd0a6",
+      "last": {
+        "sha256": "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 8192,
+      "ns": [
+        2168477815,
+        2172722259,
+        2172919274,
+        2171447559,
+        2173877881
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "14c59d36abbf3a0762d10ea79f0d796bbfc436e2/build/torch-cuda/ops/gated_delta_rule/chunk.py#chunk_gated_delta_rule": 24,
+        "d09bf9f3939df60dbe914f34c0201f42852c8c04/build/torch212-cu130-aarch64-linux/_causal_conv1d/causal_conv1d_interface.py#causal_conv1d_fn": 24
+      },
+      "trace_sha256": "6a2b25ae94942bca4c8c0cbc51aacf03f348c50a901294cfc95ee5ffea60d433"
+    }
+  ],
+  "sm": [
+    12,
+    1
+  ],
+  "sources": {
+    "builds.json": "cc4c0f9da61d7e9e5f7aec55026589537adb636bad8f0a3f278a1a69fd10a6cf",
+    "calls.py": "c514caa0f272953ec4ca76104940740ed234e776f5684350df255e1ea099fb39",
+    "checkpoint.json": "0457d35508daf2ff8ac54ca622b1fa6a4f8b0d29759921654513a1ea157a0458",
+    "checkpoint.py": "df998db2fe2d55be12535a8fdfa44591bf57d8daea825973a2667cb7975c4989",
+    "hub_builds.py": "11f2f8ac91ae81f210c670c9b5fc803915b9c2a57d849e63afd6a898b441a202",
+    "measure.py": "68633eba4b9dc08b026c159de89391bc5fd985f1c90f219d843da4f4ddfa0558",
+    "probes.py": "43edec4af45d90659f70ab09eb2db820fa7ac1399fe8471d7c6456a8f8c090e7",
+    "signals.json": "46a616d7ab4ab20b1220b094964bfbefb0c40d691260790fc11604f616d2452a"
+  },
+  "versions": {
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.7.0",
+    "kernels": "0.19.1",
+    "peft": "0.22.0",
+    "torch": "2.12.1+cu130",
+    "transformers": "5.27.1",
+    "triton": "3.7.1"
+  }
+}

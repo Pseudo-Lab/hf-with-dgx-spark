@@ -1,0 +1,70 @@
+{
+  "assets": {
+    "../benchmark-integer.diff": "c51487416231f4abd8a9e871e7712d38f72b90d0231650108133dda4274b98c7",
+    "benchmarks/benchmark.py": "bcc99aa11c23be9952dbf5e7a09fd6d8ce3ed7462c348fee49cc391bad7b4c0d",
+    "torch-universal/__init__.py": "25a250a58360981b3ac2ec0e79d54a6f9755abed44efe5e21afa32c8d84548ae",
+    "torch-universal/metadata.json": "42d032a15ba71b85e8fd8864bf62aeab39ac74e37867a60306031c05269c1349"
+  },
+  "dev": "9f1bae569e546733c50e822c883962b1c8e71ba3",
+  "release": "0.19.1",
+  "runner_sha256": {
+    "exact": "a9b8d9f6576974aec1e12d7482acb23d3892d66b6711bf0cadd59504c62b908c",
+    "release": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+    "stock": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "wheel": "a6c315e606d94d50e8db0cb644cd13478b9bbf44a14bc89dfb6efa6f4a19cd10"
+  },
+  "runs": {
+    "cpu": {
+      "exact": {
+        "correct": "verified",
+        "outside": "rejected",
+        "small": "rejected",
+        "swap": "rejected"
+      },
+      "release": {
+        "correct": "verified",
+        "outside": "false pass",
+        "small": "rejected",
+        "swap": "false pass"
+      },
+      "stock": {
+        "correct": "verified",
+        "outside": "false pass",
+        "small": "rejected",
+        "swap": "false pass"
+      },
+      "wheel": {
+        "correct": "verified",
+        "outside": "rejected",
+        "small": "rejected",
+        "swap": "rejected"
+      }
+    },
+    "cuda": {
+      "exact": {
+        "correct": "verified",
+        "outside": "rejected",
+        "small": "rejected",
+        "swap": "rejected"
+      },
+      "release": {
+        "correct": "verified",
+        "outside": "false pass",
+        "small": "rejected",
+        "swap": "false pass"
+      },
+      "stock": {
+        "correct": "verified",
+        "outside": "false pass",
+        "small": "rejected",
+        "swap": "false pass"
+      },
+      "wheel": {
+        "correct": "verified",
+        "outside": "rejected",
+        "small": "rejected",
+        "swap": "rejected"
+      }
+    }
+  }
+}

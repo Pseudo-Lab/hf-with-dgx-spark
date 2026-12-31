@@ -1,0 +1,112 @@
+{
+  "auto": {
+    "after_load_ns": 121422910886,
+    "collections": [
+      {
+        "collected": 164,
+        "cpu_us": 57975,
+        "major": 0,
+        "minor": 0,
+        "ns": 58018284,
+        "region": "load",
+        "swap_kib": [
+          0,
+          0
+        ]
+      },
+      {
+        "arm": "B",
+        "collected": 83,
+        "cpu_us": 169575,
+        "first_overlap_ns": 2402335114,
+        "major": 11391,
+        "minor": 9576,
+        "ns": 2402335114,
+        "region": "generation",
+        "request": 3,
+        "swap_kib": [
+          323912,
+          240048
+        ],
+        "tokens": 256
+      },
+      {
+        "collected": 92,
+        "cpu_us": 86553,
+        "major": 0,
+        "minor": 0,
+        "ns": 86084460,
+        "region": "settle",
+        "swap_kib": [
+          239504,
+          239504
+        ]
+      }
+    ],
+    "end_to_end_ns": 183475898606,
+    "generation_ns": 106485040434,
+    "load_ns": 62052987720,
+    "prime_ns": 538498,
+    "request58_first_ns": 2725257369,
+    "requests": 64,
+    "settle_ns": 86262620,
+    "ttft_ns": 80166218989,
+    "warmups_through_proofs_ns": 121336109768,
+    "worst_first_ns": 2795558352,
+    "worst_group_median_ns": 2790371001.0,
+    "worst_request": 49
+  },
+  "prime": {
+    "after_load_ns": 123599027129,
+    "collections": [
+      {
+        "collected": 164,
+        "cpu_us": 59864,
+        "major": 0,
+        "minor": 0,
+        "ns": 59880686,
+        "region": "load",
+        "swap_kib": [
+          0,
+          0
+        ]
+      },
+      {
+        "collected": 41,
+        "cpu_us": 279773,
+        "major": 16126,
+        "minor": 17187,
+        "ns": 3614101902,
+        "region": "prime",
+        "swap_kib": [
+          940000,
+          806756
+        ]
+      },
+      {
+        "collected": 92,
+        "cpu_us": 83698,
+        "major": 0,
+        "minor": 0,
+        "ns": 82898680,
+        "region": "settle",
+        "swap_kib": [
+          804852,
+          804852
+        ]
+      }
+    ],
+    "end_to_end_ns": 189676303103,
+    "generation_ns": 104692105423,
+    "load_ns": 66077275974,
+    "prime_ns": 3615421268,
+    "request58_first_ns": 2778014305,
+    "requests": 64,
+    "settle_ns": 83071609,
+    "ttft_ns": 78351898749,
+    "warmups_through_proofs_ns": 119900534252,
+    "worst_first_ns": 2831989975,
+    "worst_group_median_ns": 2825726904.5,
+    "worst_request": 57
+  }
+}

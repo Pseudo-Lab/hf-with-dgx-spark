@@ -1,0 +1,195 @@
+{
+  "revision": "bec2311f0a87a48a4368de8f78029f04a9e2cf63",
+  "model": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "options": [
+    "--rust-32k",
+    "--reuse-prefix",
+    "--mapped-grams",
+    "--max-new-tokens",
+    "512",
+    "--jsonl"
+  ],
+  "sources": {
+    "generate.py": "f8441441f9d4a51378eb5643d4f8a78ad5f7460d2b1d840a50c60bc8d30f2b12",
+    "prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc"
+  },
+  "requests": [
+    {
+      "dispatch": {
+        "fusion": {
+          "fused_delta_prepare": 60
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 60
+        }
+      },
+      "key": "16384-table",
+      "mapped_grams": true,
+      "output": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53",
+      "reuse": {
+        "delta_actions": {
+          "save": 30
+        },
+        "delta_rows": 0,
+        "expert_bypassed": false,
+        "expert_rows": 0,
+        "qsa_rows": 0,
+        "request": 1,
+        "stored_bytes": {
+          "delta": 4516811800,
+          "experts": 2706382360,
+          "qsa": 1555174400
+        }
+      },
+      "verified_ids": 512
+    },
+    {
+      "dispatch": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "key": "16384-explain",
+      "mapped_grams": true,
+      "output": "68ad53be33ee622c9b0937df3860a85523d493e08c6d50b6c89cf8facb41d8f5",
+      "reuse": {
+        "delta_actions": {
+          "changed": 29,
+          "hit": 1
+        },
+        "delta_rows": 7872,
+        "expert_bypassed": true,
+        "expert_rows": 0,
+        "qsa_rows": 0,
+        "request": 2,
+        "stored_bytes": {
+          "delta": 4516811800,
+          "experts": 2706382360,
+          "qsa": 1555174400
+        }
+      },
+      "verified_ids": 256
+    },
+    {
+      "dispatch": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {},
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "key": "16384-table",
+      "mapped_grams": true,
+      "output": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53",
+      "reuse": {
+        "delta_actions": {
+          "hit": 30
+        },
+        "delta_rows": 236160,
+        "expert_bypassed": false,
+        "expert_rows": 327800,
+        "qsa_rows": 81950,
+        "request": 3,
+        "stored_bytes": {
+          "delta": 4516811800,
+          "experts": 2706382360,
+          "qsa": 1555174400
+        }
+      },
+      "verified_ids": 512
+    },
+    {
+      "dispatch": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {
+          "attend_sparse": 10
+        },
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "key": "8192-table",
+      "mapped_grams": true,
+      "output": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53",
+      "reuse": {
+        "delta_actions": {
+          "short": 30
+        },
+        "delta_rows": 0,
+        "expert_bypassed": true,
+        "expert_rows": 0,
+        "qsa_rows": 0,
+        "request": 4,
+        "stored_bytes": {
+          "delta": 4516811800,
+          "experts": 2706382360,
+          "qsa": 1555174400
+        }
+      },
+      "verified_ids": 512
+    },
+    {
+      "dispatch": {
+        "fusion": {
+          "fused_delta_prepare": 30
+        },
+        "join": {
+          "consumed": 79,
+          "residual_norm": 79
+        },
+        "qsa": {},
+        "scan": {
+          "delta_scan": 30
+        }
+      },
+      "key": "4096-table",
+      "mapped_grams": true,
+      "output": "fd90a069403dd6680337fc397717537e7770fafee0e5b21289f5db83ef03bc53",
+      "reuse": {
+        "delta_actions": {
+          "short": 30
+        },
+        "delta_rows": 0,
+        "expert_bypassed": true,
+        "expert_rows": 0,
+        "qsa_rows": 0,
+        "request": 5,
+        "stored_bytes": {
+          "delta": 4516811800,
+          "experts": 2706382360,
+          "qsa": 1555174400
+        }
+      },
+      "verified_ids": 512
+    }
+  ]
+}

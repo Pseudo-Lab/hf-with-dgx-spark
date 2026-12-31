@@ -1,0 +1,220 @@
+{
+  "loader_sha256": "6a3be9f7bd5f649a790e71b15c48e9858e04c5f64360da717200d5b31acc7118",
+  "seed": 6611,
+  "mode": "eager",
+  "split": "discovery",
+  "case_id": "b8cb1872ce32a5bf",
+  "allow_unsafe_asymmetric": false,
+  "correctness_only": true,
+  "manifest_sha256": "0c2c675886ac3540987d639a7942dd454f7fb59b61ce3d08761a1f4052b224cf",
+  "script_sha256": "e5dfe352556481ea7d2963ca78eb1541a76f78507b95c42fb9b7d497625d867a",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA GB10",
+  "sources": {
+    "hf_stock": {
+      "path": "build/torch-cuda/interface.py",
+      "sha256": "5926ab3c6c9b134c2f1f72bab589c6ae576bff3d80ed34288c171dec3cfb8967"
+    },
+    "dao_full": {
+      "path": "flash_attn/cute/interface.py",
+      "sha256": "65ed65f9c12f0ca6022bcafe14a2054029bab33c1f99eff10665cdcb14136ae0",
+      "commit": "a135446e42dc6af8c8e9047d55ec7632dc09dfe9"
+    }
+  },
+  "window_count": 5,
+  "case_count": 1,
+  "skipped_cases": [],
+  "complete": true,
+  "cases": [
+    {
+      "id": "b8cb1872ce32a5bf",
+      "shape": [
+        1,
+        64,
+        4096,
+        8,
+        8,
+        64,
+        64
+      ],
+      "dtype": "bf16",
+      "mask": "dense",
+      "layout": "bshd",
+      "kv_storage_length": 4096,
+      "family": "width-grid",
+      "split": "discovery",
+      "timing": "explicit_cuda_graph",
+      "hf_default_tile": [
+        128,
+        128
+      ],
+      "dao_initial_same_body_tile": [
+        128,
+        64
+      ],
+      "strides": [
+        [
+          32768,
+          512,
+          64,
+          1
+        ],
+        [
+          2097152,
+          512,
+          64,
+          1
+        ],
+        [
+          2097152,
+          512,
+          64,
+          1
+        ]
+      ],
+      "window_orders": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "results": {
+        "tile_64x32": {
+          "status": "ok",
+          "tile": [
+            64,
+            32
+          ],
+          "estimated_shared_bytes": 16384,
+          "output_relative_l2": 0.0022896291076132816,
+          "native_output_relative_l2": 0.0022896291076132816,
+          "mode_output_relative_l2": 0.0022896291076132816,
+          "replay_output_relative_l2": 0.0022896291076132816,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "tile_64x64": {
+          "status": "ok",
+          "tile": [
+            64,
+            64
+          ],
+          "estimated_shared_bytes": 24576,
+          "output_relative_l2": 0.0023042431843892587,
+          "native_output_relative_l2": 0.0023042431843892587,
+          "mode_output_relative_l2": 0.0023042431843892587,
+          "replay_output_relative_l2": 0.0023042431843892587,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "tile_64x128": {
+          "status": "ok",
+          "tile": [
+            64,
+            128
+          ],
+          "estimated_shared_bytes": 40960,
+          "output_relative_l2": 0.0022887344011483565,
+          "native_output_relative_l2": 0.0022887344011483565,
+          "mode_output_relative_l2": 0.0022887344011483565,
+          "replay_output_relative_l2": 0.0022887344011483565,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "tile_128x32": {
+          "status": "ok",
+          "tile": [
+            128,
+            32
+          ],
+          "estimated_shared_bytes": 24576,
+          "output_relative_l2": 0.0022896291076132816,
+          "native_output_relative_l2": 0.0022896291076132816,
+          "mode_output_relative_l2": 0.0022896291076132816,
+          "replay_output_relative_l2": 0.0022896291076132816,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "tile_128x64": {
+          "status": "ok",
+          "tile": [
+            128,
+            64
+          ],
+          "estimated_shared_bytes": 32768,
+          "output_relative_l2": 0.0023042431843892587,
+          "native_output_relative_l2": 0.0023042431843892587,
+          "mode_output_relative_l2": 0.0023042431843892587,
+          "replay_output_relative_l2": 0.0023042431843892587,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "tile_128x128": {
+          "status": "ok",
+          "tile": [
+            128,
+            128
+          ],
+          "estimated_shared_bytes": 49152,
+          "output_relative_l2": 0.0022887344011483565,
+          "native_output_relative_l2": 0.0022887344011483565,
+          "mode_output_relative_l2": 0.0022887344011483565,
+          "replay_output_relative_l2": 0.0022887344011483565,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "hf_stock": {
+          "status": "ok",
+          "tile": [
+            128,
+            128
+          ],
+          "estimated_shared_bytes": 49152,
+          "output_relative_l2": 0.0022887344011483565,
+          "native_output_relative_l2": 0.0022887344011483565,
+          "mode_output_relative_l2": 0.0022887344011483565,
+          "replay_output_relative_l2": 0.0022887344011483565,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        },
+        "dao_full": {
+          "status": "ok",
+          "tile": null,
+          "estimated_shared_bytes": null,
+          "output_relative_l2": 0.0023042431843892587,
+          "native_output_relative_l2": 0.0023042431843892587,
+          "mode_output_relative_l2": 0.0023042431843892587,
+          "replay_output_relative_l2": 0.0023042431843892587,
+          "native_lse_max_abs": 1.0717875937871213e-06,
+          "peak_allocated_delta_bytes": 65536,
+          "graph_depth": 3,
+          "replays_per_window": null,
+          "us": []
+        }
+      }
+    }
+  ]
+}

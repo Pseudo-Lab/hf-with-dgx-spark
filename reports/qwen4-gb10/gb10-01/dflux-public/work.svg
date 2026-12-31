@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="910" viewBox="0 0 1140 910" role="img" aria-labelledby="title desc">
+<title id="title">초안 모델에 따라 달라지는 검증 횟수와 처리량</title>
+<desc id="desc">같은 Channel4에서 MTP보다 DFlux가 빠른 질문은 12개 중 7개다. 검증 한 번에 내보낸 토큰과 초당 검증 횟수를 곱하면 디코딩 속도가 된다.</desc>
+<rect width="1140" height="910" fill="#ffffff"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="36.00" y="50" font-size="26" fill="#143347" font-weight="700" text-anchor="start">검증 한 번에 몇 토큰을 보내고, 초당 몇 번 검증했나</text>
+<text x="1100.00" y="49" font-size="16" fill="#486476" font-weight="600" text-anchor="end">Qwen4-35B-A3B    /    GB10</text>
+<text x="36.00" y="99" font-size="17" fill="#486476" font-weight="600" text-anchor="start">모델과 초안</text>
+<text x="446.00" y="99" font-size="17" fill="#486476" font-weight="600" text-anchor="end">토큰 / 검증</text>
+<text x="698.00" y="99" font-size="17" fill="#486476" font-weight="600" text-anchor="end">검증 / 초</text>
+<text x="1056.00" y="99" font-size="17" fill="#486476" font-weight="600" text-anchor="end">디코딩 토큰 / 초</text>
+<rect x="32.00" y="116" width="1073.00" height="2" rx="2" fill="#D9E5E8"/>
+<text x="36.00" y="151" font-size="18" fill="#295DAB" font-weight="700" text-anchor="start">Channel4  ·  MTP7</text>
+<text x="446.00" y="151" font-size="19" fill="#143347" font-weight="500" text-anchor="end">2.641</text>
+<text x="516.00" y="151" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">×</text>
+<text x="698.00" y="151" font-size="19" fill="#143347" font-weight="500" text-anchor="end">44.97</text>
+<text x="764.00" y="151" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">=</text>
+<text x="1056.00" y="151" font-size="21" fill="#295DAB" font-weight="700" text-anchor="end">118.79</text>
+<rect x="28.00" y="167" width="1082.00" height="44" rx="2" fill="#EAF6F3"/>
+<text x="36.00" y="197" font-size="18" fill="#006D63" font-weight="700" text-anchor="start">Channel4  ·  DFlux W4</text>
+<text x="446.00" y="197" font-size="19" fill="#143347" font-weight="500" text-anchor="end">2.847</text>
+<text x="516.00" y="197" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">×</text>
+<text x="698.00" y="197" font-size="19" fill="#143347" font-weight="500" text-anchor="end">42.35</text>
+<text x="764.00" y="197" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">=</text>
+<text x="1056.00" y="197" font-size="21" fill="#006D63" font-weight="700" text-anchor="end">120.55</text>
+<text x="36.00" y="243" font-size="18" fill="#486476" font-weight="700" text-anchor="start">Hibana fast W3</text>
+<text x="446.00" y="243" font-size="19" fill="#143347" font-weight="500" text-anchor="end">2.750</text>
+<text x="516.00" y="243" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">×</text>
+<text x="698.00" y="243" font-size="19" fill="#143347" font-weight="500" text-anchor="end">61.49</text>
+<text x="764.00" y="243" font-size="21" fill="#486476" font-weight="500" text-anchor="middle">=</text>
+<text x="1056.00" y="243" font-size="21" fill="#486476" font-weight="700" text-anchor="end">169.13</text>
+<text x="36.00" y="291" font-size="16" fill="#486476" font-weight="400" text-anchor="start">전달한 토큰 수를 썼다.  외부 구현은 가중치와 정지 처리가 달라 같은 출력 조건으로 볼 수 없다.</text>
+<rect x="32.00" y="319" width="1072.00" height="2" rx="2" fill="#D9E5E8"/>
+<text x="36.00" y="370" font-size="25" fill="#143347" font-weight="700" text-anchor="start">첫 토큰 포함 처리량이 MTP7에서 DFlux로 바뀐 정도</text>
+<text x="1100.00" y="368" font-size="18" fill="#006D63" font-weight="700" text-anchor="end">12개 질문 중 7개 개선</text>
+<text x="242.00" y="415" font-size="16" fill="#A54B12" font-weight="600" text-anchor="start">−25%   느려짐</text>
+<text x="633.00" y="415" font-size="16" fill="#486476" font-weight="500" text-anchor="middle">0%</text>
+<text x="1024.00" y="415" font-size="16" fill="#006D63" font-weight="600" text-anchor="end">빨라짐   +25%</text>
+<rect x="241.00" y="429" width="2.00" height="394" rx="2" fill="#D9E5E8"/>
+<rect x="632.00" y="429" width="2.00" height="394" rx="2" fill="#D9E5E8"/>
+<rect x="1023.00" y="429" width="2.00" height="394" rx="2" fill="#D9E5E8"/>
+<text x="36.00" y="452" font-size="16" fill="#486476" font-weight="400" text-anchor="start">01</text>
+<text x="81.00" y="452" font-size="17" fill="#143347" font-weight="500" text-anchor="start">코드</text>
+<rect x="633.00" y="437" width="82.45" height="17" rx="2" fill="#006D63"/>
+<text x="723.45" y="452" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+5.3%</text>
+<text x="36.00" y="485" font-size="16" fill="#486476" font-weight="400" text-anchor="start">02</text>
+<text x="81.00" y="485" font-size="17" fill="#143347" font-weight="500" text-anchor="start">코드</text>
+<rect x="633.00" y="470" width="25.40" height="17" rx="2" fill="#006D63"/>
+<text x="666.40" y="485" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+1.6%</text>
+<text x="36.00" y="518" font-size="16" fill="#486476" font-weight="400" text-anchor="start">03</text>
+<text x="81.00" y="518" font-size="17" fill="#143347" font-weight="500" text-anchor="start">코드</text>
+<rect x="633.00" y="503" width="116.63" height="17" rx="2" fill="#006D63"/>
+<text x="757.63" y="518" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+7.5%</text>
+<text x="36.00" y="551" font-size="16" fill="#486476" font-weight="400" text-anchor="start">04</text>
+<text x="81.00" y="551" font-size="17" fill="#143347" font-weight="500" text-anchor="start">코드</text>
+<rect x="613.04" y="536" width="19.96" height="17" rx="2" fill="#A54B12"/>
+<text x="605.04" y="551" font-size="16" fill="#A54B12" font-weight="600" text-anchor="end">-1.3%</text>
+<text x="36.00" y="584" font-size="16" fill="#486476" font-weight="400" text-anchor="start">05</text>
+<text x="81.00" y="584" font-size="17" fill="#143347" font-weight="500" text-anchor="start">서술</text>
+<rect x="592.78" y="569" width="40.22" height="17" rx="2" fill="#A54B12"/>
+<text x="584.78" y="584" font-size="16" fill="#A54B12" font-weight="600" text-anchor="end">-2.6%</text>
+<text x="36.00" y="617" font-size="16" fill="#486476" font-weight="400" text-anchor="start">06</text>
+<text x="81.00" y="617" font-size="17" fill="#143347" font-weight="500" text-anchor="start">서술</text>
+<rect x="594.69" y="602" width="38.31" height="17" rx="2" fill="#A54B12"/>
+<text x="586.69" y="617" font-size="16" fill="#A54B12" font-weight="600" text-anchor="end">-2.4%</text>
+<text x="36.00" y="650" font-size="16" fill="#486476" font-weight="400" text-anchor="start">07</text>
+<text x="81.00" y="650" font-size="17" fill="#143347" font-weight="500" text-anchor="start">서술</text>
+<rect x="615.61" y="635" width="17.39" height="17" rx="2" fill="#A54B12"/>
+<text x="607.61" y="650" font-size="16" fill="#A54B12" font-weight="600" text-anchor="end">-1.1%</text>
+<text x="36.00" y="683" font-size="16" fill="#486476" font-weight="400" text-anchor="start">08</text>
+<text x="81.00" y="683" font-size="17" fill="#143347" font-weight="500" text-anchor="start">서술</text>
+<rect x="633.00" y="668" width="3.17" height="17" rx="2" fill="#006D63"/>
+<text x="644.17" y="683" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+0.2%</text>
+<text x="36.00" y="716" font-size="16" fill="#486476" font-weight="400" text-anchor="start">09</text>
+<text x="81.00" y="716" font-size="17" fill="#143347" font-weight="500" text-anchor="start">JSON</text>
+<rect x="633.00" y="701" width="17.57" height="17" rx="2" fill="#006D63"/>
+<text x="658.57" y="716" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+1.1%</text>
+<text x="36.00" y="749" font-size="16" fill="#486476" font-weight="400" text-anchor="start">10</text>
+<text x="81.00" y="749" font-size="17" fill="#143347" font-weight="500" text-anchor="start">JSON</text>
+<rect x="561.21" y="734" width="71.79" height="17" rx="2" fill="#A54B12"/>
+<text x="553.21" y="749" font-size="16" fill="#A54B12" font-weight="600" text-anchor="end">-4.6%</text>
+<text x="36.00" y="782" font-size="16" fill="#486476" font-weight="400" text-anchor="start">11</text>
+<text x="81.00" y="782" font-size="17" fill="#143347" font-weight="500" text-anchor="start">추론</text>
+<rect x="633.00" y="767" width="351.30" height="17" rx="2" fill="#006D63"/>
+<text x="992.30" y="782" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+22.5%</text>
+<text x="36.00" y="815" font-size="16" fill="#486476" font-weight="400" text-anchor="start">12</text>
+<text x="81.00" y="815" font-size="17" fill="#143347" font-weight="500" text-anchor="start">추론</text>
+<rect x="633.00" y="800" width="81.27" height="17" rx="2" fill="#006D63"/>
+<text x="722.27" y="815" font-size="16" fill="#006D63" font-weight="600" text-anchor="start">+5.2%</text>
+<text x="36.00" y="870" font-size="16" fill="#486476" font-weight="400" text-anchor="start">질문마다 두 태그를 각각 두 번 실행했다.  같은 질문의 네 응답 시간을 합쳐 처리량 비율을 계산했다.</text>
+</g></svg>

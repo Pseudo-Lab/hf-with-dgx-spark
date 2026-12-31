@@ -1,0 +1,307 @@
+--- a/kernels/src/kernels/_internals/cli/__init__.py
++++ b/kernels/src/kernels/_internals/cli/__init__.py
+@@ -15,4 +15,11 @@
+
+
++def _workload(value: str) -> str:
++    cls, _, name = value.partition(".")
++    if not cls.isidentifier() or not name or not f"benchmark_{name}".isidentifier():
++        raise argparse.ArgumentTypeError("expected CLASS.NAME, for example ReluBenchmark.small")
++    return value
++
++
+ def main():
+     parser = argparse.ArgumentParser(prog="kernel", description="Manage compute kernels")
+@@ -149,4 +156,12 @@
+         help="Print the result records as JSON Lines to stdout (in addition to the table)",
+     )
++    benchmark_parser.add_argument(
++        "--workload",
++        dest="workloads",
++        type=_workload,
++        action="append",
++        metavar="CLASS.NAME",
++        help="Run an exact benchmark workload. Repeat for several workloads. By default run all.",
++    )
+     benchmark_parser.add_argument("--iterations", type=int, default=100)
+     benchmark_parser.add_argument("--warmup", type=int, default=10)
+@@ -322,4 +337,5 @@
+         iterations=args.iterations,
+         warmup=args.warmup,
++        workloads=args.workloads,
+         output=args.output,
+         print_json=args.json,
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -21,5 +21,5 @@
+ from kernels._internals.cli.benchmark_compare import report as compare_report
+ from kernels._internals.cli.benchmark_gpu_state import gpu_telemetry
+-from kernels._internals.cli.benchmark_results import build_records, read_records, write_records
++from kernels._internals.cli.benchmark_results import build_records, read_records, record_key, write_records
+ from kernels._internals.hf_hub import _get_hf_api
+
+@@ -444,4 +444,5 @@
+     is_local: bool,
+     revision: str,
++    workloads: set[str] | None = None,
+ ) -> tuple[dict[str, TimingResults], str]:
+     results = {}
+@@ -455,4 +456,13 @@
+         raise RuntimeError(f"No benchmark_* methods found in {benchmark_cls.__name__}")
+
++    if workloads is not None:
++        benchmark_methods = [
++            name
++            for name in benchmark_methods
++            if f"{benchmark_cls.__name__}.{name.removeprefix('benchmark_')}" in workloads
++        ]
++        if not benchmark_methods:
++            return {}, ""
++
+     # Load kernel once for all workloads
+     from kernels import get_kernel, get_local_kernel
+@@ -481,5 +491,5 @@
+
+     for method_name in benchmark_methods:
+-        workload_name = method_name.replace("benchmark_", "")
++        workload_name = method_name.removeprefix("benchmark_")
+
+         # Create fresh instance for each workload
+@@ -676,4 +686,5 @@
+     is_local: bool,
+     revision: str,
++    workloads: set[str] | None = None,
+ ) -> tuple[dict[str, TimingResults], str]:
+     print(f"Running {script_path.name}...", file=sys.stderr)
+@@ -695,5 +706,5 @@
+     kernel_sha = ""
+     for cls in classes:
+-        results, kernel_sha = run_benchmark_class(
++        results, sha = run_benchmark_class(
+             cls,
+             iterations=iterations,
+@@ -702,7 +713,13 @@
+             is_local=is_local,
+             revision=revision,
++            workloads=workloads,
+         )
++        if results:
++            kernel_sha = sha
+         for name, timing in results.items():
+-            all_results[f"{cls.__name__}.{name}"] = timing
++            key = f"{cls.__name__}.{name}"
++            if workloads is not None and key in all_results:
++                raise RuntimeError(f"Ambiguous workload: {key}")
++            all_results[key] = timing
+     return all_results, kernel_sha
+
+@@ -722,4 +739,5 @@
+     push_to_hub: str | None = None,
+     public: bool = False,
++    workloads: list[str] | None = None,
+ ) -> BenchmarkResult:
+     if MISSING_DEPS:
+@@ -732,5 +750,8 @@
+
+     # Read the baseline first, so that a bad path fails before benchmarking.
++    selected = set(workloads) if workloads else None
+     baseline_records = read_records(baseline) if baseline else None
++    if selected is not None and baseline_records is not None:
++        baseline_records = [r for r in baseline_records if record_key(r) in selected]
+     if push_to_hub:
+         from kernels._internals.cli import benchmark_hub
+@@ -802,5 +823,5 @@
+     for script_path in scripts:
+         try:
+-            results, kernel_sha = run_benchmark_script(
++            results, sha = run_benchmark_script(
+                 script_path,
+                 iterations=iterations,
+@@ -810,5 +831,11 @@
+                 is_local=is_local,
+                 revision=revision,
++                workloads=selected,
+             )
++            if not results:
++                continue
++            kernel_sha = sha
++            if selected is not None and (overlap := timing_results.keys() & results.keys()):
++                raise RuntimeError(f"Ambiguous workload: {', '.join(sorted(overlap))}")
+             timing_results.update(results)
+         except RuntimeError as e:
+@@ -816,4 +843,7 @@
+             sys.exit(1)
+
++    if selected is not None and (missing := selected - timing_results.keys()):
++        raise SystemExit(f"Unknown workload: {', '.join(sorted(missing))}")
++
+     # Print results table
+     _print_results_table(timing_results, show_stats=show_stats)
+--- a/kernels/src/kernels/_internals/cli/benchmark_jobs.py
++++ b/kernels/src/kernels/_internals/cli/benchmark_jobs.py
+@@ -59,4 +59,6 @@
+         str(args.warmup),
+     ]
++    for workload in dict.fromkeys(args.workloads or []):
++        command.append(f"--workload={workload}")
+     if args.json:
+         command.append("--json")
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -266,4 +266,102 @@
+
+
++def test_select_workloads(fake_kernel_repo, monkeypatch):
++    import kernels
++
++    scripts = fake_kernel_repo / "benchmarks"
++    (scripts / "benchmark_second.py").write_text(FAKE_BENCHMARK_SCRIPT.replace("ReluBenchmark", "Second"))
++    (scripts / "benchmark_z.py").write_text(
++        FAKE_BENCHMARK_SCRIPT.replace("ReluBenchmark", "Skipped").replace(
++            "self.x = torch.randn", "raise AssertionError"
++        )
++    )
++    calls = []
++    load = kernels.get_local_kernel
++
++    def count(path):
++        calls.append(path)
++        return load(path)
++
++    monkeypatch.setattr(kernels, "get_local_kernel", count)
++    result = benchmark.run_benchmark(
++        str(fake_kernel_repo),
++        None,
++        None,
++        iterations=2,
++        warmup=1,
++        workloads=["Second.unverified", "ReluBenchmark.small", "ReluBenchmark.small"],
++    )
++    assert result.kernel_commit_sha == "abc1234"
++    assert list(result.timing_results) == ["ReluBenchmark.small", "Second.unverified"]
++    assert result.timing_results["ReluBenchmark.small"].verified is True
++    assert result.timing_results["Second.unverified"].verified is None
++    assert len(calls) == 2
++
++
++def test_workload_filters_baseline(fake_kernel_repo, monkeypatch):
++    path = fake_kernel_repo / "full.jsonl"
++    benchmark.run_benchmark(str(fake_kernel_repo), None, None, iterations=2, warmup=1, output=str(path))
++    comparisons = []
++
++    def compare(base, new, **kwargs):
++        comparisons.append(([r["workload"] for r in base], [r["workload"] for r in new]))
++
++    monkeypatch.setattr(benchmark, "compare_report", compare)
++    benchmark.run_benchmark(
++        str(fake_kernel_repo),
++        None,
++        None,
++        iterations=2,
++        warmup=1,
++        workloads=["ReluBenchmark.small"],
++        baseline=str(path),
++    )
++    assert comparisons == [(["small"], ["small"])]
++
++
++@pytest.mark.parametrize("name", ["ReluBenchmark.Small", "small", "ReluBenchmark.*", "Other.small"])
++def test_unknown_workload_writes_nothing(fake_kernel_repo, name):
++    output = fake_kernel_repo / "results.jsonl"
++    output.write_text("untouched")
++    with pytest.raises(SystemExit, match="Unknown workload"):
++        benchmark.run_benchmark(
++            str(fake_kernel_repo),
++            None,
++            None,
++            iterations=2,
++            warmup=1,
++            output=str(output),
++            workloads=["ReluBenchmark.small", name],
++        )
++    assert output.read_text() == "untouched"
++
++
++def test_ambiguous_workload(fake_kernel_repo, capsys):
++    (fake_kernel_repo / "benchmarks/benchmark_z.py").write_text(FAKE_BENCHMARK_SCRIPT)
++    with pytest.raises(SystemExit):
++        benchmark.run_benchmark(
++            str(fake_kernel_repo), None, None, iterations=2, warmup=1, workloads=["ReluBenchmark.small"]
++        )
++    assert "Ambiguous workload: ReluBenchmark.small" in capsys.readouterr().err
++
++
++def test_exact_workload_skips_setup(fake_kernel_repo):
++    code = (
++        FAKE_BENCHMARK_SCRIPT
++        + """
++    benchmark_small_benchmark_tail = benchmark_small
++    verify_small_benchmark_tail = verify_small
++
++    def setup_small(self):
++        raise AssertionError
++"""
++    )
++    (fake_kernel_repo / "benchmarks/benchmark_relu.py").write_text(code)
++    key = "ReluBenchmark.small_benchmark_tail"
++    result = benchmark.run_benchmark(str(fake_kernel_repo), None, None, iterations=2, warmup=1, workloads=[key])
++    assert list(result.timing_results) == [key]
++    assert result.timing_results[key].verified is True
++
++
+ def test_speedup_uses_medians():
+     # One slow reference sample moves the mean but not the median.
+--- a/kernels/tests/test_cli_benchmark_jobs.py
++++ b/kernels/tests/test_cli_benchmark_jobs.py
+@@ -77,4 +77,28 @@
+
+
++@pytest.mark.parametrize("value", ["", "ReluBenchmark", "ReluBenchmark.", ".small", "A.x.y", "A. bad", "-cmd.opt"])
++def test_invalid_workload_rejected_before_submission(monkeypatch, jobs, value):
++    with pytest.raises(SystemExit) as exc:
++        run_cli(monkeypatch, "org/kernel@main", "--flavor", "l4x1", f"--workload={value}")
++    assert exc.value.code == 2
++    jobs.assert_not_called()
++
++
++def test_workload_job_arguments(monkeypatch, jobs):
++    run_cli(
++        monkeypatch,
++        "org/kernel@main",
++        "--flavor",
++        "l4x1",
++        "--workload",
++        "A.large",
++        "--workload",
++        "A.128rows",
++        "--workload",
++        "A.large",
++    )
++    assert jobs.call_args.kwargs["command"][-2:] == ["--workload=A.large", "--workload=A.128rows"]
++
++
+ def test_timeout_requires_remote_job(monkeypatch):
+     with pytest.raises(SystemExit, match="--timeout requires --flavor"):
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -81,5 +81,20 @@
+ ```
+
++## Selecting workloads
++
++Use an exact class and workload name from the results table. For example, given
++a class named `ReluBenchmark` with methods named `benchmark_small` and
++`benchmark_large`, run both sizes with the following command.
++
++```bash
++kernels benchmark ./build --workload ReluBenchmark.small --workload ReluBenchmark.large
++```
++
++The benchmark runner imports all scripts for discovery. Only selected workloads
++run setup, verification and timing. Repeated names run once, in discovery order.
++An unknown or ambiguous name stops the command before results are written or
++published. When comparing with a baseline, only selected names are compared.
++
+ ## Examples
+
+ Benchmark a tagged kernel version:

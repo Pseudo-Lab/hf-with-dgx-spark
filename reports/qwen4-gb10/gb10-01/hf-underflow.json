@@ -1,0 +1,451 @@
+{
+  "benchmark": "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+  "hf": "8d5cd42b5e41fb35607737fe3f4a7df6df57f59b",
+  "kernels": {
+    "original": [
+      "680a82b5a74a7e582b3455b1c8acc187807ec22e",
+      "3ab90fe6010f1dd950e6d0dd0d3fe9f79060f9d8b082f940f81d509b2034f784"
+    ],
+    "tuned": [
+      "3842848e23d644a044fa76faa3f29163ac6d7d42",
+      "a4f0b8ef136f719c4ab8406023b4eb7c4e8d14e5b24904dc8e68baae5918a136"
+    ]
+  },
+  "measurements": {
+    "single": {
+      "runner": [
+        "d977018d129e07b66f5acbf374ca064bf46e8c85cfb0772942a8f44e8932c3b1",
+        "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6"
+      ],
+      "runs": {
+        "original0": {
+          "status": 0,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": false,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "680a82b",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "original1": {
+          "error": "Verification failed for projection",
+          "status": 1,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": true,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          }
+        },
+        "tuned0": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": false,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "tuned1": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": true,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        }
+      }
+    },
+    "stable": {
+      "runner": [
+        "82025cc6439b8380351ea43f3fa3de98fe39cba46d531d51cce8eb44cd2b40ba",
+        "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4"
+      ],
+      "runs": {
+        "original0": {
+          "status": 0,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": false,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "680a82b",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "original1": {
+          "status": 0,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": true,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "680a82b",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "tuned0": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": false,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "tuned1": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": true,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        }
+      }
+    },
+    "stock": {
+      "runner": [
+        "4f86f21c0aa17ea79343f1446d9ce046b6d9d17c42bded327a35618c8bd19e92",
+        "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7"
+      ],
+      "runs": {
+        "original0": {
+          "status": 0,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": false,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "680a82b",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "original1": {
+          "status": 0,
+          "trace": {
+            "actual": "84e1781116803044431aa2351373b3d9330d18833eeec94e617b90d517e8b8a9",
+            "bits": true,
+            "changed": [
+              [
+                384,
+                0
+              ],
+              [
+                555,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "680a82b",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "tuned0": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": false,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        },
+        "tuned1": {
+          "status": 0,
+          "trace": {
+            "actual": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a",
+            "bits": true,
+            "changed": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "elements": 47872,
+            "inputs": [
+              "7e4524963965794ce1364032498ce3882dbc4e63331b7954abd752d85dd744e4",
+              "f34951c11651a6456dfa807b1846e61ecd8ed4f3c7d8fa4bcee375e1dcccceb2",
+              "76bb19678a71f8f6726f7b2e34caa9087d38dbedd8295b57928e8459cd41d294"
+            ],
+            "reference": "c8e6c0949cf8b7689d21205f91c43fac96941d1cd63fe2d2550d0b0acb1b541a"
+          },
+          "verified": [
+            "NVIDIA GB10",
+            "CUDA 13.0",
+            "2.14.1+cu130",
+            "3842848",
+            "bf491d9fb0da4294eecc7dd53791a68c71ee8b49acf2c96157baf80db4cf9b15",
+            "Underflow.projection",
+            true,
+            "eager",
+            2
+          ]
+        }
+      }
+    }
+  },
+  "patch": "a2e8d5ff1c0a08fba59414d9f6f6de0bdb6aaba2e2733f564f9b7a7800b58973"
+}

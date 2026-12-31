@@ -1,0 +1,104 @@
+{
+  "ring-mid": {
+    "prefill": {
+      "requests": 48,
+      "comparisons": 96,
+      "elements": 1735477760,
+      "logits": 23838720,
+      "serial_seconds": 5.2457096375,
+      "shared_seconds": 4.0594910685,
+      "speedup": 1.2922086904451087
+    },
+    "raw_logits": 7388016640,
+    "runs": [
+      {
+        "requests": 450,
+        "correct": 310,
+        "tokens": 29752,
+        "useful": 29302,
+        "steps": 765,
+        "positions": 30856,
+        "utilization": 0.9496370235934665,
+        "wall_seconds": 122.083258171,
+        "wall_tok_s": 243.70253911741827,
+        "seconds_per_correct": 0.3938169618419355,
+        "first_ms_p50": 15319.893566,
+        "first_ms_p95": 64374.070645,
+        "last_ms_p50": 25640.175905,
+        "last_ms_p95": 85912.023728,
+        "correct_per_minute": 152.35504260500068
+      },
+      {
+        "requests": 450,
+        "correct": 310,
+        "tokens": 29752,
+        "useful": 29302,
+        "steps": 895,
+        "positions": 30807,
+        "utilization": 0.9511474664848898,
+        "wall_seconds": 123.683103534,
+        "wall_tok_s": 240.55023806724975,
+        "seconds_per_correct": 0.39897775333548385,
+        "first_ms_p50": 21344.597888,
+        "first_ms_p95": 68166.465876,
+        "last_ms_p50": 24721.092033,
+        "last_ms_p95": 85673.056895,
+        "correct_per_minute": 150.38432468576383
+      }
+    ],
+    "mean_wall_seconds": 122.8831808525,
+    "tokens_per_second": 242.11612845302344,
+    "correct_per_minute": 151.3632693340359
+  },
+  "microscale": {
+    "prefill": {
+      "requests": 48,
+      "comparisons": 96,
+      "elements": 1735477760,
+      "logits": 23838720,
+      "serial_seconds": 5.3219074495,
+      "shared_seconds": 3.9577097815,
+      "speedup": 1.344693710078701
+    },
+    "raw_logits": 7191347200,
+    "runs": [
+      {
+        "requests": 450,
+        "correct": 301,
+        "tokens": 28960,
+        "useful": 28510,
+        "steps": 783,
+        "positions": 30263,
+        "utilization": 0.9420744803885933,
+        "wall_seconds": 124.768646108,
+        "wall_tok_s": 232.10959566662416,
+        "seconds_per_correct": 0.4145137744451827,
+        "first_ms_p50": 16080.367563,
+        "first_ms_p95": 70010.142372,
+        "last_ms_p50": 25153.812744,
+        "last_ms_p95": 87286.991612,
+        "correct_per_minute": 144.74790392745967
+      },
+      {
+        "requests": 450,
+        "correct": 301,
+        "tokens": 28960,
+        "useful": 28510,
+        "steps": 856,
+        "positions": 30582,
+        "utilization": 0.932247727421359,
+        "wall_seconds": 126.977920685,
+        "wall_tok_s": 228.07114688735857,
+        "seconds_per_correct": 0.42185355709302325,
+        "first_ms_p50": 19705.431826,
+        "first_ms_p95": 66800.603821,
+        "last_ms_p50": 24409.569409,
+        "last_ms_p95": 86781.11663,
+        "correct_per_minute": 142.22945140834585
+      }
+    ],
+    "mean_wall_seconds": 125.8732833965,
+    "tokens_per_second": 230.07265099120514,
+    "correct_per_minute": 143.47762696481922
+  }
+}

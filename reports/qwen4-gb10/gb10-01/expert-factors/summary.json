@@ -1,0 +1,14 @@
+{
+  "experts": 10240,
+  "bytes_per_variant": 178257920,
+  "words": {
+    "column": 5242880,
+    "joint": 83886080,
+    "joint_power": 83886080
+  },
+  "changed": {
+    "column": 5126037,
+    "joint": 81800111,
+    "joint_power": 83692328
+  }
+}

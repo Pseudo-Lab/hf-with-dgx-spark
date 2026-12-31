@@ -1,0 +1,913 @@
+{
+  "reference": {
+    "volume": {
+      "tokens": 538,
+      "logits": 133596160,
+      "cache": 234951040
+    },
+    "matching_answers": 4,
+    "arms": {
+      "direct": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 146,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 2.930777165,
+            "decode_tps": 13.187816769374944,
+            "wall_tps": 10.483885512337897,
+            "decode_ns": 10994996559,
+            "wall_ns": 13926134526,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 53,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 2.933526229,
+            "decode_tps": 13.196359550439427,
+            "wall_tps": 7.70858788757096,
+            "decode_ns": 3940480691,
+            "wall_ns": 6875448626,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 2.950439645,
+            "decode_tps": 13.238231875980219,
+            "wall_tps": 10.694104689340858,
+            "decode_ns": 12010667398,
+            "wall_ns": 14961514278,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 2.977186551,
+            "decode_tps": 13.236954740644144,
+            "wall_tps": 10.898196396716296,
+            "decode_ns": 13447201678,
+            "wall_ns": 16424736120,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 13.219999048612618,
+        "wall_tps": 10.308916147756051,
+        "first_s": 2.9419829369999997,
+        "wall_s": 52.18783355,
+        "blocks": 0,
+        "matched": 0,
+        "wall_speedup": 1.0
+      }
+    }
+  },
+  "lossless-plus": {
+    "volume": {
+      "tokens": 538,
+      "logits": 133596160,
+      "cache": 234951040
+    },
+    "matching_answers": 4,
+    "arms": {
+      "direct": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 146,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.331177645,
+            "decode_tps": 37.86502339380074,
+            "wall_tps": 28.291079791005092,
+            "decode_ns": 3829391533.5,
+            "wall_ns": 5160637242.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 53,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.334372896,
+            "decode_tps": 37.92773963864772,
+            "wall_tps": 19.590005694201082,
+            "decode_ns": 1371028184.0,
+            "wall_ns": 2705461184.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.348772906,
+            "decode_tps": 38.043869346410865,
+            "wall_tps": 28.942411144164705,
+            "decode_ns": 4179385607.5,
+            "wall_ns": 5528219442.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.362357117,
+            "decode_tps": 37.94146182953262,
+            "wall_tps": 29.567894943523605,
+            "decode_ns": 4691437583.5,
+            "wall_ns": 6053863501.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 37.949739299676736,
+        "wall_tps": 27.663254973027847,
+        "first_s": 1.3415729010000002,
+        "wall_s": 19.44818137,
+        "blocks": 0,
+        "matched": 0,
+        "wall_speedup": 1.0
+      },
+      "series": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 146,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.323168531,
+            "decode_tps": 118.5080050573904,
+            "wall_tps": 57.31203856832635,
+            "decode_ns": 1223546037.5,
+            "wall_ns": 2547457805.5,
+            "blocks": 24,
+            "matched": 121,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 53,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.327599815,
+            "decode_tps": 100.43208820051053,
+            "wall_tps": 28.708663660002184,
+            "decode_ns": 517762808.0,
+            "wall_ns": 1846132604.0,
+            "blocks": 11,
+            "matched": 41,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.3396970865,
+            "decode_tps": 115.67406509511525,
+            "wall_tps": 58.93113463037962,
+            "decode_ns": 1374551848.5,
+            "wall_ns": 2715033420.0,
+            "blocks": 28,
+            "matched": 131,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.351406684,
+            "decode_tps": 119.92009152996653,
+            "wall_tps": 63.10581070388531,
+            "decode_ns": 1484321749.0,
+            "wall_ns": 2836505830.5,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 116.08235251899117,
+        "wall_tps": 54.09683115182231,
+        "first_s": 1.33364845075,
+        "wall_s": 9.94512966,
+        "blocks": 91,
+        "matched": 443,
+        "wall_speedup": 1.9555482969942497
+      },
+      "draft-bf16": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 146,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.3225164865,
+            "decode_tps": 126.41000272482863,
+            "wall_tps": 59.10213829662091,
+            "decode_ns": 1147061125.5,
+            "wall_ns": 2470299793.0,
+            "blocks": 22,
+            "matched": 123,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 53,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.3233173785,
+            "decode_tps": 100.135118381109,
+            "wall_tps": 28.752179317204273,
+            "decode_ns": 519298332.5,
+            "wall_ns": 1843338531.5,
+            "blocks": 11,
+            "matched": 41,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.3514717295,
+            "decode_tps": 120.69435031613517,
+            "wall_tps": 59.93509986522411,
+            "decode_ns": 1317377322.0,
+            "wall_ns": 2669554240.5,
+            "blocks": 26,
+            "matched": 133,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.354292876,
+            "decode_tps": 108.49322330375253,
+            "wall_tps": 59.753368874616,
+            "decode_ns": 1640655467.5,
+            "wall_ns": 2995646996.5,
+            "blocks": 31,
+            "matched": 147,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 115.47463351290898,
+        "wall_tps": 53.91408456707654,
+        "first_s": 1.337394554,
+        "wall_s": 9.9788395615,
+        "blocks": 90,
+        "matched": 444,
+        "wall_speedup": 1.9489421841227186
+      },
+      "draft-rust": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 146,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.338277542,
+            "decode_tps": 129.9988006803748,
+            "wall_tps": 59.48494573490714,
+            "decode_ns": 1115394905.5,
+            "wall_ns": 2454402508.0,
+            "blocks": 22,
+            "matched": 123,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 53,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.336543362,
+            "decode_tps": 103.75288242217569,
+            "wall_tps": 28.8279978454977,
+            "decode_ns": 501190895.0,
+            "wall_ns": 1838490494.0,
+            "blocks": 11,
+            "matched": 41,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.353944274,
+            "decode_tps": 119.5225131527065,
+            "wall_tps": 59.591056445904364,
+            "decode_ns": 1330293313.0,
+            "wall_ns": 2684966663.5,
+            "blocks": 27,
+            "matched": 132,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.358408911,
+            "decode_tps": 115.13754877671673,
+            "wall_tps": 61.61564220805001,
+            "decode_ns": 1545976980.5,
+            "wall_ns": 2905106456.5,
+            "blocks": 30,
+            "matched": 148,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 118.8553536609223,
+        "wall_tps": 54.437098474149764,
+        "first_s": 1.346110908,
+        "wall_s": 9.882966122,
+        "blocks": 90,
+        "matched": 444,
+        "wall_speedup": 1.9678486326799534
+      }
+    }
+  },
+  "channel4": {
+    "volume": {
+      "tokens": 535,
+      "logits": 132851200,
+      "cache": 234919040
+    },
+    "matching_answers": 2,
+    "arms": {
+      "direct": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.135214453,
+            "decode_tps": 61.01121642714517,
+            "wall_tps": 40.91649609041842,
+            "decode_ns": 2261879177.0,
+            "wall_ns": 3397162838.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1400008985,
+            "decode_tps": 61.02826028619925,
+            "wall_tps": 27.701206270799236,
+            "decode_ns": 917607674.5,
+            "wall_ns": 2057672126.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1579980685,
+            "decode_tps": 61.47550905873514,
+            "wall_tps": 42.729793007912086,
+            "decode_ns": 2586395825.5,
+            "wall_ns": 3744459983.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1598273525,
+            "decode_tps": 61.381293066423446,
+            "wall_tps": 44.09082212584908,
+            "decode_ns": 2899906325.0,
+            "wall_ns": 4059801822.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 61.27543607136628,
+        "wall_tps": 40.34965648871834,
+        "first_s": 1.1489994835,
+        "wall_s": 13.2590967695,
+        "blocks": 0,
+        "matched": 0,
+        "wall_speedup": 1.0
+      },
+      "series": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.130308634,
+            "decode_tps": 199.86172392837213,
+            "wall_tps": 76.31261364234918,
+            "decode_ns": 690477382.5,
+            "wall_ns": 1821455109.0,
+            "blocks": 23,
+            "matched": 115,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.130613124,
+            "decode_tps": 147.33992841850034,
+            "wall_tps": 37.71502355966377,
+            "decode_ns": 380073484.5,
+            "wall_ns": 1511334068.5,
+            "blocks": 14,
+            "matched": 42,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1493009125,
+            "decode_tps": 197.98357637328152,
+            "wall_tps": 81.9232219184163,
+            "decode_ns": 803096918.0,
+            "wall_ns": 1953048186.5,
+            "blocks": 27,
+            "matched": 132,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.158261432,
+            "decode_tps": 190.99001410964482,
+            "wall_tps": 85.609345669047,
+            "decode_ns": 931985899.0,
+            "wall_ns": 2090893215.0,
+            "blocks": 30,
+            "matched": 148,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 189.26205620790515,
+        "wall_tps": 72.52535446028521,
+        "first_s": 1.13995701825,
+        "wall_s": 7.376730579,
+        "blocks": 94,
+        "matched": 437,
+        "wall_speedup": 1.797421856133103
+      },
+      "draft-bf16": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1343133765,
+            "decode_tps": 225.2450095246158,
+            "wall_tps": 79.53556708195293,
+            "decode_ns": 612666182.0,
+            "wall_ns": 1747645803.0,
+            "blocks": 20,
+            "matched": 118,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.137386547,
+            "decode_tps": 157.38236501849582,
+            "wall_tps": 38.15396554599719,
+            "decode_ns": 355821314.5,
+            "wall_ns": 1493946938.0,
+            "blocks": 12,
+            "matched": 44,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.157902419,
+            "decode_tps": 210.5645596386058,
+            "wall_tps": 83.60769640898545,
+            "decode_ns": 755112827.5,
+            "wall_ns": 1913699418.5,
+            "blocks": 25,
+            "matched": 134,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.16547417,
+            "decode_tps": 195.45030998992888,
+            "wall_tps": 86.18660557076991,
+            "decode_ns": 910717409.5,
+            "wall_ns": 2076888848.5,
+            "blocks": 30,
+            "matched": 148,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 201.57021806724288,
+        "wall_tps": 73.97491841094694,
+        "first_s": 1.147644483,
+        "wall_s": 7.232181008,
+        "blocks": 87,
+        "matched": 444,
+        "wall_speedup": 1.8333469191151637
+      },
+      "draft-rust": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.134261736,
+            "decode_tps": 237.22889686877429,
+            "wall_tps": 80.97238398426025,
+            "decode_ns": 581716653.5,
+            "wall_ns": 1716634649.5,
+            "blocks": 20,
+            "matched": 118,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.135065756,
+            "decode_tps": 183.93021968615585,
+            "wall_tps": 39.575632904560926,
+            "decode_ns": 304463291.0,
+            "wall_ns": 1440280188.0,
+            "blocks": 11,
+            "matched": 45,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 160,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.1505865485,
+            "decode_tps": 218.5217291438065,
+            "wall_tps": 85.1569036253897,
+            "decode_ns": 727616428.0,
+            "wall_ns": 1878884661.0,
+            "blocks": 26,
+            "matched": 133,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.158430973,
+            "decode_tps": 214.24871567328518,
+            "wall_tps": 89.95241223916521,
+            "decode_ns": 830810114.5,
+            "wall_ns": 1989941076.0,
+            "blocks": 29,
+            "matched": 149,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 217.21287365625813,
+        "wall_tps": 76.14855605995305,
+        "first_s": 1.14282615225,
+        "wall_s": 7.0257405745,
+        "blocks": 86,
+        "matched": 445,
+        "wall_speedup": 1.8872169601058189
+      }
+    }
+  },
+  "ring-mid": {
+    "volume": {
+      "tokens": 554,
+      "logits": 137569280,
+      "cache": 235120000
+    },
+    "matching_answers": 1,
+    "arms": {
+      "direct": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.212529172,
+            "decode_tps": 62.46777288162868,
+            "wall_tps": 40.622679873722774,
+            "decode_ns": 2209139107.0,
+            "wall_ns": 3421733879.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2161595135,
+            "decode_tps": 62.32476782884609,
+            "wall_tps": 26.953686098274883,
+            "decode_ns": 898519191.5,
+            "wall_ns": 2114738585.0,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2262445285,
+            "decode_tps": 62.426282440440836,
+            "wall_tps": 43.897596627809975,
+            "decode_ns": 2851363128.5,
+            "wall_ns": 4077671985.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2358842275,
+            "decode_tps": 62.16962485062909,
+            "wall_tps": 43.668246992267,
+            "decode_ns": 2863134536.0,
+            "wall_ns": 4099088292.5,
+            "blocks": 0,
+            "matched": 0,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 62.3430374963549,
+        "wall_tps": 40.39893513095897,
+        "first_s": 1.221202021,
+        "wall_s": 13.7132327425,
+        "blocks": 0,
+        "matched": 0,
+        "wall_speedup": 1.0
+      },
+      "series": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2215923445,
+            "decode_tps": 196.55610893783634,
+            "wall_tps": 72.23002669248424,
+            "decode_ns": 702089600.5,
+            "wall_ns": 1924407429.5,
+            "blocks": 23,
+            "matched": 115,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.219380211,
+            "decode_tps": 159.49052869553805,
+            "wall_tps": 36.27754532815087,
+            "decode_ns": 351118028.5,
+            "wall_ns": 1571219868.5,
+            "blocks": 13,
+            "matched": 43,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.230068028,
+            "decode_tps": 181.08702657840027,
+            "wall_tps": 80.86085468755665,
+            "decode_ns": 982952801.0,
+            "wall_ns": 2213679297.5,
+            "blocks": 34,
+            "matched": 144,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2408225735,
+            "decode_tps": 200.0478260406582,
+            "wall_tps": 83.97977730649416,
+            "decode_ns": 889787225.0,
+            "wall_ns": 2131465523.5,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 187.97328758090856,
+        "wall_tps": 70.6563067503939,
+        "first_s": 1.22583018625,
+        "wall_s": 7.840772119,
+        "blocks": 98,
+        "matched": 452,
+        "wall_speedup": 1.7489645833819953
+      },
+      "draft-bf16": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2159645645,
+            "decode_tps": 220.8766839671397,
+            "wall_tps": 75.48170905545541,
+            "decode_ns": 624783012.5,
+            "wall_ns": 1841505733.5,
+            "blocks": 21,
+            "matched": 117,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.219364945,
+            "decode_tps": 174.32138862425933,
+            "wall_tps": 36.98184817675125,
+            "decode_ns": 321245720.0,
+            "wall_ns": 1541296685.0,
+            "blocks": 11,
+            "matched": 45,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2306950865,
+            "decode_tps": 201.3820395700423,
+            "wall_tps": 84.62152325596205,
+            "decode_ns": 883892130.5,
+            "wall_ns": 2115301085.5,
+            "blocks": 30,
+            "matched": 148,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.244959093,
+            "decode_tps": 202.02001458249697,
+            "wall_tps": 84.1651507423934,
+            "decode_ns": 881100817.5,
+            "wall_ns": 2126770978.5,
+            "blocks": 29,
+            "matched": 149,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 202.87554465391153,
+        "wall_tps": 72.65693373333507,
+        "first_s": 1.2250300157499998,
+        "wall_s": 7.6248744825,
+        "blocks": 91,
+        "matched": 459,
+        "wall_speedup": 1.7984863585588866
+      },
+      "draft-rust": {
+        "rows": [
+          {
+            "task": 0,
+            "tokens": 139,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2202845755,
+            "decode_tps": 235.51156529459593,
+            "wall_tps": 76.925564381656,
+            "decode_ns": 585958485.0,
+            "wall_ns": 1806941569.0,
+            "blocks": 21,
+            "matched": 117,
+            "copied": 0
+          },
+          {
+            "task": 1,
+            "tokens": 57,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2227930385,
+            "decode_tps": 204.29596137765878,
+            "wall_tps": 38.05950335664638,
+            "decode_ns": 274112124.5,
+            "wall_ns": 1497654855.5,
+            "blocks": 10,
+            "matched": 46,
+            "copied": 0
+          },
+          {
+            "task": 2,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2341048355,
+            "decode_tps": 213.81893570836743,
+            "wall_tps": 86.58642557169541,
+            "decode_ns": 832480058.0,
+            "wall_ns": 2067298642.0,
+            "blocks": 31,
+            "matched": 147,
+            "copied": 0
+          },
+          {
+            "task": 3,
+            "tokens": 179,
+            "eos": true,
+            "syntax": "task_func",
+            "first_s": 1.2444663785,
+            "decode_tps": 225.7590531764745,
+            "wall_tps": 88.02053957028892,
+            "decode_ns": 788451216.0,
+            "wall_ns": 2033616254.5,
+            "blocks": 28,
+            "matched": 150,
+            "copied": 0
+          }
+        ],
+        "decode_tps": 221.68463621805228,
+        "wall_tps": 74.8091490224325,
+        "first_s": 1.228448937,
+        "wall_s": 7.405511321,
+        "blocks": 90,
+        "matched": 460,
+        "wall_speedup": 1.851760418434988
+      }
+    }
+  }
+}

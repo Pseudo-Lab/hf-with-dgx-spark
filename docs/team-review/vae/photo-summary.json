@@ -1,0 +1,449 @@
+{
+  "source": "6eea22c3b8e3b8db3e4b679e564615c1eb311d770d6c978e5554f515fee2ae6a",
+  "rows": [
+    {
+      "image": "chelsea.png",
+      "dtype": "bfloat16",
+      "pixels": 132608,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 10212113,
+          "psnr_db": 34.03655728891121,
+          "channels_changed": 328198,
+          "pixels_changed": 130336,
+          "max": 78,
+          "within1": 29781,
+          "within4": 90911
+        },
+        "DK": {
+          "sse": 10195413,
+          "psnr_db": 34.04366517593948,
+          "channels_changed": 328403,
+          "pixels_changed": 130332,
+          "max": 76,
+          "within1": 29663,
+          "within4": 90923
+        },
+        "KD": {
+          "sse": 10151842,
+          "psnr_db": 34.062264907248824,
+          "channels_changed": 328451,
+          "pixels_changed": 130411,
+          "max": 75,
+          "within1": 29577,
+          "within4": 90865
+        },
+        "KK": {
+          "sse": 10171049,
+          "psnr_db": 34.05405594072191,
+          "channels_changed": 328490,
+          "pixels_changed": 130350,
+          "max": 75,
+          "within1": 29500,
+          "within4": 90907
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 125986,
+          "psnr_db": 53.12449053150555,
+          "channels_changed": 61002,
+          "pixels_changed": 43182,
+          "max": 21,
+          "within1": 129733,
+          "within4": 132296
+        },
+        "KD": {
+          "sse": 203409,
+          "psnr_db": 51.04401175913067,
+          "channels_changed": 79744,
+          "pixels_changed": 53614,
+          "max": 22,
+          "within1": 128252,
+          "within4": 131974
+        },
+        "KK": {
+          "sse": 192298,
+          "psnr_db": 51.287965732729496,
+          "channels_changed": 79240,
+          "pixels_changed": 53404,
+          "max": 17,
+          "within1": 128534,
+          "within4": 132030
+        }
+      }
+    },
+    {
+      "image": "coffee.png",
+      "dtype": "bfloat16",
+      "pixels": 240000,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 42421367,
+          "psnr_db": 30.428281980457648,
+          "channels_changed": 608033,
+          "pixels_changed": 236684,
+          "max": 165,
+          "within1": 40549,
+          "within4": 146300
+        },
+        "DK": {
+          "sse": 42286697,
+          "psnr_db": 30.442090934267036,
+          "channels_changed": 607936,
+          "pixels_changed": 236741,
+          "max": 166,
+          "within1": 40506,
+          "within4": 146357
+        },
+        "KD": {
+          "sse": 42477282,
+          "psnr_db": 30.422561376006865,
+          "channels_changed": 607778,
+          "pixels_changed": 236738,
+          "max": 164,
+          "within1": 40604,
+          "within4": 146262
+        },
+        "KK": {
+          "sse": 42442746,
+          "psnr_db": 30.426093827751682,
+          "channels_changed": 607915,
+          "pixels_changed": 236721,
+          "max": 162,
+          "within1": 40614,
+          "within4": 146406
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 536840,
+          "psnr_db": 49.40567989609045,
+          "channels_changed": 152231,
+          "pixels_changed": 100471,
+          "max": 29,
+          "within1": 228206,
+          "within4": 237953
+        },
+        "KD": {
+          "sse": 896357,
+          "psnr_db": 47.17931842892921,
+          "channels_changed": 199238,
+          "pixels_changed": 122797,
+          "max": 46,
+          "within1": 221108,
+          "within4": 236485
+        },
+        "KK": {
+          "sse": 855991,
+          "psnr_db": 47.37943658826331,
+          "channels_changed": 197812,
+          "pixels_changed": 122147,
+          "max": 42,
+          "within1": 221667,
+          "within4": 236603
+        }
+      }
+    },
+    {
+      "image": "rocket.jpg",
+      "dtype": "bfloat16",
+      "pixels": 271360,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 26588123,
+          "psnr_db": 32.99059766956564,
+          "channels_changed": 544287,
+          "pixels_changed": 236643,
+          "max": 187,
+          "within1": 145574,
+          "within4": 203021
+        },
+        "DK": {
+          "sse": 26663162,
+          "psnr_db": 32.97835794795206,
+          "channels_changed": 541164,
+          "pixels_changed": 235871,
+          "max": 197,
+          "within1": 145983,
+          "within4": 203048
+        },
+        "KD": {
+          "sse": 26687491,
+          "psnr_db": 32.97439700255084,
+          "channels_changed": 544848,
+          "pixels_changed": 236850,
+          "max": 198,
+          "within1": 145654,
+          "within4": 203040
+        },
+        "KK": {
+          "sse": 26627038,
+          "psnr_db": 32.98424588091808,
+          "channels_changed": 541430,
+          "pixels_changed": 236124,
+          "max": 195,
+          "within1": 146227,
+          "within4": 203043
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 235187,
+          "psnr_db": 53.52334133795377,
+          "channels_changed": 113064,
+          "pixels_changed": 84251,
+          "max": 25,
+          "within1": 266787,
+          "within4": 270676
+        },
+        "KD": {
+          "sse": 472572,
+          "psnr_db": 50.49279460153781,
+          "channels_changed": 143168,
+          "pixels_changed": 99845,
+          "max": 42,
+          "within1": 263240,
+          "within4": 269880
+        },
+        "KK": {
+          "sse": 445893,
+          "psnr_db": 50.74516791677864,
+          "channels_changed": 144438,
+          "pixels_changed": 101280,
+          "max": 41,
+          "within1": 263623,
+          "within4": 269968
+        }
+      }
+    },
+    {
+      "image": "chelsea.png",
+      "dtype": "float16",
+      "pixels": 132608,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 10176690,
+          "psnr_db": 34.05164795304802,
+          "channels_changed": 327995,
+          "pixels_changed": 130285,
+          "max": 77,
+          "within1": 29667,
+          "within4": 90884
+        },
+        "DK": {
+          "sse": 10170509,
+          "psnr_db": 34.05428652189989,
+          "channels_changed": 328013,
+          "pixels_changed": 130294,
+          "max": 77,
+          "within1": 29685,
+          "within4": 90887
+        },
+        "KD": {
+          "sse": 10160550,
+          "psnr_db": 34.058541232971464,
+          "channels_changed": 327949,
+          "pixels_changed": 130282,
+          "max": 77,
+          "within1": 29728,
+          "within4": 90886
+        },
+        "KK": {
+          "sse": 10165821,
+          "psnr_db": 34.05628882277446,
+          "channels_changed": 327930,
+          "pixels_changed": 130279,
+          "max": 77,
+          "within1": 29700,
+          "within4": 90910
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 10025,
+          "psnr_db": 64.11686959352436,
+          "channels_changed": 9732,
+          "pixels_changed": 8381,
+          "max": 3,
+          "within1": 132559,
+          "within4": 132608
+        },
+        "KD": {
+          "sse": 17390,
+          "psnr_db": 61.72471758641943,
+          "channels_changed": 15468,
+          "pixels_changed": 12614,
+          "max": 8,
+          "within1": 132378,
+          "within4": 132602
+        },
+        "KK": {
+          "sse": 17155,
+          "psnr_db": 61.78380618252463,
+          "channels_changed": 15512,
+          "pixels_changed": 12618,
+          "max": 8,
+          "within1": 132405,
+          "within4": 132603
+        }
+      }
+    },
+    {
+      "image": "coffee.png",
+      "dtype": "float16",
+      "pixels": 240000,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 42225205,
+          "psnr_db": 30.448410905859685,
+          "channels_changed": 605996,
+          "pixels_changed": 236548,
+          "max": 164,
+          "within1": 42205,
+          "within4": 146917
+        },
+        "DK": {
+          "sse": 42241128,
+          "psnr_db": 30.446773502915427,
+          "channels_changed": 606071,
+          "pixels_changed": 236561,
+          "max": 164,
+          "within1": 42193,
+          "within4": 146905
+        },
+        "KD": {
+          "sse": 42290798,
+          "psnr_db": 30.44166977219037,
+          "channels_changed": 605890,
+          "pixels_changed": 236538,
+          "max": 164,
+          "within1": 42159,
+          "within4": 146907
+        },
+        "KK": {
+          "sse": 42250963,
+          "psnr_db": 30.44576245295838,
+          "channels_changed": 605922,
+          "pixels_changed": 236545,
+          "max": 164,
+          "within1": 42196,
+          "within4": 146946
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 28731,
+          "psnr_db": 62.12062115159515,
+          "channels_changed": 27205,
+          "pixels_changed": 22521,
+          "max": 5,
+          "within1": 239778,
+          "within4": 239998
+        },
+        "KD": {
+          "sse": 55261,
+          "psnr_db": 59.2799411767865,
+          "channels_changed": 44348,
+          "pixels_changed": 33644,
+          "max": 9,
+          "within1": 238866,
+          "within4": 239973
+        },
+        "KK": {
+          "sse": 53092,
+          "psnr_db": 59.45383771577469,
+          "channels_changed": 43559,
+          "pixels_changed": 33138,
+          "max": 9,
+          "within1": 238952,
+          "within4": 239979
+        }
+      }
+    },
+    {
+      "image": "rocket.jpg",
+      "dtype": "float16",
+      "pixels": 271360,
+      "latent_bits_equal": false,
+      "output_bits_equal": false,
+      "original": {
+        "DD": {
+          "sse": 26695807,
+          "psnr_db": 32.97304392281391,
+          "channels_changed": 559086,
+          "pixels_changed": 240372,
+          "max": 195,
+          "within1": 144340,
+          "within4": 202940
+        },
+        "DK": {
+          "sse": 26676866,
+          "psnr_db": 32.97612638867694,
+          "channels_changed": 559022,
+          "pixels_changed": 240396,
+          "max": 195,
+          "within1": 144303,
+          "within4": 202958
+        },
+        "KD": {
+          "sse": 26695950,
+          "psnr_db": 32.973020659256235,
+          "channels_changed": 559373,
+          "pixels_changed": 240447,
+          "max": 195,
+          "within1": 144292,
+          "within4": 202974
+        },
+        "KK": {
+          "sse": 26679971,
+          "psnr_db": 32.975620929791575,
+          "channels_changed": 559364,
+          "pixels_changed": 240491,
+          "max": 194,
+          "within1": 144284,
+          "within4": 202987
+        }
+      },
+      "baseline": {
+        "DK": {
+          "sse": 18517,
+          "psnr_db": 64.56176819594856,
+          "channels_changed": 17388,
+          "pixels_changed": 15374,
+          "max": 6,
+          "within1": 271214,
+          "within4": 271359
+        },
+        "KD": {
+          "sse": 30867,
+          "psnr_db": 62.342530242220406,
+          "channels_changed": 26744,
+          "pixels_changed": 22481,
+          "max": 8,
+          "within1": 270938,
+          "within4": 271347
+        },
+        "KK": {
+          "sse": 30072,
+          "psnr_db": 62.455851334584366,
+          "channels_changed": 26461,
+          "pixels_changed": 22220,
+          "max": 6,
+          "within1": 270920,
+          "within4": 271350
+        }
+      }
+    }
+  ]
+}

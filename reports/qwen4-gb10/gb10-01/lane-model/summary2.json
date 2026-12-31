@@ -1,0 +1,131 @@
+{
+  "conversion": {
+    "canonical": "d4c13a2e3b5795b74cd3c9fda06a6b5cd1a2bec2ce77ef755a05c983ea6f1168",
+    "encode_s": 1.804634055,
+    "pack_s": {
+      "wide2": 0.147420792,
+      "packed2": 0.117074941
+    },
+    "prepare_s": 99.147155389,
+    "checked_values": 32212254720
+  },
+  "peak": 58271760384,
+  "quality": {
+    "tokens": 1442,
+    "bf16": {
+      "total": 38,
+      "same_output": 13,
+      "correct": 22,
+      "baseline": 22,
+      "gains": 3,
+      "losses": 3
+    },
+    "channel4": {
+      "total": 38,
+      "same_output": 12,
+      "correct": 22,
+      "baseline": 23,
+      "gains": 5,
+      "losses": 6
+    },
+    "tasks": {
+      "kmmlu": {
+        "total": 30,
+        "same_output": 13,
+        "correct": 15,
+        "baseline": 16,
+        "gains": 2,
+        "losses": 3
+      },
+      "ko": {
+        "total": 4,
+        "same_output": 0,
+        "correct": 3,
+        "baseline": 2,
+        "gains": 1,
+        "losses": 0
+      },
+      "en": {
+        "total": 4,
+        "same_output": 0,
+        "correct": 4,
+        "baseline": 4,
+        "gains": 0,
+        "losses": 0
+      }
+    }
+  },
+  "timing": {
+    "wide2": {
+      "target_bytes": 28378242296,
+      "bits": 4.056596278927641,
+      "rates": {
+        "all": 50.719645359086336,
+        "decode": 63.539788734842865,
+        "first_ms": 524.875003125
+      },
+      "pairs": [
+        {
+          "all": 50.69746370786983,
+          "decode": 63.495629635496954,
+          "first_ms": 524.5973205
+        },
+        {
+          "all": 50.74184642906602,
+          "decode": 63.58400929930655,
+          "first_ms": 525.15268575
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 61.81412238247312,
+          "decode": 64.1366889761287,
+          "first_ms": 90.5218525
+        },
+        "code": {
+          "all": 43.00165400201354,
+          "decode": 62.95389637686319,
+          "first_ms": 959.22815375
+        }
+      }
+    },
+    "packed2": {
+      "target_bytes": 22338444536,
+      "bits": 3.193222823195853,
+      "rates": {
+        "all": 55.63037742928393,
+        "decode": 66.07138912055237,
+        "first_ms": 378.67957825
+      },
+      "pairs": [
+        {
+          "all": 55.55033059368795,
+          "decode": 65.9274321124227,
+          "first_ms": 377.80254975
+        },
+        {
+          "all": 55.71065528932957,
+          "decode": 66.21597618418326,
+          "first_ms": 379.55660675
+        }
+      ],
+      "cases": {
+        "short": {
+          "all": 64.50490818564505,
+          "decode": 66.64335501349159,
+          "first_ms": 78.6190675
+        },
+        "code": {
+          "all": 48.90242335110765,
+          "decode": 65.50915746612526,
+          "first_ms": 678.740089
+        }
+      }
+    }
+  },
+  "speedup": 1.0968211042374303,
+  "pairs": [
+    1.095722084122027,
+    1.0979232962523278
+  ]
+}

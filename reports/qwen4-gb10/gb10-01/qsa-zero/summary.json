@@ -1,0 +1,79 @@
+{
+  "channel4": {
+    "by_length": {
+      "16384": {
+        "cache": 189969440,
+        "qsa_values": 671088640
+      },
+      "30713": {
+        "cache": 341283360,
+        "qsa_values": 1258004480
+      },
+      "30720": {
+        "cache": 341357600,
+        "qsa_values": 1258291200
+      },
+      "4096": {
+        "cache": 60208160,
+        "qsa_values": 167772160
+      },
+      "8185": {
+        "cache": 103387680,
+        "qsa_values": 335257600
+      }
+    },
+    "cache": 1036206240,
+    "generated": 80,
+    "layers": 50,
+    "logits": 19865600,
+    "qsa_values": 3690414080,
+    "synthetic": {
+      "different_inputs": {
+        "attend": 22,
+        "attend_prefetch": 22,
+        "attend_tail": 22
+      },
+      "fixed": {
+        "attend": 0,
+        "attend_prefetch": 0,
+        "attend_tail": 0
+      },
+      "mismatches": {
+        "attend": 7406,
+        "attend_prefetch": 7406,
+        "attend_tail": 7402
+      },
+      "output_values": 837677056,
+      "tests": 56
+    }
+  },
+  "lossless-plus": {
+    "by_length": {
+      "16384": {
+        "cache": 189969440,
+        "qsa_values": 671088640
+      },
+      "30713": {
+        "cache": 341283360,
+        "qsa_values": 1258004480
+      },
+      "30720": {
+        "cache": 341357600,
+        "qsa_values": 1258291200
+      },
+      "4096": {
+        "cache": 60208160,
+        "qsa_values": 167772160
+      },
+      "8185": {
+        "cache": 103387680,
+        "qsa_values": 335257600
+      }
+    },
+    "cache": 1036206240,
+    "generated": 80,
+    "layers": 50,
+    "logits": 19865600,
+    "qsa_values": 3690414080
+  }
+}

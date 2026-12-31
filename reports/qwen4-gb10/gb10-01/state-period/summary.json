@@ -1,0 +1,323 @@
+{
+  "timings": {
+    "2": {
+      "triton": {
+        "layer_us": 32.11355555555556,
+        "speedup": 1.0,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 0
+      },
+      "p1w4": {
+        "layer_us": 36.73577777777778,
+        "speedup": 0.8741765520745746,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 1198084
+      },
+      "p2w4": {
+        "layer_us": 25.33,
+        "speedup": 1.2678071676097733,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 1198084
+      },
+      "p3w4": {
+        "layer_us": 24.782222222222224,
+        "speedup": 1.2958303443328552,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 1198084
+      },
+      "p4w4": {
+        "layer_us": 24.499333333333333,
+        "speedup": 1.3107930374522663,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 1198084
+      },
+      "p1w8": {
+        "layer_us": 34.89288888888889,
+        "speedup": 0.9203467118419544,
+        "faster": 2,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 1198084
+      },
+      "p2w8": {
+        "layer_us": 24.832,
+        "speedup": 1.293232746277205,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 1198084
+      },
+      "p3w8": {
+        "layer_us": 23.919777777777778,
+        "speedup": 1.3425524205910497,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 1198084
+      },
+      "p4w8": {
+        "layer_us": 24.042444444444445,
+        "speedup": 1.3357026000314258,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 1198084
+      },
+      "p1w16": {
+        "layer_us": 36.00377777777778,
+        "speedup": 0.8919496102260874,
+        "faster": 1,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 1198084
+      },
+      "p2w16": {
+        "layer_us": 24.917333333333332,
+        "speedup": 1.2888038670091324,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 1198084
+      },
+      "p3w16": {
+        "layer_us": 24.266222222222222,
+        "speedup": 1.3233850436821186,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 1198084
+      },
+      "p4w16": {
+        "layer_us": 23.973555555555556,
+        "speedup": 1.3395407903152547,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 1198084
+      }
+    },
+    "5": {
+      "triton": {
+        "layer_us": 100.39466666666667,
+        "speedup": 1.0,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 0
+      },
+      "p1w4": {
+        "layer_us": 115.45511111111111,
+        "speedup": 0.8695558446957741,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 2995204
+      },
+      "p2w4": {
+        "layer_us": 82.56711111111112,
+        "speedup": 1.2159159417793473,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 2995204
+      },
+      "p3w4": {
+        "layer_us": 77.26755555555556,
+        "speedup": 1.2993120585325448,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 2995204
+      },
+      "p4w4": {
+        "layer_us": 73.742,
+        "speedup": 1.3614312965022195,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 2995204
+      },
+      "p1w8": {
+        "layer_us": 108.96688888888889,
+        "speedup": 0.9213318622782456,
+        "faster": 1,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 2995204
+      },
+      "p2w8": {
+        "layer_us": 79.63711111111111,
+        "speedup": 1.2606517899248535,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 2995204
+      },
+      "p3w8": {
+        "layer_us": 74.4888888888889,
+        "speedup": 1.3477804295942721,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 2995204
+      },
+      "p4w8": {
+        "layer_us": 71.98555555555555,
+        "speedup": 1.3946501612977913,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 2995204
+      },
+      "p1w16": {
+        "layer_us": 107.9751111111111,
+        "speedup": 0.9297945205479452,
+        "faster": 1,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 2995204
+      },
+      "p2w16": {
+        "layer_us": 77.97222222222223,
+        "speedup": 1.2875696473102958,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 2995204
+      },
+      "p3w16": {
+        "layer_us": 72.60955555555556,
+        "speedup": 1.3826646630532253,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 2995204
+      },
+      "p4w16": {
+        "layer_us": 70.03,
+        "speedup": 1.4335951258984245,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 2995204
+      }
+    },
+    "8": {
+      "triton": {
+        "layer_us": 159.21777777777777,
+        "speedup": 1.0,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 0
+      },
+      "p1w4": {
+        "layer_us": 181.91644444444444,
+        "speedup": 0.8752247674145884,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 4792324
+      },
+      "p2w4": {
+        "layer_us": 133.26933333333332,
+        "speedup": 1.1947067925937784,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 4792324
+      },
+      "p3w4": {
+        "layer_us": 120.96622222222223,
+        "speedup": 1.3162168318796064,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 4792324
+      },
+      "p4w4": {
+        "layer_us": 114.57222222222222,
+        "speedup": 1.3896717257431024,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 4792324
+      },
+      "p1w8": {
+        "layer_us": 171.02266666666668,
+        "speedup": 0.9309747116041798,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 4792324
+      },
+      "p2w8": {
+        "layer_us": 128.32,
+        "speedup": 1.2407869215849265,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 4792324
+      },
+      "p3w8": {
+        "layer_us": 117.63111111111111,
+        "speedup": 1.3535345902444553,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 4792324
+      },
+      "p4w8": {
+        "layer_us": 113.04711111111111,
+        "speedup": 1.4084196952303072,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 4792324
+      },
+      "p1w16": {
+        "layer_us": 168.482,
+        "speedup": 0.9450135787667393,
+        "faster": 0,
+        "tested": 26,
+        "state_writes": 12,
+        "extra_bytes": 4792324
+      },
+      "p2w16": {
+        "layer_us": 125.80955555555556,
+        "speedup": 1.265545983965182,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 6,
+        "extra_bytes": 4792324
+      },
+      "p3w16": {
+        "layer_us": 116.50911111111111,
+        "speedup": 1.3665693288650769,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 4,
+        "extra_bytes": 4792324
+      },
+      "p4w16": {
+        "layer_us": 111.78533333333333,
+        "speedup": 1.42431724296966,
+        "faster": 26,
+        "tested": 26,
+        "state_writes": 3,
+        "extra_bytes": 4792324
+      }
+    }
+  },
+  "selected": "p4w16"
+}

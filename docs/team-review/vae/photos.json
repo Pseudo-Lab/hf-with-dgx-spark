@@ -1,0 +1,32 @@
+[
+  {
+    "file": "chelsea.png",
+    "height": 296,
+    "width": 448,
+    "revision": "e8a42ba85aaf5fd9322ef9ca51bc21063b22fcae",
+    "file_sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "rgb_sha256": "0587f77235bb59a79e4feca7a2d974e4224ce43aa979c9da59d389b8f87780af",
+    "pillow": "13.0.0",
+    "jpeg": "3.2.0"
+  },
+  {
+    "file": "coffee.png",
+    "height": 400,
+    "width": 600,
+    "revision": "e8a42ba85aaf5fd9322ef9ca51bc21063b22fcae",
+    "file_sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+    "rgb_sha256": "0ce2b51640b9c95f19617f03eabf40c3f0368589cc1ee1190b70966165ac184f",
+    "pillow": "13.0.0",
+    "jpeg": "3.2.0"
+  },
+  {
+    "file": "rocket.jpg",
+    "height": 424,
+    "width": 640,
+    "revision": "e8a42ba85aaf5fd9322ef9ca51bc21063b22fcae",
+    "file_sha256": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c",
+    "rgb_sha256": "bad187387c9b3582a9aea855e8a066ed192efe01bf53197e7c482c705444178e",
+    "pillow": "13.0.0",
+    "jpeg": "3.2.0"
+  }
+]

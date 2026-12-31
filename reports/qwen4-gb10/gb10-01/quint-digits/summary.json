@@ -1,0 +1,61 @@
+{
+ "layers": 40,
+ "windows": {
+  "8": {
+   "sum_layer_medians_us": {
+    "dual": 2472.8117547929287,
+    "q48": 2041.4864998310804,
+    "q48_digits": 2189.2132498323917,
+    "q48_mul": 2357.173874974251
+   },
+   "differences": {
+    "q48_over_dual": {
+     "speed": 1.2112799937680399,
+     "wins": 40
+    },
+    "q48_digits_over_q48": {
+     "speed": 0.9325206212722212,
+     "wins": 0
+    },
+    "q48_mul_over_q48": {
+     "speed": 0.8660737850123089,
+     "wins": 0
+    },
+    "q48_mul_over_q48_digits": {
+     "speed": 0.9287449148639093,
+     "wins": 0
+    }
+   },
+   "fastest": "q48"
+  },
+  "256": {
+   "sum_layer_medians_us": {
+    "dual": 2823.617000132799,
+    "q48": 2392.065504565835,
+    "q48_digits": 2559.9567499011755,
+    "q48_mul": 2705.2579931914806
+   },
+   "differences": {
+    "q48_over_dual": {
+     "speed": 1.1804095643464796,
+     "wins": 40
+    },
+    "q48_digits_over_q48": {
+     "speed": 0.9344163742837367,
+     "wins": 0
+    },
+    "q48_mul_over_q48": {
+     "speed": 0.8842282364883941,
+     "wins": 0
+    },
+    "q48_mul_over_q48_digits": {
+     "speed": 0.9462893211457113,
+     "wins": 0
+    }
+   },
+   "fastest": "q48"
+  }
+ },
+ "calls_per_graph": 128,
+ "bf16_values_per_mode_window": 83886080
+}

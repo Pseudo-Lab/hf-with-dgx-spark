@@ -1,0 +1,34 @@
+diff --git a/docs/source/builder/writing-kernels.md b/docs/source/builder/writing-kernels.md
+index 0400523..ee76089 100644
+--- a/docs/source/builder/writing-kernels.md
++++ b/docs/source/builder/writing-kernels.md
+@@ -351,11 +351,11 @@ The following options can be set for a kernel:
+
+ - `language` (required): the language and compute backend of the kernel, as
+   `<language>-<backend>`. The currently supported values are `cpp-cpu`,
+-  `cpp-cuda`, `cpp-metal`, `cpp-rocm`, `cpp-xpu`, `rust-cpu`, and
+-  `rust-cuda-oxide`. **The `cpu` backend is currently experimental and might
+-  still change.**
+-- `depends` (required): a list of dependencies. The supported dependencies are
+-  listed in
++  `cpp-cuda`, `cpp-metal`, `cpp-rocm`, `cpp-xpu`, `rust-cpu`,
++  `rust-cuda-oxide`, and `rust-cutile`. **The `cpu` backend is currently
++  experimental and might still change.**
++- `depends` lists dependencies and is required for C++ kernels only.
++  The supported dependencies are listed in
+   [`cpp-deps.nix`](https://github.com/huggingface/kernels/blob/main/builder/lib/cpp-deps.nix).
+ - `src` (required): a list of source files and headers.
+ - `include` (optional): include directories relative to the project root.
+@@ -412,6 +412,12 @@ and do not require this file.
+
+ #### rust-cuda-oxide (experimental, and subject to change)
+
++If you have an earlier edition 6 `build.toml` using `language = "rust-cuda"`,
++change that value to `"rust-cuda-oxide"`. Remove `depends = []` from Rust
++components. Review nonempty dependency lists before migrating. Keep `depends`
++on C++ components. Check the result with `kernel-builder check-config .`.
++When using a pinned builder, update its revision and the configuration together.
++
+ Rust CUDA kernels are built with
+ [cuda-oxide](https://github.com/NVIDIA/cuda-rust) and take the same options as
+ `rust-cpu`, plus:

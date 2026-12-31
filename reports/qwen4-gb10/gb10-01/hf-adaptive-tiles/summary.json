@@ -1,0 +1,336 @@
+{
+  "w3": {
+    "verified": "2520832167d30f32b47694f3d1f516952c0eb9d848dd451f703968d3f612baac",
+    "cases": {
+      "cold2-16384": {
+        "tokens": 16384,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 346.45147037506104,
+          "attend_pairs8": 354.34953689575195
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 0.9777110855290478,
+        "first": {
+          "median_ns": {
+            "values8": 3307568492.0,
+            "adaptive8": 3309260646.0
+          },
+          "ratio": 0.9994886610089038
+        }
+      },
+      "table-18432": {
+        "tokens": 18432,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 432.34206771850586,
+          "attend_pairs8": 424.17553520202637
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 1.0192527193077978,
+        "first": {
+          "median_ns": {
+            "values8": 3788630883.0,
+            "adaptive8": 3786550158.5
+          },
+          "ratio": 1.0005495040110137
+        }
+      },
+      "shift-20479": {
+        "tokens": 20479,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 463.8854236602783,
+          "attend_pairs8": 461.3525905609131
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 1.0054900159903422,
+        "first": {
+          "median_ns": {
+            "values8": 4198132345.5,
+            "adaptive8": 4199097846.5
+          },
+          "ratio": 0.9997700694207913
+        }
+      },
+      "cold3-20480": {
+        "tokens": 20480,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 496.3744010925293,
+          "attend_pairs8": 490.0372142791748
+        },
+        "wins": 9,
+        "ratio": 1.0129320521558272,
+        "pairs_over_bands": 1.0129320521558272,
+        "first": {
+          "median_ns": {
+            "values8": 4204991172.0,
+            "adaptive8": 4185716547.5
+          },
+          "ratio": 1.0046048566072903
+        }
+      },
+      "table-20481": {
+        "tokens": 20481,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 508.64910316467285,
+          "attend_pairs8": 489.09724617004395
+        },
+        "wins": 10,
+        "ratio": 1.0399753978329114,
+        "pairs_over_bands": 1.0399753978329114,
+        "first": {
+          "median_ns": {
+            "values8": 4212811343.0,
+            "adaptive8": 4196692273.5
+          },
+          "ratio": 1.003840898605262
+        }
+      },
+      "shift-22528": {
+        "tokens": 22528,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 530.1352291107178,
+          "attend_pairs8": 520.2601108551025
+        },
+        "wins": 10,
+        "ratio": 1.0189811174248673,
+        "pairs_over_bands": 1.0189811174248673,
+        "first": {
+          "median_ns": {
+            "values8": 4583398100.0,
+            "adaptive8": 4563789546.0
+          },
+          "ratio": 1.0042965508821908
+        }
+      },
+      "cold3-24576": {
+        "tokens": 24576,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 643.108226776123,
+          "attend_pairs8": 618.1916980743408
+        },
+        "wins": 9,
+        "ratio": 1.040305505200728,
+        "pairs_over_bands": 1.040305505200728,
+        "first": {
+          "median_ns": {
+            "values8": 5058741679.5,
+            "adaptive8": 5025114821.0
+          },
+          "ratio": 1.0066917592329379
+        }
+      },
+      "table-28672": {
+        "tokens": 28672,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 836.7513275146484,
+          "attend_pairs8": 770.2511787414551
+        },
+        "wins": 10,
+        "ratio": 1.0863356663495805,
+        "pairs_over_bands": 1.0863356663495805,
+        "first": {
+          "median_ns": {
+            "values8": 5993448990.0,
+            "adaptive8": 5932231285.5
+          },
+          "ratio": 1.0103195073748443
+        }
+      },
+      "shift-30719": {
+        "tokens": 30719,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 850.2900085449219,
+          "attend_pairs8": 794.797737121582
+        },
+        "wins": 10,
+        "ratio": 1.0698193626271624,
+        "pairs_over_bands": 1.0698193626271624,
+        "first": {
+          "median_ns": {
+            "values8": 6384332636.5,
+            "adaptive8": 6325125528.0
+          },
+          "ratio": 1.0093606218940483
+        }
+      }
+    }
+  },
+  "staged": {
+    "verified": "ab9f477922105e2a278c4714e04461ceb3b927a49e0f1d6e784b27e27d66205a",
+    "cases": {
+      "cold2-16384": {
+        "tokens": 16384,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 340.3799524307251,
+          "attend_pairs8": 350.1974105834961
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 0.9719659316257844,
+        "first": {
+          "median_ns": {
+            "values8": 3409854080.5,
+            "adaptive8": 3407412582.5
+          },
+          "ratio": 1.000716525498714
+        }
+      },
+      "table-18432": {
+        "tokens": 18432,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 425.059534072876,
+          "attend_pairs8": 418.73454093933105
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 1.0151050188488304,
+        "first": {
+          "median_ns": {
+            "values8": 3905760699.5,
+            "adaptive8": 3903315193.5
+          },
+          "ratio": 1.0006265202472175
+        }
+      },
+      "shift-20479": {
+        "tokens": 20479,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands8": 462.5087699890137,
+          "attend_pairs8": 459.2319965362549
+        },
+        "wins": 0,
+        "ratio": 1.0,
+        "pairs_over_bands": 1.007135333507843,
+        "first": {
+          "median_ns": {
+            "values8": 4297197206.5,
+            "adaptive8": 4302365435.5
+          },
+          "ratio": 0.9987987470898322
+        }
+      },
+      "cold3-20480": {
+        "tokens": 20480,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 487.1984004974365,
+          "attend_pairs8": 481.72863960266113
+        },
+        "wins": 9,
+        "ratio": 1.0113544440689408,
+        "pairs_over_bands": 1.0113544440689408,
+        "first": {
+          "median_ns": {
+            "values8": 4304439499.5,
+            "adaptive8": 4305746192.5
+          },
+          "ratio": 0.9996965234499247
+        }
+      },
+      "table-20481": {
+        "tokens": 20481,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 503.6556453704834,
+          "attend_pairs8": 485.87131118774414
+        },
+        "wins": 10,
+        "ratio": 1.0366029723781474,
+        "pairs_over_bands": 1.0366029723781474,
+        "first": {
+          "median_ns": {
+            "values8": 4324133697.0,
+            "adaptive8": 4312564966.5
+          },
+          "ratio": 1.0026825637619063
+        }
+      },
+      "shift-22528": {
+        "tokens": 22528,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 527.3072814941406,
+          "attend_pairs8": 517.1259632110596
+        },
+        "wins": 10,
+        "ratio": 1.019688275212215,
+        "pairs_over_bands": 1.019688275212215,
+        "first": {
+          "median_ns": {
+            "values8": 4735440605.5,
+            "adaptive8": 4730070553.0
+          },
+          "ratio": 1.0011353007190547
+        }
+      },
+      "cold3-24576": {
+        "tokens": 24576,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 639.7856998443604,
+          "attend_pairs8": 615.8962574005127
+        },
+        "wins": 9,
+        "ratio": 1.0387880948403174,
+        "pairs_over_bands": 1.0387880948403174,
+        "first": {
+          "median_ns": {
+            "values8": 5194468366.5,
+            "adaptive8": 5169851438.0
+          },
+          "ratio": 1.0047616317016497
+        }
+      },
+      "table-28672": {
+        "tokens": 28672,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 837.179500579834,
+          "attend_pairs8": 769.5690116882324
+        },
+        "wins": 10,
+        "ratio": 1.087855004378726,
+        "pairs_over_bands": 1.087855004378726,
+        "first": {
+          "median_ns": {
+            "values8": 6139072273.0,
+            "adaptive8": 6069609236.0
+          },
+          "ratio": 1.0114444001745617
+        }
+      },
+      "shift-30719": {
+        "tokens": 30719,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands8": 856.3946380615234,
+          "attend_pairs8": 799.1007194519043
+        },
+        "wins": 10,
+        "ratio": 1.0716979940262306,
+        "pairs_over_bands": 1.0716979940262306,
+        "first": {
+          "median_ns": {
+            "values8": 6521093321.0,
+            "adaptive8": 6475827821.0
+          },
+          "ratio": 1.0069899171582684
+        }
+      }
+    }
+  }
+}

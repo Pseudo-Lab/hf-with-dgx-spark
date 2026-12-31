@@ -1,0 +1,3 @@
+panel,left,right,requests,same_ids,changed,first,median,last,by_32,by_64,by_128,by_256,by_512
+public,base,df,24,0,24,1,38.5,106,8,19,24,24,24
+holdout,base,df,450,217,233,1,2,142,195,218,232,233,233

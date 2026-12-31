@@ -1,0 +1,1570 @@
+{
+  "sections": {
+    "additional": {
+      "edit": {
+        "blocks": 74,
+        "decode": 119.61712203082595,
+        "edited_blocks": 42,
+        "extra_accepted": 336,
+        "improved_blocks": 15,
+        "missed_accepts": 2290,
+        "mtp_steps": 152,
+        "output": 1415,
+        "prompt_accepts": 1216,
+        "prompt_blocks": 55,
+        "prompt_checks": 4433,
+        "rejected_blocks": 42,
+        "replicates": [
+          {
+            "decode": 119.97961296205519,
+            "wall": 108.29629575718738
+          },
+          {
+            "decode": 119.47876820988236,
+            "wall": 107.85912332661921
+          },
+          {
+            "decode": 119.1958342570137,
+            "wall": 107.65200808846367
+          },
+          {
+            "decode": 119.81735170371553,
+            "wall": 108.16354996509851
+          }
+        ],
+        "wall": 107.99215313896391,
+        "worsened_blocks": 27
+      },
+      "guard": {
+        "blocks": 45,
+        "decode": 195.92528779902622,
+        "edited_blocks": 16,
+        "extra_accepted": 274,
+        "improved_blocks": 11,
+        "missed_accepts": 349,
+        "mtp_steps": 123,
+        "output": 1415,
+        "prompt_accepts": 1278,
+        "prompt_blocks": 30,
+        "prompt_checks": 2714,
+        "rejected_blocks": 19,
+        "replicates": [
+          {
+            "decode": 196.14331092102302,
+            "wall": 166.38535193613458
+          },
+          {
+            "decode": 194.87262703425847,
+            "wall": 165.2990741417554
+          },
+          {
+            "decode": 196.4674993137641,
+            "wall": 166.71502083662122
+          },
+          {
+            "decode": 196.2255985248678,
+            "wall": 166.5303663478427
+          }
+        ],
+        "wall": 166.23061815982996,
+        "worsened_blocks": 5
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.013774494063728,
+        "mtp_steps": 0,
+        "output": 1415,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.013774494063728,
+            "wall": 12.769997593896457
+          }
+        ],
+        "wall": 12.769997593896457
+      },
+      "wide": {
+        "blocks": 64,
+        "decode": 166.23914633949764,
+        "mtp_steps": 171,
+        "output": 1415,
+        "prompt_accepts": 1059,
+        "prompt_blocks": 32,
+        "prompt_checks": 2728,
+        "rejected_blocks": 18,
+        "replicates": [
+          {
+            "decode": 166.15104897727846,
+            "wall": 144.3847661605836
+          },
+          {
+            "decode": 166.08795447056016,
+            "wall": 144.26484133945237
+          },
+          {
+            "decode": 165.94229815170965,
+            "wall": 144.26129772405213
+          },
+          {
+            "decode": 166.77773845225732,
+            "wall": 144.92836248757527
+          }
+        ],
+        "wall": 144.45929430747148
+      }
+    },
+    "all": {
+      "edit": {
+        "blocks": 100,
+        "decode": 144.54888281446603,
+        "edited_blocks": 56,
+        "extra_accepted": 865,
+        "improved_blocks": 23,
+        "missed_accepts": 2943,
+        "mtp_steps": 220,
+        "output": 2328,
+        "prompt_accepts": 2053,
+        "prompt_blocks": 72,
+        "prompt_checks": 6144,
+        "rejected_blocks": 50,
+        "replicates": [
+          {
+            "decode": 144.80794981413354,
+            "wall": 128.39464497008657
+          },
+          {
+            "decode": 144.50493012842338,
+            "wall": 128.15158596804585
+          },
+          {
+            "decode": 144.12892924245745,
+            "wall": 127.91610087210806
+          },
+          {
+            "decode": 144.75571809409487,
+            "wall": 128.44198743443596
+          }
+        ],
+        "wall": 128.22573513377668,
+        "worsened_blocks": 33
+      },
+      "guard": {
+        "blocks": 68,
+        "decode": 223.71793785189394,
+        "edited_blocks": 25,
+        "extra_accepted": 803,
+        "improved_blocks": 19,
+        "missed_accepts": 458,
+        "mtp_steps": 188,
+        "output": 2328,
+        "prompt_accepts": 2118,
+        "prompt_blocks": 44,
+        "prompt_checks": 3884,
+        "rejected_blocks": 22,
+        "replicates": [
+          {
+            "decode": 223.76536232316585,
+            "wall": 186.62477663415186
+          },
+          {
+            "decode": 222.55299589715906,
+            "wall": 185.627870519578
+          },
+          {
+            "decode": 224.4375324780881,
+            "wall": 187.18048496247076
+          },
+          {
+            "decode": 224.125015134259,
+            "wall": 187.00005795065928
+          }
+        ],
+        "wall": 186.60636013912847,
+        "worsened_blocks": 6
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.019245367771575,
+        "mtp_steps": 0,
+        "output": 2328,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.019245367771575,
+            "wall": 12.781706181393929
+          }
+        ],
+        "wall": 12.781706181393929
+      },
+      "wide": {
+        "blocks": 134,
+        "decode": 132.67158521112478,
+        "mtp_steps": 409,
+        "output": 2328,
+        "prompt_accepts": 1568,
+        "prompt_blocks": 63,
+        "prompt_checks": 5505,
+        "rejected_blocks": 46,
+        "replicates": [
+          {
+            "decode": 132.22011551612485,
+            "wall": 118.46466254394734
+          },
+          {
+            "decode": 132.7293095694132,
+            "wall": 118.8239217372732
+          },
+          {
+            "decode": 132.59809618529505,
+            "wall": 118.75494361099558
+          },
+          {
+            "decode": 133.14208965793964,
+            "wall": 119.2359895641382
+          }
+        ],
+        "wall": 118.81924114080701
+      }
+    },
+    "controls": {
+      "edit": {
+        "blocks": 14,
+        "decode": 321.0069907043693,
+        "edited_blocks": 7,
+        "extra_accepted": 509,
+        "improved_blocks": 7,
+        "missed_accepts": 0,
+        "mtp_steps": 44,
+        "output": 603,
+        "prompt_accepts": 554,
+        "prompt_blocks": 8,
+        "prompt_checks": 680,
+        "rejected_blocks": 1,
+        "replicates": [
+          {
+            "decode": 321.5217083842091,
+            "wall": 252.0148365723217
+          },
+          {
+            "decode": 321.33939168906875,
+            "wall": 252.03683305400386
+          },
+          {
+            "decode": 319.0433344303735,
+            "wall": 250.74856440905873
+          },
+          {
+            "decode": 322.1407724923503,
+            "wall": 253.04203430329383
+          }
+        ],
+        "wall": 251.95793834484328,
+        "worsened_blocks": 0
+      },
+      "guard": {
+        "blocks": 14,
+        "decode": 320.93773494867503,
+        "edited_blocks": 7,
+        "extra_accepted": 509,
+        "improved_blocks": 7,
+        "missed_accepts": 0,
+        "mtp_steps": 44,
+        "output": 603,
+        "prompt_accepts": 554,
+        "prompt_blocks": 8,
+        "prompt_checks": 680,
+        "rejected_blocks": 1,
+        "replicates": [
+          {
+            "decode": 319.1275522968723,
+            "wall": 250.5258272254067
+          },
+          {
+            "decode": 319.08520639247445,
+            "wall": 250.1601566393876
+          },
+          {
+            "decode": 323.314044659511,
+            "wall": 253.2947394089712
+          },
+          {
+            "decode": 322.26811721780473,
+            "wall": 253.085610317498
+          }
+        ],
+        "wall": 251.7584449565738,
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.022553418732647,
+        "mtp_steps": 0,
+        "output": 603,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.022553418732647,
+            "wall": 12.798413049350884
+          }
+        ],
+        "wall": 12.798413049350884
+      },
+      "wide": {
+        "blocks": 63,
+        "decode": 75.52946850825019,
+        "mtp_steps": 213,
+        "output": 603,
+        "prompt_accepts": 228,
+        "prompt_blocks": 27,
+        "prompt_checks": 2381,
+        "rejected_blocks": 27,
+        "replicates": [
+          {
+            "decode": 74.97948560650016,
+            "wall": 70.61179522440082
+          },
+          {
+            "decode": 75.6967615030365,
+            "wall": 71.27780036478283
+          },
+          {
+            "decode": 75.62395869316397,
+            "wall": 71.18034132881253
+          },
+          {
+            "decode": 75.82332908869627,
+            "wall": 71.36692869618807
+          }
+        ],
+        "wall": 71.10799030497445
+      }
+    },
+    "known": {
+      "edit": {
+        "blocks": 12,
+        "decode": 129.28381856997663,
+        "edited_blocks": 7,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "missed_accepts": 653,
+        "mtp_steps": 24,
+        "output": 310,
+        "prompt_accepts": 283,
+        "prompt_blocks": 9,
+        "prompt_checks": 1031,
+        "rejected_blocks": 7,
+        "replicates": [
+          {
+            "decode": 128.750690371931,
+            "wall": 115.97996210004554
+          },
+          {
+            "decode": 129.654396952885,
+            "wall": 116.78217068788943
+          },
+          {
+            "decode": 129.632040384705,
+            "wall": 116.96236482405293
+          },
+          {
+            "decode": 129.10260309302862,
+            "wall": 116.54705573295581
+          }
+        ],
+        "wall": 116.5667114307562,
+        "worsened_blocks": 6
+      },
+      "guard": {
+        "blocks": 9,
+        "decode": 237.52003235737706,
+        "edited_blocks": 2,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "missed_accepts": 109,
+        "mtp_steps": 21,
+        "output": 310,
+        "prompt_accepts": 286,
+        "prompt_blocks": 6,
+        "prompt_checks": 490,
+        "rejected_blocks": 2,
+        "replicates": [
+          {
+            "decode": 238.4034232916941,
+            "wall": 198.34464680108448
+          },
+          {
+            "decode": 236.69482363265848,
+            "wall": 197.3864919283942
+          },
+          {
+            "decode": 237.45144425345526,
+            "wall": 197.574223202366
+          },
+          {
+            "decode": 237.5366095708323,
+            "wall": 197.49598082300264
+          }
+        ],
+        "wall": 197.69961469937851,
+        "worsened_blocks": 1
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.037814018067053,
+        "mtp_steps": 0,
+        "output": 310,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.037814018067053,
+            "wall": 12.802778772989969
+          }
+        ],
+        "wall": 12.802778772989969
+      },
+      "wide": {
+        "blocks": 7,
+        "decode": 294.8830627675264,
+        "mtp_steps": 25,
+        "output": 310,
+        "prompt_accepts": 281,
+        "prompt_blocks": 4,
+        "prompt_checks": 396,
+        "rejected_blocks": 1,
+        "replicates": [
+          {
+            "decode": 295.7735116689097,
+            "wall": 236.3566602240314
+          },
+          {
+            "decode": 294.2485677860435,
+            "wall": 234.17295105725117
+          },
+          {
+            "decode": 293.63296736032095,
+            "wall": 234.25154093686228
+          },
+          {
+            "decode": 295.8900019782401,
+            "wall": 236.35788276122622
+          }
+        ],
+        "wall": 235.27986651785363
+      }
+    },
+    "partial": {
+      "edit": {
+        "blocks": 86,
+        "decode": 121.2467429762382,
+        "edited_blocks": 49,
+        "extra_accepted": 356,
+        "improved_blocks": 16,
+        "missed_accepts": 2943,
+        "mtp_steps": 176,
+        "output": 1725,
+        "prompt_accepts": 1499,
+        "prompt_blocks": 64,
+        "prompt_checks": 5464,
+        "rejected_blocks": 49,
+        "replicates": [
+          {
+            "decode": 121.46707036403193,
+            "wall": 109.60118417424644
+          },
+          {
+            "decode": 121.18846018804481,
+            "wall": 109.36078069336516
+          },
+          {
+            "decode": 120.94610315039888,
+            "wall": 109.21433685265305
+          },
+          {
+            "decode": 121.38667450111,
+            "wall": 109.58008918970062
+          }
+        ],
+        "wall": 109.43886279014909,
+        "worsened_blocks": 33
+      },
+      "guard": {
+        "blocks": 54,
+        "decode": 202.293276273264,
+        "edited_blocks": 18,
+        "extra_accepted": 294,
+        "improved_blocks": 12,
+        "missed_accepts": 458,
+        "mtp_steps": 144,
+        "output": 1725,
+        "prompt_accepts": 1564,
+        "prompt_blocks": 36,
+        "prompt_checks": 3204,
+        "rejected_blocks": 21,
+        "replicates": [
+          {
+            "decode": 202.59893021381626,
+            "wall": 171.34699821843037
+          },
+          {
+            "decode": 201.26510387708123,
+            "wall": 170.273429628729
+          },
+          {
+            "decode": 202.75821423124356,
+            "wall": 171.5296884057518
+          },
+          {
+            "decode": 202.55798242396634,
+            "wall": 171.35873340831742
+          }
+        ],
+        "wall": 171.1257573985163,
+        "worsened_blocks": 6
+      },
+      "reference": {
+        "blocks": 0,
+        "decode": 13.018089197277146,
+        "mtp_steps": 0,
+        "output": 1725,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "replicates": [
+          {
+            "decode": 13.018089197277146,
+            "wall": 12.77587632536632
+          }
+        ],
+        "wall": 12.77587632536632
+      },
+      "wide": {
+        "blocks": 71,
+        "decode": 180.38476274360758,
+        "mtp_steps": 196,
+        "output": 1725,
+        "prompt_accepts": 1340,
+        "prompt_blocks": 36,
+        "prompt_checks": 3124,
+        "rejected_blocks": 19,
+        "replicates": [
+          {
+            "decode": 180.35935373655255,
+            "wall": 155.24065389788237
+          },
+          {
+            "decode": 180.19603932795437,
+            "wall": 154.95648534121705
+          },
+          {
+            "decode": 180.01388082322623,
+            "wall": 154.95931385156328
+          },
+          {
+            "decode": 180.97265220554104,
+            "wall": 155.7560005862656
+          }
+        ],
+        "wall": 155.22743028671906
+      }
+    }
+  },
+  "tasks": {
+    "area": {
+      "edit": {
+        "blocks": 8,
+        "decode_tok_s": 359.6312556469104,
+        "edited_blocks": 4,
+        "eos": true,
+        "extra_accepted": 263,
+        "improved_blocks": 4,
+        "input": 355,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 26,
+        "output": 324,
+        "pooled": {
+          "decode": 358.7556123747437,
+          "wall": 279.0727067192573
+        },
+        "prompt_accepts": 292,
+        "prompt_blocks": 4,
+        "prompt_checks": 292,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 1159.356103,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 260.383618,
+        "wall_tok_s": 279.4654715333827,
+        "worsened_blocks": 0
+      },
+      "guard": {
+        "blocks": 8,
+        "decode_tok_s": 358.9443118897804,
+        "edited_blocks": 4,
+        "eos": true,
+        "extra_accepted": 263,
+        "improved_blocks": 4,
+        "input": 355,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 0,
+        "mtp_steps": 26,
+        "output": 324,
+        "pooled": {
+          "decode": 358.59439175052046,
+          "wall": 278.47761040839583
+        },
+        "prompt_accepts": 292,
+        "prompt_blocks": 4,
+        "prompt_checks": 292,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 1164.227121,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 261.88668,
+        "wall_tok_s": 278.29621399104997,
+        "withheld": {
+          "better": 0,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.025402290488337,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 355,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 324,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 25282.982709,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 484.942859,
+        "wall_tok_s": 12.814943700636457,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 34,
+        "decode_tok_s": 73.19923866846514,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 355,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 142,
+        "output": 324,
+        "pooled": {
+          "decode": 73.07007029461113,
+          "wall": 69.18430993398988
+        },
+        "prompt_accepts": 165,
+        "prompt_blocks": 15,
+        "prompt_checks": 1409,
+        "rejected_blocks": 15,
+        "strict_edit": true,
+        "task": "area",
+        "total_ms": 4674.9400475,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 262.224856,
+        "wall_tok_s": 69.30570161498953,
+        "worsened_blocks": 0
+      }
+    },
+    "ends": {
+      "edit": {
+        "blocks": 14,
+        "decode_tok_s": 101.12739956248723,
+        "edited_blocks": 8,
+        "eos": true,
+        "extra_accepted": 32,
+        "improved_blocks": 1,
+        "input": 319,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 719,
+        "mtp_steps": 26,
+        "output": 263,
+        "pooled": {
+          "decode": 101.1946297666562,
+          "wall": 92.36607894586611
+        },
+        "prompt_accepts": 230,
+        "prompt_blocks": 11,
+        "prompt_checks": 1037,
+        "rejected_blocks": 8,
+        "strict_edit": false,
+        "task": "ends",
+        "total_ms": 2848.655962,
+        "trials": 4,
+        "trimmed_edit": false,
+        "ttft_ms": 257.4737015,
+        "wall_tok_s": 92.32424115383576,
+        "worsened_blocks": 7
+      },
+      "guard": {
+        "blocks": 6,
+        "decode_tok_s": 238.50838537473177,
+        "edited_blocks": 2,
+        "eos": true,
+        "extra_accepted": 32,
+        "improved_blocks": 1,
+        "input": 319,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 112,
+        "mtp_steps": 18,
+        "output": 263,
+        "pooled": {
+          "decode": 238.62891173806918,
+          "wall": 193.82432741959784
+        },
+        "prompt_accepts": 244,
+        "prompt_blocks": 4,
+        "prompt_checks": 444,
+        "rejected_blocks": 2,
+        "strict_edit": false,
+        "task": "ends",
+        "total_ms": 1355.569902,
+        "trials": 4,
+        "trimmed_edit": false,
+        "ttft_ms": 256.8612125,
+        "wall_tok_s": 194.01434010298644,
+        "withheld": {
+          "better": 1,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 1
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 12.977225479803034,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 319,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 263,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": false,
+        "task": "ends",
+        "total_ms": 20675.89449,
+        "trials": 1,
+        "trimmed_edit": false,
+        "ttft_ms": 486.17723,
+        "wall_tok_s": 12.720126818561647,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 9,
+        "decode_tok_s": 198.80091866177258,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 319,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 27,
+        "output": 263,
+        "pooled": {
+          "decode": 198.41183086430053,
+          "wall": 166.6646288536025
+        },
+        "prompt_accepts": 219,
+        "prompt_blocks": 5,
+        "prompt_checks": 459,
+        "rejected_blocks": 2,
+        "strict_edit": false,
+        "task": "ends",
+        "total_ms": 1575.8863635,
+        "trials": 4,
+        "trimmed_edit": false,
+        "ttft_ms": 257.0444265,
+        "wall_tok_s": 166.89020610336667,
+        "worsened_blocks": 0
+      }
+    },
+    "odd": {
+      "edit": {
+        "blocks": 13,
+        "decode_tok_s": 123.62945154934732,
+        "edited_blocks": 9,
+        "eos": true,
+        "extra_accepted": 113,
+        "improved_blocks": 7,
+        "input": 318,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 22,
+        "mtp_steps": 25,
+        "output": 263,
+        "pooled": {
+          "decode": 123.44841275373442,
+          "wall": 110.3316428406066
+        },
+        "prompt_accepts": 236,
+        "prompt_blocks": 10,
+        "prompt_checks": 806,
+        "rejected_blocks": 8,
+        "strict_edit": true,
+        "task": "odd",
+        "total_ms": 2380.884695,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 260.378691,
+        "wall_tok_s": 110.46314025719755,
+        "worsened_blocks": 2
+      },
+      "guard": {
+        "blocks": 13,
+        "decode_tok_s": 124.30478569189552,
+        "edited_blocks": 9,
+        "eos": true,
+        "extra_accepted": 113,
+        "improved_blocks": 7,
+        "input": 318,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 22,
+        "mtp_steps": 25,
+        "output": 263,
+        "pooled": {
+          "decode": 124.09886682470902,
+          "wall": 110.77548035960105
+        },
+        "prompt_accepts": 236,
+        "prompt_blocks": 10,
+        "prompt_checks": 806,
+        "rejected_blocks": 8,
+        "strict_edit": true,
+        "task": "odd",
+        "total_ms": 2369.1103195,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 261.3180315,
+        "wall_tok_s": 111.012137271643,
+        "withheld": {
+          "better": 0,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 2
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 12.990866618060863,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 318,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 263,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "odd",
+        "total_ms": 20653.891181,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 485.533264,
+        "wall_tok_s": 12.73367801230307,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 18,
+        "decode_tok_s": 113.50379267393211,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 318,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 35,
+        "output": 263,
+        "pooled": {
+          "decode": 113.48592775421712,
+          "wall": 102.28472334520299
+        },
+        "prompt_accepts": 134,
+        "prompt_blocks": 8,
+        "prompt_checks": 672,
+        "rejected_blocks": 7,
+        "strict_edit": true,
+        "task": "odd",
+        "total_ms": 2570.901991,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 261.7630165,
+        "wall_tok_s": 102.29872664173452,
+        "worsened_blocks": 0
+      }
+    },
+    "partial": {
+      "edit": {
+        "blocks": 12,
+        "decode_tok_s": 129.3673217388668,
+        "edited_blocks": 7,
+        "eos": true,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "input": 363,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 653,
+        "mtp_steps": 24,
+        "output": 310,
+        "pooled": {
+          "decode": 129.28381856997663,
+          "wall": 116.5667114307562
+        },
+        "prompt_accepts": 283,
+        "prompt_blocks": 9,
+        "prompt_checks": 1031,
+        "rejected_blocks": 7,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 2657.1923245,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 268.2889345,
+        "wall_tok_s": 116.66449475324758,
+        "worsened_blocks": 6
+      },
+      "guard": {
+        "blocks": 9,
+        "decode_tok_s": 237.4940269121438,
+        "edited_blocks": 2,
+        "eos": true,
+        "extra_accepted": 20,
+        "improved_blocks": 1,
+        "input": 363,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 109,
+        "mtp_steps": 21,
+        "output": 310,
+        "pooled": {
+          "decode": 237.52003235737706,
+          "wall": 197.69961469937851
+        },
+        "prompt_accepts": 286,
+        "prompt_blocks": 6,
+        "prompt_checks": 490,
+        "rejected_blocks": 2,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 1569.341393,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 266.4523895,
+        "wall_tok_s": 197.5350942648589,
+        "withheld": {
+          "better": 1,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 1
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.037814018067053,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 363,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 310,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 24213.493453,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 512.626973,
+        "wall_tok_s": 12.802778772989969,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 7,
+        "decode_tok_s": 295.0110397274766,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 363,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 25,
+        "output": 310,
+        "pooled": {
+          "decode": 294.8830627675264,
+          "wall": 235.27986651785363
+        },
+        "prompt_accepts": 281,
+        "prompt_blocks": 4,
+        "prompt_checks": 396,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "partial",
+        "total_ms": 1317.470466,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 268.3712355,
+        "wall_tok_s": 235.29939228254398,
+        "worsened_blocks": 0
+      }
+    },
+    "route": {
+      "edit": {
+        "blocks": 15,
+        "decode_tok_s": 110.06966216609416,
+        "edited_blocks": 6,
+        "eos": true,
+        "extra_accepted": 22,
+        "improved_blocks": 1,
+        "input": 320,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 490,
+        "mtp_steps": 33,
+        "output": 264,
+        "pooled": {
+          "decode": 110.1795614106518,
+          "wall": 99.9793524553793
+        },
+        "prompt_accepts": 207,
+        "prompt_blocks": 10,
+        "prompt_checks": 910,
+        "rejected_blocks": 7,
+        "strict_edit": true,
+        "task": "route",
+        "total_ms": 2642.300285,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 253.0964,
+        "wall_tok_s": 99.91294384619877,
+        "worsened_blocks": 5
+      },
+      "guard": {
+        "blocks": 8,
+        "decode_tok_s": 204.2064803586943,
+        "edited_blocks": 1,
+        "eos": true,
+        "extra_accepted": 22,
+        "improved_blocks": 1,
+        "input": 320,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 0,
+        "mtp_steps": 26,
+        "output": 264,
+        "pooled": {
+          "decode": 203.93654178123498,
+          "wall": 171.0399625528475
+        },
+        "prompt_accepts": 231,
+        "prompt_blocks": 4,
+        "prompt_checks": 444,
+        "rejected_blocks": 2,
+        "strict_edit": true,
+        "task": "route",
+        "total_ms": 1541.801601,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 253.114645,
+        "wall_tok_s": 171.22825649472134,
+        "withheld": {
+          "better": 1,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 12.99896149364082,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 320,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 264,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "route",
+        "total_ms": 20700.718962,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 467.859134,
+        "wall_tok_s": 12.753180239035217,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 10,
+        "decode_tok_s": 195.90492895088258,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 320,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 28,
+        "output": 264,
+        "pooled": {
+          "decode": 195.93073289779733,
+          "wall": 165.53955512536896
+        },
+        "prompt_accepts": 231,
+        "prompt_blocks": 6,
+        "prompt_checks": 466,
+        "rejected_blocks": 2,
+        "strict_edit": true,
+        "task": "route",
+        "total_ms": 1595.0608365,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 250.9679195,
+        "wall_tok_s": 165.51092846043932,
+        "worsened_blocks": 0
+      }
+    },
+    "stock": {
+      "edit": {
+        "blocks": 14,
+        "decode_tok_s": 105.26671651772693,
+        "edited_blocks": 8,
+        "eos": true,
+        "extra_accepted": 51,
+        "improved_blocks": 1,
+        "input": 333,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 647,
+        "mtp_steps": 26,
+        "output": 279,
+        "pooled": {
+          "decode": 105.20773725924239,
+          "wall": 95.97234363528717
+        },
+        "prompt_accepts": 248,
+        "prompt_blocks": 11,
+        "prompt_checks": 1085,
+        "rejected_blocks": 9,
+        "strict_edit": true,
+        "task": "stock",
+        "total_ms": 2905.269302,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 264.0315,
+        "wall_tok_s": 96.0324056045115,
+        "worsened_blocks": 7
+      },
+      "guard": {
+        "blocks": 7,
+        "decode_tok_s": 245.74918434539916,
+        "edited_blocks": 1,
+        "eos": true,
+        "extra_accepted": 51,
+        "improved_blocks": 1,
+        "input": 333,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 0,
+        "mtp_steps": 19,
+        "output": 279,
+        "pooled": {
+          "decode": 245.13201409918662,
+          "wall": 199.41844527992902
+        },
+        "prompt_accepts": 261,
+        "prompt_blocks": 5,
+        "prompt_checks": 451,
+        "rejected_blocks": 2,
+        "strict_edit": true,
+        "task": "stock",
+        "total_ms": 1397.4310295,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 264.3136035,
+        "wall_tok_s": 199.65207163020133,
+        "withheld": {
+          "better": 1,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.067304006651819,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 333,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 279,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "stock",
+        "total_ms": 21772.03474,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 497.038546,
+        "wall_tok_s": 12.814603840743274,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 12,
+        "decode_tok_s": 160.57640850848304,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 333,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 36,
+        "output": 279,
+        "pooled": {
+          "decode": 160.42015636228234,
+          "wall": 139.70928363370027
+        },
+        "prompt_accepts": 226,
+        "prompt_blocks": 6,
+        "prompt_checks": 586,
+        "rejected_blocks": 3,
+        "strict_edit": true,
+        "task": "stock",
+        "total_ms": 1995.4557565,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 263.306662,
+        "wall_tok_s": 139.81768279812022,
+        "worsened_blocks": 0
+      }
+    },
+    "stock_all": {
+      "edit": {
+        "blocks": 6,
+        "decode_tok_s": 286.1127590072931,
+        "edited_blocks": 3,
+        "eos": true,
+        "extra_accepted": 246,
+        "improved_blocks": 3,
+        "input": 323,
+        "max_prompt_width": 127,
+        "method": "edit",
+        "missed_accepts": 0,
+        "mtp_steps": 18,
+        "output": 279,
+        "pooled": {
+          "decode": 286.03794573420413,
+          "wall": 226.411634086347
+        },
+        "prompt_accepts": 262,
+        "prompt_blocks": 4,
+        "prompt_checks": 388,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "stock_all",
+        "total_ms": 1233.255756,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 259.570705,
+        "wall_tok_s": 226.23044623357103,
+        "worsened_blocks": 0
+      },
+      "guard": {
+        "blocks": 6,
+        "decode_tok_s": 286.0315185653163,
+        "edited_blocks": 3,
+        "eos": true,
+        "extra_accepted": 246,
+        "improved_blocks": 3,
+        "input": 323,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 0,
+        "mtp_steps": 18,
+        "output": 279,
+        "pooled": {
+          "decode": 286.0381720574631,
+          "wall": 226.51909160294954
+        },
+        "prompt_accepts": 262,
+        "prompt_blocks": 4,
+        "prompt_checks": 388,
+        "rejected_blocks": 1,
+        "strict_edit": true,
+        "task": "stock_all",
+        "total_ms": 1232.054828,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 258.9600525,
+        "wall_tok_s": 226.45096115803705,
+        "withheld": {
+          "better": 0,
+          "tied": 0,
+          "worse": 0
+        },
+        "worsened_blocks": 0
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.01924496337343,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 323,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 279,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "stock_all",
+        "total_ms": 21832.23366,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 478.912077,
+        "wall_tok_s": 12.77926960406121,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 29,
+        "decode_tok_s": 78.63615425537787,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 323,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 71,
+        "output": 279,
+        "pooled": {
+          "decode": 78.60335729353386,
+          "wall": 73.48067056936357
+        },
+        "prompt_accepts": 63,
+        "prompt_blocks": 12,
+        "prompt_checks": 972,
+        "rejected_blocks": 12,
+        "strict_edit": true,
+        "task": "stock_all",
+        "total_ms": 3795.8953095,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 259.6259485,
+        "wall_tok_s": 73.5004464695709,
+        "worsened_blocks": 0
+      }
+    },
+    "window": {
+      "edit": {
+        "blocks": 18,
+        "decode_tok_s": 168.7849920553175,
+        "edited_blocks": 11,
+        "eos": true,
+        "extra_accepted": 118,
+        "improved_blocks": 5,
+        "input": 422,
+        "max_prompt_width": 63,
+        "method": "edit",
+        "missed_accepts": 412,
+        "mtp_steps": 42,
+        "output": 346,
+        "pooled": {
+          "decode": 168.55644276181056,
+          "wall": 148.8759107310518
+        },
+        "prompt_accepts": 295,
+        "prompt_blocks": 13,
+        "prompt_checks": 595,
+        "rejected_blocks": 10,
+        "strict_edit": true,
+        "task": "window",
+        "total_ms": 2321.8406645,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 275.9874875,
+        "wall_tok_s": 149.01970031372065,
+        "worsened_blocks": 6
+      },
+      "guard": {
+        "blocks": 11,
+        "decode_tok_s": 220.8133717436545,
+        "edited_blocks": 3,
+        "eos": true,
+        "extra_accepted": 56,
+        "improved_blocks": 1,
+        "input": 422,
+        "max_prompt_width": 127,
+        "method": "guard",
+        "missed_accepts": 215,
+        "mtp_steps": 35,
+        "output": 346,
+        "pooled": {
+          "decode": 220.62178281812356,
+          "wall": 188.18328105219254
+        },
+        "prompt_accepts": 306,
+        "prompt_blocks": 7,
+        "prompt_checks": 569,
+        "rejected_blocks": 5,
+        "strict_edit": true,
+        "task": "window",
+        "total_ms": 1836.752935,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 274.3785315,
+        "wall_tok_s": 188.37590696431909,
+        "withheld": {
+          "better": 1,
+          "tied": 0,
+          "worse": 1
+        },
+        "worsened_blocks": 2
+      },
+      "reference": {
+        "blocks": 0,
+        "decode_tok_s": 13.027398226542246,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 422,
+        "max_prompt_width": 0,
+        "method": "reference",
+        "missed_accepts": 0,
+        "mtp_steps": 0,
+        "output": 346,
+        "prompt_accepts": 0,
+        "prompt_blocks": 0,
+        "prompt_checks": 0,
+        "rejected_blocks": 0,
+        "strict_edit": true,
+        "task": "window",
+        "total_ms": 27004.059422,
+        "trials": 1,
+        "trimmed_edit": true,
+        "ttft_ms": 520.938014,
+        "wall_tok_s": 12.812888410329762,
+        "worsened_blocks": 0
+      },
+      "wide": {
+        "blocks": 15,
+        "decode_tok_s": 194.2193971516763,
+        "edited_blocks": 0,
+        "eos": true,
+        "extra_accepted": 0,
+        "improved_blocks": 0,
+        "input": 422,
+        "max_prompt_width": 127,
+        "method": "wide",
+        "missed_accepts": 0,
+        "mtp_steps": 45,
+        "output": 346,
+        "pooled": {
+          "decode": 194.10874247415947,
+          "wall": 168.44486607227594
+        },
+        "prompt_accepts": 249,
+        "prompt_blocks": 7,
+        "prompt_checks": 545,
+        "rejected_blocks": 4,
+        "strict_edit": true,
+        "task": "window",
+        "total_ms": 2053.124233,
+        "trials": 4,
+        "trimmed_edit": true,
+        "ttft_ms": 275.8364515,
+        "wall_tok_s": 168.52365504177456,
+        "worsened_blocks": 0
+      }
+    }
+  }
+}

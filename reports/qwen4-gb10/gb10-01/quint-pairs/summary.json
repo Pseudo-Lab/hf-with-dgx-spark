@@ -1,0 +1,97 @@
+{
+ "layers": 40,
+ "windows": {
+  "8": {
+   "sum_layer_medians_us": {
+    "q48": 2020.504504442215,
+    "q48_digits": 2173.4159998595715,
+    "q48_pair16": 2243.118254467845,
+    "q48_pair8": 1873.0557411909103,
+    "q48_pair16d": 2283.715618774295,
+    "q48_pair8d": 2190.940871834755
+   },
+   "differences": {
+    "q48_pair16_over_q48": {
+     "speed": 0.9007570155598227,
+     "wins": 0
+    },
+    "q48_pair16_over_q48_digits": {
+     "speed": 0.9689261792286517,
+     "wins": 0
+    },
+    "q48_pair8_over_q48": {
+     "speed": 1.0787209691675033,
+     "wins": 40
+    },
+    "q48_pair8_over_q48_digits": {
+     "speed": 1.1603584197006804,
+     "wins": 40
+    },
+    "q48_pair16d_over_q48": {
+     "speed": 0.8847443560099005,
+     "wins": 0
+    },
+    "q48_pair16d_over_q48_digits": {
+     "speed": 0.951701683866434,
+     "wins": 0
+    },
+    "q48_pair8d_over_q48": {
+     "speed": 0.9222085955930833,
+     "wins": 0
+    },
+    "q48_pair8d_over_q48_digits": {
+     "speed": 0.9920012118079172,
+     "wins": 0
+    }
+   },
+   "fastest": "q48_pair8"
+  },
+  "256": {
+   "sum_layer_medians_us": {
+    "q48": 2373.221380636096,
+    "q48_digits": 2543.1120172142982,
+    "q48_pair16": 2595.432247966528,
+    "q48_pair8": 2229.785254225135,
+    "q48_pair16d": 2628.9119981229305,
+    "q48_pair8d": 2525.7233791053295
+   },
+   "differences": {
+    "q48_pair16_over_q48": {
+     "speed": 0.9143838690050453,
+     "wins": 0
+    },
+    "q48_pair16_over_q48_digits": {
+     "speed": 0.9798414191727711,
+     "wins": 0
+    },
+    "q48_pair8_over_q48": {
+     "speed": 1.0643273275483232,
+     "wins": 40
+    },
+    "q48_pair8_over_q48_digits": {
+     "speed": 1.1405188066408873,
+     "wins": 40
+    },
+    "q48_pair16d_over_q48": {
+     "speed": 0.9027389970948437,
+     "wins": 0
+    },
+    "q48_pair16d_over_q48_digits": {
+     "speed": 0.9673629315207606,
+     "wins": 0
+    },
+    "q48_pair8d_over_q48": {
+     "speed": 0.939620466860764,
+     "wins": 0
+    },
+    "q48_pair8d_over_q48_digits": {
+     "speed": 1.0068846169983698,
+     "wins": 39
+    }
+   },
+   "fastest": "q48_pair8"
+  }
+ },
+ "calls_per_graph": 128,
+ "bf16_values_per_mode_window": 83886080
+}

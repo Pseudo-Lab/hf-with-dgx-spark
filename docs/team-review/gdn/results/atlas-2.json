@@ -1,0 +1,650 @@
+{
+  "adapter_tensors": 400,
+  "arch": "aarch64",
+  "arm": "atlas",
+  "artifacts": "cc4c0f9da61d7e9e5f7aec55026589537adb636bad8f0a3f278a1a69fd10a6cf",
+  "cache": [
+    {
+      "cached": {
+        "sha256": "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "top1": 220,
+        "values": 248320
+      },
+      "layers": [
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512,
+        512
+      ],
+      "length": 512,
+      "recomputed": {
+        "sha256": "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "top1": 220,
+        "values": 248320
+      },
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "4f91aeb8883c0439f9323038690dcf2172ece5264446490dadff5a5ee6849cc2",
+        "top1": 11,
+        "values": 248320
+      },
+      "layers": [
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513,
+        513
+      ],
+      "length": 513,
+      "recomputed": {
+        "sha256": "23caedf5d876406679a5d0949cb057b3cc7731ddcd3a246019178670c245863f",
+        "top1": 11,
+        "values": 248320
+      },
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "8c82d5aab88e3bde270a5a7ced27ba24e2cb32221a0592129dada961ee38838a",
+        "top1": 198,
+        "values": 248320
+      },
+      "layers": [
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514,
+        514
+      ],
+      "length": 514,
+      "recomputed": {
+        "sha256": "961ace01e146699f245fd0c1543159f4d9f1bf6fc2225a14be20797247d513bf",
+        "top1": 198,
+        "values": 248320
+      },
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "0828e1332effd72ae8c82110c636dc5de6d61bd5fa5d360d6b9aa1eb4036359a",
+        "top1": 220,
+        "values": 248320
+      },
+      "layers": [
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515,
+        515
+      ],
+      "length": 515,
+      "recomputed": {
+        "sha256": "94f876afbd0368426728d75422ce62d7c6c7712e88872778833228aee21ae049",
+        "top1": 220,
+        "values": 248320
+      },
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "cached": {
+        "sha256": "0acb514ed4ad8471982a0d472a45c56c9d350272990caa1168ff292ad10cbe2d",
+        "top1": 286,
+        "values": 248320
+      },
+      "layers": [
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516,
+        516
+      ],
+      "length": 516,
+      "recomputed": {
+        "sha256": "8e76756c0e7a792b02c84e8f97454202e9044ad3460a3b0509d9c5d43eee076a",
+        "top1": 286,
+        "values": 248320
+      },
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    }
+  ],
+  "cuda": "13.0",
+  "decisions": [
+    {
+      "expected": 1,
+      "input": "0f638a16e56c987bfed2cd6dbc868f5c30fdfea0ccae620ecd7449e2ab42daf7",
+      "kind": "noul",
+      "length": 41,
+      "p": [
+        0.31279051303863525,
+        0.6872094869613647
+      ],
+      "top1": 1,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "00592013e1b01b470688072b79980a022b583422c8a564d82e4a84df2d8c470d",
+      "kind": "noul",
+      "length": 39,
+      "p": [
+        0.9915487170219421,
+        0.00845126248896122
+      ],
+      "top1": 0,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 1,
+      "input": "5738a28cba1f8b980a9e1c1dad4dd9bbb7c6a679a4bcfaab061ff559ac25e60d",
+      "kind": "noul",
+      "length": 55,
+      "p": [
+        0.598156750202179,
+        0.40184324979782104
+      ],
+      "top1": 0,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "35fb2488b7b62826a9ecfb3f734eddf4ac1d815b6ced966d924c046c760dd5cd",
+      "kind": "noul",
+      "length": 41,
+      "p": [
+        0.9931708574295044,
+        0.00682919891551137
+      ],
+      "top1": 0,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "fb277c56f039c5f90341d0b47404c1a23e25bfe315382634aa24e037ce4680a4",
+      "kind": "choice",
+      "length": 50,
+      "p": [
+        9.17607540031895e-05,
+        1.5117058865143918e-05,
+        0.999893069267273
+      ],
+      "top1": 2,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "27fabf2eb86d1e6a4c22e33df8570424bbf0864d751474ff7d0e4e057354412b",
+      "kind": "choice",
+      "length": 69,
+      "p": [
+        0.955470860004425,
+        0.04394375532865524,
+        0.0005852972972206771
+      ],
+      "top1": 0,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 1,
+      "input": "1e6ccc993bef5be07e036001e7c3d7701bf944965b47ea94e8d75446183d5950",
+      "kind": "choice",
+      "length": 65,
+      "p": [
+        1.6974661321000895e-07,
+        0.9997765421867371,
+        0.00022324510791804641
+      ],
+      "top1": 1,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "f9aa637b39403adedbfac3d32b46bd6e9aef843797892897eedd74e8488dd651",
+      "kind": "choice",
+      "length": 59,
+      "p": [
+        0.04540352523326874,
+        0.003562960308045149,
+        0.9510334730148315
+      ],
+      "top1": 2,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 3,
+      "input": "ecfbaf2d75c60f492a7113662a3535cb08ba69ada9059736f26ceaf9a145761f",
+      "kind": "score",
+      "length": 53,
+      "p": [
+        0.00025940395426005125,
+        0.00033781712409108877,
+        0.0026139526162296534,
+        0.9934127926826477,
+        0.003255801275372505,
+        0.000120202821562998
+      ],
+      "top1": 3,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 0,
+      "input": "c0bb1cca40cbf59d7fd1c28cb13b8eedc63382187587336baa3234dbb323e243",
+      "kind": "score",
+      "length": 48,
+      "p": [
+        0.9569336771965027,
+        0.00754057802259922,
+        0.01111558172851801,
+        0.011358418501913548,
+        0.00991136860102415,
+        0.003140383865684271
+      ],
+      "top1": 0,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 5,
+      "input": "73858b2e21cf7166fb364d2829b016a903d8aa8c6a8f976dd54eced8de82b26e",
+      "kind": "score",
+      "length": 55,
+      "p": [
+        0.010081488639116287,
+        0.007886520586907864,
+        0.0048693157732486725,
+        0.018389606848359108,
+        0.0163759533315897,
+        0.9423971772193909
+      ],
+      "top1": 5,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    },
+    {
+      "expected": 2,
+      "input": "8124119d2d1fefddb105fe2f099c5c45139c3654dc0d62b4ff515d797d317bda",
+      "kind": "score",
+      "length": 63,
+      "p": [
+        0.0005461963010020554,
+        0.0026876251213252544,
+        0.8995826244354248,
+        0.0871264860033989,
+        0.008485950529575348,
+        0.0015710708685219288
+      ],
+      "top1": 2,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      }
+    }
+  ],
+  "decode": {
+    "hashes": [
+      "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa",
+      "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa",
+      "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa",
+      "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa",
+      "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa"
+    ],
+    "input": "4c16947ecfee818129cb3b69d013d5eca5ba68e136b4cc6b9949550ae75e9828",
+    "last": {
+      "sha256": "32f6c352aea837bb7780d6303f5e835130e00bb47f6282eb00ee7161e27465aa",
+      "top1": 13,
+      "values": 248320
+    },
+    "layers": [
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528,
+      528
+    ],
+    "ns": [
+      1508014863,
+      1491680428,
+      1509302031,
+      1510485890,
+      1492603192
+    ],
+    "steps": 16,
+    "suffix": "302bb38b77b6abc6d90a1eb101be65b85b7ed706d1b53ea7b3ae7e96d468d5ca",
+    "trace": {
+      "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 384
+    }
+  },
+  "device": "cuda:0",
+  "driver": "580.196.07",
+  "gpu": "NVIDIA GB10",
+  "greedy": [
+    220,
+    16,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+  ],
+  "mapping": {
+    "mapped": "7f064fcd95d78738918f1f52894699e6566249c3",
+    "removed": false
+  },
+  "merged": true,
+  "model": "autotrust/AutoTrust-Decider-Mini-9B",
+  "parameters": {
+    "bytes": 17907606528,
+    "count": 427,
+    "elements": 8953803264,
+    "sha256": "6e799f9fb7175de30a7d10ec214724bdb472b5b5dc8e0ac88d5d45dff653cd04"
+  },
+  "python": "3.12.14",
+  "release_sources": {
+    "transformers/integrations/hub_kernels.py": "17a15a6cede97e3189bdd5e1549b251c781decee",
+    "transformers/models/qwen3_5/modeling_qwen3_5.py": "55a9db3ec23325e18ded5013f94321a41a627beb"
+  },
+  "revision": "7ac669b8fb476ba926491e3d1c39f9330d68dbed",
+  "samples": [
+    {
+      "hashes": [
+        "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0"
+      ],
+      "input": "4c16947ecfee818129cb3b69d013d5eca5ba68e136b4cc6b9949550ae75e9828",
+      "last": {
+        "sha256": "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 512,
+      "ns": [
+        181668540,
+        180984552,
+        192544353,
+        189646579,
+        181215177
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      },
+      "trace_sha256": "84bf13ecc334dc76f1a6e3528bf5c197e41715c98f02c5e036c31a0f73ec06e0"
+    },
+    {
+      "hashes": [
+        "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de",
+        "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de",
+        "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de",
+        "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de",
+        "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de"
+      ],
+      "input": "a4daf03bdeac263b4702282b0a19be9377e0b514a836555ee9af823a076108da",
+      "last": {
+        "sha256": "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 2048,
+      "ns": [
+        677199512,
+        676649397,
+        676828950,
+        676157986,
+        678825166
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      },
+      "trace_sha256": "5cb59d153af1e159446d67681735a0d8540fa35f66336692da96723caeaae9de"
+    },
+    {
+      "hashes": [
+        "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2",
+        "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2",
+        "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2",
+        "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2",
+        "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2"
+      ],
+      "input": "820d1ee7ac93f97106b005773f49e299def448342a7a64bac7b39bfdd0dcd0a6",
+      "last": {
+        "sha256": "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2",
+        "top1": 220,
+        "values": 248320
+      },
+      "length": 8192,
+      "ns": [
+        2726918553,
+        2720599057,
+        2720299879,
+        2703891054,
+        2720594711
+      ],
+      "same_as_unmeasured_trace": true,
+      "trace": {
+        "7f064fcd95d78738918f1f52894699e6566249c3/build/torch212-cxx11-cu130-aarch64-linux/layers.py#_gdn_run": 24
+      },
+      "trace_sha256": "5ee430d86b8a10d2e326c347f21225da687ceb08544f5129a9c6f1fc2b2145f2"
+    }
+  ],
+  "sm": [
+    12,
+    1
+  ],
+  "sources": {
+    "builds.json": "cc4c0f9da61d7e9e5f7aec55026589537adb636bad8f0a3f278a1a69fd10a6cf",
+    "calls.py": "c514caa0f272953ec4ca76104940740ed234e776f5684350df255e1ea099fb39",
+    "checkpoint.json": "0457d35508daf2ff8ac54ca622b1fa6a4f8b0d29759921654513a1ea157a0458",
+    "checkpoint.py": "df998db2fe2d55be12535a8fdfa44591bf57d8daea825973a2667cb7975c4989",
+    "hub_builds.py": "11f2f8ac91ae81f210c670c9b5fc803915b9c2a57d849e63afd6a898b441a202",
+    "measure.py": "68633eba4b9dc08b026c159de89391bc5fd985f1c90f219d843da4f4ddfa0558",
+    "probes.py": "43edec4af45d90659f70ab09eb2db820fa7ac1399fe8471d7c6456a8f8c090e7",
+    "signals.json": "46a616d7ab4ab20b1220b094964bfbefb0c40d691260790fc11604f616d2452a"
+  },
+  "versions": {
+    "accelerate": "1.16.0",
+    "huggingface-hub": "2.7.0",
+    "kernels": "0.19.1",
+    "peft": "0.22.0",
+    "torch": "2.12.1+cu130",
+    "transformers": "5.27.1",
+    "triton": "3.7.1"
+  }
+}

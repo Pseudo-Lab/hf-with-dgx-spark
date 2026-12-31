@@ -1,0 +1,103 @@
+{
+  "proof": "d7cf4a9d795bbf9d0df453ce45eb40e1c7b98656602b97cde94efbc40b47787b",
+  "tokens": 3283,
+  "fp32_logits": 815234560,
+  "rows": {
+    "382": {
+      "wrong": [
+        2,
+        3,
+        6,
+        7
+      ],
+      "minimal": [
+        2
+      ],
+      "effects": {
+        "0": {
+          "same_ids": 4,
+          "same_scores": 4,
+          "same_cache": 4,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 0
+        },
+        "1": {
+          "same_ids": 0,
+          "same_scores": 0,
+          "same_cache": 0,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 4
+        },
+        "2": {
+          "same_ids": 4,
+          "same_scores": 4,
+          "same_cache": 4,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "outputs": 2,
+      "scores": 2
+    },
+    "434": {
+      "wrong": [
+        2,
+        3,
+        6,
+        7
+      ],
+      "minimal": [
+        2
+      ],
+      "effects": {
+        "0": {
+          "same_ids": 4,
+          "same_scores": 4,
+          "same_cache": 4,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 0
+        },
+        "1": {
+          "same_ids": 0,
+          "same_scores": 0,
+          "same_cache": 0,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 4
+        },
+        "2": {
+          "same_ids": 4,
+          "same_scores": 4,
+          "same_cache": 4,
+          "ids_same_scores_changed": 0,
+          "right_to_right": 0,
+          "wrong_to_wrong": 0,
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "outputs": 2,
+      "scores": 2
+    }
+  },
+  "matrices": [
+    56,
+    72,
+    77
+  ],
+  "peak": 42584959488
+}

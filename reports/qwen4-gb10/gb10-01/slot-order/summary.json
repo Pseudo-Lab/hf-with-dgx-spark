@@ -1,0 +1,167 @@
+{
+  "profiles": {
+    "reference": {
+      "cache": 40656960,
+      "tokens": 640,
+      "logits": 158924800,
+      "serial": "2cf49e4f31093d4c16598d67247e995292ad715a2d08c3ca85c44c1fa0ae8b7a"
+    },
+    "lossless-plus": {
+      "cache": 40656960,
+      "tokens": 640,
+      "logits": 158924800,
+      "serial": "2cf49e4f31093d4c16598d67247e995292ad715a2d08c3ca85c44c1fa0ae8b7a",
+      "widths": {
+        "2": {
+          "requests": 8,
+          "replays": [
+            319,
+            319,
+            319,
+            319
+          ],
+          "paths": {
+            "numbers": {
+              "distinct": 1,
+              "steps": [
+                319,
+                319,
+                319,
+                319
+              ]
+            },
+            "days": {
+              "distinct": 1,
+              "steps": [
+                319,
+                319,
+                319,
+                319
+              ]
+            }
+          }
+        },
+        "4": {
+          "requests": 16,
+          "replays": [
+            53,
+            53,
+            53,
+            53
+          ],
+          "paths": {
+            "numbers": {
+              "distinct": 1,
+              "steps": [
+                41,
+                41,
+                41,
+                41,
+                41,
+                41,
+                41,
+                41
+              ]
+            },
+            "days": {
+              "distinct": 1,
+              "steps": [
+                53,
+                53,
+                53,
+                53,
+                53,
+                53,
+                53,
+                53
+              ]
+            }
+          }
+        }
+      },
+      "checked": 24,
+      "rows": 7680,
+      "elements": 1907097600,
+      "cache_elements": 487883520
+    },
+    "ring-mid": {
+      "cache": 40656960,
+      "tokens": 640,
+      "logits": 158924800,
+      "serial": "67728546201defb33a7bfac681aa63554ff51522e79f25443248055da8e93052",
+      "widths": {
+        "2": {
+          "requests": 8,
+          "replays": [
+            319,
+            319,
+            319,
+            319
+          ],
+          "paths": {
+            "numbers": {
+              "distinct": 1,
+              "steps": [
+                319,
+                319,
+                319,
+                319
+              ]
+            },
+            "days": {
+              "distinct": 1,
+              "steps": [
+                319,
+                319,
+                319,
+                319
+              ]
+            }
+          }
+        },
+        "4": {
+          "requests": 16,
+          "replays": [
+            49,
+            49,
+            49,
+            49
+          ],
+          "paths": {
+            "numbers": {
+              "distinct": 1,
+              "steps": [
+                41,
+                41,
+                41,
+                41,
+                41,
+                41,
+                41,
+                41
+              ]
+            },
+            "days": {
+              "distinct": 1,
+              "steps": [
+                49,
+                49,
+                49,
+                49,
+                49,
+                49,
+                49,
+                49
+              ]
+            }
+          }
+        }
+      },
+      "checked": 24,
+      "rows": 7680,
+      "elements": 1907097600,
+      "cache_elements": 487883520
+    }
+  },
+  "revision": "aa33ecbc53d7e6970a719ee1369fb44731690474"
+}

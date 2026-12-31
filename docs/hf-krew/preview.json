@@ -1,0 +1,55 @@
+{
+  "kind": "offline-preview",
+  "source_commit": "3d7f466296f12d84a603170d99658949ce900012",
+  "builder_commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+  "repositories": {
+    "huggingface-KREW/gb10-rmsnorm-gated": {
+      "main": {
+        "files": 2,
+        "bytes": 16356,
+        "inventory_sha256": "573bc38d3cc85eea0d3c8521308497aa26a3e4645d2709f2ae8235609da49cb3"
+      },
+      "v1": {
+        "files": 11,
+        "bytes": 40444,
+        "inventory_sha256": "875923f3f4c88608327c30674013fa70fb62b98b84cc984cac4cf67149f083a0"
+      }
+    },
+    "huggingface-KREW/gb10-qwen4-attention": {
+      "main": {
+        "files": 2,
+        "bytes": 21325,
+        "inventory_sha256": "0f8d5e21e7a025395de7054f82aab288bc5b32cff583ba2157b254ee6d5d38ec"
+      },
+      "v1": {
+        "files": 46,
+        "bytes": 7219822,
+        "inventory_sha256": "c12758a14029c24c677bfae800531ef9adf9ed2694065b47b3e1ec36f1ac6d51"
+      }
+    },
+    "huggingface-KREW/gb10-binary-draft": {
+      "main": {
+        "files": 2,
+        "bytes": 18473,
+        "inventory_sha256": "b04f004e433181cf378f8584c9f84e10cd2f2891dc04ed46e1b83e1de4a51fb9"
+      },
+      "v1": {
+        "files": 11,
+        "bytes": 395860,
+        "inventory_sha256": "ba35220a62a5d1bc89ca977fdff58a6f5a4527a24ab5c757f19f9f61b48e56cd"
+      }
+    },
+    "huggingface-KREW/gb10-qwen4-lowbit": {
+      "main": {
+        "files": 2,
+        "bytes": 22286,
+        "inventory_sha256": "8099a86dbd4461d5f2f7979f97564873d660b9f69d6739a16a231543ff34990a"
+      },
+      "v1": {
+        "files": 128,
+        "bytes": 31052811,
+        "inventory_sha256": "f7941918fd193e96d436e7b3fe256f7af990b2076525a8544a39845759cef8d2"
+      }
+    }
+  }
+}

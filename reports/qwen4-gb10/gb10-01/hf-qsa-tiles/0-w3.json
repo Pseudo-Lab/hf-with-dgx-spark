@@ -1,0 +1,6594 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "60be21db74f3193a99465a70dd16b1db75503377b00bc396d87c45a32f1efc09",
+    "ranked_inputs.py": "0d4d6e5cb83357f564092172879a1ec48123f36f396cb9f8c7bf5e65c8b9e2ba",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_profile.py": "f57e9053e643df78c037e3bc9d009b67478a97c1e4e420874609863f42559d95",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "src/exponent.rs": "41e1e8dab0928fd16b1dc75a58133e8ec1302c893d2b2dc33889346cbea24a07",
+    "src/exponent_stage.rs": "e145bfc88243f72776d7cdea57d641103098f54277725089bf6f4a6915343956",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/prefill.rs": "0fd3d815323c98a4cab9137108a5ec6e6d570de2cc1a2843f8ec1ffe5ddf3749",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "src/staged_prefill.rs": "c2a4c42550970d88e53d73c7939f55cab984605b710458c724d1d29770ef272f",
+    "torch-ext/gb10_qwen4_lowbit/decoder.py": "7afc50b234f58ad7d23e885792b1df581b9da7f3209f3ef3a0cfba4e30b8fe5b",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/exponent.py": "7ecf530a5751d333d92f72b19631614e8c2b119aafdf3ca8ec2af6437a99afc4",
+    "torch-ext/gb10_qwen4_lowbit/exponent_stage.py": "fd007d4180f47840debefa6ea4376e41c6a929c908a5620fa5e4891cf82d16f2",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "d88bfd51ff1cf4c48172359c4ba85ab2b2f8a0c95b2021db33432dcc3bbb9beb",
+    "torch-ext/gb10_qwen4_lowbit/kernels.py": "e175a08f9e38d20ede38e2e3bff8ec639a2284c82244261cbb780bf34aa8f16c",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/prompt_mix.py": "e522436cf6c9b0c79b47bf721e566af53f2206da411dff730858af5779629263",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "ae8cc82bd8525f294ccb7ddf24c96c505b03568331268da427095b73dbae232b",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "da457a6f98fc77182d06a7bab6a23aacb59ced3518898871feaf7e9e56977a5f",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 0,
+  "mode": "w3-shared",
+  "arm": "w3",
+  "command": [
+    "--spark-1024",
+    "w3",
+    "--grouped-query-prefill",
+    "--qsa-prompt-tiles",
+    "auto"
+  ],
+  "anchor": "2b7442297918b5ac7df27943d234339dc1194cb8fc778921ce0b5c37dbb176ae",
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "63188f0f6f525a9c9c859b09a35159bd70f3593c",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "63188f0f6f525a9c9c859b09a35159bd70f3593c",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "63188f0f6f525a9c9c859b09a35159bd70f3593c",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "63188f0f6f525a9c9c859b09a35159bd70f3593c",
+        "dirty": false
+      }
+    }
+  },
+  "drivers": {
+    "check_hf_prefill.py": "8a67462c1970fbbc290452199cbc9e7fa0af449860f26354f399322e3b1418a1",
+    "check_hf_wide.py": "cc7829d995d0c8bbc058956dbad2f3f600d569e46c1b0fba5f308ac1ec35a735",
+    "check_hf_panels.py": "2a51655d73487bcfabb16fe7c0f1cfdcd76bdff2b3950de2d7108236cf44baac",
+    "check_hf_qsa_tiles.py": "244c65880618ccbf7ba8e3a8a240982f323e6e34e9da1a0fc9b702195cfcc32b"
+  },
+  "prompt": {
+    "cut": {
+      "logits": "8d971681abd8f36b9f81aa055cb3f1110f7c0fe9cc2907a3c6e709838eca3a24",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "3a71094bff61c3dfe03dd727460a73182ac079ffef3dd82334513900846ae906"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "150b04b6c8da9fb218d880b09aee736e72354dfb396d7702e209b4fdb5105090"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "ff97bab9225f63e3a7616785a5061d49317dc27838a346c6b92ce037735c2ce6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 41748480,
+          "sha256": "6cbe75831044ba7d12e6560fcc291b1f0a92b8488220f7f7fe739ed39045e67e"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 41748480,
+          "sha256": "8c070e2933490432de95c8f62577c5332579449ee38797bdf8d2a25e185872c1"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 2609920,
+          "sha256": "eb976c1ad0549ea4c6160afcbae53195a85bbf905701be5c058fa27cac0fcc5b"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "eb5a356d55ffa416da26c6f14fac2188d257ce02c9b27ebc9b2a48b67ca0ef93"
+        }
+      },
+      "id": 5188,
+      "input": "7362b02e166bad1074eed1f1b0f9eda80001185cd27e5e1f541da7564964d8fb"
+    },
+    "8192-table": {
+      "logits": "1873637d71534f59f4149fc99235f984dc69ecd63ad176e543b72e895b9cc334",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9a0e82120fed317af46437485cc953aba53f991a3440eae3f41e8bcc4e63029d"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "61c8baab1cd76d9039dc1df5444868ec1ad85c2d50356ab0e22198945a2c6b9d"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "1531d94017a75c5ec9f61debd3dcc98b9471ff90a5b4bbac66ee2f2ea7d46c1a"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 20956160,
+          "sha256": "a34d3d33319cea868655ea6fb6ddac8ce33dab190b05082f84e5f55f632c2be9"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 20956160,
+          "sha256": "726ca60f850d15f82e40ea7cec1beced4a480b125331c02aa8fcae6bf9fa9e12"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 1310720,
+          "sha256": "b4317920c60723e1b980cb5c70e9b79fee33acd06689cddf268f1b4d268ff595"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "bdabe01358b7fb3eec163b50d3add2510b6a01ad1cbe07fd3a2c21166cb72573"
+        }
+      },
+      "id": 91,
+      "input": "a59bd7abc9ed5068c35198adf1d1e061185e3a035824681d514f01dba605bae0"
+    },
+    "pp1": {
+      "logits": "3aeeeaf528062e55a473b519b4c039751a1294a3f58a4717a440839b9a76a749",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "7c6cfa24fff75458280d89c14a8413aca32584a8fce46ff42a3cbb80f87a2f62"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "db06aa813a8d7801623253852ca92ce0f310e0cad39db8ba1e34e3d655b367c2"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "3c641760fb7f759e1ae823fe2a6fa91bcda20a827a292cc90efc1718aa01a57e"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 85381120,
+          "sha256": "f7dfa439a69fdd1633104287038c5cfd8126d2bdc1b7ed8926d79740712b588e"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 85381120,
+          "sha256": "460c1e108e7d3371e064071376816da892b2728088c87e8e91c04b55b9cd8df8"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 5336320,
+          "sha256": "25119cbe690dda645caf146b939affe83b4a441507e2cd25612756e4a3dedb44"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "id": 1919,
+      "input": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68"
+    },
+    "table-24576": {
+      "logits": "c78b7548f267e83ad0606dae49fc8aae50faa2db9e7fbb292bbbe5e9d3d4f368",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "2e28ea51d02e277e0479dbce3e95e52e2bdedcd8de1c5a5345c07fcd4931b351"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "3e3130afed170c2052ca2e9caf98c1d1cf942ba1c50d7ea5d6520da9a05e095a"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "c7d2045737b29db5d1170322a1ae2598c7b4a6f2811b5022c12032f00acea618"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 125829120,
+          "sha256": "6027eccf61b53ba96aa5eb51c839da4b4629dc4fc0bd5fa91cc381bd4753b195"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 125829120,
+          "sha256": "57b699731609d878308c368ac35574adf12c3c82d8c5885a450bd711b9200597"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 7864320,
+          "sha256": "00f5206430399fbbc0ba6bc68875e278ea479fc63ace939f59461fac8699d5c7"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "id": 21,
+      "input": "ae1981714073b9edfc76fdd3b4a4f2303c828540a32462ce334b2a10c77f60e1"
+    },
+    "repeat-28672": {
+      "logits": "81878bd73b708396edbd4623ad9d16a07f6c34fe0fb32f5f0ccd70f08cce1014",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "c5b700f8f3e8010ef54260d8a2a24be5cfc58bf5c5909fcb18e00c059273bf55"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "43807e0f0094927476c442f2cadac0bf6197fa1decaf89741a62d5a83983a4d4"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "46fc405d6590dda9a38fd6361bcfac286b8737e014e0929d7dd491325e6bcc49"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 146800640,
+          "sha256": "cf2d836dd9a4488bfc2843e1c267b2d264ea8f71d378d46cd99368211beb8ca1"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 146800640,
+          "sha256": "253a8e1cf1cc01fcbe0c40fbbdc5a47eb17e54d1eed857c7dede6815f5b2ab66"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9175040,
+          "sha256": "b5716dd317f053e9fb84d36d55ff65119e7aab85ad459544e2487f0a6a52d488"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "id": 198,
+      "input": "7ded7e6ee506d5ad7816f839e0daafab307d5fc0cd058e235b44a6fdf74fdbf0"
+    },
+    "table-30719": {
+      "logits": "2606a1d0aa42a7e6c0a876a1550874c29b504e0077dcf854071706b40a4b5bec",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "993350fd2d97f8e08759bf03a1956afb8506c84c1f632f1428df12e51810d6b2"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "44b795af654224292dbbb98db7796bd6db68d726b6a24b7f2722f30eeb2cdc99"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "c9dc78edfc2bf164a90bb96765a93b71056fe660eb9a2cdac0d6b8fd93f3f9e6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 157281280,
+          "sha256": "31d2110a206e6fb4d5ad53b20e6cb30bf877f3a8d9c335d985652fe57b2a9bee"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 157281280,
+          "sha256": "01b90d4edeb98a1ffd81595ea933cc3d268f54cc56713e3a44ab99482ec7772c"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9830400,
+          "sha256": "eb35b8c8d40719417063374b6345c0a537b60605ff52236d2c60c86e90b32c00"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "31423806d756132ce2c02fe1bc5678161b5293cc49fab0cb087223f9a88c939d"
+        }
+      },
+      "id": 24,
+      "input": "c945306fddccae39602871618df3a68d5bada5e351d2c5878c2ce284030a3887"
+    },
+    "table-30720": {
+      "logits": "01145836e1eac682699607647bd2a80937cd3833b28a3ed22160a829619fa5b0",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "94e41de718f8a0223550f143514524bb723c03a2c28db091f7efc789b4cc62d9"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "7ceb2e8849ba76195803ca463e8d5563f8d54378facbb62a6e3e5e657adcd775"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "0af04bf96ddf014838396bf9587a8f2e9e7e8d6f6f7ca03ae28f230f5e6b1a5d"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 157286400,
+          "sha256": "e7acb8c1dcd98062f537c302f8e8824f83cc2203c96b2aab9e0b20083a936071"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 157286400,
+          "sha256": "057c3044c868a5cd1019149b9138c3b88814bf9087a1e62add0193e467249465"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9830400,
+          "sha256": "5d96b5e38ba77987a1336ded3dcff76e258a1c1fa04a96cf2dc5bed4418acbaf"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+        }
+      },
+      "id": 248044,
+      "input": "bef24c9df12224cc6d5aa386c54af1a3978dd9bacfc3eebf06019ec51430e628"
+    },
+    "table-30721": {
+      "logits": "2c79b4bac97066cabf2011b5bb148eb25edf33b127423e28eb941bca3358d8d9",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "af48a32f49949e6e71cc34867d682482119ce43d00bcb1e55c826b70653d2e6d"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "c7377078f45e756df1401d4a72f7b28e3a87325772e65611ef76d122f152e13b"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "f422589906f0d0733342f9fca8b876807e7bbf19975738935aa2930877222f43"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 157291520,
+          "sha256": "02e2664fb544d6c8de95eb471b84d9b4547cdb85ce1c9eef88a6fc3a752b627c"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 157291520,
+          "sha256": "5b52480323112a6b28034495debd067f56b4b96fee485c1825f8b13374aafb22"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 9831680,
+          "sha256": "2b45c00bd5dc2e48b227163de4ee77f548666cb73c0967dc83cf9e2c7c19f473"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "a8740638cb501a356ae38813600c11a2832f4602034f9f1e2e47cd6813d2f6c8"
+        }
+      },
+      "id": 20,
+      "input": "c96b2d33b54e2c355267d535439f72baf248ff52616f229f18327de7f398fef2"
+    },
+    "32768-table": {
+      "logits": "cd06e03a968ae64c5295fb607634a179c5891a336814d678c1f7f4e31c751720",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "2d55b80942d2b7c1c68bf5a41c13c98458105c43b202e30a80ddfe3b70bf7e12"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "3c888be5bd44b37e9ace892f1818d0bd2d35a665768caaa85a33709e94b63b1d"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "7628235a78fbc4c74e08ad3d90cba7c4d9ae639c9585b6de1fcd7a0acf8f9c37"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "1b8acd38975a5ffc45ebd4efc28684958fdaa4a3587336437c8b788749af6c91"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "e423ca76fd9fed81f9f91720bb56f145353a2c37431bfdc4e96e6605ac5ab3ad"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 10323200,
+          "sha256": "2eeb0968599c32f836dd1c73cd02bd2ad11f2017c316051bfc6cf6698b456e1a"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "d8ae080066c786d4d29f5955691c8d496d6fed58081c4e88dd0a6e377f97db6a"
+        }
+      },
+      "id": 91,
+      "input": "aa0ca5c65c651b5ea16e735d239fb4768c32be9390c3f6931abdc55308fc62a3"
+    },
+    "repeat-32257": {
+      "logits": "b20ddc1f792b5e14dc32c69c605b056fc5d5f1496e16aceab7fcdfe7291eef52",
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "e78da8f227e2b2d2dd4ca23300cd2606d2692349aeaac02fc1a0fbe4314ddae4"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "192851a1c3042cb54be6c9b01adf2c15cf8fbe2daa929ae0bf96ac26230b8619"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "7628235a78fbc4c74e08ad3d90cba7c4d9ae639c9585b6de1fcd7a0acf8f9c37"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "97da4e8872d5db661741839109d70aa8fba3d5594105fa6bd67e42ba197f8b5c"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 165155840,
+          "sha256": "c27b0ce136d4779d31383ed23cc7a0a6078853defa60ec6bd1f6ca671ffd6f40"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 10323200,
+          "sha256": "7d12c860caf3fdb414b084c75c029e29144ef2be533e0e7ff1a313357ee63129"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "f494b918d7774e34e1f604fdce62a6f6c9f54433cdb668beeefe54ce5910e856"
+        }
+      },
+      "id": 198,
+      "input": "e14f5e35d563d4d5eef517f54eb21eae0709dc00ca8a26569dd46310c6971b59"
+    }
+  },
+  "events": {
+    "cut": {
+      "control": "7e370e1c8f7b0ec84ab121d6865ce70e0bac921d37f52a1bececf28fe0368949",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "9d1e8beaedc28867550f2aabc322d57d2b08450133906f41955b3fca0d084c11",
+          "sequence": "10969718a4bb18c4c02b0a1411c26ac34768ed6b91b33a99e1ffff1a361be7d1",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.523967742919922,
+              12.190912246704102,
+              11.978752136230469,
+              11.97935962677002
+            ],
+            "attend_channels": [
+              11.176735877990723,
+              11.61996841430664,
+              11.601920127868652,
+              11.75648021697998
+            ],
+            "attend_bands": [
+              11.5763521194458,
+              11.240256309509277,
+              11.534272193908691,
+              11.34496021270752
+            ],
+            "attend_pairs": [
+              13.724575996398926,
+              14.026559829711914,
+              13.811327934265137,
+              13.81174373626709
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "dfc2ae103b0dfb070f9520f7d648985a42fb09a5fbfc61d73fa6de28972e10ef",
+          "sequence": "45bc6d602cef4e18047778983191112999492d9823b3b4b08223607ffb18d51f",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              12.011263847351074,
+              11.80668830871582,
+              11.72755241394043,
+              11.725312232971191
+            ],
+            "attend_channels": [
+              11.002400398254395,
+              11.49443244934082,
+              11.359231948852539,
+              11.347968101501465
+            ],
+            "attend_bands": [
+              10.759103775024414,
+              10.975423812866211,
+              10.993663787841797,
+              11.204607963562012
+            ],
+            "attend_pairs": [
+              13.575263977050781,
+              13.656671524047852,
+              13.287103652954102,
+              13.564736366271973
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "2e8049fbf91ae4ee164aa5abe013db91d4a83519cfc1c24ff774fd6c424d39c4",
+          "sequence": "759f87f7112d264503bdf78320289c058b35f3aceb15e12131c5b330c859c8e8",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.65824031829834,
+              11.655872344970703,
+              11.643263816833496,
+              11.642848014831543
+            ],
+            "attend_channels": [
+              11.479040145874023,
+              11.279423713684082,
+              11.24835205078125,
+              11.467103958129883
+            ],
+            "attend_bands": [
+              10.272895812988281,
+              10.887200355529785,
+              11.101183891296387,
+              10.959744453430176
+            ],
+            "attend_pairs": [
+              13.374143600463867,
+              13.224575996398926,
+              13.229056358337402,
+              13.4717435836792
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "c5f1b66f4b44185449b70913d80c424562e4bd52329f6f76242290bde078b2f1",
+          "sequence": "7af89521b7ed873a14fdda442a877032309ea7a940802e1997a1e34259426988",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.637439727783203,
+              11.73084831237793,
+              11.646976470947266,
+              11.86297607421875
+            ],
+            "attend_channels": [
+              11.497471809387207,
+              11.258687973022461,
+              11.298336029052734,
+              11.513952255249023
+            ],
+            "attend_bands": [
+              10.891263961791992,
+              11.127840042114258,
+              11.122143745422363,
+              11.165087699890137
+            ],
+            "attend_pairs": [
+              13.315839767456055,
+              13.073408126831055,
+              13.072416305541992,
+              13.057855606079102
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "28742f5ea8e44e5534b0dcdd5239a5982cb9e6ce7260e53201d72c72b73963ad",
+          "sequence": "38b0df796b467cbabdb84b6b123cd65510f68e7a4969b0d827d0d1dce297ff76",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.341856002807617,
+              11.784159660339355,
+              11.785216331481934,
+              11.777728080749512
+            ],
+            "attend_channels": [
+              11.129504203796387,
+              11.490015983581543,
+              11.626399993896484,
+              11.404255867004395
+            ],
+            "attend_bands": [
+              11.185279846191406,
+              11.049728393554688,
+              11.057439804077148,
+              11.043871879577637
+            ],
+            "attend_pairs": [
+              13.4399995803833,
+              13.40009593963623,
+              13.6014404296875,
+              13.625056266784668
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "4e6fcfa0376ca5b1b43a69d0bfe13194e26a7feb065b3a38e1bcd2c5a8247172",
+          "sequence": "5f0b343c1b0293a4aec4b7047e82ac3e5a177ab158789d508bc5a09918b2bb30",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.751423835754395,
+              11.731904029846191,
+              11.912287712097168,
+              11.747520446777344
+            ],
+            "attend_channels": [
+              11.388287544250488,
+              11.604031562805176,
+              11.576319694519043,
+              11.356127738952637
+            ],
+            "attend_bands": [
+              11.000639915466309,
+              10.993791580200195,
+              11.105888366699219,
+              11.079520225524902
+            ],
+            "attend_pairs": [
+              13.338624000549316,
+              13.34227180480957,
+              13.563167572021484,
+              13.50761604309082
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "348dcd218bfce78463c633b3b8ff5e3d266a32bb37c62f17ba415aa92033850d",
+          "sequence": "ff57db24e9fb112ff51fe68d670c7282f60e9d20c7883660dc72164c188aca87",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              12.139488220214844,
+              12.137151718139648,
+              11.895551681518555,
+              11.882464408874512
+            ],
+            "attend_channels": [
+              11.526176452636719,
+              11.687647819519043,
+              11.525888442993164,
+              11.522208213806152
+            ],
+            "attend_bands": [
+              10.480192184448242,
+              11.271455764770508,
+              11.140095710754395,
+              11.139936447143555
+            ],
+            "attend_pairs": [
+              13.631296157836914,
+              13.710463523864746,
+              13.647871971130371,
+              13.67039966583252
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "7ea3de4a027b0a54673aaa8a8b2d11f4aa23816c047f9daf3aa9a778b1d8942e",
+          "sequence": "715ce636e510717b9c0143d33bdf731f71c7d7e5b94ab617961a426baf4baf57",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              12.054240226745605,
+              11.842399597167969,
+              11.832256317138672,
+              11.83846378326416
+            ],
+            "attend_channels": [
+              11.500543594360352,
+              11.464544296264648,
+              11.524767875671387,
+              11.718655586242676
+            ],
+            "attend_bands": [
+              11.329536437988281,
+              11.345184326171875,
+              11.323264122009277,
+              11.11308765411377
+            ],
+            "attend_pairs": [
+              13.512703895568848,
+              13.555680274963379,
+              13.597696304321289,
+              13.559488296508789
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "53d407b63a836a9a02c5ea16a437b36ca09a27dc1c003130512839f817223ed2",
+          "sequence": "4ee81f5d046ff70d382b8866b480f98e23982ba0c3e10c6e89415fba8955585d",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.505696296691895,
+              12.018688201904297,
+              12.075008392333984,
+              12.060480117797852
+            ],
+            "attend_channels": [
+              11.81065559387207,
+              11.705280303955078,
+              11.619327545166016,
+              11.6244478225708
+            ],
+            "attend_bands": [
+              11.28758430480957,
+              11.295552253723145,
+              11.333791732788086,
+              11.249664306640625
+            ],
+            "attend_pairs": [
+              14.193632125854492,
+              14.000127792358398,
+              13.976384162902832,
+              14.082304000854492
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 8192,
+          "selected": "attend_bands",
+          "mask": "a3c7f597573ee8a518fde6c3f485e3c990ac30c9ac846dce3e494f7868a82e12",
+          "sequence": "6100aac1711589c7f8eecf918187f05311a98d27c31c649ac9afab5442080a3d",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              11.92959976196289,
+              11.978752136230469,
+              12.222175598144531,
+              12.030336380004883
+            ],
+            "attend_channels": [
+              11.427712440490723,
+              11.857919692993164,
+              11.892736434936523,
+              11.777888298034668
+            ],
+            "attend_bands": [
+              11.090751647949219,
+              11.312095642089844,
+              11.254816055297852,
+              11.441184043884277
+            ],
+            "attend_pairs": [
+              13.879327774047852,
+              13.91494369506836,
+              13.882495880126953,
+              13.929439544677734
+            ]
+          }
+        }
+      ]
+    },
+    "8192-table": {
+      "control": "5bb29112e057a57b5c8b3a0de31be2a488c50b7f58e132bd328dafbd45cfc19f",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "808e36614dbcf0355695d4c2b8cb11f429d3333cff2cc5abeb9ba688b5e154dc",
+          "sequence": "e25fd42e3125e4d0bcf2835b81510081f46c6e772c908144ea1c57837c9c9efd",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.254688024520874,
+              3.2440640926361084,
+              3.343519926071167,
+              3.2459518909454346
+            ],
+            "attend_channels": [
+              3.393343925476074,
+              3.1314239501953125,
+              3.1252479553222656,
+              3.121151924133301
+            ],
+            "attend_bands": [
+              3.0064640045166016,
+              3.0092480182647705,
+              3.093280076980591,
+              3.009471893310547
+            ],
+            "attend_pairs": [
+              3.9536640644073486,
+              4.208096027374268,
+              3.856192111968994,
+              3.8517119884490967
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "39e1e5a0c4aafabcee590392bc0b5b01af442ba68dd88e8335d1dee24c158a7f",
+          "sequence": "794867b1413becc4c680af6286a88bfe407a5157647326fd71d8a90cf45fcbe3",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.226624011993408,
+              3.2286720275878906,
+              3.8455679416656494,
+              3.391711950302124
+            ],
+            "attend_channels": [
+              3.0979840755462646,
+              3.1016321182250977,
+              3.251199960708618,
+              3.2417919635772705
+            ],
+            "attend_bands": [
+              2.9856960773468018,
+              3.1497600078582764,
+              3.2218880653381348,
+              3.6125121116638184
+            ],
+            "attend_pairs": [
+              4.068352222442627,
+              4.0016961097717285,
+              4.08681583404541,
+              4.097184181213379
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "9604b29b31ca90e6b59a4aefb14fda161f9faa42f07e8a0e2f2a76d951bcce8a",
+          "sequence": "1298549ce31ac7b50e05c724cabd531ea703c6825d9849af29d5f56a3e2f83e7",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.2389121055603027,
+              3.4957759380340576,
+              3.251487970352173,
+              3.239936113357544
+            ],
+            "attend_channels": [
+              3.1109120845794678,
+              3.1139841079711914,
+              3.1150081157684326,
+              3.1208319664001465
+            ],
+            "attend_bands": [
+              2.997215986251831,
+              2.998271942138672,
+              3.0973119735717773,
+              2.9990079402923584
+            ],
+            "attend_pairs": [
+              3.9094719886779785,
+              4.0972161293029785,
+              4.362336158752441,
+              3.905600070953369
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "9d3cd0fb4c42b22d78bb5a159ed1f6eb61c58d7eafb18c81e2615a616e8960a8",
+          "sequence": "f072ae22db7c0027efa1f4fac755f2a6131a1c69c8bd284d5e715b0853802404",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.4302079677581787,
+              3.248863935470581,
+              3.4112958908081055,
+              3.388256072998047
+            ],
+            "attend_channels": [
+              3.093503952026367,
+              3.0942718982696533,
+              3.3547840118408203,
+              3.306623935699463
+            ],
+            "attend_bands": [
+              2.979840040206909,
+              3.1763839721679688,
+              3.221184015274048,
+              3.358975887298584
+            ],
+            "attend_pairs": [
+              4.066944122314453,
+              4.017216205596924,
+              4.110112190246582,
+              4.207327842712402
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "d168c5d32c31d1a26ea2b86824b5194cf87c2dd90a24f6644909d1cf69fe36e7",
+          "sequence": "fd126daafc87a3676541cf4abca9e76f2051124ec728f9b4426e235fd65a8a06",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.313375949859619,
+              3.355423927307129,
+              3.6270079612731934,
+              3.244960069656372
+            ],
+            "attend_channels": [
+              3.092288017272949,
+              3.1100480556488037,
+              3.101696014404297,
+              3.101696014404297
+            ],
+            "attend_bands": [
+              2.988032102584839,
+              3.2993600368499756,
+              2.997760057449341,
+              2.9929919242858887
+            ],
+            "attend_pairs": [
+              3.924992084503174,
+              3.9137279987335205,
+              3.8889598846435547,
+              3.9164159297943115
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "a337b47ce2647062378d9b853e5fc7451ce1674bbdf6149118af9fbe3a2350bb",
+          "sequence": "aa94a700e10de39bf93d9204fa3a751882815dd2d2706064b3b3092ed3065dd3",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.609600067138672,
+              3.5564799308776855,
+              3.342207908630371,
+              3.3908801078796387
+            ],
+            "attend_channels": [
+              3.1064000129699707,
+              3.106816053390503,
+              3.2919681072235107,
+              3.45686411857605
+            ],
+            "attend_bands": [
+              2.992863893508911,
+              2.999232053756714,
+              3.166304111480713,
+              3.169600009918213
+            ],
+            "attend_pairs": [
+              3.901439905166626,
+              3.904320001602173,
+              4.078752040863037,
+              4.093984127044678
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "a6c3c6234cb3f970d61a388fd03d699910fa639d5c9a2cf9001c9ca9095ee778",
+          "sequence": "d2ed232e7430c0b6ad4679cb043554c938dadde5e876a2aaca6a8dbd71ef0a35",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.2614400386810303,
+              3.262432098388672,
+              3.559904098510742,
+              3.646559953689575
+            ],
+            "attend_channels": [
+              3.7052159309387207,
+              3.4150400161743164,
+              3.3257598876953125,
+              3.3093440532684326
+            ],
+            "attend_bands": [
+              3.01529598236084,
+              3.016576051712036,
+              3.2092161178588867,
+              3.4485440254211426
+            ],
+            "attend_pairs": [
+              4.019519805908203,
+              3.98854398727417,
+              4.114431858062744,
+              4.102047920227051
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "24599ab1edd315bd0653df2955b73b926478435e3e7b23c35652be58e916c78a",
+          "sequence": "8b85f13a25a741c9636bcd789192caa6f890c594623f9bd61f2774cdfc769c86",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.268415927886963,
+              3.470560073852539,
+              3.4365439414978027,
+              3.4313600063323975
+            ],
+            "attend_channels": [
+              3.3320960998535156,
+              3.2663040161132812,
+              3.3414719104766846,
+              3.363744020462036
+            ],
+            "attend_bands": [
+              3.023871898651123,
+              3.233760118484497,
+              3.241663932800293,
+              3.2407360076904297
+            ],
+            "attend_pairs": [
+              4.044384002685547,
+              4.249599933624268,
+              4.181024074554443,
+              4.236159801483154
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "6725f7950407e4265a450867d4f1ac7e2e3285398cfb3ed2f6adbeb6f3fc7d0c",
+          "sequence": "da988cf3890bf36d6835e32632dff2082d7e2d03c4f52cfebd606239c3dd0384",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.406208038330078,
+              3.3066558837890625,
+              3.3747520446777344,
+              3.3093760013580322
+            ],
+            "attend_channels": [
+              3.1781439781188965,
+              3.3523199558258057,
+              3.67958402633667,
+              3.1795198917388916
+            ],
+            "attend_bands": [
+              3.06278395652771,
+              3.434783935546875,
+              3.0666239261627197,
+              3.0617599487304688
+            ],
+            "attend_pairs": [
+              4.141088008880615,
+              4.113247871398926,
+              4.144959926605225,
+              4.1137919425964355
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 4096,
+          "selected": "attend_bands",
+          "mask": "a974855a5f987228d5a10d13c10260f0c4a500dd5d779f177a824167a362983b",
+          "sequence": "4c39f1904bbfafe24a261df50bf81cfb71907f9b4b339ee3cdc6914ee3ef4154",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              3.3303680419921875,
+              3.5965120792388916,
+              3.401535987854004,
+              3.6154239177703857
+            ],
+            "attend_channels": [
+              3.12444806098938,
+              3.3124160766601562,
+              3.3085439205169678,
+              3.4846720695495605
+            ],
+            "attend_bands": [
+              3.3396480083465576,
+              3.018496036529541,
+              3.215359926223755,
+              3.2009921073913574
+            ],
+            "attend_pairs": [
+              3.9004158973693848,
+              3.89900803565979,
+              3.9510080814361572,
+              4.024159908294678
+            ]
+          }
+        }
+      ]
+    },
+    "pp1": {
+      "control": "01db5960a788c4f5153e9cd302e9b25125aa21810061a59c2a2d9739201aed06",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "f2d5dba155f24ee76a4c8a14a4e222c902d97c3df1db534b01bfa2653feb0ef4",
+          "sequence": "5ba0cb6f87f6ce9eec084303f0650b490d3b37ed18ae132367ba773504270112",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              42.99628829956055,
+              42.79391860961914,
+              43.049983978271484,
+              43.071327209472656
+            ],
+            "attend_channels": [
+              41.58243179321289,
+              41.42345428466797,
+              41.57833480834961,
+              41.406463623046875
+            ],
+            "attend_bands": [
+              40.10710525512695,
+              39.867103576660156,
+              40.07990264892578,
+              39.88991928100586
+            ],
+            "attend_pairs": [
+              44.63100814819336,
+              44.60441589355469,
+              44.60847854614258,
+              44.62604904174805
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "e6a9eac5f6da663334e74cab6b68224cce9ac355d7c49379eddb5c663f7cfeca",
+          "sequence": "e866af518d1481f32139274ef3e0bb473a5cb9f1c6e3714ac51ae9b708838d9c",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              40.5145263671875,
+              40.422367095947266,
+              40.696510314941406,
+              40.47119903564453
+            ],
+            "attend_channels": [
+              38.94233703613281,
+              39.07676696777344,
+              39.197696685791016,
+              38.934207916259766
+            ],
+            "attend_bands": [
+              37.37993621826172,
+              37.79267120361328,
+              37.48454284667969,
+              37.6545295715332
+            ],
+            "attend_pairs": [
+              41.007102966308594,
+              40.842079162597656,
+              40.78700637817383,
+              40.783905029296875
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "f1f87779474d2bd93ce8d821c085e631c8ac9dbe019944590aaea2a7076c22e6",
+          "sequence": "77cf6297cb91bc442c88c4c9bdb05a49f3deea48565e67f5b9780d7c3c7f00ee",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              40.3322868347168,
+              40.40377426147461,
+              40.26736068725586,
+              40.027103424072266
+            ],
+            "attend_channels": [
+              38.560768127441406,
+              38.66214370727539,
+              38.680416107177734,
+              38.52595138549805
+            ],
+            "attend_bands": [
+              37.136287689208984,
+              37.08313751220703,
+              37.18352127075195,
+              37.181278228759766
+            ],
+            "attend_pairs": [
+              40.05769729614258,
+              40.362335205078125,
+              40.2196159362793,
+              40.018943786621094
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "9e69300eb3f9f965461165d764c338f27568363f0f711e8958818dd92bfe0e31",
+          "sequence": "f434ad2231ab2e1c6df0f5991787beb29be63758527b96116e852a001a55ef50",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              39.00998306274414,
+              38.79212951660156,
+              38.82700729370117,
+              38.97343826293945
+            ],
+            "attend_channels": [
+              37.20995330810547,
+              37.212032318115234,
+              36.92268753051758,
+              37.52345657348633
+            ],
+            "attend_bands": [
+              35.81455993652344,
+              35.84511947631836,
+              35.841854095458984,
+              36.132896423339844
+            ],
+            "attend_pairs": [
+              37.7960319519043,
+              38.21769714355469,
+              38.57612609863281,
+              38.22777557373047
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "5319fa554d959516540bb157fdd16a5ff9d8585369bf30eda66e7667ebcbed09",
+          "sequence": "f3ece605e675951520d95fc686c13a1415416fb6f337341e690e0d34a8d8bd96",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              38.266334533691406,
+              39.03996658325195,
+              38.46345520019531,
+              38.62611389160156
+            ],
+            "attend_channels": [
+              37.01027297973633,
+              36.91068649291992,
+              37.24291229248047,
+              36.994049072265625
+            ],
+            "attend_bands": [
+              35.320831298828125,
+              35.61763381958008,
+              35.92780685424805,
+              35.615745544433594
+            ],
+            "attend_pairs": [
+              39.248897552490234,
+              39.084190368652344,
+              39.1104621887207,
+              39.13955307006836
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "50046bbda652ee6ad20d52751ec0327a36ec808ab80ee76d5b825318cade0bd7",
+          "sequence": "f13a2753e29bb97f4cf8d94eeb2920e486c576bd0e3b5eb96825b3420dec1764",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              40.90777587890625,
+              40.90675354003906,
+              41.171775817871094,
+              40.94972610473633
+            ],
+            "attend_channels": [
+              39.66214370727539,
+              39.58067321777344,
+              39.427040100097656,
+              39.61532974243164
+            ],
+            "attend_bands": [
+              38.05267333984375,
+              38.16185760498047,
+              37.90752029418945,
+              38.328224182128906
+            ],
+            "attend_pairs": [
+              41.00096130371094,
+              40.97516632080078,
+              41.03776168823242,
+              41.06041717529297
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "c38275eae244e3f390c992efb928a70c32cdad9f11d0991695ea44e2187f8398",
+          "sequence": "836fea5bfeb76385b219cc95b0e468ef77766e0d8aae5d9562c1d760cf373785",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              40.72345733642578,
+              41.10713577270508,
+              40.76323318481445,
+              40.827903747558594
+            ],
+            "attend_channels": [
+              39.42502212524414,
+              39.2059211730957,
+              39.35929489135742,
+              39.26844787597656
+            ],
+            "attend_bands": [
+              37.98963165283203,
+              38.017024993896484,
+              38.01295852661133,
+              37.6748161315918
+            ],
+            "attend_pairs": [
+              41.2639045715332,
+              41.53705596923828,
+              41.21907043457031,
+              41.388031005859375
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "86b1ecf7ad355654e07b14d1928a0482880a1a85104dae5227b54777b51ad34b",
+          "sequence": "b398580726cda8357a1a078fb62c594cd5e93c3999b807cba3ae1fd36f10e9ae",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              41.569984436035156,
+              41.137535095214844,
+              41.01020812988281,
+              41.18832015991211
+            ],
+            "attend_channels": [
+              39.4997444152832,
+              39.672672271728516,
+              39.61161422729492,
+              39.947296142578125
+            ],
+            "attend_bands": [
+              38.03343963623047,
+              38.097023010253906,
+              38.069087982177734,
+              38.3138542175293
+            ],
+            "attend_pairs": [
+              42.12214279174805,
+              41.79759979248047,
+              41.856990814208984,
+              42.12099075317383
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "01d1fed0d1cec4c92fb03fd02ed25264a4f31bd4d40256e226ca36d73385be60",
+          "sequence": "1fdb33511249606e730b552102a2e7a8e129289758286fa3b9150539abc1a143",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              42.20774459838867,
+              42.436607360839844,
+              42.483360290527344,
+              42.432193756103516
+            ],
+            "attend_channels": [
+              40.665950775146484,
+              40.69615936279297,
+              40.921409606933594,
+              40.8504638671875
+            ],
+            "attend_bands": [
+              39.42915344238281,
+              39.203678131103516,
+              39.48518371582031,
+              39.24480056762695
+            ],
+            "attend_pairs": [
+              43.951072692871094,
+              44.09856033325195,
+              44.27251052856445,
+              44.248863220214844
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 16768,
+          "selected": "attend_bands",
+          "mask": "cdceabff2ccb8b2e94df98697577e3dbe027735b31db02026b563fba0ae67cac",
+          "sequence": "c129f0bf818b2526dcd08341af8c6a489e3c18ecafbd3c973de7ad3e77b71123",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              42.01164627075195,
+              41.91231918334961,
+              42.147422790527344,
+              42.03968048095703
+            ],
+            "attend_channels": [
+              40.94009780883789,
+              40.68864059448242,
+              40.74800109863281,
+              40.385345458984375
+            ],
+            "attend_bands": [
+              39.022560119628906,
+              39.31203079223633,
+              38.968353271484375,
+              39.3287353515625
+            ],
+            "attend_pairs": [
+              43.50156784057617,
+              43.49216079711914,
+              43.354366302490234,
+              43.188289642333984
+            ]
+          }
+        }
+      ]
+    },
+    "table-24576": {
+      "control": "a07ed9a474917fab41bb1ddb943bd4e400002e77863c8e1b2a2c58c433c3e580",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "59a190abc0f710bdcd2840505efc64a98fd49b416cfa7f2dae4e3d77880b71bd",
+          "sequence": "fb5936f7ddbb8cc70d01294b68b1e81b27079e1f78909253ca6fe85eb754b0ea",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              81.09513854980469,
+              80.97689819335938,
+              81.25949096679688,
+              81.25305938720703
+            ],
+            "attend_channels": [
+              78.25667572021484,
+              78.23712158203125,
+              78.4046401977539,
+              77.98477172851562
+            ],
+            "attend_bands": [
+              75.399169921875,
+              74.94111633300781,
+              75.34054565429688,
+              74.92610931396484
+            ],
+            "attend_pairs": [
+              79.0835189819336,
+              79.0835189819336,
+              79.07923126220703,
+              79.20944213867188
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "be44350e2c8912b7e2bea7d72b4f56277e202fa31914f1053ac25857243a9b07",
+          "sequence": "8da5b61867b0c5dedfec557de9ae09ad64400485736fd50a798851584430a0bf",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              75.80675506591797,
+              76.32176208496094,
+              76.32454681396484,
+              75.92969512939453
+            ],
+            "attend_channels": [
+              72.26367950439453,
+              72.80233764648438,
+              72.4817886352539,
+              72.3905258178711
+            ],
+            "attend_bands": [
+              69.55712127685547,
+              69.27129364013672,
+              69.59820556640625,
+              69.65776062011719
+            ],
+            "attend_pairs": [
+              70.9221420288086,
+              71.35008239746094,
+              71.65542602539062,
+              71.32771301269531
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "5e6a91fee051c19bdab2a1e5910775c87b3d587a9de581b530228645374f2d52",
+          "sequence": "8a8e1c1946fc26c35be3955093d72503c33f63c997a01cb681fab02563707215",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              75.9152603149414,
+              76.03778839111328,
+              76.14793395996094,
+              76.11270141601562
+            ],
+            "attend_channels": [
+              73.20883178710938,
+              72.700927734375,
+              73.02230072021484,
+              72.3271713256836
+            ],
+            "attend_bands": [
+              68.52543640136719,
+              69.79071807861328,
+              70.00572967529297,
+              69.93705749511719
+            ],
+            "attend_pairs": [
+              71.38272094726562,
+              71.8187484741211,
+              71.88893127441406,
+              71.85001373291016
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "1e5dd9fdcbf80f7a2b3a30d0f1398efd0ee69c0c722ce16fa1a0ce4deb30732b",
+          "sequence": "580d8aa8fcb6208abd08154d5b6896fdedda7d81a56c9b0fbe8c2ba3fb9f6543",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              75.12850952148438,
+              74.8864974975586,
+              75.00899505615234,
+              75.00800323486328
+            ],
+            "attend_channels": [
+              71.55916595458984,
+              71.95414733886719,
+              71.7589111328125,
+              72.00768280029297
+            ],
+            "attend_bands": [
+              68.67865753173828,
+              68.9244155883789,
+              68.9570541381836,
+              69.37731170654297
+            ],
+            "attend_pairs": [
+              68.96611022949219,
+              69.20086669921875,
+              69.391357421875,
+              69.30089569091797
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "f2f717c327a6288b13039171727806c669a76e2b65e4562b1074af26e18e9243",
+          "sequence": "7d7a449d6ef45aa146575d6fdb2b2b241e62a58d9d72918dd2f42f3be53c1235",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              79.63174438476562,
+              79.53612518310547,
+              79.87401580810547,
+              80.15840148925781
+            ],
+            "attend_channels": [
+              76.34400177001953,
+              76.37596893310547,
+              76.91779327392578,
+              76.42108917236328
+            ],
+            "attend_bands": [
+              73.74956512451172,
+              73.39292907714844,
+              73.9889907836914,
+              73.64713287353516
+            ],
+            "attend_pairs": [
+              73.56723022460938,
+              73.60002899169922,
+              73.91725158691406,
+              73.61033630371094
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "316a87f4d8329fc142693d2fc579577eb0553504264978163ffdb42dc2fc5806",
+          "sequence": "2e9cc37166045add828d954af52ed2ebb9858ad66e39519020b4cf6580d771de",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              80.8437728881836,
+              80.90214538574219,
+              81.4927978515625,
+              80.84547424316406
+            ],
+            "attend_channels": [
+              77.88480377197266,
+              78.40972900390625,
+              77.56291198730469,
+              77.73474884033203
+            ],
+            "attend_bands": [
+              74.5541763305664,
+              74.91725158691406,
+              74.52877044677734,
+              75.28656005859375
+            ],
+            "attend_pairs": [
+              75.32752227783203,
+              74.96070098876953,
+              75.30403137207031,
+              74.84003448486328
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "77a04ee9ea26162df9e98cc729d4760610e8e089cd24923910e885396328a1ad",
+          "sequence": "b90190f4c1fffb08843e025260264ab09f88e03d00d2ba39f4ed0fcf92385eec",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              84.80870056152344,
+              85.21491241455078,
+              85.15167999267578,
+              85.00732421875
+            ],
+            "attend_channels": [
+              82.20979309082031,
+              82.07257843017578,
+              82.02928161621094,
+              82.13292694091797
+            ],
+            "attend_bands": [
+              79.11033630371094,
+              78.77021026611328,
+              78.76611328125,
+              79.19894409179688
+            ],
+            "attend_pairs": [
+              81.39225769042969,
+              81.86608123779297,
+              81.68547058105469,
+              81.74079895019531
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "db505ec35f733cc88d25d33ed963927450e99db296adbeddd7437eb7f2353b98",
+          "sequence": "c75c5ca5fd49808427101eaf1b216671617ce8cceb940f37a72ab4c0b0465294",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              84.54214477539062,
+              84.08268737792969,
+              84.07039642333984,
+              84.0643539428711
+            ],
+            "attend_channels": [
+              81.08646392822266,
+              81.31148529052734,
+              81.07212829589844,
+              81.27388763427734
+            ],
+            "attend_bands": [
+              77.91926574707031,
+              78.32364654541016,
+              77.91289520263672,
+              78.0360336303711
+            ],
+            "attend_pairs": [
+              79.34121704101562,
+              79.73273468017578,
+              79.99712371826172,
+              79.96601867675781
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "875861492cb71016185a8bc7a54421baa224b1844a4b2ba385ee878d95edbc70",
+          "sequence": "4cc1748e33bac5a8368cd48e60cbd3b978aaf0d1574c2af950b0f37e0b361317",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              85.4518051147461,
+              85.0913314819336,
+              84.84553527832031,
+              85.40966033935547
+            ],
+            "attend_channels": [
+              82.11129760742188,
+              82.79750061035156,
+              81.859619140625,
+              82.387939453125
+            ],
+            "attend_bands": [
+              79.44400024414062,
+              79.04854583740234,
+              79.10761260986328,
+              79.23097229003906
+            ],
+            "attend_pairs": [
+              82.47500610351562,
+              82.46797180175781,
+              81.53376007080078,
+              82.3795166015625
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 24576,
+          "selected": "attend_bands",
+          "mask": "ae1cb55eef5d08c0eddb743a0077d7e403cfcd754a0f1efbdd02d0d08fb35d33",
+          "sequence": "7dde8c4d05b7969f871b2c8892769423fdd0b5fa238beaad4469d55fbaace49d",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              81.83074951171875,
+              81.9721908569336,
+              81.64832305908203,
+              82.47564697265625
+            ],
+            "attend_channels": [
+              78.80508422851562,
+              78.98320007324219,
+              78.65958404541016,
+              79.18160247802734
+            ],
+            "attend_bands": [
+              76.29603576660156,
+              75.8971176147461,
+              75.46265411376953,
+              76.26335906982422
+            ],
+            "attend_pairs": [
+              79.02413177490234,
+              79.19273376464844,
+              79.15180969238281,
+              79.77574157714844
+            ]
+          }
+        }
+      ]
+    },
+    "repeat-28672": {
+      "control": "a34112ba0d0cb86d8675e4455e3eb2fddf238e05006df6659ffa54b2a64e9c51",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "2fedd144d5ecf4c49e52f62439b0d9b71e5f2a7aa3610d88ee505b5fd1c9466b",
+          "sequence": "2eab9af509cde93b9d2e132da94084e3de7bdf989f0bbd80c6145dc0bc275504",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              106.4290542602539,
+              105.89078521728516,
+              106.02912139892578,
+              106.27552032470703
+            ],
+            "attend_channels": [
+              101.99727630615234,
+              101.41753387451172,
+              102.17779541015625,
+              102.582275390625
+            ],
+            "attend_bands": [
+              97.66706848144531,
+              97.81231689453125,
+              97.75641632080078,
+              97.60975646972656
+            ],
+            "attend_pairs": [
+              98.71049499511719,
+              97.82784271240234,
+              98.38674926757812,
+              98.02806091308594
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "d3db067a5bd46d0a244fbe4ebec40974f98ef59c68f6b6fe2f882724a56bb845",
+          "sequence": "5fbbedd0625bc27a7f12cb2202874be5a860b7c52ca519cbcd05cfa459223e0b",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              95.1019515991211,
+              95.30364990234375,
+              95.34960174560547,
+              95.10294342041016
+            ],
+            "attend_channels": [
+              90.44217681884766,
+              90.68240356445312,
+              90.38953399658203,
+              90.52044677734375
+            ],
+            "attend_bands": [
+              86.74797058105469,
+              87.61078643798828,
+              87.14031982421875,
+              86.91510772705078
+            ],
+            "attend_pairs": [
+              85.99858856201172,
+              86.26687622070312,
+              86.41776275634766,
+              86.57901000976562
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "eb49a88bdf2369a900eedf52784b70a54c88476a10dc59e676ed08edd7f26970",
+          "sequence": "ebc1c2bb4d75437594f813471033a752d86039e31e2d37084ade0413c5540208",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              93.36316680908203,
+              93.20108795166016,
+              93.04569244384766,
+              92.95868682861328
+            ],
+            "attend_channels": [
+              88.45724487304688,
+              88.33436584472656,
+              88.30537414550781,
+              88.49766540527344
+            ],
+            "attend_bands": [
+              84.78924560546875,
+              84.81587219238281,
+              84.84454345703125,
+              84.53923034667969
+            ],
+            "attend_pairs": [
+              83.90223693847656,
+              83.86742401123047,
+              84.0580825805664,
+              83.86576080322266
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "5543a74966f371adcd5ffb7929ff4877b72a20e3ef6534af80114c40e9c44a39",
+          "sequence": "2e5da92040a054880346c9c2704086272adbb0890adc9d6060dda56a7363715c",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              90.28467559814453,
+              89.5186538696289,
+              89.5579833984375,
+              89.61312103271484
+            ],
+            "attend_channels": [
+              85.22038269042969,
+              84.9804458618164,
+              85.1773452758789,
+              85.73551940917969
+            ],
+            "attend_bands": [
+              82.03158569335938,
+              81.94560241699219,
+              81.49276733398438,
+              81.93097686767578
+            ],
+            "attend_pairs": [
+              79.4705581665039,
+              79.66716766357422,
+              79.58118438720703,
+              79.7838363647461
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "5317ee1ef12ce69552de0f5e5cfc2a15021bc2c6b9499cd9c633ab6ce20f2d71",
+          "sequence": "9b85b824aef55a53723376441eb2a033d1fb07c972a67d7c9f655654e32efcce",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              94.86736297607422,
+              94.3625259399414,
+              94.68006134033203,
+              94.32147216796875
+            ],
+            "attend_channels": [
+              90.80095672607422,
+              90.13926696777344,
+              90.42841339111328,
+              90.05878448486328
+            ],
+            "attend_bands": [
+              86.98576354980469,
+              86.53392028808594,
+              86.71715545654297,
+              86.91085052490234
+            ],
+            "attend_pairs": [
+              87.046142578125,
+              87.34003448486328,
+              87.63782501220703,
+              87.37190246582031
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "0f2cab42eb89863e6e8d4691391ed040c50180939c0ffb94b0eb8c7dd532499f",
+          "sequence": "9c9ff9e3737c097528530ec950a0c944787a4f85de51f490f361209643713936",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              99.58502197265625,
+              100.13078308105469,
+              100.50220489501953,
+              100.37459564208984
+            ],
+            "attend_channels": [
+              95.57366180419922,
+              96.17206573486328,
+              96.00611114501953,
+              95.66397094726562
+            ],
+            "attend_bands": [
+              91.7215347290039,
+              92.48528289794922,
+              92.21532440185547,
+              92.6638412475586
+            ],
+            "attend_pairs": [
+              89.52320098876953,
+              89.8271713256836,
+              89.98368072509766,
+              89.77507019042969
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "6978e8f45f99958014a43ecbc39c9ec9020e666d96a34923d8409d18925ae40c",
+          "sequence": "da6665a2fd875389f2872b7f1831e667224505c04cf65938269a01d7f4732171",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              99.92499542236328,
+              100.41004943847656,
+              99.92572784423828,
+              99.9393310546875
+            ],
+            "attend_channels": [
+              95.66207885742188,
+              95.23097229003906,
+              95.26454162597656,
+              95.4961929321289
+            ],
+            "attend_bands": [
+              91.4774398803711,
+              91.5087661743164,
+              91.50262451171875,
+              91.39167785644531
+            ],
+            "attend_pairs": [
+              90.35033416748047,
+              90.42342376708984,
+              90.05868530273438,
+              90.1744613647461
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "c47d07a27a887b94668873944683644e2eb1e7b8f3b78e3b5d1e93cf07ea7f7f",
+          "sequence": "0a7d6d8a5687ac432bcbb8dcb2ffa731b0a3fe04ca6a56fea7af34b37430d96e",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              100.9599380493164,
+              100.88937377929688,
+              99.8993911743164,
+              100.73907470703125
+            ],
+            "attend_channels": [
+              96.01436614990234,
+              95.93315124511719,
+              96.01734161376953,
+              96.27442932128906
+            ],
+            "attend_bands": [
+              92.17945861816406,
+              92.29110717773438,
+              91.62940979003906,
+              92.49110412597656
+            ],
+            "attend_pairs": [
+              91.76703643798828,
+              91.06432342529297,
+              91.20870208740234,
+              91.25357055664062
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "643404d6a3f6851637f8855646ff2d10a37b92b74d8a4f416ca5ca8e8c5a555d",
+          "sequence": "14ff78e900fa8b294e4801c6db0c12a52fb2f00066d39c8af1b2def2c1cfb23e",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              103.90748596191406,
+              104.69852447509766,
+              104.1223373413086,
+              104.98230743408203
+            ],
+            "attend_channels": [
+              99.3554916381836,
+              99.5428466796875,
+              99.0433578491211,
+              99.36383819580078
+            ],
+            "attend_bands": [
+              96.46288299560547,
+              95.47369384765625,
+              95.87203216552734,
+              95.67644500732422
+            ],
+            "attend_pairs": [
+              97.88108825683594,
+              97.3834228515625,
+              96.23417663574219,
+              97.4540786743164
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 28672,
+          "selected": "attend_bands",
+          "mask": "ead07b02307f8ebebfd5b886a55983efe93cbf875ab0a5afe7d744b1d68c7431",
+          "sequence": "aabd26a598c6d437334c82284cbfb96642b89a23630bf42b3c156a64a1c9d983",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              102.3252182006836,
+              102.30054473876953,
+              102.70393371582031,
+              102.54867553710938
+            ],
+            "attend_channels": [
+              98.47545623779297,
+              98.1556167602539,
+              98.26921844482422,
+              97.88502502441406
+            ],
+            "attend_bands": [
+              94.05113220214844,
+              94.15110778808594,
+              93.97663879394531,
+              93.53424072265625
+            ],
+            "attend_pairs": [
+              94.66777801513672,
+              94.66352081298828,
+              93.88739013671875,
+              94.12911987304688
+            ]
+          }
+        }
+      ]
+    },
+    "table-30719": {
+      "control": "7bc7fc5440a8ab3ee3d914322a77d6e15596f7949727e21c23adcbff2146136d",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "55a9dfa6f0aa332ec774fb0b37c70796d67f3cbfca5d710d000d37f25efa6931",
+          "sequence": "0defa3b218f8de696492505557b13a30a491994ab8954606a8ba71766e614d57",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.19926452636719,
+              117.4097900390625,
+              117.60015869140625,
+              116.81346893310547
+            ],
+            "attend_channels": [
+              112.41641235351562,
+              112.20207977294922,
+              112.15267181396484,
+              112.44544219970703
+            ],
+            "attend_bands": [
+              108.21222686767578,
+              107.16031646728516,
+              107.02995300292969,
+              106.9148178100586
+            ],
+            "attend_pairs": [
+              108.1743392944336,
+              108.2429428100586,
+              108.5549087524414,
+              108.93682861328125
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "e5773757bbdb64a9afafd446c271349db3725edeac39beb6460eaa110f2cd92a",
+          "sequence": "063b5097f79409a91f101e5bfa392cffbcbdc2ace9cd21cdfce3bc47556c8ae6",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              109.56787109375,
+              109.3938217163086,
+              110.37881469726562,
+              109.74195098876953
+            ],
+            "attend_channels": [
+              104.11885070800781,
+              103.91865539550781,
+              103.74147033691406,
+              104.11113739013672
+            ],
+            "attend_bands": [
+              99.69641876220703,
+              99.79843139648438,
+              98.48524475097656,
+              98.85183715820312
+            ],
+            "attend_pairs": [
+              97.34758758544922,
+              98.05693054199219,
+              97.33628845214844,
+              97.24598693847656
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "22d5e130828a54953b470c4c0f529c183edf3d5049dfdd8383b9faa49676bdc7",
+          "sequence": "ab4d1bbafed388dd7687b73be9324c274fddf7ef710c3a843c4022092eeccb1c",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              109.9079360961914,
+              109.82978820800781,
+              110.2553939819336,
+              109.781982421875
+            ],
+            "attend_channels": [
+              103.6615982055664,
+              103.2754898071289,
+              104.11398315429688,
+              103.43708801269531
+            ],
+            "attend_bands": [
+              99.75174713134766,
+              99.17135620117188,
+              99.5235824584961,
+              99.92265319824219
+            ],
+            "attend_pairs": [
+              97.7100830078125,
+              98.77852630615234,
+              98.82319641113281,
+              98.68809509277344
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "a9a447baa409caecccfa535afa32489ed4b0f8f7398b152360593b4e246034de",
+          "sequence": "c74b85c3b3eb6269fdf3fb2e6257e12abc21ad88093c1aaf0c0828c8391d00d3",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              108.206787109375,
+              108.5185317993164,
+              108.51225280761719,
+              108.64723205566406
+            ],
+            "attend_channels": [
+              103.50182342529297,
+              103.20146942138672,
+              103.01516723632812,
+              102.59577941894531
+            ],
+            "attend_bands": [
+              99.00752258300781,
+              99.22354888916016,
+              98.6099853515625,
+              98.429443359375
+            ],
+            "attend_pairs": [
+              94.75968170166016,
+              96.61869049072266,
+              96.7004165649414,
+              95.24601745605469
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "b63222c1551f95403a375be8fa186ee5a6a595cce5c93d70aa90c71b6fe64b64",
+          "sequence": "f3d2c58ba220f859c82ddbc981fdb7e90fa94c9418932d4d83d80101ecd79e57",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              116.01814270019531,
+              115.1805419921875,
+              115.5758056640625,
+              116.15821075439453
+            ],
+            "attend_channels": [
+              110.68080139160156,
+              110.16537475585938,
+              109.95097351074219,
+              110.32870483398438
+            ],
+            "attend_bands": [
+              105.51500701904297,
+              105.08460998535156,
+              105.7041244506836,
+              105.89190673828125
+            ],
+            "attend_pairs": [
+              102.0722885131836,
+              102.77584075927734,
+              102.15494537353516,
+              102.53388977050781
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "86d9cbe259daf187d55aaa70c035879537aa8dc361d5ed023b3eb7e027a1b5a9",
+          "sequence": "44134b71fe45fd67c4e581608f3fb63086ae7ac48c8ab78f23351df2ffa73bbb",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.88492584228516,
+              117.90742492675781,
+              118.79798126220703,
+              118.32780456542969
+            ],
+            "attend_channels": [
+              113.00019073486328,
+              112.10243225097656,
+              112.4474868774414,
+              113.30137634277344
+            ],
+            "attend_bands": [
+              107.70022583007812,
+              108.07376098632812,
+              108.2491226196289,
+              108.6176986694336
+            ],
+            "attend_pairs": [
+              104.75520324707031,
+              104.11385345458984,
+              105.36540985107422,
+              105.71571350097656
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "46b2eba4973cef19cb528d7f072592528bb0fbf438bae5325762d20c00bd1339",
+          "sequence": "6e5b1947520b3f007ef2644bf28ea93516dc74fff379c84647e28240321ca86b",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              123.72892761230469,
+              123.91289520263672,
+              123.96918487548828,
+              123.7053451538086
+            ],
+            "attend_channels": [
+              118.59152221679688,
+              118.93247985839844,
+              119.61007690429688,
+              118.93987274169922
+            ],
+            "attend_bands": [
+              113.80441284179688,
+              114.65010833740234,
+              114.44937896728516,
+              113.77430725097656
+            ],
+            "attend_pairs": [
+              113.17622375488281,
+              113.04108428955078,
+              114.18828582763672,
+              114.4903335571289
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "6bd07c8f7b541ce44f1e0e5d5f4443a99283aab3620807de824c9b8880c3e41e",
+          "sequence": "3760e75a28694928f6594d9bdd013ccb5cd71c72dced1b4035617877ef161c81",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              123.11929321289062,
+              123.09696197509766,
+              122.65878295898438,
+              123.02642822265625
+            ],
+            "attend_channels": [
+              117.9483871459961,
+              117.11456298828125,
+              117.77708435058594,
+              118.1102066040039
+            ],
+            "attend_bands": [
+              113.03119659423828,
+              113.03324890136719,
+              113.23977661132812,
+              113.52642822265625
+            ],
+            "attend_pairs": [
+              111.33708953857422,
+              111.26473236083984,
+              111.22793579101562,
+              112.1655044555664
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "27414ebbc8117127b978aa217bf29f6bade582aeb222270521cbf6720fc579bd",
+          "sequence": "cf6a21a3608305774bf4472621817110f7d13726d4165dc7d3778c682c9756b4",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              125.05366516113281,
+              123.63878631591797,
+              123.98489379882812,
+              124.76191711425781
+            ],
+            "attend_channels": [
+              119.87635040283203,
+              119.27532958984375,
+              119.51615905761719,
+              119.8213119506836
+            ],
+            "attend_bands": [
+              114.3345947265625,
+              113.94515228271484,
+              114.78412628173828,
+              114.91331481933594
+            ],
+            "attend_pairs": [
+              115.32198333740234,
+              114.66957092285156,
+              115.27033233642578,
+              114.66893005371094
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 30720,
+          "selected": "attend_bands",
+          "mask": "2d0bb4f11a5db48764220e521d4130176624a9551dff06937e6985598970d6aa",
+          "sequence": "7fab65c60139f73d1282cf37d792876c76fb0e0dbed383a75998077bfab3e9c3",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              118.66825866699219,
+              119.91862487792969,
+              119.94825744628906,
+              119.8223648071289
+            ],
+            "attend_channels": [
+              114.27970886230469,
+              114.55075073242188,
+              114.46479797363281,
+              115.22950744628906
+            ],
+            "attend_bands": [
+              109.1377944946289,
+              110.08796691894531,
+              109.65299224853516,
+              109.88851165771484
+            ],
+            "attend_pairs": [
+              111.14393615722656,
+              111.00860595703125,
+              110.72083282470703,
+              110.671875
+            ]
+          }
+        }
+      ]
+    },
+    "table-30720": {
+      "control": "647886bf75b95cb378a1ae1285db849cace47a945917d5fabea731d6ea92e4d6",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "1863822765deadd6bff6198590211dd2dbf8ff0ceda82cdb127cc9fac7e5ee35",
+          "sequence": "4a10b91e59c1e7df47003dfc2c1b50dec7f31abb5f9e6bfd56910667cfb90554",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.25555419921875,
+              117.5654067993164,
+              117.26435089111328,
+              118.26140594482422
+            ],
+            "attend_channels": [
+              112.98371124267578,
+              112.77523040771484,
+              112.80489349365234,
+              111.89756774902344
+            ],
+            "attend_bands": [
+              108.17520141601562,
+              107.59152221679688,
+              107.88380432128906,
+              107.26403045654297
+            ],
+            "attend_pairs": [
+              109.56816101074219,
+              108.37503814697266,
+              108.14125061035156,
+              108.26249694824219
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "3ae33d4a64ee31956f3b426481c23a15d01f61231fa1ccaa1de49b31b5d96ca5",
+          "sequence": "3d6b0f455abd8c60db2f7892ed45eae69bc067946ac458dcf8522150c97227c6",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              109.50447845458984,
+              109.35088348388672,
+              110.22201538085938,
+              109.17916870117188
+            ],
+            "attend_channels": [
+              103.36511993408203,
+              103.77526092529297,
+              104.05372619628906,
+              103.22998046875
+            ],
+            "attend_bands": [
+              99.70352172851562,
+              99.66553497314453,
+              99.21231842041016,
+              99.54713439941406
+            ],
+            "attend_pairs": [
+              97.61894226074219,
+              97.57984161376953,
+              97.72207641601562,
+              97.53190612792969
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "ff74c919626bca471137e8ce9060a8bfe0ae8f6424c334c78fd53c6905ac77e8",
+          "sequence": "8303c7d882f3475ef6a76c3848fad49b8028b55584ff412d8dfe148328e7e604",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              109.95811462402344,
+              109.281982421875,
+              109.9203872680664,
+              109.62739562988281
+            ],
+            "attend_channels": [
+              104.06813049316406,
+              103.69766235351562,
+              103.83625793457031,
+              104.02204895019531
+            ],
+            "attend_bands": [
+              99.09081268310547,
+              99.19999694824219,
+              99.21123504638672,
+              99.83366394042969
+            ],
+            "attend_pairs": [
+              98.22684478759766,
+              98.45938873291016,
+              98.50777435302734,
+              97.83808135986328
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "0cf140d58f2bfa7de25144ac15b555f3faf7b6fe0eb5e6f95779e72d20359b3b",
+          "sequence": "687c98d30b2ea09e68a1c7f3c6bcee81e2d522b29f28e3d353d7eb25b055420f",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              107.8268814086914,
+              108.57833862304688,
+              108.13235473632812,
+              108.23372650146484
+            ],
+            "attend_channels": [
+              102.44195556640625,
+              102.91462707519531,
+              102.52694702148438,
+              103.2405776977539
+            ],
+            "attend_bands": [
+              97.70396423339844,
+              98.24153900146484,
+              98.2251205444336,
+              98.38025665283203
+            ],
+            "attend_pairs": [
+              94.15593719482422,
+              96.301025390625,
+              96.36048126220703,
+              95.04134368896484
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "1f1ae5f83e8b64c604218597ec494ad295862593376a71d1101ab10ed593ae5d",
+          "sequence": "c6756e8f4f1ff1f40926077808bf565173641238eab596ba00c2f1b2f45f1698",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              116.0077133178711,
+              115.19270324707031,
+              115.07196807861328,
+              115.65535736083984
+            ],
+            "attend_channels": [
+              110.26412963867188,
+              110.24166107177734,
+              110.45891571044922,
+              110.36573028564453
+            ],
+            "attend_bands": [
+              106.6322250366211,
+              106.09961700439453,
+              106.49577331542969,
+              106.09868621826172
+            ],
+            "attend_pairs": [
+              102.42765045166016,
+              101.93920135498047,
+              101.92364501953125,
+              101.29596710205078
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "801e152481eb07ecd98213d885e6f6b0616851dbf085e4d3856e44ddeedc539c",
+          "sequence": "6dda9014f69245aefaf97757cb16aab13ce4c625812df2a5f5a45e777dda40a1",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.44051361083984,
+              117.24198150634766,
+              117.81097412109375,
+              117.11090850830078
+            ],
+            "attend_channels": [
+              112.48841857910156,
+              112.321533203125,
+              111.21155548095703,
+              112.02953338623047
+            ],
+            "attend_bands": [
+              107.16236877441406,
+              107.08335876464844,
+              107.15020751953125,
+              107.76777648925781
+            ],
+            "attend_pairs": [
+              104.12028503417969,
+              103.44096374511719,
+              104.32915496826172,
+              104.100830078125
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "d8ef38abc7306a1dad83c4aa7fd167351ccdad2c0ad2ed42d713e378a7128039",
+          "sequence": "f0a187c5ff0d1d343e65b35719569e6fba0fba0a7e3b46947055963b23edf90a",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              123.02127838134766,
+              123.98355102539062,
+              123.02767944335938,
+              123.4543685913086
+            ],
+            "attend_channels": [
+              118.62326049804688,
+              118.21670532226562,
+              118.47750091552734,
+              118.05683135986328
+            ],
+            "attend_bands": [
+              112.9645767211914,
+              113.20934295654297,
+              113.87702178955078,
+              113.25228881835938
+            ],
+            "attend_pairs": [
+              112.61305236816406,
+              111.90962982177734,
+              112.22528076171875,
+              112.05939483642578
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "70d06dab4f6f65da8c390dca769fdd0c4a21d6f4530057ae68b0ec023bd7571a",
+          "sequence": "31581804229fd05356097d9d3a72bb58d814cd19890850691ae9e090c7a970a4",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              122.74348449707031,
+              122.50121307373047,
+              122.62297821044922,
+              122.44374084472656
+            ],
+            "attend_channels": [
+              117.38416290283203,
+              117.35215759277344,
+              117.46284484863281,
+              117.85833740234375
+            ],
+            "attend_bands": [
+              112.47417449951172,
+              112.71270751953125,
+              112.82723236083984,
+              112.33001708984375
+            ],
+            "attend_pairs": [
+              111.0412826538086,
+              110.69538879394531,
+              110.89417266845703,
+              111.01251220703125
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "0ed960256b9500d554975e99802ed356e547c62dcf4f9abbab3fcfccee9fd030",
+          "sequence": "2995d2339f7c6bdea9a119695568c5eec0723e5fdebcf9bd6962c39a4928bc95",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              123.94400024414062,
+              123.31526184082031,
+              123.59149169921875,
+              123.90483093261719
+            ],
+            "attend_channels": [
+              118.44185638427734,
+              118.48847961425781,
+              119.19276428222656,
+              118.8404769897461
+            ],
+            "attend_bands": [
+              113.65583801269531,
+              113.821533203125,
+              114.05081939697266,
+              113.87702178955078
+            ],
+            "attend_pairs": [
+              112.89798736572266,
+              113.36284637451172,
+              113.96454620361328,
+              113.54351806640625
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 30720,
+          "selected": "attend_pairs",
+          "mask": "10ec1b1bf249e737d5e0e3c92ed1add4c349a202088e12e93117b0096f770c0a",
+          "sequence": "49ac353c905a2a00dfa5a31282b1fd729133a523a9f65617a81b5ab3a92a5835",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              118.3067855834961,
+              118.00675201416016,
+              119.06950378417969,
+              118.41632080078125
+            ],
+            "attend_channels": [
+              113.84150695800781,
+              113.45206451416016,
+              113.37308502197266,
+              113.33622741699219
+            ],
+            "attend_bands": [
+              108.69334411621094,
+              108.89202880859375,
+              108.70604705810547,
+              109.05609893798828
+            ],
+            "attend_pairs": [
+              109.14205169677734,
+              108.80374145507812,
+              108.45161437988281,
+              109.33036804199219
+            ]
+          }
+        }
+      ]
+    },
+    "table-30721": {
+      "control": "2da33e4325d13734d7c722930504bd7fc9cb3edcb116226250a9b7f301e90d17",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "258ee3a9ce02ae1ff3d0bd85142e337deab974a19c117efbff689e348480720e",
+          "sequence": "103ab879747513a375e8109bb56b64d780eaa01ecec5269254769b4bad401838",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              116.11395263671875,
+              115.37920379638672,
+              115.2042236328125,
+              115.73932647705078
+            ],
+            "attend_channels": [
+              109.97740936279297,
+              109.91961669921875,
+              110.49472045898438,
+              109.94271850585938
+            ],
+            "attend_bands": [
+              105.62866973876953,
+              105.59673309326172,
+              105.55145263671875,
+              105.59903717041016
+            ],
+            "attend_pairs": [
+              107.53228759765625,
+              107.27731323242188,
+              107.17062377929688,
+              107.18524932861328
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "1ed12272aa415990d871edc3a456fe880c88e352a6f6bdddf6279e23debfa84a",
+          "sequence": "0fb12b24ef1128c664c0ae19ae93f21cff315507e091d8f1a0c2a98cbd7638cd",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              107.49644470214844,
+              107.5763168334961,
+              108.37068939208984,
+              108.1618881225586
+            ],
+            "attend_channels": [
+              101.64185333251953,
+              101.62687683105469,
+              101.43949127197266,
+              101.4637451171875
+            ],
+            "attend_bands": [
+              96.90300750732422,
+              97.87004852294922,
+              96.97990417480469,
+              97.84729766845703
+            ],
+            "attend_pairs": [
+              96.85913848876953,
+              96.83116912841797,
+              96.90252685546875,
+              96.94310760498047
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "f8440c2f5752047dca843e0d0b08ecd61848acf1a93efe453b5eb8d9f3ed10e9",
+          "sequence": "1ba83a9d32c3669d7da7ac10be31fe2637aa180867024cfb188425fa642bf6e4",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              107.53632354736328,
+              107.76134490966797,
+              107.54716491699219,
+              107.81696319580078
+            ],
+            "attend_channels": [
+              101.73856353759766,
+              101.5297622680664,
+              101.75456237792969,
+              101.57270050048828
+            ],
+            "attend_bands": [
+              97.01091003417969,
+              97.06495666503906,
+              97.28511810302734,
+              97.10368347167969
+            ],
+            "attend_pairs": [
+              96.9336929321289,
+              97.49385833740234,
+              97.00761413574219,
+              97.23085021972656
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "71d214b7e27fa68e8a800b08fd6a0645d66d9f814d81caeaf7df08ece84b9844",
+          "sequence": "575231e798d2b66598a3ae4b5cc07eec38037d8b6d03152a4b60e4dc480add92",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              106.823486328125,
+              106.53679656982422,
+              106.83798217773438,
+              106.68236541748047
+            ],
+            "attend_channels": [
+              100.41753387451172,
+              100.45625305175781,
+              100.46562957763672,
+              101.22342681884766
+            ],
+            "attend_bands": [
+              96.12083435058594,
+              96.38092803955078,
+              96.35804748535156,
+              96.37567901611328
+            ],
+            "attend_pairs": [
+              93.86022186279297,
+              94.07794952392578,
+              94.740478515625,
+              94.07161712646484
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "0fdb24cbf687b4929eb41d0f9abff1055c39dcd62fe7c226ff599f8bdce39281",
+          "sequence": "e674bc40328bb2b46ca81ff17ebd822262370c6956882fef492af9a1ac1ff0e7",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              113.92364501953125,
+              113.33837127685547,
+              113.64556884765625,
+              114.14611053466797
+            ],
+            "attend_channels": [
+              107.98777770996094,
+              107.7159652709961,
+              108.01663970947266,
+              107.81193542480469
+            ],
+            "attend_bands": [
+              103.56531524658203,
+              103.1523208618164,
+              103.66448211669922,
+              103.21408081054688
+            ],
+            "attend_pairs": [
+              100.51993560791016,
+              100.5322265625,
+              100.5832290649414,
+              100.5889892578125
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "849507626f7ab3a0552c7f36484583cd64ef27e52e3a1bd89101b2a595562719",
+          "sequence": "63db963d45863c0e5e2c89f62749e0cce3d31d85ceb3dea0776f3121ea1e6182",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              115.22150421142578,
+              115.76012420654297,
+              116.31187438964844,
+              115.31455993652344
+            ],
+            "attend_channels": [
+              109.2871322631836,
+              109.9315185546875,
+              109.44940948486328,
+              109.4316177368164
+            ],
+            "attend_bands": [
+              104.96985626220703,
+              104.97952270507812,
+              105.0439682006836,
+              105.24457550048828
+            ],
+            "attend_pairs": [
+              102.2955551147461,
+              102.3259506225586,
+              103.10224151611328,
+              103.01145935058594
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "079825dbb7ba38e476e74b603eb19d825d8610bf1d388e82218e61fa6477a484",
+          "sequence": "a552af3685dea59198f1728972276cc02caafe4087461f139cf99ae11d234306",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              120.98560333251953,
+              121.2291488647461,
+              121.25353240966797,
+              121.00505828857422
+            ],
+            "attend_channels": [
+              115.9362564086914,
+              115.53485107421875,
+              115.56336212158203,
+              115.87590026855469
+            ],
+            "attend_bands": [
+              110.98019409179688,
+              110.67491149902344,
+              110.99222564697266,
+              110.79138946533203
+            ],
+            "attend_pairs": [
+              110.69715118408203,
+              110.9659194946289,
+              111.3058853149414,
+              111.03958129882812
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "9dc6ad6bf8a3be45aef67a8ca7c416263fa3d3b2ff1d17b536f95563c7c4d0b8",
+          "sequence": "1eced8184357d155a206e240634d3c2a19283303c060da5756c9016f5ebb7b79",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              121.01229095458984,
+              120.78995513916016,
+              120.8637466430664,
+              120.92623901367188
+            ],
+            "attend_channels": [
+              114.8569564819336,
+              115.1711654663086,
+              115.15257263183594,
+              115.4365463256836
+            ],
+            "attend_bands": [
+              110.0346908569336,
+              110.22745513916016,
+              110.10131072998047,
+              110.31986999511719
+            ],
+            "attend_pairs": [
+              108.5528335571289,
+              109.04370880126953,
+              109.45638275146484,
+              109.48982238769531
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "e452b50ac55dd891c66b8342e1e469ac9e5560c1d2776f3b4a841bc1499bd169",
+          "sequence": "cee92761753d5857cc1bac54953b2cbc73cc5de2f2ae670c096ba981c3fc57f4",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              122.85734558105469,
+              121.7597427368164,
+              122.30140686035156,
+              122.11795043945312
+            ],
+            "attend_channels": [
+              116.23097229003906,
+              116.29590606689453,
+              116.70121765136719,
+              116.60697937011719
+            ],
+            "attend_bands": [
+              111.66207885742188,
+              111.43660736083984,
+              111.67955017089844,
+              111.5125732421875
+            ],
+            "attend_pairs": [
+              112.72191619873047,
+              112.648193359375,
+              112.56098937988281,
+              112.27420806884766
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 30848,
+          "selected": "attend_pairs",
+          "mask": "e2c7fec34ab2d7bd650e5bc0c364a217f4589da8dab14bbccc173c33cb274888",
+          "sequence": "e12198d58f2db7dc87915a518ac8a3cc508824a787b397f4dd4fd51ceba86c36",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              116.80780792236328,
+              116.5907211303711,
+              117.17817687988281,
+              116.82201385498047
+            ],
+            "attend_channels": [
+              111.41107177734375,
+              111.4040298461914,
+              111.18694305419922,
+              111.4448013305664
+            ],
+            "attend_bands": [
+              106.31763458251953,
+              107.47673797607422,
+              106.4089584350586,
+              106.69363403320312
+            ],
+            "attend_pairs": [
+              108.5950698852539,
+              108.20076751708984,
+              108.510498046875,
+              108.29004669189453
+            ]
+          }
+        }
+      ]
+    },
+    "32768-table": {
+      "control": "c70b500e4c933b84dfc414251070301d827b2cb9ab874679154e2747d8a93b05",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "03d90988d40b9c958151693d30d143d085f84ccefc4e3e25a9588f4a3db62cd8",
+          "sequence": "eb595a4752756e0d8f77378041440ac96d231dcd4822d11c2568836bca471752",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              125.34159851074219,
+              125.03449249267578,
+              125.16441345214844,
+              124.80799865722656
+            ],
+            "attend_channels": [
+              118.59027099609375,
+              118.61746978759766,
+              118.96745300292969,
+              118.7195816040039
+            ],
+            "attend_bands": [
+              114.08793640136719,
+              113.61465454101562,
+              114.21340942382812,
+              113.66604614257812
+            ],
+            "attend_pairs": [
+              115.77037048339844,
+              116.24960327148438,
+              115.70451354980469,
+              115.7251205444336
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "ddf68d5f55a64d823af0b0e7a325173017a79af7ec6773b5156a10d9f10728d1",
+          "sequence": "471a018c035fb1fa195d062dd0020510b8ff6fce81031adcabca95cf33574f7b",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.212158203125,
+              116.97663879394531,
+              117.24575805664062,
+              116.95014190673828
+            ],
+            "attend_channels": [
+              109.68953704833984,
+              109.90080261230469,
+              109.42156982421875,
+              109.48384094238281
+            ],
+            "attend_bands": [
+              104.5316162109375,
+              105.02387237548828,
+              105.05830383300781,
+              104.83712005615234
+            ],
+            "attend_pairs": [
+              104.45619201660156,
+              104.0841293334961,
+              104.71065521240234,
+              103.88070678710938
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "e5d99044a0965595761841116c5136f2be02aeeaf60ac841bb4b5b19782e7e06",
+          "sequence": "3f5c057fc79edbf35403dc7118c306bf93128edacab87581f5a6b6ec680f44c0",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              117.31362915039062,
+              117.42176055908203,
+              117.47795104980469,
+              118.11961364746094
+            ],
+            "attend_channels": [
+              110.467041015625,
+              109.95305633544922,
+              110.23442840576172,
+              110.03673553466797
+            ],
+            "attend_bands": [
+              105.32054138183594,
+              105.65837097167969,
+              105.28562927246094,
+              105.0601577758789
+            ],
+            "attend_pairs": [
+              104.52143859863281,
+              105.2234878540039,
+              104.54425811767578,
+              104.6710433959961
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "220c75b0358d5586293b9598eb19a5d7423a5d65f9427ca0369fbd7a2ad1a614",
+          "sequence": "93aff9592363b8df6183a8c0b46da283eceb6b027b05ad8a47dbe0e83b8e105c",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              115.53465270996094,
+              114.97138977050781,
+              115.96246337890625,
+              115.47750091552734
+            ],
+            "attend_channels": [
+              108.63001251220703,
+              108.65443420410156,
+              108.84588623046875,
+              108.95565032958984
+            ],
+            "attend_bands": [
+              103.86534118652344,
+              104.12544250488281,
+              103.9583969116211,
+              104.47920227050781
+            ],
+            "attend_pairs": [
+              101.41584014892578,
+              101.655517578125,
+              102.03679656982422,
+              101.38710021972656
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "3b4e63b62996dbcb654f93e655b4b9efede32ff5076da2ec10b0f08f23ed24a1",
+          "sequence": "5e4a763d09b38aedd86a98f51465aa99c4aa5e98c786cb9adc7fe5ab07ea0943",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              123.048095703125,
+              123.33158111572266,
+              123.6674575805664,
+              123.25151824951172
+            ],
+            "attend_channels": [
+              116.54742431640625,
+              116.55449676513672,
+              116.82816314697266,
+              116.90393829345703
+            ],
+            "attend_bands": [
+              111.80847930908203,
+              111.60047912597656,
+              111.83299255371094,
+              111.60269165039062
+            ],
+            "attend_pairs": [
+              108.55935668945312,
+              108.263427734375,
+              108.23136138916016,
+              108.41609954833984
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "df4dae3586a3a38149ea17adfd92b49d091a294ec35bf51f6aa5299d1e3939bf",
+          "sequence": "73aca764177663b01d4787ae7b4bf595cab3c34675a01a5912263ac7e8ef5252",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              126.8094711303711,
+              125.82806396484375,
+              126.61433410644531,
+              126.01583862304688
+            ],
+            "attend_channels": [
+              119.34674835205078,
+              119.54483032226562,
+              119.05945587158203,
+              119.05632019042969
+            ],
+            "attend_bands": [
+              113.98841857910156,
+              114.08464050292969,
+              114.08793640136719,
+              114.52928161621094
+            ],
+            "attend_pairs": [
+              111.14457702636719,
+              110.50476837158203,
+              110.95471954345703,
+              111.00045013427734
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "5c28ef6ef2d682060c6f4bf0199e69f379283e6660ae75fe8894e4918a547af5",
+          "sequence": "679a46aa6e3c3d24f5ef8538f97dde22e73d0d3d662aff0e0591d2b38f5d1f58",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              131.7591094970703,
+              132.6374969482422,
+              132.21434020996094,
+              131.92498779296875
+            ],
+            "attend_channels": [
+              126.53977966308594,
+              125.89055633544922,
+              126.08799743652344,
+              125.92626953125
+            ],
+            "attend_bands": [
+              120.44822692871094,
+              120.68659210205078,
+              120.89241790771484,
+              120.85126495361328
+            ],
+            "attend_pairs": [
+              120.1488037109375,
+              120.60124969482422,
+              120.12032318115234,
+              120.38861083984375
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "88d15cf950e3447699863d7778447b71e8344c63ffc386406df30aec5a508b02",
+          "sequence": "bdabab24dee920c15eaaf3196310a408772cec1086fcaa15ecd864dffb8abc03",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              132.34072875976562,
+              131.92735290527344,
+              131.736572265625,
+              131.96185302734375
+            ],
+            "attend_channels": [
+              125.36627197265625,
+              125.06294250488281,
+              125.22188568115234,
+              125.51168060302734
+            ],
+            "attend_bands": [
+              119.75987243652344,
+              120.30156707763672,
+              119.84774780273438,
+              120.09008026123047
+            ],
+            "attend_pairs": [
+              119.00345611572266,
+              118.95081329345703,
+              118.98982238769531,
+              118.75308990478516
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "86eda37c9c01da73fbc309eb8876d95a641c03990429e6d6e7b68f78d62a8983",
+          "sequence": "f8c8391456e08e0a0f82b6322b21e7bedad78ce6189db781745cef8ede78977f",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              133.11785888671875,
+              132.8404541015625,
+              132.8896026611328,
+              134.272705078125
+            ],
+            "attend_channels": [
+              126.89170837402344,
+              126.63037109375,
+              126.97395324707031,
+              128.2959747314453
+            ],
+            "attend_bands": [
+              121.64915466308594,
+              121.552734375,
+              122.09302520751953,
+              122.47551727294922
+            ],
+            "attend_pairs": [
+              121.10438537597656,
+              121.58975982666016,
+              121.59487915039062,
+              121.00927734375
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "8fab5ccf5ba52d2892d0d9eae5972bf918013f7cb40e30cdcfc9d73c608d5802",
+          "sequence": "2144c576b330d7803545e475423c81bded5042c300c048ed98b7a56ac1b7c25d",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              128.26730346679688,
+              126.92889404296875,
+              126.95430755615234,
+              127.29459381103516
+            ],
+            "attend_channels": [
+              122.63123321533203,
+              121.2907485961914,
+              120.6118392944336,
+              120.6209945678711
+            ],
+            "attend_bands": [
+              117.34601593017578,
+              117.20966339111328,
+              115.37305450439453,
+              115.70893096923828
+            ],
+            "attend_pairs": [
+              117.5633316040039,
+              117.12185668945312,
+              117.104736328125,
+              116.45222473144531
+            ]
+          }
+        }
+      ]
+    },
+    "repeat-32257": {
+      "control": "f1ac925dcb256d0c5f9d20fc6ee8e3953fe4e2f2a6789d252a2231c88f5f79bd",
+      "layers": [
+        {
+          "index": 0,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "d21585ec9d3618abb38bc06d1ec13e39ca3af16725798161114f512cf8ea76b1",
+          "sequence": "4e8b668ade1aedef2b9885b39799cca1a890253435ddb4bd9bcc25dfc3d524c4",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              129.216796875,
+              127.8556137084961,
+              128.0194549560547,
+              127.96800231933594
+            ],
+            "attend_channels": [
+              121.23321533203125,
+              121.4999008178711,
+              121.61433410644531,
+              121.29280090332031
+            ],
+            "attend_bands": [
+              116.45951843261719,
+              116.1377944946289,
+              116.67791748046875,
+              116.64691162109375
+            ],
+            "attend_pairs": [
+              115.92806243896484,
+              115.94239807128906,
+              115.92991638183594,
+              116.25843048095703
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "96edd9c31cc643990a658f4ac24b11269079028003554200df07403bf3e9a2cf",
+          "sequence": "952121079cf5d9003509014d504e4c4e324dd6e977816539bcd26fc56155fe24",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              113.9783706665039,
+              113.72748565673828,
+              114.21676635742188,
+              113.75308990478516
+            ],
+            "attend_channels": [
+              107.33824157714844,
+              107.22406768798828,
+              107.07865905761719,
+              107.03545379638672
+            ],
+            "attend_bands": [
+              102.35664367675781,
+              102.5791015625,
+              102.58739471435547,
+              102.79936218261719
+            ],
+            "attend_pairs": [
+              101.11590576171875,
+              101.38502502441406,
+              101.14300537109375,
+              101.42310333251953
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "5e97af96c46ce8a9a4c2d6240df4681320ce9154e992173887274d3570847ad1",
+          "sequence": "141617d2bd120ad1b345663397748a02bc43750435808c41638cdd29fb29d554",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              112.33798217773438,
+              111.65792083740234,
+              111.86294555664062,
+              111.47571563720703
+            ],
+            "attend_channels": [
+              105.17494201660156,
+              104.67324829101562,
+              104.77545928955078,
+              104.7042236328125
+            ],
+            "attend_bands": [
+              100.04083251953125,
+              100.1409912109375,
+              100.60377502441406,
+              100.39481353759766
+            ],
+            "attend_pairs": [
+              98.67766571044922,
+              99.10928344726562,
+              99.15078735351562,
+              98.79859161376953
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "0dac2e87a3a686d7f3314247c79bcef4232b1eb051f51c686a68f11e43fd92a0",
+          "sequence": "4a25a6b7a8c9edeae290d766f4cf26957caa062d3269f8d42ebd24b28788dd3f",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              106.56031799316406,
+              106.16851043701172,
+              109.12973022460938,
+              105.98912048339844
+            ],
+            "attend_channels": [
+              100.136962890625,
+              99.8295669555664,
+              99.91248321533203,
+              100.15122985839844
+            ],
+            "attend_bands": [
+              96.09830474853516,
+              95.9662094116211,
+              95.65574645996094,
+              95.99369812011719
+            ],
+            "attend_pairs": [
+              91.93875122070312,
+              92.47129821777344,
+              92.5634536743164,
+              92.7804183959961
+            ]
+          }
+        },
+        {
+          "index": 4,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "7c3ec7a259cb2c47d99b9f1bba2c446a6f1b4ecd1969d1c1e87fc96c90d5ce58",
+          "sequence": "3b7c5291d460631ba1cbc7229f591363a0ec685ccd87fa3e7d023decd1b7f2d0",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              114.12931060791016,
+              113.7726058959961,
+              113.59744262695312,
+              114.03852844238281
+            ],
+            "attend_channels": [
+              107.71331024169922,
+              107.6910400390625,
+              108.19071960449219,
+              107.74729919433594
+            ],
+            "attend_bands": [
+              103.3912353515625,
+              103.45760345458984,
+              103.43427276611328,
+              103.51107025146484
+            ],
+            "attend_pairs": [
+              104.92313385009766,
+              104.939453125,
+              104.97824096679688,
+              105.08889770507812
+            ]
+          }
+        },
+        {
+          "index": 5,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "1f25aca597007927a4cfb9da04d439b269971d44d6eb459dd0101a81886840b3",
+          "sequence": "da20b41515dad1c58e95290961177650a40466f034c4c7bf9f64288858bcbe54",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              121.44844818115234,
+              121.43599700927734,
+              121.74928283691406,
+              121.49161529541016
+            ],
+            "attend_channels": [
+              114.9843521118164,
+              115.72342681884766,
+              115.13753509521484,
+              115.07794952392578
+            ],
+            "attend_bands": [
+              110.48633575439453,
+              110.60160064697266,
+              110.75071716308594,
+              110.46809387207031
+            ],
+            "attend_pairs": [
+              107.18720245361328,
+              107.1869125366211,
+              107.14534759521484,
+              107.43910217285156
+            ]
+          }
+        },
+        {
+          "index": 6,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "83ccfb78ea71050e2dd863be6cc967770766723526f39dd81f7e34368f25b981",
+          "sequence": "2fd2dc62409c943bcd539e05ec66f02ba73f4e4c6d9b98a58d26729e42be0fd3",
+          "order": [
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              120.30675506591797,
+              120.80108642578125,
+              120.37715148925781,
+              120.61593627929688
+            ],
+            "attend_channels": [
+              114.38387298583984,
+              114.75660705566406,
+              113.89746856689453,
+              113.89746856689453
+            ],
+            "attend_bands": [
+              108.82323455810547,
+              109.19731140136719,
+              109.1256332397461,
+              108.98812866210938
+            ],
+            "attend_pairs": [
+              106.90847778320312,
+              106.54208374023438,
+              107.10918426513672,
+              106.98854064941406
+            ]
+          }
+        },
+        {
+          "index": 7,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "570804dec51923a5535041f4e1ae0bb7755bc4b9a3df3862f091368fdd4fe175",
+          "sequence": "576f800292db98efeffba7500273c380b3b03f48144a5b847036373994723f76",
+          "order": [
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              121.49436950683594,
+              121.88636779785156,
+              121.24262237548828,
+              121.0808334350586
+            ],
+            "attend_channels": [
+              114.23948669433594,
+              114.68563079833984,
+              114.28399658203125,
+              114.5169906616211
+            ],
+            "attend_bands": [
+              109.36815643310547,
+              109.47792053222656,
+              109.61491394042969,
+              109.52819061279297
+            ],
+            "attend_pairs": [
+              107.67273712158203,
+              107.89683532714844,
+              107.78009796142578,
+              107.9939193725586
+            ]
+          }
+        },
+        {
+          "index": 8,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "b4bc45f7ff25cf9e613c3cdb416926e3729cd75d56417fe7196fb0003c1b4d78",
+          "sequence": "87bf1b2712205bff6956712a13477d2fdda402f628db32d6f843e0527e49fbc7",
+          "order": [
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ],
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              125.36038208007812,
+              124.9617919921875,
+              124.74163055419922,
+              125.24822235107422
+            ],
+            "attend_channels": [
+              118.33618927001953,
+              118.33580780029297,
+              118.83724975585938,
+              118.73177337646484
+            ],
+            "attend_bands": [
+              113.3834228515625,
+              113.2419204711914,
+              113.48281860351562,
+              113.29126739501953
+            ],
+            "attend_pairs": [
+              113.58207702636719,
+              113.38137817382812,
+              113.30131530761719,
+              113.3322525024414
+            ]
+          }
+        },
+        {
+          "index": 9,
+          "rows": 32384,
+          "selected": "attend_pairs",
+          "mask": "62eb44a49d4cf0df74e6026c9ed730cf4759fe83565cc0d5520c843d5b3b8f90",
+          "sequence": "ccf5891bf0bc4c7a49c3605b3af6e37fefb56a80c51228e22cb467b38614def4",
+          "order": [
+            [
+              "attend_channels",
+              "attend_bands",
+              "attend_grouped",
+              "attend_pairs"
+            ],
+            [
+              "attend_bands",
+              "attend_pairs",
+              "attend_channels",
+              "attend_grouped"
+            ],
+            [
+              "attend_pairs",
+              "attend_grouped",
+              "attend_bands",
+              "attend_channels"
+            ],
+            [
+              "attend_grouped",
+              "attend_channels",
+              "attend_pairs",
+              "attend_bands"
+            ]
+          ],
+          "ms": {
+            "attend_grouped": [
+              122.43968200683594,
+              122.48889923095703,
+              123.19519805908203,
+              122.74166107177734
+            ],
+            "attend_channels": [
+              116.13065338134766,
+              116.19827270507812,
+              116.1164779663086,
+              116.04255676269531
+            ],
+            "attend_bands": [
+              111.19699096679688,
+              111.20921325683594,
+              111.50335693359375,
+              111.38969421386719
+            ],
+            "attend_pairs": [
+              111.51052856445312,
+              111.22563171386719,
+              111.79161834716797,
+              111.22380828857422
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "answer": {},
+  "calls": [],
+  "complete": [],
+  "cli": {
+    "prompt_tokens": 38,
+    "reuse_preflight": true,
+    "profile": "user-cache",
+    "grouped_query_prefill_requested": true,
+    "qsa_prompt_tiles_requested": "auto"
+  },
+  "hub": {
+    "pin": "revision",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "63188f0f6f525a9c9c859b09a35159bd70f3593c",
+    "counts": {
+      "gb10-qwen4-lowbit": 120,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "3648daaf2d8ed4f5fd027b839987b7b506310a1bdbfcd0b1d2a05d3c428849a7",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "884aea36eec56d848c87a6201215998a420c04b29d459c3097cd0781a885690f",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 54546699776,
+  "reserved": 65164804096,
+  "verified": "b9a6bf78fa0fec299fa52c7d9520d296edc024d8e0e891ebb4334253fcd8e4f3"
+}

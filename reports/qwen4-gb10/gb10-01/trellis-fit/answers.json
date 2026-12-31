@@ -1,0 +1,357 @@
+{
+  "budgets": {
+    "channel-3": {
+      "group": 64,
+      "model_bpw": 2.9966433348997557,
+      "model_bytes": 20963257072,
+      "w2": 40,
+      "w3": 40
+    },
+    "trellis-fit3": {
+      "group": 128,
+      "model_bpw": 2.9978774650871927,
+      "model_bytes": 20971890528,
+      "w2": 27,
+      "w3": 53
+    }
+  },
+  "combined": {
+    "base_ns": 417524796320,
+    "rust_ns": 165625613055,
+    "saved_ns": 251899183265,
+    "speedup": 2.5208950996084813
+  },
+  "pairs": {
+    "channel-3/trellis-fit3": {
+      "answers": {
+        "first": {
+          "before": 114,
+          "correct": 122,
+          "correct_to_wrong": 24,
+          "delta_pp": 3.2,
+          "different": 137,
+          "holm_p": 0.9852961880915696,
+          "interval_pp": [
+            -2.4,
+            8.8
+          ],
+          "mcnemar_p": 0.3496819529836849,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 32
+        },
+        "json": {
+          "before": 12,
+          "correct": 15,
+          "correct_to_wrong": 5,
+          "delta_pp": 9.375,
+          "different": 26,
+          "holm_p": 0.9852961880915696,
+          "interval_pp": [
+            -9.375,
+            28.125
+          ],
+          "mcnemar_p": 0.5810546875,
+          "n": 32,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 8
+        },
+        "restricted": {
+          "before": 137,
+          "correct": 146,
+          "correct_to_wrong": 29,
+          "delta_pp": 3.6,
+          "different": 104,
+          "holm_p": 0.9852961880915696,
+          "interval_pp": [
+            -2.8,
+            10.0
+          ],
+          "mcnemar_p": 0.3284320626971899,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 38
+        }
+      },
+      "margin": {
+        "(0,0.5]": {
+          "bound": 0,
+          "changed_token": 28,
+          "flips": 19,
+          "gained": 8,
+          "lost": 4,
+          "n": 34,
+          "token_only": 12
+        },
+        "(0.5,1]": {
+          "bound": 0,
+          "changed_token": 26,
+          "flips": 21,
+          "gained": 9,
+          "lost": 9,
+          "n": 33,
+          "token_only": 5
+        },
+        "(1,2]": {
+          "bound": 1,
+          "changed_token": 33,
+          "flips": 27,
+          "gained": 8,
+          "lost": 7,
+          "n": 45,
+          "token_only": 7
+        },
+        "(2,4]": {
+          "bound": 10,
+          "changed_token": 35,
+          "flips": 24,
+          "gained": 6,
+          "lost": 7,
+          "n": 67,
+          "token_only": 13
+        },
+        "(4,inf)": {
+          "bound": 25,
+          "changed_token": 15,
+          "flips": 12,
+          "gained": 7,
+          "lost": 2,
+          "n": 68,
+          "token_only": 3
+        },
+        "tie": {
+          "bound": 0,
+          "changed_token": 0,
+          "flips": 1,
+          "gained": 0,
+          "lost": 0,
+          "n": 3,
+          "token_only": 0
+        }
+      }
+    },
+    "reference/channel-3": {
+      "answers": {
+        "first": {
+          "before": 147,
+          "correct": 114,
+          "correct_to_wrong": 50,
+          "delta_pp": -13.2,
+          "different": 126,
+          "holm_p": 0.00020213921000746384,
+          "interval_pp": [
+            -19.2,
+            -6.8
+          ],
+          "mcnemar_p": 6.737973666915461e-05,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 17
+        },
+        "json": {
+          "before": 21,
+          "correct": 12,
+          "correct_to_wrong": 10,
+          "delta_pp": -28.125,
+          "different": 27,
+          "holm_p": 0.01171875,
+          "interval_pp": [
+            -43.75,
+            -12.5
+          ],
+          "mcnemar_p": 0.01171875,
+          "n": 32,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 1
+        },
+        "restricted": {
+          "before": 164,
+          "correct": 137,
+          "correct_to_wrong": 53,
+          "delta_pp": -10.8,
+          "different": 101,
+          "holm_p": 0.006366021257670143,
+          "interval_pp": [
+            -17.6,
+            -4.0
+          ],
+          "mcnemar_p": 0.0031830106288350717,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 26
+        }
+      },
+      "margin": {
+        "(0,0.5]": {
+          "bound": 0,
+          "changed_token": 16,
+          "flips": 12,
+          "gained": 2,
+          "lost": 6,
+          "n": 21,
+          "token_only": 5
+        },
+        "(0.5,1]": {
+          "bound": 0,
+          "changed_token": 17,
+          "flips": 15,
+          "gained": 3,
+          "lost": 9,
+          "n": 27,
+          "token_only": 4
+        },
+        "(1,2]": {
+          "bound": 0,
+          "changed_token": 20,
+          "flips": 18,
+          "gained": 4,
+          "lost": 9,
+          "n": 24,
+          "token_only": 2
+        },
+        "(2,4]": {
+          "bound": 5,
+          "changed_token": 37,
+          "flips": 34,
+          "gained": 13,
+          "lost": 14,
+          "n": 52,
+          "token_only": 4
+        },
+        "(4,inf)": {
+          "bound": 80,
+          "changed_token": 34,
+          "flips": 20,
+          "gained": 4,
+          "lost": 13,
+          "n": 123,
+          "token_only": 15
+        },
+        "tie": {
+          "bound": 0,
+          "changed_token": 2,
+          "flips": 2,
+          "gained": 0,
+          "lost": 2,
+          "n": 3,
+          "token_only": 0
+        }
+      }
+    },
+    "reference/trellis-fit3": {
+      "answers": {
+        "first": {
+          "before": 147,
+          "correct": 122,
+          "correct_to_wrong": 45,
+          "delta_pp": -10.0,
+          "different": 126,
+          "holm_p": 0.007879130432052114,
+          "interval_pp": [
+            -16.0,
+            -4.0
+          ],
+          "mcnemar_p": 0.0026263768106840383,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 20
+        },
+        "json": {
+          "before": 21,
+          "correct": 15,
+          "correct_to_wrong": 7,
+          "delta_pp": -18.75,
+          "different": 21,
+          "holm_p": 0.0703125,
+          "interval_pp": [
+            -34.375,
+            -3.125
+          ],
+          "mcnemar_p": 0.0703125,
+          "n": 32,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 1
+        },
+        "restricted": {
+          "before": 164,
+          "correct": 146,
+          "correct_to_wrong": 38,
+          "delta_pp": -7.2,
+          "different": 95,
+          "holm_p": 0.049492071684881594,
+          "interval_pp": [
+            -13.2,
+            -1.6
+          ],
+          "mcnemar_p": 0.024746035842440797,
+          "n": 250,
+          "unchanged_logits": 0,
+          "wrong_to_correct": 20
+        }
+      },
+      "margin": {
+        "(0,0.5]": {
+          "bound": 0,
+          "changed_token": 17,
+          "flips": 12,
+          "gained": 2,
+          "lost": 6,
+          "n": 21,
+          "token_only": 6
+        },
+        "(0.5,1]": {
+          "bound": 0,
+          "changed_token": 20,
+          "flips": 17,
+          "gained": 5,
+          "lost": 7,
+          "n": 27,
+          "token_only": 4
+        },
+        "(1,2]": {
+          "bound": 0,
+          "changed_token": 17,
+          "flips": 15,
+          "gained": 2,
+          "lost": 5,
+          "n": 24,
+          "token_only": 2
+        },
+        "(2,4]": {
+          "bound": 3,
+          "changed_token": 39,
+          "flips": 33,
+          "gained": 7,
+          "lost": 12,
+          "n": 52,
+          "token_only": 8
+        },
+        "(4,inf)": {
+          "bound": 91,
+          "changed_token": 30,
+          "flips": 16,
+          "gained": 3,
+          "lost": 7,
+          "n": 123,
+          "token_only": 14
+        },
+        "tie": {
+          "bound": 0,
+          "changed_token": 3,
+          "flips": 2,
+          "gained": 1,
+          "lost": 1,
+          "n": 3,
+          "token_only": 1
+        }
+      }
+    }
+  },
+  "quality": {
+    "channel-3": "299b93c32db829d7c4206dafcc60e8f3900eaa6a0abc7360368c7a3781005aa7",
+    "reference": "bb1bd3940319ed9638e2268eb5393b644e169fd3debd8ab11e02a6528449370c",
+    "trellis-fit3": "b98259b14038082fad1a37fe378210947bd289b567443f91b66d5b93ecba5017"
+  },
+  "repeats": 8192,
+  "seed": 731827
+}

@@ -1,0 +1,57 @@
+{
+  "case": "bench",
+  "turn": 3,
+  "chrome": "159.0.8154.58",
+  "source": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+  "document": "b1e85726a08c9c8a6d8086109e408565d75c14369e86946410d8b1e2527dc5ce",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": false,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "choose": true,
+    "hold": true,
+    "fallback": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "math": "wrong-number"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "75b7348bf593833c9b6c57fb968e1eb47b4bafc0840b038582fc2ca1d8b26061"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "50dba3accc85451b0e4a29bbdb92b6c1088eec16f78a2669dc71841833b666ce"
+    }
+  },
+  "feedback": [
+    "경계값을 포함한 행별 계산과 전체 집계"
+  ],
+  "eval_ns": 9775445400
+}

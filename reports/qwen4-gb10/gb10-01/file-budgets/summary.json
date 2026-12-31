@@ -1,0 +1,101 @@
+{
+  "files": {
+    "Basalt/STQ-2.500": {
+      "above_3bit_bytes": 5518206256,
+      "above_4bit_bytes": -1477373374,
+      "bytes": 26504945146,
+      "equivalent_bits": 3.7888133003783704,
+      "gib": 24.68465375341475,
+      "parts": [
+        "Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt"
+      ]
+    },
+    "Basalt/STQ-2.750": {
+      "above_3bit_bytes": 6524839219,
+      "above_4bit_bytes": -470740411,
+      "bytes": 27511578109,
+      "equivalent_bits": 3.9327088767625105,
+      "gib": 25.622153756208718,
+      "parts": [
+        "Qwen4-35B-A3B-STQ-2.750bpw-12GB.basalt"
+      ]
+    },
+    "Basalt/STQ-3.000": {
+      "above_3bit_bytes": 7527277876,
+      "above_4bit_bytes": 531698246,
+      "bytes": 28514016766,
+      "equivalent_bits": 4.076004887960942,
+      "gib": 26.55574750714004,
+      "parts": [
+        "Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt"
+      ]
+    },
+    "GetAwen/VQ64": {
+      "above_3bit_bytes": 86853430,
+      "above_4bit_bytes": -6908726200,
+      "bytes": 21073592320,
+      "equivalent_bits": 3.012415472997768,
+      "gib": 19.626312255859375,
+      "parts": [
+        "qwen4_vq64_fused.gguf"
+      ]
+    },
+    "GetAwen/VQ64+residual": {
+      "above_3bit_bytes": 2100135734,
+      "above_4bit_bytes": -4895443896,
+      "bytes": 23086874624,
+      "equivalent_bits": 3.3002089669587535,
+      "gib": 21.501327514648438,
+      "parts": [
+        "qwen4_vq64_fused.gguf",
+        "Qwen4-35B-A3B-VQ64-res8d16.bin"
+      ]
+    },
+    "Hadrian/Single-GPU": {
+      "above_3bit_bytes": 7527253667,
+      "above_4bit_bytes": 531674037,
+      "bytes": 28513992557,
+      "equivalent_bits": 4.076001427347057,
+      "gib": 26.55572496075183,
+      "parts": [
+        "Hadrian-Qwen4-35B-A3B-Single-GPU.aether"
+      ]
+    }
+  },
+  "parameters": 55964637040,
+  "weights": {
+    "trellis-fit3": {
+      "above_3bit_bytes": -14848362,
+      "above_4bit_bytes": -7010427992,
+      "bytes": 20971890528,
+      "equivalent_bits": 2.9978774650871927,
+      "expert_bpw": 2.7964149475097657,
+      "expert_bytes": 11259853824,
+      "gib": 19.531595081090927,
+      "other_bytes": 4271914720,
+      "ple_bytes": 5440121984
+    },
+    "trellis-mid": {
+      "above_3bit_bytes": 3921023766,
+      "above_4bit_bytes": -3074555864,
+      "bytes": 24907762656,
+      "equivalent_bits": 3.560500197751305,
+      "expert_bpw": 3.1381022135416665,
+      "expert_bytes": 12635668480,
+      "gib": 23.19716164469719,
+      "other_bytes": 4271914720,
+      "ple_bytes": 8000179456
+    },
+    "trellis-small": {
+      "above_3bit_bytes": -2665811306,
+      "above_4bit_bytes": -9661390936,
+      "bytes": 18320927584,
+      "equivalent_bits": 2.6189291742791583,
+      "expert_bpw": 2.1380411783854165,
+      "expert_bytes": 8608890880,
+      "gib": 17.06269344687462,
+      "other_bytes": 4271914720,
+      "ple_bytes": 5440121984
+    }
+  }
+}

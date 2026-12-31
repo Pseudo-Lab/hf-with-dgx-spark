@@ -1,0 +1,113 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "provenance": {
+    "kernel-builder": {
+      "version": "0.19.1",
+      "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "dirty": false
+    },
+    "kernel": {
+      "commit": "23ee63ddc49ea41417dad6f40a47df0b03b448e1",
+      "dirty": false
+    }
+  },
+  "git": "68925768b2e8ad6d323c2b16976a7035fa8630da",
+  "gpu": "NVIDIA GB10",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "transformers": "5.27.1",
+  "kernels": "0.19.1",
+  "triton": "3.8.0",
+  "batch": 1,
+  "dtype": "bf16",
+  "cpu_threads": 4,
+  "input_hashes": {
+    "generation.json": "5611a20dfc16c774d4af1a786d24e57c1a0c5d658dcd666c73839fd3705c095b",
+    "quality/answers.json": "1577d8a739d9ffac350a675d10c96a1fd2c38a9bceb86d3176986c24ba9072d1",
+    "quality/kmmlu.jsonl": "0ce86e1566af51b0ecc30f0e36836594f89d769527519ae5400a36f70e81d2f5",
+    "quality/checks.jsonl": "ceb67d34748a2b1da8de9598bd3a725b96451f234bc322cf666c807a959cba57"
+  },
+  "single_vs": {
+    "short": {
+      "baseline": {
+        "median_reduction_pct": 1.545845924780359,
+        "quartiles_pct": [
+          1.0247370941659812,
+          1.545845924780359,
+          1.6875428551384961
+        ],
+        "faster": 12,
+        "pairs": 12
+      },
+      "ordered": {
+        "median_reduction_pct": 0.2356351088945552,
+        "quartiles_pct": [
+          -0.2686561701501389,
+          0.2356351088945552,
+          0.8121657709825064
+        ],
+        "faster": 8,
+        "pairs": 12
+      },
+      "checked": {
+        "median_reduction_pct": 1.6380546962143472,
+        "quartiles_pct": [
+          1.0877804284430663,
+          1.6380546962143472,
+          2.2360937076141534
+        ],
+        "faster": 11,
+        "pairs": 12
+      }
+    },
+    "code": {
+      "baseline": {
+        "median_reduction_pct": 1.5077436750991269,
+        "quartiles_pct": [
+          1.0347589816052494,
+          1.5077436750991269,
+          2.7358732044571674
+        ],
+        "faster": 11,
+        "pairs": 12
+      },
+      "ordered": {
+        "median_reduction_pct": -0.06152944374678837,
+        "quartiles_pct": [
+          -0.8431692374629096,
+          -0.06152944374678837,
+          0.5672047645825518
+        ],
+        "faster": 5,
+        "pairs": 12
+      },
+      "checked": {
+        "median_reduction_pct": 1.9850937043084382,
+        "quartiles_pct": [
+          1.1367926248749467,
+          1.9850937043084382,
+          2.7312397469864633
+        ],
+        "faster": 12,
+        "pairs": 12
+      }
+    }
+  },
+  "audit": {
+    "calls": 154800,
+    "elements": 5655060480,
+    "reference_calls": 0
+  },
+  "checks": {
+    "no_warm_reference": true,
+    "long_answers": true,
+    "layer_bits": true,
+    "scores": true,
+    "exam": true,
+    "structured": true,
+    "prior_results": true,
+    "timed_outputs": true,
+    "order": true
+  }
+}

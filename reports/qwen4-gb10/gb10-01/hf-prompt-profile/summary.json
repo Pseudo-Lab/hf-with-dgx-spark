@@ -1,0 +1,484 @@
+{
+  "w3-shared": {
+    "prefix2048": {
+      "direct_ns": 431914177.5,
+      "graph_ns": 575194984.5,
+      "delta_ns": {
+        "_all_visible": -11408.0,
+        "_causal": 425184.5,
+        "_copy_tail": -2464.0,
+        "_gate": 7232.5,
+        "_inject": -12784.0,
+        "_limits": -14128.5,
+        "_lookup": 880.0,
+        "_pack": 23238770.5,
+        "_project": 108591.5,
+        "_rms": 55680.0,
+        "_rope": 61680.5,
+        "_scale": 25959030.5,
+        "_single": 93764.5,
+        "_slots": -18240.5,
+        "delta_scan": 2692430.5,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": 317283.0,
+        "fused_delta_prepare": -33740149.0,
+        "mix": 374066.0,
+        "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": 2656374.5,
+        "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": 405187.0,
+        "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": 99548.0,
+        "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": -917176.5,
+        "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": 278865.5,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": -27136.0,
+        "other_at": 32106548.5,
+        "other_cub": -112.0,
+        "other_cutlass": 40393852.0,
+        "other_kernel": 46478209.0,
+        "prompt_mix64": 1470807.5,
+        "prompt_routes_2048": 4352.0,
+        "residual_norm": -339887.5,
+        "void": 64847.5,
+        "w3_fused_long_down": 556398.0,
+        "w3_fused_long_up": -594068.5,
+        "w3_fused_mid_down": 89876.5,
+        "w3_fused_mid_up": 318991.5,
+        "w3_fused_one_up": 116800.5,
+        "w3_fused_short_down": 324561.5,
+        "w3_fused_short_up": 258548.0
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          170,
+          230
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    },
+    "prefix256": {
+      "direct_ns": 101641102.5,
+      "graph_ns": 110032895.5,
+      "delta_ns": {
+        "_all_visible": -2272.0,
+        "_causal": -46238.0,
+        "_copy_tail": -2768.0,
+        "_gate": -19312.0,
+        "_inject": 4079.5,
+        "_limits": -208.0,
+        "_lookup": -27215.5,
+        "_pack": 2130120.0,
+        "_project": -88575.0,
+        "_rms": -19072.5,
+        "_rope": -16416.0,
+        "_scale": 1714260.0,
+        "_single": -102141.5,
+        "_slots": -832.0,
+        "delta_scan": 63235.0,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": -20958.5,
+        "fused_delta_prepare": -3655162.0,
+        "memcpy128": 517651.0,
+        "memcpy32_post": 28896.0,
+        "mix": -19184.5,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": -1330.0,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": -53681.0,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": 14928.5,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": 87137.5,
+        "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": -47084.0,
+        "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": -38542.0,
+        "other_at": 2104941.5,
+        "other_cub": -160.0,
+        "other_cublas": -157792.5,
+        "other_cutlass": 992445.0,
+        "other_kernel": 5398677.0,
+        "prompt_mix64": 36005.0,
+        "prompt_routes_512": -14768.0,
+        "residual_norm": 39814.5,
+        "void": 59936.0,
+        "w3_fused_long_down": -21728.5,
+        "w3_fused_long_up": -8922.5,
+        "w3_fused_mid_down": 33851.5,
+        "w3_fused_mid_up": -140011.5,
+        "w3_fused_one_up": -215176.5,
+        "w3_fused_short_down": 46026.5,
+        "w3_fused_short_up": -160659.5
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "memcpy128": [
+          0,
+          60
+        ],
+        "memcpy32_post": [
+          0,
+          32
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          202,
+          262
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    },
+    "prefix512": {
+      "direct_ns": 137355440.0,
+      "graph_ns": 163183081.5,
+      "delta_ns": {
+        "_all_visible": -1152.0,
+        "_causal": -24512.5,
+        "_copy_tail": -1888.0,
+        "_gate": -8128.5,
+        "_inject": -12336.0,
+        "_limits": -1424.5,
+        "_lookup": -119664.5,
+        "_pack": 5096867.0,
+        "_project": -11088.0,
+        "_rms": -9375.5,
+        "_rope": -37072.0,
+        "_scale": 5537185.0,
+        "_single": -30492.0,
+        "_slots": -943.5,
+        "delta_scan": 1134212.0,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": -9998.5,
+        "fused_delta_prepare": -7764729.0,
+        "mix": -61934.5,
+        "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": -239675.0,
+        "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": 163155.0,
+        "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": 131987.0,
+        "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": -6192.0,
+        "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": 93799.0,
+        "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": -47696.0,
+        "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": -207654.0,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": -30481.0,
+        "other_at": 5522065.0,
+        "other_cub": 64.0,
+        "other_cublas": -313266.5,
+        "other_cutlass": 7516599.5,
+        "other_kernel": 10510963.5,
+        "prompt_mix64": -317711.5,
+        "prompt_routes_512": -8592.0,
+        "residual_norm": -57623.5,
+        "void": 68768.0,
+        "w3_fused_long_down": -12400.0,
+        "w3_fused_long_up": -150462.5,
+        "w3_fused_mid_down": -38450.0,
+        "w3_fused_mid_up": -351714.0,
+        "w3_fused_one_up": 38452.0,
+        "w3_fused_short_down": 41552.0,
+        "w3_fused_short_up": -151370.5
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          120,
+          180
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    }
+  },
+  "bf16": {
+    "prefix2048": {
+      "direct_ns": 537234593.5,
+      "graph_ns": 672153458.5,
+      "delta_ns": {
+        "_all_visible": -2159.5,
+        "_causal": -462577.5,
+        "_copy_tail": 880.0,
+        "_gate": -90591.0,
+        "_inject": -4160.5,
+        "_limits": 320.0,
+        "_pack": 22810843.0,
+        "_project": -107600.5,
+        "_rms": -80865.0,
+        "_rope": -15918.0,
+        "_scale": 26373654.0,
+        "_single": 10304.0,
+        "_slots": -9616.0,
+        "delta_scan": 201056.5,
+        "exp_fused_long_down": 46317.0,
+        "exp_fused_long_up": -357876.0,
+        "exp_fused_mid_down": -141022.0,
+        "exp_fused_mid_up": 37345.0,
+        "exp_fused_one_up": -38448.0,
+        "exp_fused_short_down": 102082.5,
+        "exp_fused_short_up": -229647.0,
+        "exp_one_down": -76657.0,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": 385613.5,
+        "fused_delta_prepare": -33407889.0,
+        "mix": -182563.0,
+        "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_bz_TNNN": 1507509.5,
+        "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": 266909.0,
+        "nvjet_sm121_tst_mma_128x192x64_2_32x96x64_tmaAB_bz_TNNN": -59797.5,
+        "nvjet_sm121_tst_mma_128x208x64_2_32x104x64_tmaAB_bz_TNNN": 225380.5,
+        "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": 219454.0,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": -103024.0,
+        "other_at": 32038184.0,
+        "other_cub": -432.0,
+        "other_cutlass": 40073879.0,
+        "other_kernel": 46491063.0,
+        "prompt_mix64": 200076.5,
+        "prompt_routes_2048": -35026.0,
+        "residual_norm": -745064.5,
+        "void": 78928.0
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          170,
+          230
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    },
+    "prefix256": {
+      "direct_ns": 192699293.5,
+      "graph_ns": 201728515.5,
+      "delta_ns": {
+        "_all_visible": -4336.0,
+        "_causal": -13376.5,
+        "_copy_tail": -1040.0,
+        "_gate": 6784.0,
+        "_inject": -161.0,
+        "_limits": -1056.0,
+        "_pack": 2098932.0,
+        "_project": 5583.0,
+        "_rms": -5040.0,
+        "_rope": 304.5,
+        "_scale": 1685624.5,
+        "_single": -15182.0,
+        "_slots": -9055.0,
+        "delta_scan": 222272.0,
+        "exp_fused_long_down": 84634.5,
+        "exp_fused_long_up": 164862.0,
+        "exp_fused_mid_down": 75379.5,
+        "exp_fused_mid_up": 126025.0,
+        "exp_fused_one_up": -162361.0,
+        "exp_fused_short_down": -176185.5,
+        "exp_fused_short_up": -212574.5,
+        "exp_one_down": 12141.5,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": -35408.5,
+        "fused_delta_prepare": -3554331.0,
+        "memcpy128": 476738.0,
+        "memcpy32_post": 26064.0,
+        "mix": -17904.5,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_bz_TNNN": -34721.0,
+        "nvjet_sm121_tst_mma_32x64x64_8_16x32x64_tmaAB_splitK_TNNN": -27808.0,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": 1727.5,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": -127678.0,
+        "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": -10235.5,
+        "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": 120627.5,
+        "other_at": 2407639.0,
+        "other_cub": -176.0,
+        "other_cublas": -105471.5,
+        "other_cutlass": 897276.5,
+        "other_kernel": 5299359.5,
+        "prompt_mix64": -127860.5,
+        "prompt_routes_512": -5249.0,
+        "residual_norm": -91589.0,
+        "void": 56047.5
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "memcpy128": [
+          0,
+          60
+        ],
+        "memcpy32_post": [
+          0,
+          32
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          202,
+          262
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    },
+    "prefix512": {
+      "direct_ns": 235780600.0,
+      "graph_ns": 262526886.5,
+      "delta_ns": {
+        "_all_visible": -1056.0,
+        "_causal": -65376.5,
+        "_copy_tail": 2048.0,
+        "_gate": 12559.0,
+        "_inject": -4031.5,
+        "_limits": -1744.0,
+        "_pack": 5193344.0,
+        "_project": 130688.5,
+        "_rms": -2817.0,
+        "_rope": -26000.0,
+        "_scale": 5650130.5,
+        "_single": 20975.5,
+        "_slots": -6640.0,
+        "delta_scan": 740260.0,
+        "exp_fused_long_down": -32018.5,
+        "exp_fused_long_up": 58334.5,
+        "exp_fused_mid_down": 28077.0,
+        "exp_fused_mid_up": -265072.5,
+        "exp_fused_one_up": -112889.0,
+        "exp_fused_short_down": 137809.5,
+        "exp_fused_short_up": 40712.5,
+        "exp_one_down": 146162.5,
+        "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": 142497.0,
+        "fused_delta_prepare": -7830551.0,
+        "mix": -112242.0,
+        "nvjet_sm121_tst_mma_128x128x64_3_64x32x64_tmaAB_splitK_TNNN": -126721.5,
+        "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": -115570.0,
+        "nvjet_sm121_tst_mma_128x176x64_2_32x88x64_tmaAB_bz_TNNN": -30141.5,
+        "nvjet_sm121_tst_mma_128x64x64_4_32x64x64_tmaAB_bz_TNNN": -17680.0,
+        "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": 34453.5,
+        "nvjet_sm121_tst_mma_32x32x64_12_32x8x64_tmaAB_bz_TNNN": -28496.5,
+        "nvjet_sm121_tst_mma_64x104x64_4_16x104x64_tmaAB_bz_TNNN": -89454.0,
+        "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": -46065.0,
+        "other_at": 5785957.5,
+        "other_cub": -208.0,
+        "other_cublas": -230433.0,
+        "other_cutlass": 7369573.0,
+        "other_kernel": 10472708.5,
+        "prompt_mix64": -261919.5,
+        "prompt_routes_512": -12031.5,
+        "residual_norm": 132656.5,
+        "void": 66497.5
+      },
+      "changed_calls": {
+        "_pack": [
+          0,
+          30
+        ],
+        "_scale": [
+          0,
+          30
+        ],
+        "fused_delta_prepare": [
+          30,
+          0
+        ],
+        "other_at": [
+          1574,
+          1757
+        ],
+        "other_cutlass": [
+          120,
+          180
+        ],
+        "other_kernel": [
+          40,
+          100
+        ],
+        "void": [
+          44,
+          164
+        ]
+      }
+    }
+  }
+}

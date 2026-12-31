@@ -1,0 +1,49 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "provenance": {
+    "kernel-builder": {
+      "version": "0.19.1",
+      "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "dirty": false
+    },
+    "kernel": {
+      "commit": "cab95e0ebaf271795bdda2bc4fdb1c909a2f376c",
+      "dirty": false
+    }
+  },
+  "git": "e081c65b43452696181cb7b19e991c8d484293ea",
+  "gpu": "NVIDIA GB10",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "transformers": "5.27.1",
+  "kernels": "0.19.1",
+  "triton": "3.8.0",
+  "batch": 1,
+  "dtype": "bf16",
+  "cpu_threads": 4,
+  "input_hashes": {
+    "generation.json": "5611a20dfc16c774d4af1a786d24e57c1a0c5d658dcd666c73839fd3705c095b",
+    "quality/answers.json": "1577d8a739d9ffac350a675d10c96a1fd2c38a9bceb86d3176986c24ba9072d1",
+    "quality/summary.json": "c8bd74b44affb8653e003ac7e06e53a6f90091f03142c672b2640c8ba072ecdf",
+    "quality/kmmlu.jsonl": "0ce86e1566af51b0ecc30f0e36836594f89d769527519ae5400a36f70e81d2f5",
+    "quality/checks.jsonl": "ceb67d34748a2b1da8de9598bd3a725b96451f234bc322cf666c807a959cba57",
+    "quality/exam_changes.json": "5ddf723e9c2ac81d3f8eae7530744243d344c9136aace074f8cf9e13ffe15981",
+    "quality/check_changes.json": "d2e9909d7a30ca9ea9df96d3f62d76c6d648b527f879b019c5b00453068d3866"
+  },
+  "audit": {
+    "calls": 152880,
+    "elements": 5537341440,
+    "different_bits_before_correction": 0
+  },
+  "checks": {
+    "regressions": true,
+    "long_answers": true,
+    "no_corrections": true,
+    "scores": true,
+    "exam": true,
+    "structured": true,
+    "prior_results": true,
+    "timed_outputs": true
+  }
+}

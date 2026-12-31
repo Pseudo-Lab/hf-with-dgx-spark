@@ -1,0 +1,62 @@
+{
+  "Qwen4-35B-A3B-Q2_K-00001-of-00003.gguf": {
+    "bytes": 10948256,
+    "sha256": "6461af7b5ba3b888925e85cfbd15834705e30e69234c528963170b1ee051efd1",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "Qwen4-35B-A3B-Q2_K-00002-of-00003.gguf": {
+    "bytes": 23459811904,
+    "sha256": "71b83f6501e5356adffa7ae5c4dbb485018e2c47b9c1784b44d903cc31af174f",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "Qwen4-35B-A3B-Q2_K-00003-of-00003.gguf": {
+    "bytes": 4393913760,
+    "sha256": "92caba995e51efe9f9ccca4752f14d4cf753d893e7ed57d5d171483f66a86f8f",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf": {
+    "bytes": 10948032,
+    "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf": {
+    "bytes": 27989660224,
+    "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf": {
+    "bytes": 4897230240,
+    "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "mtp-Qwen4-35B-A3B-Q8_0.gguf": {
+    "bytes": 2006806176,
+    "sha256": "26cf4dec3de9cbca3ed3f5a72278b091f86ab90320d4eaffc2b1557b744f7eb2",
+    "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06"
+  },
+  "dflash2-Qwen4-35B-A3B-BF16.gguf": {
+    "bytes": 801484832,
+    "sha256": "7cd271cc9f0bd10f1603f1933ae3bad1e62077f5e9eb009f70b794ed1dfe2c3c",
+    "repository": "foobarbif/Qwen4-35B-A3B-DFlash2-GGUF",
+    "revision": "90c21e219ee542ceaf02bb5e55adaf34688e7c56"
+  },
+  "dflash2-Qwen4-35B-A3B-Q8_0.gguf": {
+    "bytes": 431124512,
+    "sha256": "1e439e77bc50babc765e0797434f5b30856005e05d64ad2ce21759bc5409704a",
+    "repository": "foobarbif/Qwen4-35B-A3B-DFlash2-GGUF",
+    "revision": "90c21e219ee542ceaf02bb5e55adaf34688e7c56"
+  },
+  "mtp-q8-head-q2.gguf": {
+    "bytes": 1633332896,
+    "sha256": "91cec4845ea58f38c55cf82b87db337bef9c4090b2d853f69371b368abb1540d",
+    "source": "mtp-Qwen4-35B-A3B-Q8_0.gguf",
+    "conversion": "llama-quantize --allow-requantize --output-tensor-type q2_k INPUT OUTPUT Q8_0 6"
+  }
+}

@@ -1,0 +1,1776 @@
+{
+  "package": {
+    "commit": "a6cd9382c65ce1d24e5c6f3b8efb57243a02a078",
+    "id": "_qwen_image_vae_cuda_7246fb2d56",
+    "source": {
+      "__init__.py": "0cf011ece2e6f766e107d05aea43d1ba9fa0ec08",
+      "_adapter.py": "93f4844db2b2ffa62cb8f2b714f6d030723ba775",
+      "_common.py": "811299c8ce1db1c803cd92ebecbe1e8638e76fa0",
+      "_forwards.py": "f66e471ddce67e5dd8971b28608d8f035eebfc27",
+      "_kernels.py": "c9b5a04e60f5e83bcfbfc1d26a7a3bb5c93b519f",
+      "_qwen_image.py": "9f3c8af173f1cf5e1e2f56e9234f9e5147a28e1d"
+    },
+    "generated": "8005c4ef39105d8345e6df1180edabe5c98ea64595f9750c3663600a13f125cb"
+  },
+  "model": {
+    "model": "Qwen/Qwen-Image",
+    "revision": "75e0b4be04f60ec59a75f475837eced720f823b6",
+    "weights": "0c8bc8b758c649abef9ea407b95408389a3b2f610d0d10fcb054fe171d0a8344",
+    "config": "91a8e175d85b57be6e0d8cdef1bec11e63836c57"
+  },
+  "sources": {
+    "identity.py": "9de715bb9bdc924cf8c02f51315b51c523827ef50a80af0a9acc30fee20f4c19",
+    "vae_weights.py": "79fd0cf9fad78dfadcbe8be507d9c030c6b388fe6fcb82561823e70978fd4e2d",
+    "sample.py": "d7271cbb855aa086be14af69abf72e10f3395d1ab59fc8552f8836f17e9571f0",
+    "inputs.json": "02eab29daf4501a176aa811d4350e6c23b2fd58f0af5792cfaa558800e5e8311"
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "diffusers": "0.39.0",
+    "kernels": "0.19.1",
+    "transformers": "5.27.1",
+    "triton": "3.8.0"
+  },
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "cuda": "13.0",
+  "cudnn": 92400,
+  "python": "3.12.14",
+  "tf32": false,
+  "checks": {
+    "bfloat16": {
+      "fallback": [
+        [
+          "encode",
+          "video"
+        ],
+        [
+          "encode",
+          "training"
+        ],
+        [
+          "encode",
+          "tiling"
+        ],
+        [
+          "encode",
+          "slicing"
+        ],
+        [
+          "encode",
+          "grad"
+        ],
+        [
+          "encode",
+          "autocast"
+        ],
+        [
+          "decode",
+          "video"
+        ],
+        [
+          "decode",
+          "training"
+        ],
+        [
+          "decode",
+          "tiling"
+        ],
+        [
+          "decode",
+          "slicing"
+        ],
+        [
+          "decode",
+          "grad"
+        ],
+        [
+          "decode",
+          "autocast"
+        ]
+      ],
+      "video": "f7101a2f66c0e999ff91a96ccf84129c420a3393b412fbc4210804e92547bfd5",
+      "values": 19200
+    },
+    "float16": {
+      "fallback": [
+        [
+          "encode",
+          "video"
+        ],
+        [
+          "encode",
+          "training"
+        ],
+        [
+          "encode",
+          "tiling"
+        ],
+        [
+          "encode",
+          "slicing"
+        ],
+        [
+          "encode",
+          "grad"
+        ],
+        [
+          "encode",
+          "autocast"
+        ],
+        [
+          "decode",
+          "video"
+        ],
+        [
+          "decode",
+          "training"
+        ],
+        [
+          "decode",
+          "tiling"
+        ],
+        [
+          "decode",
+          "slicing"
+        ],
+        [
+          "decode",
+          "grad"
+        ],
+        [
+          "decode",
+          "autocast"
+        ]
+      ],
+      "video": "9db8f750697b13b864a893d6858cf3269c8345a1d4b70e06caf7256183f2ca4f",
+      "values": 19200
+    }
+  },
+  "runs": [
+    {
+      "input": {
+        "op": "encode",
+        "batch": 2,
+        "height": 248,
+        "width": 424,
+        "dtype": "bfloat16",
+        "seed": 8513021016232,
+        "input": "f5c9d6b9ef137c79875875fa8f29e3b78e087c0e6299747cf0fce8f66f29c003",
+        "output_shape": [
+          2,
+          32,
+          1,
+          31,
+          53
+        ]
+      },
+      "hashes": {
+        "original": "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb",
+        "wrapped": "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee",
+        "fp32": "6f623cd1c4d1f07ef2d225cbcdf5794f370bde163a24ca0675416da0d3305133"
+      },
+      "comparison": {
+        "values": 105152,
+        "changed": 23881,
+        "max_abs": 0.25,
+        "original_squares": 21754854.313640747,
+        "direct_sse": 83.12015986442566,
+        "original_sse": 162.0741027537596,
+        "wrapped_sse": 161.03428082314386
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              78353956,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              79514846,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              78893521,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              78775299,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              78885618,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              19638285,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              20370041,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              20320297,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              19558157,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              20148313,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              20339512,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              20338168,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              19611837,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              19543677,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ],
+            [
+              19541485,
+              "c39eca55d33c0e88f798785637064eb3b78814ae53b8d3aa1ac6b308568536ee"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              78850114,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              78899986,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              78269974,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              79801853,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ],
+            [
+              79774478,
+              "ca85e3c1ea7e229b670b337866352717ad5f396e8eded8917b6e0caee792b7cb"
+            ]
+          ]
+        }
+      ],
+      "peak": 1601726976
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 2,
+        "height": 248,
+        "width": 424,
+        "dtype": "bfloat16",
+        "seed": 8513021016232,
+        "input": "72f7fe87f76b40e99fbdd0ed9ec2c29c260dddf2de5e473c3f76ae90a0527519",
+        "output_shape": [
+          2,
+          3,
+          1,
+          248,
+          424
+        ]
+      },
+      "hashes": {
+        "original": "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298",
+        "wrapped": "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a",
+        "fp32": "e0f4a01f5c6e62378da6e3a2bd34bd3e9231279f5424b1939d6123dae4101175"
+      },
+      "comparison": {
+        "values": 630912,
+        "changed": 367377,
+        "max_abs": 0.037109375,
+        "original_squares": 141694.93088955895,
+        "direct_sse": 2.819337342518793,
+        "original_sse": 2.874223097285414,
+        "wrapped_sse": 2.5375648424123654
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              23161321,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22315822,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22793340,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22874091,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22755900,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              128344775,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              127304908,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              129215890,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              128418822,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              126845185,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              129352372,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              128877878,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              128756134,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              127614413,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ],
+            [
+              127706429,
+              "f93edb460501c384cdccc79a50eacc4a1495fa660be75225bda94484abc27298"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              23097114,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22068449,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22854604,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22750813,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ],
+            [
+              22697661,
+              "1a89c3686db967482ab415a724a560ffb738ee9cdac53baffe8e33ad2556bf7a"
+            ]
+          ]
+        }
+      ],
+      "peak": 2241029120
+    },
+    {
+      "input": {
+        "op": "encode",
+        "batch": 2,
+        "height": 248,
+        "width": 424,
+        "dtype": "float16",
+        "seed": 8513021016232,
+        "input": "7fc8c735e2888de35d32239c7925f8b03149d8e0e831d107542fe92a8e943fd5",
+        "output_shape": [
+          2,
+          32,
+          1,
+          31,
+          53
+        ]
+      },
+      "hashes": {
+        "original": "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c",
+        "wrapped": "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932",
+        "fp32": "02936d012881e6e27c6ca827018655edf4ecbc839208c2350c7a76448acc8667"
+      },
+      "comparison": {
+        "values": 105152,
+        "changed": 31380,
+        "max_abs": 0.03125,
+        "original_squares": 21710212.413168542,
+        "direct_sse": 1.926300190621987,
+        "original_sse": 1.9234799522396135,
+        "wrapped_sse": 1.8757944960944248
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              78804203,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              78048289,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              78669373,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              79403801,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              78713405,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              19139299,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              19251762,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              19217890,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              18430310,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              18374790,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              19096274,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              18365991,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              19117955,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              18362215,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ],
+            [
+              18849764,
+              "0e4299fd484bbf1ed35ddbdaa7e149308e731378636b6ad60a6d396764afd932"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              79592152,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              78500862,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              78708573,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              79352489,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ],
+            [
+              79362937,
+              "1f1a4b70528455b33abd476d3989867d77c3a9ef6b3991e94cb1846b7c41953c"
+            ]
+          ]
+        }
+      ],
+      "peak": 2361150464
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 2,
+        "height": 248,
+        "width": 424,
+        "dtype": "float16",
+        "seed": 8513021016232,
+        "input": "18d43b106585eaef1b8cd369550ba0113308855d610143118a91deddd08e24f9",
+        "output_shape": [
+          2,
+          3,
+          1,
+          248,
+          424
+        ]
+      },
+      "hashes": {
+        "original": "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816",
+        "wrapped": "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327",
+        "fp32": "155a11f89f9ecd42e8f7a88fc75264d1f72d13350cda92329d00823c41d6aead"
+      },
+      "comparison": {
+        "values": 630912,
+        "changed": 350557,
+        "max_abs": 0.0048828125,
+        "original_squares": 141831.8498947621,
+        "direct_sse": 0.05304993482178588,
+        "original_sse": 0.049952252651182485,
+        "wrapped_sse": 0.04578266702356591
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              22419168,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22778798,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22957662,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              21737845,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              21756229,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              126296627,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              127199821,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              126132147,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              126761776,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              128842917,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              128361079,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              128123256,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              126911377,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              128745863,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ],
+            [
+              127038881,
+              "fa6c2e1fa1ba634481087bdea59f9108aee2ff92c4a188c9d58a48ad97488816"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              21830581,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22537153,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22383346,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22240258,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ],
+            [
+              22127651,
+              "34b5b989c6ace33806df6df4407a8c0b17ecd8b664b282675e0eac877c3d6327"
+            ]
+          ]
+        }
+      ],
+      "peak": 3004712448
+    },
+    {
+      "input": {
+        "op": "encode",
+        "batch": 1,
+        "height": 720,
+        "width": 1280,
+        "dtype": "bfloat16",
+        "seed": 8513012950400,
+        "input": "57105ef678dab0708ded4151e53e54b4ace09fdce96c9d7daf8ae2c3ff706103",
+        "output_shape": [
+          1,
+          32,
+          1,
+          90,
+          160
+        ]
+      },
+      "hashes": {
+        "original": "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb",
+        "wrapped": "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270",
+        "fp32": "4c98900a636ba6e559c15ca555ff7837dadcb07fbfdf6f609f7ea9cdab4026ed"
+      },
+      "comparison": {
+        "values": 460800,
+        "changed": 104265,
+        "max_abs": 0.25,
+        "original_squares": 96134722.36265033,
+        "direct_sse": 363.99371598660946,
+        "original_sse": 790.2242589962578,
+        "wrapped_sse": 792.2422116230039
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              337743516,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              338211230,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              339043561,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              338125440,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              338696673,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              128734642,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              130354106,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              128810851,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              130495961,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              128853268,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              131044729,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              130198445,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              129150322,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              130449260,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ],
+            [
+              130545579,
+              "b70c9af1bf72f317f0db426d7a3503b2462988a9df0291c6866906089a6b1270"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              339263206,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              340009958,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              338011105,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              337906675,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ],
+            [
+              338958034,
+              "12105f5a63f76a291aeb59d035ba4e7892a621ac1070c886a9f5d749457ad8eb"
+            ]
+          ]
+        }
+      ],
+      "peak": 5119026688
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 1,
+        "height": 720,
+        "width": 1280,
+        "dtype": "bfloat16",
+        "seed": 8513012950400,
+        "input": "df9fa8233bf10e373f97745045b19f05d9460db42c3190ff7decf7aed75138ec",
+        "output_shape": [
+          1,
+          3,
+          1,
+          720,
+          1280
+        ]
+      },
+      "hashes": {
+        "original": "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477",
+        "wrapped": "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0",
+        "fp32": "e1f70f239fa0780f6b7716c8747670398516dc7536d16c6dfe2453aa14a30f30"
+      },
+      "comparison": {
+        "values": 2764800,
+        "changed": 1591813,
+        "max_abs": 0.0634765625,
+        "original_squares": 628695.838305799,
+        "direct_sse": 12.044782674240423,
+        "original_sse": 12.265610647548193,
+        "wrapped_sse": 10.839191827932888
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              103189470,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              103071087,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              102110420,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              102461202,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              102512467,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              549003099,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              542195507,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              547124975,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              546445735,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              542849200,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              549196164,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              541726512,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              547139226,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              545412725,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ],
+            [
+              541672355,
+              "9c55785a6fa281bc8642ccaf775fdeefe1b83461c3b4ef2fd5e3f36c4fff7477"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              102523596,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              103547350,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              103383000,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              103353976,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ],
+            [
+              101037509,
+              "9cbf246026872f78e80c79458ba4fe0f5b1097dca461a40788ebc28d62053ef0"
+            ]
+          ]
+        }
+      ],
+      "peak": 7927856640
+    },
+    {
+      "input": {
+        "op": "encode",
+        "batch": 1,
+        "height": 720,
+        "width": 1280,
+        "dtype": "float16",
+        "seed": 8513012950400,
+        "input": "3a6707235796519b2f1cd1acb13bb47c6339d679ddca812e288200d4bcaa29c6",
+        "output_shape": [
+          1,
+          32,
+          1,
+          90,
+          160
+        ]
+      },
+      "hashes": {
+        "original": "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4",
+        "wrapped": "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9",
+        "fp32": "7c83068ceacaee1b89f3dc458696de5edcd2101776d36144af718c3dea0b3e93"
+      },
+      "comparison": {
+        "values": 460800,
+        "changed": 135613,
+        "max_abs": 0.03125,
+        "original_squares": 95867774.58123589,
+        "direct_sse": 8.247065562638454,
+        "original_sse": 8.61356920280787,
+        "wrapped_sse": 8.448961260526735
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              339397313,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              338898470,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              338398984,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              339269319,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              338947147,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              129992357,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              130469522,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              130099396,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              130221061,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              132107740,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              130006151,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              129432010,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              128674814,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              131197601,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ],
+            [
+              128591630,
+              "80903b31da4ceff2a4f61164c4761f1d26d0db2a0d7678a7e7ccc04045cdcbe9"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              337927241,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              337312719,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              339030742,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              339043034,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ],
+            [
+              337994402,
+              "54b41abe59eca4791b92c5c3b6660ac370185e330896d6fb56cc82d1715a32b4"
+            ]
+          ]
+        }
+      ],
+      "peak": 5119026688
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 1,
+        "height": 720,
+        "width": 1280,
+        "dtype": "float16",
+        "seed": 8513012950400,
+        "input": "cf648329e159df723ba0e55b9e9e3516e9bed3ae6107bbab0f303b93cb2c28ee",
+        "output_shape": [
+          1,
+          3,
+          1,
+          720,
+          1280
+        ]
+      },
+      "hashes": {
+        "original": "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59",
+        "wrapped": "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d",
+        "fp32": "58deeb8d50c904c4793d805889d1ce265fd5a844b77214773bbd39fbe75582e6"
+      },
+      "comparison": {
+        "values": 2764800,
+        "changed": 1513721,
+        "max_abs": 0.006256103515625,
+        "original_squares": 629338.1051871637,
+        "direct_sse": 0.22678459018512243,
+        "original_sse": 0.21856047755785957,
+        "wrapped_sse": 0.1992068334778983
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              102467842,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              102736257,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              103688253,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              104402329,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              104355514,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              543603922,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              548305682,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              545281315,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              547681408,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              544279267,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              543527598,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              549081989,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              543011322,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              543169102,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ],
+            [
+              547834667,
+              "15809cde5d91297b318797c6f3b0092f40c9856ea7ee6a7a8acb40da4d2f8d59"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              103774405,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              102944379,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              103527049,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              104005255,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ],
+            [
+              102947899,
+              "856bd30176247a8b45e020af5510cab36f6d2b3a490cc1e17dc1175cfe58ff0d"
+            ]
+          ]
+        }
+      ],
+      "peak": 7927856640
+    },
+    {
+      "input": {
+        "op": "encode",
+        "batch": 1,
+        "height": 1024,
+        "width": 1024,
+        "dtype": "bfloat16",
+        "seed": 8513014195328,
+        "input": "dfa04bee5dbd2949b1b8aa9e1f0044d1e14dbe7efaddcaeaae22c368b6f0b78b",
+        "output_shape": [
+          1,
+          32,
+          1,
+          128,
+          128
+        ]
+      },
+      "hashes": {
+        "original": "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d",
+        "wrapped": "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b",
+        "fp32": "5438b67132a0e88fffd205933fa7d120d2c3bfa68a8d274b9dd53186870b845d"
+      },
+      "comparison": {
+        "values": 524288,
+        "changed": 118606,
+        "max_abs": 0.25,
+        "original_squares": 109554873.12691024,
+        "direct_sse": 419.93693374469876,
+        "original_sse": 861.0366362369853,
+        "wrapped_sse": 860.7896819732425
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              384598091,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              383863888,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              388816508,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              383568310,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              381652147,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              149743149,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149409631,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149591871,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149577566,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              151350261,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              149729968,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149746848,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149650432,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              149602049,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ],
+            [
+              150091438,
+              "14ded15cab2efc15532075647b145635e02099ba1239758082417087d953ad2b"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              385473100,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              386237531,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              384383829,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              383143296,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ],
+            [
+              388337592,
+              "bb861fe8cacc13d2fd986d8cf6f0c86b152c72871d0dd122dbdbdf3c0323250d"
+            ]
+          ]
+        }
+      ],
+      "peak": 5606864384
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 1,
+        "height": 1024,
+        "width": 1024,
+        "dtype": "bfloat16",
+        "seed": 8513014195328,
+        "input": "0ed66100d22d2450c3662cebba76609d5f989219f72890cafae64d7980be817c",
+        "output_shape": [
+          1,
+          3,
+          1,
+          1024,
+          1024
+        ]
+      },
+      "hashes": {
+        "original": "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8",
+        "wrapped": "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e",
+        "fp32": "a476b0317b2d281fef24f374b2261c5b0709e362ca1da8ccf74eddd04c71933a"
+      },
+      "comparison": {
+        "values": 3145728,
+        "changed": 1810935,
+        "max_abs": 0.041015625,
+        "original_squares": 711654.9281644487,
+        "direct_sse": 13.592904387292947,
+        "original_sse": 13.90937451942342,
+        "wrapped_sse": 12.324490640535807
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              118133897,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              117071663,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              117534924,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              118459784,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              119679121,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              621818222,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              622101058,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              619103400,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              622097136,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              621414920,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              620470821,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              621520437,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              620442960,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              622181344,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ],
+            [
+              620225997,
+              "c1b7e3332c39ac8d2a80a0fd90709b68b0f9583d7381c77db3a41250ca1785c8"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              118868643,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              119502688,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              117983703,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              118770643,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ],
+            [
+              117949112,
+              "cdf95e723ec20281c02907d990587df65d899d622c554d570b870019a4fba58e"
+            ]
+          ]
+        }
+      ],
+      "peak": 8800302592
+    },
+    {
+      "input": {
+        "op": "encode",
+        "batch": 1,
+        "height": 1024,
+        "width": 1024,
+        "dtype": "float16",
+        "seed": 8513014195328,
+        "input": "a1dd7706bd8e202c874c7c8beacddef0c7735b101fb647cda430f40634c50451",
+        "output_shape": [
+          1,
+          32,
+          1,
+          128,
+          128
+        ]
+      },
+      "hashes": {
+        "original": "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248",
+        "wrapped": "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e",
+        "fp32": "27f37d8b8ce532f1c6d0f457b0fff91068653fd5d3cfebc4edef01a9169c0769"
+      },
+      "comparison": {
+        "values": 524288,
+        "changed": 154973,
+        "max_abs": 0.03125,
+        "original_squares": 109281427.93597883,
+        "direct_sse": 9.417705384024885,
+        "original_sse": 9.73582496079801,
+        "wrapped_sse": 9.592072556251335
+      },
+      "blocks": [
+        {
+          "name": "original",
+          "calls": [
+            [
+              388858582,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              384038673,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              384711150,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              384671298,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              385780015,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              149640046,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150817753,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150659548,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150528078,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150102143,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              149879472,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              149071395,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150708140,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              149329203,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ],
+            [
+              150064434,
+              "c910a3833c94eaf2aab0c006a0b5eefae96ca17b8044bdac2c889db7a720a56e"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              384383361,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              387997745,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              383050253,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              384984645,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ],
+            [
+              388814725,
+              "1ea3bd8acec13e1d2e0e8135bed881769bc492246f43a64f73ecd5fcdccad248"
+            ]
+          ]
+        }
+      ],
+      "peak": 5606864384
+    },
+    {
+      "input": {
+        "op": "decode",
+        "batch": 1,
+        "height": 1024,
+        "width": 1024,
+        "dtype": "float16",
+        "seed": 8513014195328,
+        "input": "649f9887decb81d091541fb875f05a9fedbcfff62ed6fe2e57dfd827f33a0021",
+        "output_shape": [
+          1,
+          3,
+          1,
+          1024,
+          1024
+        ]
+      },
+      "hashes": {
+        "original": "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a",
+        "wrapped": "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc",
+        "fp32": "619e41d72258714b9cdb794442d80f15110784a503a856ca0a2979524c378604"
+      },
+      "comparison": {
+        "values": 3145728,
+        "changed": 1725812,
+        "max_abs": 0.0048828125,
+        "original_squares": 712270.1136242491,
+        "direct_sse": 0.2547910253690304,
+        "original_sse": 0.24540968898665746,
+        "wrapped_sse": 0.225636714266985
+      },
+      "blocks": [
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              119024027,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              118855836,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              118819372,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              119074778,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              118465215,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              622760885,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              619812583,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              621100822,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              621906924,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              620301783,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ]
+          ]
+        },
+        {
+          "name": "original",
+          "calls": [
+            [
+              623130048,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              619056698,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              621766274,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              622403063,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ],
+            [
+              619628857,
+              "9b6ac214aebc8dc03a941b63ebf97d80b96b1ecec01e4b8364b17eb060eff75a"
+            ]
+          ]
+        },
+        {
+          "name": "wrapped",
+          "calls": [
+            [
+              118368779,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              119172952,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              119018792,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              119526678,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ],
+            [
+              117776781,
+              "8a60303d450a1cd376fd4c9300c871850a6b53f2f25ef26e79cfe48e580445bc"
+            ]
+          ]
+        }
+      ],
+      "peak": 8800302592
+    }
+  ]
+}

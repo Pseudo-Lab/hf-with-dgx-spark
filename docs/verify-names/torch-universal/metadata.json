@@ -1,0 +1,16 @@
+{
+  "name": "verify-names",
+  "id": "_verify_names_agnostic_179a4d4",
+  "version": 1,
+  "license": "Apache-2.0",
+  "backend": {
+    "type": "agnostic"
+  },
+  "python-depends": [],
+  "digest": {
+    "algorithm": "sha256",
+    "files": {
+      "__init__.py": "F5pNSMAVX/5SiGcqyERWCrGEtAbuV8aSFyrumQbcbp8="
+    }
+  }
+}

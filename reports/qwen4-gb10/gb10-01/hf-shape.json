@@ -1,0 +1,86 @@
+{
+  "assets": {
+    "../benchmark-shape.diff": "0b8ca0a6653cf567aa122d48e1147707be51f16e2737e428ce153694ee832b1f",
+    "benchmarks/benchmark.py": "276a778d3f72d4de30e927ddc32a0a29d33163383b668329b95a3a6791e9abe1",
+    "torch-universal/__init__.py": "1c0a011c0feae72a538854628abfeede41a04d6af49a8cb3d976dbe451ac2eb7",
+    "torch-universal/metadata.json": "927771cea2b7a2d22b57065c87fb67ae5a6485baffd10a14ce3598303fd645b9"
+  },
+  "dev": "4bba8ae1dcd4aa65b15bd0e154690f50476e1b01",
+  "release": "0.19.1",
+  "runner_sha256": {
+    "exact": "33265c736c44e0c28ef50256038c99cdd3b1f2976d8bcc8aabe08cd92597be35",
+    "release": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+    "stock": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "wheel": "cd58a823ec5568cb1174c4561bdb827c8535f023290f92e501d9cd0be42c9984"
+  },
+  "runs": {
+    "cpu": {
+      "exact": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "rejected",
+        "missing": "rejected",
+        "squeeze": "rejected"
+      },
+      "release": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "false pass",
+        "missing": "false pass",
+        "squeeze": "false pass"
+      },
+      "stock": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "false pass",
+        "missing": "false pass",
+        "squeeze": "false pass"
+      },
+      "wheel": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "rejected",
+        "missing": "rejected",
+        "squeeze": "rejected"
+      }
+    },
+    "cuda": {
+      "exact": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "rejected",
+        "missing": "rejected",
+        "squeeze": "rejected"
+      },
+      "release": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "false pass",
+        "missing": "false pass",
+        "squeeze": "false pass"
+      },
+      "stock": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "false pass",
+        "missing": "false pass",
+        "squeeze": "false pass"
+      },
+      "wheel": {
+        "close": "verified",
+        "correct": "verified",
+        "different": "rejected",
+        "empty": "rejected",
+        "missing": "rejected",
+        "squeeze": "rejected"
+      }
+    }
+  }
+}

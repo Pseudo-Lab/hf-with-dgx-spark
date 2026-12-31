@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 645" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 on GB10 · Same inputs, two different timing scopes</title>
+<desc id="desc">First panel compares two attention kernels with grouped attention on ten W3 prompts. Second panel compares four full-model runs at each precision. Positive gains mean faster processing.</desc>
+<rect width="960" height="645" rx="16" fill="#f6f8fb"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="26" y="35" text-anchor="start" font-size="17" fill="#486174" font-weight="700">GB10    /    Qwen4-35B-A3B</text>
+<text x="26" y="68" text-anchor="start" font-size="23" fill="#193148" font-weight="700">W3 sparse attention   ·   10 layers per prompt</text>
+<text x="26" y="95" text-anchor="start" font-size="16" fill="#486174" font-weight="400">Throughput relative to grouped attention. The ring marks the fixed automatic choice.</text>
+<text x="29" y="126" text-anchor="start" font-size="15" fill="#486174" font-weight="700">Input tokens</text>
+<text x="741" y="126" text-anchor="start" font-size="15" fill="#006d65" font-weight="700">Bands</text>
+<text x="834" y="126" text-anchor="start" font-size="15" fill="#2459ac" font-weight="700">Pairs</text>
+<path d="M264 134v277" stroke="#c9d4df"/>
+<text x="264" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">-15%</text>
+<path d="M339 134v277" stroke="#c9d4df"/>
+<text x="339" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">-10%</text>
+<path d="M414 134v277" stroke="#c9d4df"/>
+<text x="414" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">-5%</text>
+<path d="M489 134v277" stroke="#486174"/>
+<text x="489" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">0%</text>
+<path d="M564 134v277" stroke="#c9d4df"/>
+<text x="564" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">+5%</text>
+<path d="M639 134v277" stroke="#c9d4df"/>
+<text x="639" y="126" text-anchor="middle" font-size="14" fill="#486174" font-weight="400">+10%</text>
+<text x="28" y="154" text-anchor="start" font-size="15" fill="#193148" font-weight="400">4,093</text>
+<circle cx="614.7" cy="145" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="614.7" cy="145" r="5" fill="#006d65"/>
+<text x="808" y="154" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+8.4%</text>
+<circle cx="243.2" cy="153" r="5" fill="#2459ac"/>
+<text x="902" y="154" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">-16.4%</text>
+<text x="28" y="181" text-anchor="start" font-size="15" fill="#193148" font-weight="400">8,154</text>
+<circle cx="581.8" cy="172" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="581.8" cy="172" r="5" fill="#006d65"/>
+<text x="808" y="181" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+6.2%</text>
+<circle cx="297.5" cy="180" r="5" fill="#2459ac"/>
+<text x="902" y="181" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">-12.8%</text>
+<text x="28" y="208" text-anchor="start" font-size="15" fill="#193148" font-weight="400">16,676</text>
+<circle cx="606.7" cy="199" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="606.7" cy="199" r="5" fill="#006d65"/>
+<text x="808" y="208" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+7.8%</text>
+<circle cx="466.4" cy="207" r="5" fill="#2459ac"/>
+<text x="902" y="208" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">-1.5%</text>
+<text x="28" y="235" text-anchor="start" font-size="15" fill="#193148" font-weight="400">24,576</text>
+<circle cx="612.4" cy="226" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="612.4" cy="226" r="5" fill="#006d65"/>
+<text x="808" y="235" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+8.2%</text>
+<circle cx="571.4" cy="234" r="5" fill="#2459ac"/>
+<text x="902" y="235" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">+5.5%</text>
+<text x="28" y="262" text-anchor="start" font-size="15" fill="#193148" font-weight="400">28,672   repeat</text>
+<circle cx="625.5" cy="253" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="625.5" cy="253" r="5" fill="#006d65"/>
+<text x="808" y="262" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+9.1%</text>
+<circle cx="635.8" cy="261" r="5" fill="#2459ac"/>
+<text x="902" y="262" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">+9.8%</text>
+<text x="28" y="289" text-anchor="start" font-size="15" fill="#193148" font-weight="400">30,719</text>
+<circle cx="629.5" cy="280" r="8" fill="none" stroke="#006d65" stroke-width="1.4"/>
+<circle cx="629.5" cy="280" r="5" fill="#006d65"/>
+<text x="808" y="289" text-anchor="end" font-size="15" fill="#006d65" font-weight="700">+9.4%</text>
+<circle cx="647.3" cy="288" r="5" fill="#2459ac"/>
+<text x="902" y="289" text-anchor="end" font-size="15" fill="#2459ac" font-weight="400">+10.6%</text>
+<text x="28" y="316" text-anchor="start" font-size="15" fill="#193148" font-weight="400">30,720</text>
+<circle cx="627.9" cy="307" r="5" fill="#006d65"/>
+<text x="808" y="316" text-anchor="end" font-size="15" fill="#006d65" font-weight="400">+9.3%</text>
+<circle cx="651.6" cy="315" r="8" fill="none" stroke="#2459ac" stroke-width="1.4"/>
+<circle cx="651.6" cy="315" r="5" fill="#2459ac"/>
+<text x="902" y="316" text-anchor="end" font-size="15" fill="#2459ac" font-weight="700">+10.8%</text>
+<text x="28" y="343" text-anchor="start" font-size="15" fill="#193148" font-weight="400">30,721</text>
+<circle cx="638.6" cy="334" r="5" fill="#006d65"/>
+<text x="808" y="343" text-anchor="end" font-size="15" fill="#006d65" font-weight="400">+10.0%</text>
+<circle cx="645.4" cy="342" r="8" fill="none" stroke="#2459ac" stroke-width="1.4"/>
+<circle cx="645.4" cy="342" r="5" fill="#2459ac"/>
+<text x="902" y="343" text-anchor="end" font-size="15" fill="#2459ac" font-weight="700">+10.4%</text>
+<text x="28" y="370" text-anchor="start" font-size="15" fill="#193148" font-weight="400">32,257   table</text>
+<circle cx="642.4" cy="361" r="5" fill="#006d65"/>
+<text x="808" y="370" text-anchor="end" font-size="15" fill="#006d65" font-weight="400">+10.2%</text>
+<circle cx="656.9" cy="369" r="8" fill="none" stroke="#2459ac" stroke-width="1.4"/>
+<circle cx="656.9" cy="369" r="5" fill="#2459ac"/>
+<text x="902" y="370" text-anchor="end" font-size="15" fill="#2459ac" font-weight="700">+11.2%</text>
+<text x="28" y="397" text-anchor="start" font-size="15" fill="#193148" font-weight="400">32,257   repeat</text>
+<circle cx="646.2" cy="388" r="5" fill="#006d65"/>
+<text x="808" y="397" text-anchor="end" font-size="15" fill="#006d65" font-weight="400">+10.5%</text>
+<circle cx="665.3" cy="396" r="8" fill="none" stroke="#2459ac" stroke-width="1.4"/>
+<circle cx="665.3" cy="396" r="5" fill="#2459ac"/>
+<text x="902" y="397" text-anchor="end" font-size="15" fill="#2459ac" font-weight="700">+11.8%</text>
+<path d="M26 423H934" stroke="#adbfcd"/>
+<text x="26" y="458" text-anchor="start" font-size="22" fill="#193148" font-weight="700">Full model   ·   relative to the optimized baseline</text>
+<text x="26" y="484" text-anchor="start" font-size="16" fill="#486174" font-weight="400">Input to first token (81,660 tokens) and six complete answers (2,560 generated tokens).</text>
+<text x="28" y="518" text-anchor="start" font-size="16" fill="#486174" font-weight="700">Enabled</text>
+<text x="418" y="518" text-anchor="end" font-size="16" fill="#486174" font-weight="700">BF16 input</text>
+<text x="572" y="518" text-anchor="end" font-size="16" fill="#486174" font-weight="700">W3 input</text>
+<text x="735" y="518" text-anchor="end" font-size="16" fill="#486174" font-weight="700">BF16 answer</text>
+<text x="902" y="518" text-anchor="end" font-size="16" fill="#486174" font-weight="700">W3 answer</text>
+<text x="28" y="552" text-anchor="start" font-size="17" fill="#193148" font-weight="400">Auto tiles</text>
+<text x="418" y="552" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+1.72%</text>
+<text x="572" y="552" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.50%</text>
+<text x="735" y="552" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.74%</text>
+<text x="902" y="552" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.48%</text>
+<text x="28" y="584" text-anchor="start" font-size="17" fill="#193148" font-weight="400">DeltaNet scan</text>
+<text x="418" y="584" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.88%</text>
+<text x="572" y="584" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.43%</text>
+<text x="735" y="584" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.31%</text>
+<text x="902" y="584" text-anchor="end" font-size="17" fill="#006d65" font-weight="400">+0.56%</text>
+<text x="28" y="616" text-anchor="start" font-size="17" fill="#193148" font-weight="700">Auto tiles + scan</text>
+<text x="418" y="616" text-anchor="end" font-size="17" fill="#006d65" font-weight="700">+2.11%</text>
+<text x="572" y="616" text-anchor="end" font-size="17" fill="#006d65" font-weight="700">+1.97%</text>
+<text x="735" y="616" text-anchor="end" font-size="17" fill="#006d65" font-weight="700">+0.94%</text>
+<text x="902" y="616" text-anchor="end" font-size="17" fill="#006d65" font-weight="700">+1.52%</text>
+</g>
+</svg>

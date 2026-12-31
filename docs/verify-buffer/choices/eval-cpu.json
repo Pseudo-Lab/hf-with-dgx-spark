@@ -1,0 +1,806 @@
+{
+  "device": "cpu",
+  "torch": "2.14.1+cpu",
+  "patch": "46e46079111debe66198757d3fb73a93f00b5652d36170da02e912346c74659b",
+  "candidate": "b178c68b4415a74e57f7fcf32f2c577081105da93fce5b9090a96b760beec3cd",
+  "explicit": "9dd74d055b22a81af650f0a2b4c7a42cbee7573099d6c37226e295897c12b1de",
+  "migration": "3cebdcf2a98a6a23ebb24713fc8fef26c257f437aa6de9b141386d4ff91d37f2",
+  "base": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+  "runner": "9064cc956db7c831090135f5f9ce2b2fe138451d5a6a3031b67cae6a932d1a67",
+  "candidate_public": [
+    [
+      "candidate",
+      "rotary",
+      false,
+      [
+        "none",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "rotary",
+      true,
+      [
+        "none",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "aiter-rope",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "aiter-rope",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "triton-kernels",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "triton-kernels",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "gpt-oss-triton-kernels",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "gpt-oss-triton-kernels",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "separate",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "separate",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "shared",
+      false,
+      [
+        "tensor",
+        "same"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "shared",
+      true,
+      [
+        "tensor",
+        "same"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "overlap",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "overlap",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "rebind",
+      false,
+      [
+        "tensor",
+        "same"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "rebind",
+      true,
+      [
+        "tensor",
+        "same"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "view",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "view",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "candidate",
+      "new_view",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "candidate",
+      "new_view",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ]
+  ],
+  "candidate_trace": [
+    {
+      "source": "candidate",
+      "case": "shared",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "candidate",
+      "case": "independent",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "candidate",
+      "case": "correct",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host"
+      ],
+      "released": [
+        true,
+        true
+      ],
+      "storage": [
+        8
+      ],
+      "result": "verified"
+    },
+    {
+      "source": "candidate",
+      "case": "overlap",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "candidate",
+      "case": "rebind",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "candidate",
+      "case": "unchecked",
+      "graph": false,
+      "events": [
+        "host"
+      ],
+      "released": [
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    }
+  ],
+  "explicit_public": [
+    [
+      "explicit",
+      "rotary",
+      false,
+      [
+        "none",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "rotary",
+      true,
+      [
+        "none",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "aiter-rope",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "aiter-rope",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "triton-kernels",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "triton-kernels",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "gpt-oss-triton-kernels",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "gpt-oss-triton-kernels",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "separate",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "separate",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "shared",
+      false,
+      [
+        "tensor",
+        "same"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "shared",
+      true,
+      [
+        "tensor",
+        "same"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "overlap",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "overlap",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "rebind",
+      false,
+      [
+        "tensor",
+        "same"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "rebind",
+      true,
+      [
+        "tensor",
+        "same"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "view",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "view",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ],
+    [
+      "explicit",
+      "new_view",
+      false,
+      [
+        "tensor",
+        "independent"
+      ],
+      "pass"
+    ],
+    [
+      "explicit",
+      "new_view",
+      true,
+      [
+        "tensor",
+        "independent"
+      ],
+      "reject"
+    ]
+  ],
+  "explicit_trace": [
+    {
+      "source": "explicit",
+      "case": "shared",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "explicit",
+      "case": "independent",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "explicit",
+      "case": "correct",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare",
+        "host",
+        "host"
+      ],
+      "released": [
+        true,
+        true
+      ],
+      "storage": [
+        8
+      ],
+      "result": "verified"
+    },
+    {
+      "source": "explicit",
+      "case": "overlap",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "explicit",
+      "case": "rebind",
+      "graph": false,
+      "events": [
+        "benchmark",
+        "sync",
+        "copy",
+        "sync",
+        "reference",
+        "sync",
+        "compare"
+      ],
+      "released": [],
+      "storage": [
+        8
+      ],
+      "result": "rejected"
+    },
+    {
+      "source": "explicit",
+      "case": "unchecked",
+      "graph": false,
+      "events": [
+        "host"
+      ],
+      "released": [
+        true
+      ],
+      "storage": [],
+      "result": "unchecked"
+    }
+  ],
+  "assembly": [
+    {
+      "graph": false,
+      "verified": false,
+      "output_calls": 0,
+      "start": [
+        "benchmark"
+      ]
+    },
+    {
+      "graph": false,
+      "verified": true,
+      "output_calls": 1,
+      "start": [
+        "benchmark",
+        "output",
+        "reference"
+      ]
+    }
+  ],
+  "checks": [
+    [
+      "wrap_prior",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "wrap_prior",
+      true,
+      "pass",
+      "reject",
+      "reject"
+    ],
+    [
+      "wrap_ref",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "wrap_ref",
+      true,
+      "pass",
+      "reject",
+      "reject"
+    ],
+    [
+      "same_object",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "same_object",
+      true,
+      "pass",
+      "reject",
+      "reject"
+    ],
+    [
+      "strided",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "strided",
+      true,
+      "pass",
+      "reject",
+      "reject"
+    ],
+    [
+      "separate_result",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "separate_result",
+      true,
+      "reject",
+      "reject",
+      "reject"
+    ],
+    [
+      "no_initial",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "no_initial",
+      true,
+      "reject",
+      "reject",
+      "reject"
+    ],
+    [
+      "disjoint",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "disjoint",
+      true,
+      "reject",
+      "reject",
+      "reject"
+    ],
+    [
+      "interleaved",
+      false,
+      "pass",
+      "reject",
+      "pass"
+    ],
+    [
+      "interleaved",
+      true,
+      "reject",
+      "reject",
+      "reject"
+    ],
+    [
+      "ambiguous",
+      false,
+      "pass",
+      "reject",
+      "pass"
+    ],
+    [
+      "ambiguous",
+      true,
+      "pass",
+      "reject",
+      "reject"
+    ],
+    [
+      "copied_ref",
+      false,
+      "pass",
+      "pass",
+      "pass"
+    ],
+    [
+      "copied_ref",
+      true,
+      "pass",
+      "pass",
+      "reject"
+    ]
+  ]
+}

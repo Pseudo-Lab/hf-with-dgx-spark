@@ -1,0 +1,22 @@
+diff --git a/kernel-builder/src/pyproject/templates/tvm_ffi/tvm-ffi-extension.cmake b/kernel-builder/src/pyproject/templates/tvm_ffi/tvm-ffi-extension.cmake
+--- a/kernel-builder/src/pyproject/templates/tvm_ffi/tvm-ffi-extension.cmake
++++ b/kernel-builder/src/pyproject/templates/tvm_ffi/tvm-ffi-extension.cmake
+@@ -18,6 +18,9 @@
+   # Clear target architectures, we are passing arch flags per source file.
+   set_property(TARGET ${OPS_TARGET} PROPERTY HIP_ARCHITECTURES off)
+ endif()
++
++# With --as-needed, libtvm_ffi must follow the archive that references it.
++target_link_rust_kernels(${OPS_TARGET})
+ tvm_ffi_configure_target(${OPS_TARGET})
+
+ # Avoid that definitions of template static data members and static local
+@@ -28,8 +31,6 @@
+   target_compile_options(${OPS_TARGET} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-gnu-unique>)
+   target_compile_options(${OPS_TARGET} PRIVATE $<$<COMPILE_LANGUAGE:GPU_LANGUAGE>:-fno-gnu-unique>)
+ endif()
+-
+-target_link_rust_kernels(${OPS_TARGET})
+
+ if(GPU_LANG STREQUAL "SYCL")
+     target_link_options(${OPS_TARGET} PRIVATE ${sycl_link_flags})

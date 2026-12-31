@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="745" viewBox="0 0 1180 745" role="img" aria-labelledby="title desc">
+<title id="title">How often did quantization change the first choice?</title>
+<desc id="desc">Fractions of answer positions where the top token changed, conditional on the difference between the two largest BF16 logits. Intervals resample whole conversations. The reference is the local BF16 model.</desc>
+<rect width="1180" height="745" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="38" y="39" font-size="14" fill="#067967" font-weight="700" text-anchor="start">QWEN4-35B-A3B    /    DGX SPARK    /    BASALT QUALITY V2</text>
+<text x="36" y="85" font-size="34" fill="#152C42" font-weight="700" text-anchor="start">When did the top token change?</text>
+<text x="38" y="119" font-size="18" fill="#455E73" font-weight="400" text-anchor="start">The gap is the difference between the two highest BF16 scores at the same prefix.</text>
+<text x="38" y="189" font-size="16" fill="#455E73" font-weight="700" text-anchor="start">Weights</text>
+<text x="278" y="179" font-size="17" fill="#152C42" font-weight="700" text-anchor="middle">Tie</text>
+<text x="278" y="203" font-size="15" fill="#455E73" font-weight="400" text-anchor="middle">1,754 positions</text>
+<text x="478" y="179" font-size="17" fill="#152C42" font-weight="700" text-anchor="middle">0 &lt; gap ≤ 1</text>
+<text x="478" y="203" font-size="15" fill="#455E73" font-weight="400" text-anchor="middle">24,268 positions</text>
+<text x="678" y="179" font-size="17" fill="#152C42" font-weight="700" text-anchor="middle">1 &lt; gap ≤ 4</text>
+<text x="678" y="203" font-size="15" fill="#455E73" font-weight="400" text-anchor="middle">46,920 positions</text>
+<text x="878" y="179" font-size="17" fill="#152C42" font-weight="700" text-anchor="middle">Gap &gt; 4</text>
+<text x="878" y="203" font-size="15" fill="#455E73" font-weight="400" text-anchor="middle">128,506 positions</text>
+<text x="1134" y="179" font-size="17" fill="#152C42" font-weight="700" text-anchor="end">Overall</text>
+<text x="1134" y="203" font-size="15" fill="#455E73" font-weight="400" text-anchor="end">201,448 total</text>
+<rect x="36.000" y="220.00" width="1104.000" height="1" fill="#CDDBE4"/>
+<rect x="26.000" y="227.00" width="1128.000" height="88" fill="#F1F6F8"/>
+<text x="39" y="273" font-size="19" fill="#152C42" font-weight="700" text-anchor="start">Channel4</text>
+<text x="199" y="261" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">54.62%</text>
+<rect x="199.000" y="274.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="199.000" y="274.00" width="86.296" height="10" fill="#345C90"/>
+<rect x="281.702" y="278.00" width="7.006" height="2" fill="#152C42"/>
+<rect x="281.702" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="288.707" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<text x="399" y="261" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">38.76%</text>
+<rect x="399.000" y="274.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="399.000" y="274.00" width="61.239" height="10" fill="#345C90"/>
+<rect x="458.500" y="278.00" width="3.536" height="2" fill="#152C42"/>
+<rect x="458.500" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="462.036" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<text x="599" y="261" font-size="19" fill="#067967" font-weight="700" text-anchor="start">9.78%</text>
+<rect x="599.000" y="274.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="599.000" y="274.00" width="15.457" height="10" fill="#067967"/>
+<rect x="613.403" y="278.00" width="2.197" height="2" fill="#152C42"/>
+<rect x="613.403" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="615.601" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<text x="799" y="261" font-size="19" fill="#AB4D1D" font-weight="700" text-anchor="start">0.24%</text>
+<rect x="799.000" y="274.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="799.000" y="274.00" width="0.381" height="10" fill="#AB4D1D"/>
+<rect x="799.315" y="278.00" width="0.137" height="2" fill="#152C42"/>
+<rect x="799.315" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="799.451" y="270.00" width="1.500" height="18" fill="#152C42"/>
+<text x="1134" y="272" font-size="22" fill="#152C42" font-weight="700" text-anchor="end">7.58%</text>
+<text x="39" y="364" font-size="19" fill="#152C42" font-weight="700" text-anchor="start">Table 3.5</text>
+<text x="199" y="352" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">56.16%</text>
+<rect x="199.000" y="365.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="199.000" y="365.00" width="88.729" height="10" fill="#345C90"/>
+<rect x="284.271" y="369.00" width="7.061" height="2" fill="#152C42"/>
+<rect x="284.271" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="291.332" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<text x="399" y="352" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">41.80%</text>
+<rect x="399.000" y="365.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="399.000" y="365.00" width="66.044" height="10" fill="#345C90"/>
+<rect x="463.280" y="369.00" width="3.475" height="2" fill="#152C42"/>
+<rect x="463.280" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="466.755" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<text x="599" y="352" font-size="19" fill="#067967" font-weight="700" text-anchor="start">12.44%</text>
+<rect x="599.000" y="365.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="599.000" y="365.00" width="19.656" height="10" fill="#067967"/>
+<rect x="617.299" y="369.00" width="2.742" height="2" fill="#152C42"/>
+<rect x="617.299" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="620.041" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<text x="799" y="352" font-size="19" fill="#AB4D1D" font-weight="700" text-anchor="start">0.42%</text>
+<rect x="799.000" y="365.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="799.000" y="365.00" width="0.665" height="10" fill="#AB4D1D"/>
+<rect x="799.564" y="369.00" width="0.216" height="2" fill="#152C42"/>
+<rect x="799.564" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="799.780" y="361.00" width="1.500" height="18" fill="#152C42"/>
+<text x="1134" y="363" font-size="22" fill="#152C42" font-weight="700" text-anchor="end">8.69%</text>
+<rect x="26.000" y="409.00" width="1128.000" height="88" fill="#F1F6F8"/>
+<text x="39" y="455" font-size="19" fill="#152C42" font-weight="700" text-anchor="start">Ring W3</text>
+<text x="199" y="443" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">55.70%</text>
+<rect x="199.000" y="456.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="199.000" y="456.00" width="88.008" height="10" fill="#345C90"/>
+<rect x="283.524" y="460.00" width="7.038" height="2" fill="#152C42"/>
+<rect x="283.524" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="290.562" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<text x="399" y="443" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">43.23%</text>
+<rect x="399.000" y="456.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="399.000" y="456.00" width="68.297" height="10" fill="#345C90"/>
+<rect x="465.508" y="460.00" width="3.572" height="2" fill="#152C42"/>
+<rect x="465.508" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="469.080" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<text x="599" y="443" font-size="19" fill="#067967" font-weight="700" text-anchor="start">14.00%</text>
+<rect x="599.000" y="456.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="599.000" y="456.00" width="22.117" height="10" fill="#067967"/>
+<rect x="619.708" y="460.00" width="2.944" height="2" fill="#152C42"/>
+<rect x="619.708" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="622.652" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<text x="799" y="443" font-size="19" fill="#AB4D1D" font-weight="700" text-anchor="start">0.52%</text>
+<rect x="799.000" y="456.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="799.000" y="456.00" width="0.827" height="10" fill="#AB4D1D"/>
+<rect x="799.700" y="460.00" width="0.262" height="2" fill="#152C42"/>
+<rect x="799.700" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="799.962" y="452.00" width="1.500" height="18" fill="#152C42"/>
+<text x="1134" y="454" font-size="22" fill="#152C42" font-weight="700" text-anchor="end">9.29%</text>
+<text x="39" y="546" font-size="19" fill="#152C42" font-weight="700" text-anchor="start">Table 2.5</text>
+<text x="199" y="534" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">59.75%</text>
+<rect x="199.000" y="547.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="199.000" y="547.00" width="94.404" height="10" fill="#345C90"/>
+<rect x="290.003" y="551.00" width="6.786" height="2" fill="#152C42"/>
+<rect x="290.003" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="296.789" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<text x="399" y="534" font-size="19" fill="#345C90" font-weight="700" text-anchor="start">52.07%</text>
+<rect x="399.000" y="547.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="399.000" y="547.00" width="82.275" height="10" fill="#345C90"/>
+<rect x="479.461" y="551.00" width="3.597" height="2" fill="#152C42"/>
+<rect x="479.461" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="483.058" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<text x="599" y="534" font-size="19" fill="#067967" font-weight="700" text-anchor="start">24.80%</text>
+<rect x="599.000" y="547.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="599.000" y="547.00" width="39.180" height="10" fill="#067967"/>
+<rect x="636.237" y="551.00" width="3.984" height="2" fill="#152C42"/>
+<rect x="636.237" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="640.221" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<text x="799" y="534" font-size="19" fill="#AB4D1D" font-weight="700" text-anchor="start">1.82%</text>
+<rect x="799.000" y="547.00" width="158.000" height="10" fill="#D8E2E9"/>
+<rect x="799.000" y="547.00" width="2.881" height="10" fill="#AB4D1D"/>
+<rect x="801.540" y="551.00" width="0.716" height="2" fill="#152C42"/>
+<rect x="801.540" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<rect x="802.256" y="543.00" width="1.500" height="18" fill="#152C42"/>
+<text x="1134" y="545" font-size="22" fill="#152C42" font-weight="700" text-anchor="end">13.73%</text>
+<rect x="36.000" y="602.00" width="1104.000" height="1" fill="#CDDBE4"/>
+<text x="38" y="636" font-size="16" fill="#455E73" font-weight="400" text-anchor="start">Each bar spans 0–100%. Black marks show 95% intervals from 2,048 resamples of 410 conversations.</text>
+<text x="38" y="668" font-size="16" fill="#455E73" font-weight="400" text-anchor="start">Both models select the lowest token ID in a tie. A changed ID can still be one of the original joint winners.</text>
+<text x="38" y="707" font-size="17" fill="#152C42" font-weight="700" text-anchor="start">These are next-token disagreements under a fixed history. They do not measure answer accuracy.</text>
+</g>
+</svg>

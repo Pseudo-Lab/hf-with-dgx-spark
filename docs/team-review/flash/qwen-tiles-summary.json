@@ -1,0 +1,472 @@
+{
+  "verified": "d221036245003e96cb24f2e735b1a99ed50854c98198da4dcafd13ba3214a9d4",
+  "all": {
+    "n": 50,
+    "elements": 36823040,
+    "sdpa_max_relative": 0.0018095556750042676,
+    "methods": {
+      "dao_full": {
+        "identical": 4,
+        "errors": 3703545,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.0625,
+        "max_relative": 0.0018228434686598366,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_64x64": {
+        "identical": 4,
+        "errors": 3703545,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.0625,
+        "max_relative": 0.0018228434686598366,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_128x32": {
+        "identical": 1,
+        "errors": 3993728,
+        "different_modes": 0,
+        "different_dao": 836860,
+        "max_error": 0.125,
+        "max_relative": 0.001827019638871478,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_64x32": {
+        "identical": 1,
+        "errors": 3993728,
+        "different_modes": 0,
+        "different_dao": 836860,
+        "max_error": 0.125,
+        "max_relative": 0.001827019638871478,
+        "max_lse": 1.0071499609409784e-05
+      }
+    },
+    "pairs": {
+      "dao_vs_64": {
+        "y": 50,
+        "lse": 50
+      },
+      "height": {
+        "y": 50,
+        "lse": 50
+      },
+      "width": {
+        "y": 1,
+        "lse": 12
+      }
+    }
+  },
+  "prefill": {
+    "n": 20,
+    "elements": 36700160,
+    "sdpa_max_relative": 0.0017742832478448568,
+    "methods": {
+      "dao_full": {
+        "identical": 0,
+        "errors": 3693032,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.0625,
+        "max_relative": 0.0017744401668733979,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_64x64": {
+        "identical": 0,
+        "errors": 3693032,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.0625,
+        "max_relative": 0.0017744401668733979,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_128x32": {
+        "identical": 0,
+        "errors": 3980154,
+        "different_modes": 0,
+        "different_dao": 832053,
+        "max_error": 0.125,
+        "max_relative": 0.0017719706025454854,
+        "max_lse": 1.0071499609409784e-05
+      },
+      "tile_64x32": {
+        "identical": 0,
+        "errors": 3980154,
+        "different_modes": 0,
+        "different_dao": 832053,
+        "max_error": 0.125,
+        "max_relative": 0.0017719706025454854,
+        "max_lse": 1.0071499609409784e-05
+      }
+    },
+    "pairs": {
+      "dao_vs_64": {
+        "y": 20,
+        "lse": 20
+      },
+      "height": {
+        "y": 20,
+        "lse": 20
+      },
+      "width": {
+        "y": 0,
+        "lse": 0
+      }
+    }
+  },
+  "decode": {
+    "n": 30,
+    "elements": 122880,
+    "sdpa_max_relative": 0.0018095556750042676,
+    "methods": {
+      "dao_full": {
+        "identical": 4,
+        "errors": 10513,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.015625,
+        "max_relative": 0.0018228434686598366,
+        "max_lse": 6.905813080493317e-06
+      },
+      "tile_64x64": {
+        "identical": 4,
+        "errors": 10513,
+        "different_modes": 0,
+        "different_dao": 0,
+        "max_error": 0.015625,
+        "max_relative": 0.0018228434686598366,
+        "max_lse": 6.905813080493317e-06
+      },
+      "tile_128x32": {
+        "identical": 1,
+        "errors": 13574,
+        "different_modes": 0,
+        "different_dao": 4807,
+        "max_error": 0.015625,
+        "max_relative": 0.001827019638871478,
+        "max_lse": 6.905813080493317e-06
+      },
+      "tile_64x32": {
+        "identical": 1,
+        "errors": 13574,
+        "different_modes": 0,
+        "different_dao": 4807,
+        "max_error": 0.015625,
+        "max_relative": 0.001827019638871478,
+        "max_lse": 6.905813080493317e-06
+      }
+    },
+    "pairs": {
+      "dao_vs_64": {
+        "y": 30,
+        "lse": 30
+      },
+      "height": {
+        "y": 30,
+        "lse": 30
+      },
+      "width": {
+        "y": 1,
+        "lse": 12
+      }
+    }
+  },
+  "compact_same": 20,
+  "compact_changed": 949,
+  "by_case": {
+    "short": {
+      "prefill": {
+        "n": 10,
+        "elements": 2007040,
+        "sdpa_max_relative": 0.0017742832478448568,
+        "methods": {
+          "dao_full": {
+            "identical": 0,
+            "errors": 605,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0017744401668733979,
+            "max_lse": 9.154086001217365e-06
+          },
+          "tile_64x64": {
+            "identical": 0,
+            "errors": 605,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0017744401668733979,
+            "max_lse": 9.154086001217365e-06
+          },
+          "tile_128x32": {
+            "identical": 0,
+            "errors": 47046,
+            "different_modes": 0,
+            "different_dao": 46547,
+            "max_error": 0.03125,
+            "max_relative": 0.0017719706025454854,
+            "max_lse": 9.154086001217365e-06
+          },
+          "tile_64x32": {
+            "identical": 0,
+            "errors": 47046,
+            "different_modes": 0,
+            "different_dao": 46547,
+            "max_error": 0.03125,
+            "max_relative": 0.0017719706025454854,
+            "max_lse": 9.154086001217365e-06
+          }
+        },
+        "pairs": {
+          "dao_vs_64": {
+            "y": 10,
+            "lse": 10
+          },
+          "height": {
+            "y": 10,
+            "lse": 10
+          },
+          "width": {
+            "y": 0,
+            "lse": 0
+          }
+        }
+      },
+      "decode": {
+        "n": 10,
+        "elements": 40960,
+        "sdpa_max_relative": 0.0018015273150785427,
+        "methods": {
+          "dao_full": {
+            "identical": 4,
+            "errors": 8,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0018015872132648252,
+            "max_lse": 5.03331931156481e-06
+          },
+          "tile_64x64": {
+            "identical": 4,
+            "errors": 8,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0018015872132648252,
+            "max_lse": 5.03331931156481e-06
+          },
+          "tile_128x32": {
+            "identical": 1,
+            "errors": 2593,
+            "different_modes": 0,
+            "different_dao": 2593,
+            "max_error": 0.015625,
+            "max_relative": 0.0017736189191387504,
+            "max_lse": 5.03331931156481e-06
+          },
+          "tile_64x32": {
+            "identical": 1,
+            "errors": 2593,
+            "different_modes": 0,
+            "different_dao": 2593,
+            "max_error": 0.015625,
+            "max_relative": 0.0017736189191387504,
+            "max_lse": 5.03331931156481e-06
+          }
+        },
+        "pairs": {
+          "dao_vs_64": {
+            "y": 10,
+            "lse": 10
+          },
+          "height": {
+            "y": 10,
+            "lse": 10
+          },
+          "width": {
+            "y": 0,
+            "lse": 4
+          }
+        }
+      }
+    },
+    "code": {
+      "prefill": {
+        "n": 10,
+        "elements": 34693120,
+        "sdpa_max_relative": 0.0017654402865328763,
+        "methods": {
+          "dao_full": {
+            "identical": 0,
+            "errors": 3692427,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.0625,
+            "max_relative": 0.0017663397520723005,
+            "max_lse": 1.0071499609409784e-05
+          },
+          "tile_64x64": {
+            "identical": 0,
+            "errors": 3692427,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.0625,
+            "max_relative": 0.0017663397520723005,
+            "max_lse": 1.0071499609409784e-05
+          },
+          "tile_128x32": {
+            "identical": 0,
+            "errors": 3933108,
+            "different_modes": 0,
+            "different_dao": 785506,
+            "max_error": 0.125,
+            "max_relative": 0.0017660150930487912,
+            "max_lse": 1.0071499609409784e-05
+          },
+          "tile_64x32": {
+            "identical": 0,
+            "errors": 3933108,
+            "different_modes": 0,
+            "different_dao": 785506,
+            "max_error": 0.125,
+            "max_relative": 0.0017660150930487912,
+            "max_lse": 1.0071499609409784e-05
+          }
+        },
+        "pairs": {
+          "dao_vs_64": {
+            "y": 10,
+            "lse": 10
+          },
+          "height": {
+            "y": 10,
+            "lse": 10
+          },
+          "width": {
+            "y": 0,
+            "lse": 0
+          }
+        }
+      },
+      "decode": {
+        "n": 10,
+        "elements": 40960,
+        "sdpa_max_relative": 0.0018095556750042676,
+        "methods": {
+          "dao_full": {
+            "identical": 0,
+            "errors": 5400,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0018228434686598366,
+            "max_lse": 4.40859989225828e-06
+          },
+          "tile_64x64": {
+            "identical": 0,
+            "errors": 5400,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.0018228434686598366,
+            "max_lse": 4.40859989225828e-06
+          },
+          "tile_128x32": {
+            "identical": 0,
+            "errors": 5859,
+            "different_modes": 0,
+            "different_dao": 1347,
+            "max_error": 0.015625,
+            "max_relative": 0.001827019638871478,
+            "max_lse": 4.40859989225828e-06
+          },
+          "tile_64x32": {
+            "identical": 0,
+            "errors": 5859,
+            "different_modes": 0,
+            "different_dao": 1347,
+            "max_error": 0.015625,
+            "max_relative": 0.001827019638871478,
+            "max_lse": 4.40859989225828e-06
+          }
+        },
+        "pairs": {
+          "dao_vs_64": {
+            "y": 10,
+            "lse": 10
+          },
+          "height": {
+            "y": 10,
+            "lse": 10
+          },
+          "width": {
+            "y": 1,
+            "lse": 4
+          }
+        }
+      }
+    },
+    "extended": {
+      "prefill": {
+        "n": 0
+      },
+      "decode": {
+        "n": 10,
+        "elements": 40960,
+        "sdpa_max_relative": 0.0017660750845216705,
+        "methods": {
+          "dao_full": {
+            "identical": 0,
+            "errors": 5105,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.001748902625189545,
+            "max_lse": 6.905813080493317e-06
+          },
+          "tile_64x64": {
+            "identical": 0,
+            "errors": 5105,
+            "different_modes": 0,
+            "different_dao": 0,
+            "max_error": 0.015625,
+            "max_relative": 0.001748902625189545,
+            "max_lse": 6.905813080493317e-06
+          },
+          "tile_128x32": {
+            "identical": 0,
+            "errors": 5122,
+            "different_modes": 0,
+            "different_dao": 867,
+            "max_error": 0.015625,
+            "max_relative": 0.0017524848348186115,
+            "max_lse": 6.905813080493317e-06
+          },
+          "tile_64x32": {
+            "identical": 0,
+            "errors": 5122,
+            "different_modes": 0,
+            "different_dao": 867,
+            "max_error": 0.015625,
+            "max_relative": 0.0017524848348186115,
+            "max_lse": 6.905813080493317e-06
+          }
+        },
+        "pairs": {
+          "dao_vs_64": {
+            "y": 10,
+            "lse": 10
+          },
+          "height": {
+            "y": 10,
+            "lse": 10
+          },
+          "width": {
+            "y": 0,
+            "lse": 4
+          }
+        }
+      }
+    }
+  }
+}

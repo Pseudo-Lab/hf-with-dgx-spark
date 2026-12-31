@@ -1,0 +1,128 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "kernel": {
+    "kernel-builder": {
+      "version": "0.19.1",
+      "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+      "dirty": false
+    },
+    "kernel": {
+      "commit": "e212d5ea200ca54975d8227c65771bcf476144d8",
+      "dirty": false
+    }
+  },
+  "generation_sha256": "5611a20dfc16c774d4af1a786d24e57c1a0c5d658dcd666c73839fd3705c095b",
+  "prefix_matches": {
+    "short": {
+      "baseline": true,
+      "triton": true
+    },
+    "code": {
+      "baseline": true,
+      "triton": true
+    }
+  },
+  "kmmlu": {
+    "dataset": "HAERAE-HUB/KMMLU",
+    "revision": "d61b3f19e552c576bf5960dd24289763edc36a88",
+    "first_token": {
+      "n": 250,
+      "baseline": 147,
+      "triton": 145,
+      "lost": 5,
+      "gained": 3
+    },
+    "first_token_exact_p": 0.7265625,
+    "by_subject": {
+      "Computer-Science": {
+        "n": 50,
+        "baseline": 43,
+        "triton": 42,
+        "lost": 1,
+        "gained": 0
+      },
+      "Education": {
+        "n": 50,
+        "baseline": 36,
+        "triton": 36,
+        "lost": 1,
+        "gained": 1
+      },
+      "Information-Technology": {
+        "n": 50,
+        "baseline": 40,
+        "triton": 40,
+        "lost": 0,
+        "gained": 0
+      },
+      "korean-history": {
+        "n": 50,
+        "baseline": 22,
+        "triton": 20,
+        "lost": 3,
+        "gained": 1
+      },
+      "math": {
+        "n": 50,
+        "baseline": 6,
+        "triton": 7,
+        "lost": 0,
+        "gained": 1
+      }
+    },
+    "restricted_to_letters": {
+      "n": 250,
+      "baseline": 164,
+      "triton": 161,
+      "lost": 9,
+      "gained": 6
+    },
+    "restricted_exact_p": 0.60723876953125,
+    "different_answers": 21,
+    "invalid": {
+      "baseline": 41,
+      "triton": 41
+    }
+  },
+  "json": {
+    "overall": {
+      "n": 32,
+      "baseline": 21,
+      "triton": 20,
+      "lost": 1,
+      "gained": 0
+    },
+    "by_task": {
+      "filter": {
+        "n": 8,
+        "baseline": 5,
+        "triton": 5,
+        "lost": 0,
+        "gained": 0
+      },
+      "packing": {
+        "n": 8,
+        "baseline": 4,
+        "triton": 4,
+        "lost": 0,
+        "gained": 0
+      },
+      "ranking": {
+        "n": 8,
+        "baseline": 4,
+        "triton": 3,
+        "lost": 1,
+        "gained": 0
+      },
+      "trace": {
+        "n": 8,
+        "baseline": 8,
+        "triton": 8,
+        "lost": 0,
+        "gained": 0
+      }
+    },
+    "different_text": 5
+  }
+}

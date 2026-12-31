@@ -1,0 +1,63 @@
+{
+  "case": "bench",
+  "turn": 3,
+  "chrome": "159.0.8154.58",
+  "source": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+  "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": false,
+    "persist": false,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "choose": true,
+    "hold": false,
+    "fallback": false,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "delete": "control-timeout",
+    "persist": "control-timeout",
+    "hold": "base",
+    "fallback": "control-timeout"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 955,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "c30e2b2a54c371fa83e09c228367cdbafa1f9897bf262146a365f607493fe376"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1133,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "9d53be13d54ef75e95489bf80fc438c5ce6aec67295a9864180a879e49a064b1"
+    }
+  },
+  "feedback": [
+    "가운데 행만 삭제하고 나머지 두 건을 재계산",
+    "추가한 항목과 삭제 결과를 새로고침 뒤 복원",
+    "필터로 숨겨도 기준 유지 및 새로고침 복원",
+    "기준 실험 삭제 후 가장 먼저 추가한 남은 실험으로 전환"
+  ],
+  "eval_ns": 13429501127
+}

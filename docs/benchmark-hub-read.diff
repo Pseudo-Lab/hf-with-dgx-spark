@@ -1,0 +1,51 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark_results.py
++++ b/kernels/src/kernels/_internals/cli/benchmark_results.py
+@@ -262,6 +262,10 @@
+         return None
+     try:
+         if kind == "json":
++            # Hub rows use a JSON string for dataset compatibility. Decode
++            # exactly one level and require the same object as in local files.
++            if isinstance(value, str):
++                value = json.loads(value)
+             if not isinstance(value, dict):
+                 raise TypeError(f"expected a dict, got {type(value).__name__}")
+             # E.g. `torch.float16` becomes "float16".
+--- a/kernels/tests/test_cli_benchmark_hub.py
++++ b/kernels/tests/test_cli_benchmark_hub.py
+@@ -130,3 +130,35 @@
+     ds = datasets.load_dataset(str(tmp_path), split="train", cache_dir=str(tmp_path / "cache"))
+     assert ds.num_rows == 2 and list(ds.features) == list(FIELDS)
+     assert sorted(ds["device_samples_ms"], key=bool) == [None, [0.5]]
++
++
++def test_read_hub_records_with_local_rows(tmp_path):
++    from kernels._internals.cli.benchmark_results import read_records, write_records
++
++    # Hub files store these two fields as JSON strings for the dataset viewer.
++    records = [
++        _record(params={"dims": [1, 2], "label": "작은 입력", "nested": {"v": True}}, hardware={"sm": "12.1"}),
++        _record(params={}, hardware=None),
++        _record(),
++    ]
++    local = tmp_path / "local.jsonl"
++    write_records(local, records)
++    expected = read_records(local)
++    hub = tmp_path / "hub.jsonl"
++    hub.write_bytes(records_to_jsonl(records))
++    assert read_records(hub) == expected
++
++    mixed = tmp_path / "mixed.jsonl"
++    mixed.write_bytes(local.read_bytes() + hub.read_bytes())
++    assert read_records(mixed) == expected * 2
++
++
++@pytest.mark.parametrize("field", ["params", "hardware"])
++@pytest.mark.parametrize("bad", ["{", "null", "[]", "1", "true", json.dumps("{}")])
++def test_read_hub_records_reject_non_object(tmp_path, field, bad):
++    from kernels._internals.cli.benchmark_results import read_records
++
++    path = tmp_path / "bad.jsonl"
++    path.write_text(json.dumps(_record()) + "\n" + json.dumps(_record(**{field: bad})) + "\n")
++    with pytest.raises(ValueError, match=rf"bad\.jsonl:2: invalid value for {field}"):
++        read_records(path)

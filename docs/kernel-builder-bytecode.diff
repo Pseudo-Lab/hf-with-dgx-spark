@@ -1,0 +1,55 @@
+--- a/kernel-builder/src/upload.rs
++++ b/kernel-builder/src/upload.rs
+@@ -930,8 +930,10 @@
+ fn walk_files(dir: &Path) -> impl Iterator<Item = PathBuf> {
+     WalkDir::new(dir)
+         .into_iter()
++        // Match the files ignored by variant hashing and Hub downloads.
++        .filter_entry(|e| e.file_name() != "__pycache__")
+         .filter_map(|e| e.ok())
+-        .filter(|e| e.file_type().is_file())
++        .filter(|e| e.file_type().is_file() && e.path().extension().is_none_or(|ext| ext != "pyc"))
+         .map(|e| e.into_path())
+ }
+
+@@ -1257,6 +1259,40 @@
+     }
+
+     #[test]
++    fn test_collect_build_commit_ops_excludes_python_bytecode() {
++        let temp_dir = tempfile::tempdir().unwrap();
++        let build = temp_dir.path();
++        let variant = build.join("torch-cuda");
++        let pkg = variant.join("pkg");
++        let cache = pkg.join("__pycache__");
++        fs::create_dir_all(&cache).unwrap();
++        fs::write(pkg.join("kernel.py"), "").unwrap();
++        fs::write(pkg.join("kernel.pyc.txt"), "").unwrap();
++        fs::write(variant.join("metadata.json"), "{}").unwrap();
++        fs::write(variant.join("kernel.pyc"), "").unwrap();
++        fs::write(cache.join("kernel.cpython-312.pyc"), "").unwrap();
++        fs::write(cache.join("other"), "").unwrap();
++
++        let mut ops = vec![];
++        collect_build_commit_ops(build, &[variant], &BTreeSet::new(), &mut ops).unwrap();
++        let paths: Vec<_> = ops
++            .iter()
++            .filter_map(|op| match op {
++                CommitOperation::Add { path_in_repo, .. } => Some(path_in_repo.as_str()),
++                _ => None,
++            })
++            .collect();
++        assert_eq!(
++            paths,
++            [
++                "build/torch-cuda/metadata.json",
++                "build/torch-cuda/pkg/kernel.py",
++                "build/torch-cuda/pkg/kernel.pyc.txt",
++            ]
++        );
++    }
++
++    #[test]
+     fn test_collect_build_commit_ops_deletes_stale() {
+         let temp_dir = tempfile::tempdir().unwrap();
+         let build_dir = temp_dir.path();

@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 796" width="1180" height="796" role="img" aria-labelledby="title desc">
+<title id="title">DGX Spark에서 Qwen 4를 HTTP로 호출한 결과</title>
+<desc id="desc">행마다 입력과 동시 요청 수가 같다. 열마다 모든 행이 같은 축을 쓰며 수치는 아래 표에도 있다. 각 서버의 가중치와 출력이 다르다.</desc>
+<rect width="1180" height="796" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<text x="32" y="48" font-size="30" font-weight="700" fill="#162840" text-anchor="start">DGX Spark   /   Qwen 4 • 128토큰 생성</text>
+<text x="1148" y="45" font-size="18" font-weight="500" fill="#445571" text-anchor="end">동일한 입력  ·  캐시 재사용 없음</text>
+<rect x="32" y="79" width="18.00" height="13" fill="#586780"/>
+<text x="60" y="93" font-size="19" font-weight="600" fill="#586780" text-anchor="start">LocalAI 개발판</text>
+<rect x="285" y="79" width="18.00" height="13" fill="#00745D"/>
+<text x="313" y="93" font-size="19" font-weight="600" fill="#00745D" text-anchor="start">KREW BF16 무손실</text>
+<rect x="570" y="79" width="18.00" height="13" fill="#2E52C5"/>
+<text x="598" y="93" font-size="19" font-weight="600" fill="#2E52C5" text-anchor="start">KREW W3</text>
+<text x="1148" y="93" font-size="18" font-weight="500" fill="#445571" text-anchor="end">6회 중앙값</text>
+<text x="32" y="143" font-size="19" font-weight="700" fill="#162840" text-anchor="start">동시 요청</text>
+<text x="32" y="167" font-size="16" font-weight="400" fill="#445571" text-anchor="start">입력 길이</text>
+<rect x="24" y="184" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="231" font-size="21" font-weight="700" fill="#162840" text-anchor="start">1개</text>
+<text x="32" y="258" font-size="17" font-weight="400" fill="#445571" text-anchor="start">512토큰</text>
+<rect x="24" y="289" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="336" font-size="21" font-weight="700" fill="#162840" text-anchor="start">4개</text>
+<text x="32" y="363" font-size="17" font-weight="400" fill="#445571" text-anchor="start">512토큰</text>
+<rect x="24" y="394" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="441" font-size="21" font-weight="700" fill="#162840" text-anchor="start">8개</text>
+<text x="32" y="468" font-size="17" font-weight="400" fill="#445571" text-anchor="start">512토큰</text>
+<rect x="24" y="499" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="546" font-size="21" font-weight="700" fill="#162840" text-anchor="start">1개</text>
+<text x="32" y="573" font-size="17" font-weight="400" fill="#445571" text-anchor="start">4,096토큰</text>
+<rect x="24" y="604" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="651" font-size="21" font-weight="700" fill="#162840" text-anchor="start">1개</text>
+<text x="32" y="678" font-size="17" font-weight="400" fill="#445571" text-anchor="start">16,384토큰</text>
+<text x="190" y="143" font-size="19" font-weight="700" fill="#162840" text-anchor="start">입력 포함 합계</text>
+<text x="190" y="167" font-size="16" font-weight="500" fill="#445571" text-anchor="start">토큰/초 ↑</text>
+<rect x="190" y="204" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="204" width="77.50" height="12" fill="#586780"/>
+<text x="493" y="217" font-size="17" font-weight="600" fill="#586780" text-anchor="end">70.84</text>
+<rect x="190" y="231" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="231" width="73.88" height="12" fill="#00745D"/>
+<text x="493" y="244" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">67.54</text>
+<rect x="190" y="258" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="258" width="121.49" height="12" fill="#2E52C5"/>
+<text x="493" y="271" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">111.06</text>
+<rect x="190" y="309" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="309" width="134.45" height="12" fill="#586780"/>
+<text x="493" y="322" font-size="17" font-weight="600" fill="#586780" text-anchor="end">122.90</text>
+<rect x="190" y="336" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="336" width="89.77" height="12" fill="#00745D"/>
+<text x="493" y="349" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">82.06</text>
+<rect x="190" y="363" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="363" width="151.26" height="12" fill="#2E52C5"/>
+<text x="493" y="376" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">138.26</text>
+<rect x="190" y="414" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="414" width="161.50" height="12" fill="#586780"/>
+<text x="493" y="427" font-size="17" font-weight="600" fill="#586780" text-anchor="end">147.63</text>
+<rect x="190" y="441" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="441" width="122.24" height="12" fill="#00745D"/>
+<text x="493" y="454" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">111.74</text>
+<rect x="190" y="468" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="468" width="209.00" height="12" fill="#2E52C5"/>
+<text x="493" y="481" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">191.05</text>
+<rect x="190" y="519" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="519" width="39.98" height="12" fill="#586780"/>
+<text x="493" y="532" font-size="17" font-weight="600" fill="#586780" text-anchor="end">36.55</text>
+<rect x="190" y="546" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="546" width="40.93" height="12" fill="#00745D"/>
+<text x="493" y="559" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">37.42</text>
+<rect x="190" y="573" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="573" width="62.67" height="12" fill="#2E52C5"/>
+<text x="493" y="586" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">57.29</text>
+<rect x="190" y="624" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="624" width="15.57" height="12" fill="#586780"/>
+<text x="493" y="637" font-size="17" font-weight="600" fill="#586780" text-anchor="end">14.23</text>
+<rect x="190" y="651" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="651" width="19.08" height="12" fill="#00745D"/>
+<text x="493" y="664" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">17.44</text>
+<rect x="190" y="678" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="190" y="678" width="22.58" height="12" fill="#2E52C5"/>
+<text x="493" y="691" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">20.64</text>
+<text x="514" y="143" font-size="19" font-weight="700" fill="#162840" text-anchor="start">요청당 디코딩</text>
+<text x="514" y="167" font-size="16" font-weight="500" fill="#445571" text-anchor="start">토큰/초 ↑</text>
+<rect x="514" y="204" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="204" width="131.36" height="12" fill="#586780"/>
+<text x="817" y="217" font-size="17" font-weight="600" fill="#586780" text-anchor="end">88.36</text>
+<rect x="514" y="231" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="231" width="121.94" height="12" fill="#00745D"/>
+<text x="817" y="244" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">82.02</text>
+<rect x="514" y="258" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="258" width="200.12" height="12" fill="#2E52C5"/>
+<text x="817" y="271" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">134.61</text>
+<rect x="514" y="309" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="309" width="63.03" height="12" fill="#586780"/>
+<text x="817" y="322" font-size="17" font-weight="600" fill="#586780" text-anchor="end">42.40</text>
+<rect x="514" y="336" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="336" width="35.71" height="12" fill="#00745D"/>
+<text x="817" y="349" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">24.02</text>
+<rect x="514" y="363" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="363" width="63.06" height="12" fill="#2E52C5"/>
+<text x="817" y="376" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">42.41</text>
+<rect x="514" y="414" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="414" width="45.14" height="12" fill="#586780"/>
+<text x="817" y="427" font-size="17" font-weight="600" fill="#586780" text-anchor="end">30.36</text>
+<rect x="514" y="441" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="441" width="24.58" height="12" fill="#00745D"/>
+<text x="817" y="454" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">16.54</text>
+<rect x="514" y="468" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="468" width="44.36" height="12" fill="#2E52C5"/>
+<text x="817" y="481" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">29.84</text>
+<rect x="514" y="519" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="519" width="117.33" height="12" fill="#586780"/>
+<text x="817" y="532" font-size="17" font-weight="600" fill="#586780" text-anchor="end">78.93</text>
+<rect x="514" y="546" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="546" width="94.52" height="12" fill="#00745D"/>
+<text x="817" y="559" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">63.58</text>
+<rect x="514" y="573" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="573" width="209.00" height="12" fill="#2E52C5"/>
+<text x="817" y="586" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">140.59</text>
+<rect x="514" y="624" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="624" width="118.52" height="12" fill="#586780"/>
+<text x="817" y="637" font-size="17" font-weight="600" fill="#586780" text-anchor="end">79.72</text>
+<rect x="514" y="651" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="651" width="101.26" height="12" fill="#00745D"/>
+<text x="817" y="664" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">68.11</text>
+<rect x="514" y="678" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="514" y="678" width="180.06" height="12" fill="#2E52C5"/>
+<text x="817" y="691" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">121.12</text>
+<text x="838" y="143" font-size="19" font-weight="700" fill="#162840" text-anchor="start">첫 텍스트</text>
+<text x="838" y="167" font-size="16" font-weight="500" fill="#445571" text-anchor="start">ms ↓</text>
+<rect x="838" y="204" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="204" width="10.37" height="12" fill="#586780"/>
+<text x="1141" y="217" font-size="17" font-weight="600" fill="#586780" text-anchor="end">369.39</text>
+<rect x="838" y="231" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="231" width="9.61" height="12" fill="#00745D"/>
+<text x="1141" y="244" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">342.27</text>
+<rect x="838" y="258" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="258" width="5.86" height="12" fill="#2E52C5"/>
+<text x="1141" y="271" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">208.61</text>
+<rect x="838" y="309" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="309" width="32.37" height="12" fill="#586780"/>
+<text x="1141" y="322" font-size="17" font-weight="600" fill="#586780" text-anchor="end">1,152.80</text>
+<rect x="838" y="336" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="336" width="27.21" height="12" fill="#00745D"/>
+<text x="1141" y="349" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">969.07</text>
+<rect x="838" y="363" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="363" width="19.90" height="12" fill="#2E52C5"/>
+<text x="1141" y="376" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">708.52</text>
+<rect x="838" y="414" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="414" width="66.70" height="12" fill="#586780"/>
+<text x="1141" y="427" font-size="17" font-weight="600" fill="#586780" text-anchor="end">2,375.00</text>
+<rect x="838" y="441" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="441" width="40.40" height="12" fill="#00745D"/>
+<text x="1141" y="454" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">1,438.52</text>
+<rect x="838" y="468" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="468" width="29.90" height="12" fill="#2E52C5"/>
+<text x="1141" y="481" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">1,064.70</text>
+<rect x="838" y="519" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="519" width="52.95" height="12" fill="#586780"/>
+<text x="1141" y="532" font-size="17" font-weight="600" fill="#586780" text-anchor="end">1,885.60</text>
+<rect x="838" y="546" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="546" width="39.93" height="12" fill="#00745D"/>
+<text x="1141" y="559" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">1,421.82</text>
+<rect x="838" y="573" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="573" width="37.42" height="12" fill="#2E52C5"/>
+<text x="1141" y="586" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">1,332.31</text>
+<rect x="838" y="624" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="624" width="209.00" height="12" fill="#586780"/>
+<text x="1141" y="637" font-size="17" font-weight="600" fill="#586780" text-anchor="end">7,442.18</text>
+<rect x="838" y="651" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="651" width="153.58" height="12" fill="#00745D"/>
+<text x="1141" y="664" font-size="17" font-weight="600" fill="#00745D" text-anchor="end">5,468.87</text>
+<rect x="838" y="678" width="209.00" height="12" fill="#EDF1F6"/>
+<rect x="838" y="678" width="144.78" height="12" fill="#2E52C5"/>
+<text x="1141" y="691" font-size="17" font-weight="600" fill="#2E52C5" text-anchor="end">5,155.30</text>
+<rect x="24" y="709" width="1132.00" height="1" fill="#D4DDE8"/>
+<text x="32" y="746" font-size="17" font-weight="500" fill="#354962" text-anchor="start">LocalAI는 APEX 공개 기록이다. KREW의 두 경로는 같은 GB10 한 대에서 각각 측정했다.</text>
+<text x="32" y="775" font-size="16" font-weight="400" fill="#445571" text-anchor="start">막대는 지표별로 0부터 전체 최댓값까지 같은 축을 쓴다. 가중치와 생성 문장이 달라 속도만 비교한다.</text>
+</g>
+</svg>

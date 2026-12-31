@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1126" viewBox="0 0 1120 1126" role="img" aria-labelledby="title desc">
+<title id="title">Qwen 4에서 제안과 검증 방식을 바꿀 때의 디코딩 처리량 변화</title>
+<desc id="desc">각 행은 별도 실험이다. 각 칸에 같은 실험 안에서 비교한 두 속도와 변화율을 적었다. 영점 왼쪽은 감소, 오른쪽은 증가다. 문항마다 차이가 크다.</desc>
+<rect width="1120" height="1126" fill="#fff"/>
+<g font-family="Noto Sans CJK KR,Malgun Gothic,Apple SD Gothic Neo,sans-serif">
+<text x="30" y="44" text-anchor="start" font-size="27" font-weight="700" fill="#102b44">제안과 검증 방식을 바꿨을 때 문항별 디코딩 속도</text>
+<text x="1090" y="42" text-anchor="end" font-size="16" font-weight="700" fill="#456078">GB10   /   Qwen4-35B-A3B</text>
+<text x="31" y="75" text-anchor="start" font-size="16" font-weight="400" fill="#456078">같은 행의 두 방식을 같은 프로세스에서 비교했습니다. 각 칸은 속도 중앙값의 변화율과 전후 처리량(토큰/초)입니다.</text>
+<path d="M28 96H1092" stroke="#d4dee6" />
+<text x="32" y="132" text-anchor="start" font-size="17" font-weight="700" fill="#102b44">비교한 두 방식</text>
+<text x="366" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#102b44">코드</text>
+<text x="366" y="148" text-anchor="middle" font-size="14" font-weight="400" fill="#456078">400토큰</text>
+<text x="572" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#102b44">산문</text>
+<text x="572" y="148" text-anchor="middle" font-size="14" font-weight="400" fill="#456078">400토큰</text>
+<text x="778" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#102b44">한국어 표</text>
+<text x="778" y="148" text-anchor="middle" font-size="14" font-weight="400" fill="#456078">256토큰</text>
+<text x="984" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#102b44">한국어 설명</text>
+<text x="984" y="148" text-anchor="middle" font-size="14" font-weight="400" fill="#456078">256토큰</text>
+<rect x="28" y="162" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="198" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">반복 구간 재사용</text>
+<text x="42" y="225" text-anchor="start" font-size="15" font-weight="400" fill="#456078">MTP 7 → 짧은 반복 7</text>
+<text x="366" y="190" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+5.75%</text>
+<text x="366" y="214" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">131.60 → 139.17</text>
+<path d="M287 230h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 230h11.357" stroke="#006b62" stroke-width="7"/>
+<path d="M366 223v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="190" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.07%</text>
+<text x="572" y="214" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">77.09 → 77.04</text>
+<path d="M493 230h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 230h-0.129" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 223v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="190" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.91%</text>
+<text x="778" y="214" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">128.55 → 131.01</text>
+<path d="M699 230h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 230h3.781" stroke="#006b62" stroke-width="7"/>
+<path d="M778 223v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="190" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.04%</text>
+<text x="984" y="214" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.75 → 70.78</text>
+<path d="M905 230h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 230h0.079" stroke="#006b62" stroke-width="7"/>
+<path d="M984 223v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="42" y="287" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">제안 길이 확대</text>
+<text x="42" y="314" text-anchor="start" font-size="15" font-weight="400" fill="#456078">짧은 반복 7 → 긴 반복 15</text>
+<text x="366" y="279" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+26.63%</text>
+<text x="366" y="303" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">139.41 → 176.53</text>
+<path d="M287 319h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 319h52.588" stroke="#006b62" stroke-width="7"/>
+<path d="M366 312v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="279" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.09%</text>
+<text x="572" y="303" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">77.54 → 77.60</text>
+<path d="M493 319h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 319h0.175" stroke="#006b62" stroke-width="7"/>
+<path d="M572 312v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="279" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.09%</text>
+<text x="778" y="303" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">131.72 → 131.84</text>
+<path d="M699 319h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 319h0.187" stroke="#006b62" stroke-width="7"/>
+<path d="M778 312v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="279" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.04%</text>
+<text x="984" y="303" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">71.10 → 71.13</text>
+<path d="M905 319h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 319h0.083" stroke="#006b62" stroke-width="7"/>
+<path d="M984 312v14" stroke="#526b7d" stroke-width="1.5"/>
+<rect x="28" y="340" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="376" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">숫자 필드 연장</text>
+<text x="42" y="403" text-anchor="start" font-size="15" font-weight="400" fill="#456078">긴 반복 15 → 숫자 연장 15</text>
+<text x="366" y="368" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+4.85%</text>
+<text x="366" y="392" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">175.93 → 184.47</text>
+<path d="M287 408h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 408h9.587" stroke="#006b62" stroke-width="7"/>
+<path d="M366 401v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="368" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.58%</text>
+<text x="572" y="392" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">77.27 → 76.82</text>
+<path d="M493 408h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 408h-1.138" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 401v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="368" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+35.16%</text>
+<text x="778" y="392" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">131.36 → 177.55</text>
+<path d="M699 408h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 408h69.449" stroke="#006b62" stroke-width="7"/>
+<path d="M778 401v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="368" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.21%</text>
+<text x="984" y="392" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.69 → 70.84</text>
+<path d="M905 408h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 408h0.422" stroke="#006b62" stroke-width="7"/>
+<path d="M984 401v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="42" y="465" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">두 블록 검증</text>
+<text x="42" y="492" text-anchor="start" font-size="15" font-weight="400" fill="#456078">숫자 연장 15 → 최대 31</text>
+<text x="366" y="457" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+11.60%</text>
+<text x="366" y="481" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">182.97 → 204.20</text>
+<path d="M287 497h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 497h22.916" stroke="#006b62" stroke-width="7"/>
+<path d="M366 490v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="457" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-1.59%</text>
+<text x="572" y="481" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.76 → 75.54</text>
+<path d="M493 497h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 497h-3.137" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 490v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="457" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+10.74%</text>
+<text x="778" y="481" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">177.21 → 196.24</text>
+<path d="M699 497h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 497h21.204" stroke="#006b62" stroke-width="7"/>
+<path d="M778 490v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="457" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.40%</text>
+<text x="984" y="481" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.77 → 70.48</text>
+<path d="M905 497h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 497h-0.793" stroke="#a9341b" stroke-width="7"/>
+<path d="M984 490v14" stroke="#526b7d" stroke-width="1.5"/>
+<rect x="28" y="518" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="554" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">네 블록 검증</text>
+<text x="42" y="581" text-anchor="start" font-size="15" font-weight="400" fill="#456078">최대 31 → 최대 63</text>
+<text x="366" y="546" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+9.42%</text>
+<text x="366" y="570" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">207.28 → 226.81</text>
+<path d="M287 586h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 586h18.612" stroke="#006b62" stroke-width="7"/>
+<path d="M366 579v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="546" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.03%</text>
+<text x="572" y="570" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">77.21 → 77.24</text>
+<path d="M493 586h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 586h0.062" stroke="#006b62" stroke-width="7"/>
+<path d="M572 579v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="546" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+6.11%</text>
+<text x="778" y="570" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">198.94 → 211.09</text>
+<path d="M699 586h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 586h12.063" stroke="#006b62" stroke-width="7"/>
+<path d="M778 579v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="546" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.26%</text>
+<text x="984" y="570" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">71.21 → 71.03</text>
+<path d="M905 586h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 586h-0.508" stroke="#a9341b" stroke-width="7"/>
+<path d="M984 579v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="42" y="643" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">전문가 가중치 공유</text>
+<text x="42" y="670" text-anchor="start" font-size="15" font-weight="400" fill="#456078">최대 8 → 최대 32개 공유</text>
+<text x="366" y="635" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+5.34%</text>
+<text x="366" y="659" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">225.93 → 238.00</text>
+<path d="M287 675h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 675h10.555" stroke="#006b62" stroke-width="7"/>
+<path d="M366 668v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="635" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.02%</text>
+<text x="572" y="659" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.41 → 76.42</text>
+<path d="M493 675h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 675h0.030" stroke="#006b62" stroke-width="7"/>
+<path d="M572 668v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="635" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+5.88%</text>
+<text x="778" y="659" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">208.59 → 220.87</text>
+<path d="M699 675h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 675h11.622" stroke="#006b62" stroke-width="7"/>
+<path d="M778 668v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="635" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.16%</text>
+<text x="984" y="659" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.15 → 70.96</text>
+<path d="M905 675h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 675h2.283" stroke="#006b62" stroke-width="7"/>
+<path d="M984 668v14" stroke="#526b7d" stroke-width="1.5"/>
+<rect x="28" y="696" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="732" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">출력층 선별</text>
+<text x="42" y="759" text-anchor="start" font-size="15" font-weight="400" fill="#456078">8개 → 최대 32개</text>
+<text x="366" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.68%</text>
+<text x="366" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">239.10 → 243.13</text>
+<path d="M287 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 764h3.326" stroke="#006b62" stroke-width="7"/>
+<path d="M366 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.31%</text>
+<text x="572" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.69 → 76.45</text>
+<path d="M493 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 764h-0.620" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.47%</text>
+<text x="778" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">220.91 → 224.17</text>
+<path d="M699 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 764h2.913" stroke="#006b62" stroke-width="7"/>
+<path d="M778 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="724" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.26%</text>
+<text x="984" y="748" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.69 → 70.88</text>
+<path d="M905 764h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 764h0.507" stroke="#006b62" stroke-width="7"/>
+<path d="M984 757v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="42" y="821" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">검증 구간</text>
+<text x="42" y="848" text-anchor="start" font-size="15" font-weight="400" fill="#456078">63개 → 127개</text>
+<text x="366" y="813" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+5.81%</text>
+<text x="366" y="837" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">245.40 → 259.66</text>
+<path d="M287 853h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 853h11.473" stroke="#006b62" stroke-width="7"/>
+<path d="M366 846v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="813" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.07%</text>
+<text x="572" y="837" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.29 → 76.23</text>
+<path d="M493 853h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 853h-0.146" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 846v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="813" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+5.33%</text>
+<text x="778" y="837" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">223.73 → 235.66</text>
+<path d="M699 853h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 853h10.530" stroke="#006b62" stroke-width="7"/>
+<path d="M778 846v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="813" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.57%</text>
+<text x="984" y="837" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">69.80 → 70.20</text>
+<path d="M905 853h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 853h1.130" stroke="#006b62" stroke-width="7"/>
+<path d="M984 846v14" stroke="#526b7d" stroke-width="1.5"/>
+<rect x="28" y="874" width="1064" height="89" rx="5" fill="#f1f6fa"/>
+<text x="42" y="910" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">어텐션 입력</text>
+<text x="42" y="937" text-anchor="start" font-size="15" font-weight="400" fill="#456078">16개 → 최대 32개</text>
+<text x="366" y="902" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+2.59%</text>
+<text x="366" y="926" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">265.12 → 272.00</text>
+<path d="M287 942h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 942h5.124" stroke="#006b62" stroke-width="7"/>
+<path d="M366 935v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="902" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.25%</text>
+<text x="572" y="926" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">77.20 → 77.00</text>
+<path d="M493 942h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 942h-0.497" stroke="#a9341b" stroke-width="7"/>
+<path d="M572 935v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="902" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+2.14%</text>
+<text x="778" y="926" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">235.45 → 240.48</text>
+<path d="M699 942h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 942h4.219" stroke="#006b62" stroke-width="7"/>
+<path d="M778 935v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="902" text-anchor="middle" font-size="19" font-weight="700" fill="#a9341b">-0.37%</text>
+<text x="984" y="926" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">71.27 → 71.01</text>
+<path d="M905 942h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 942h-0.740" stroke="#a9341b" stroke-width="7"/>
+<path d="M984 935v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="42" y="999" text-anchor="start" font-size="18" font-weight="700" fill="#102b44">잔차 혼합</text>
+<text x="42" y="1026" text-anchor="start" font-size="15" font-weight="400" fill="#456078">16개 → 최대 128개</text>
+<text x="366" y="991" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+2.09%</text>
+<text x="366" y="1015" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">271.37 → 277.04</text>
+<path d="M287 1031h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M366 1031h4.124" stroke="#006b62" stroke-width="7"/>
+<path d="M366 1024v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="572" y="991" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.18%</text>
+<text x="572" y="1015" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">76.72 → 76.86</text>
+<path d="M493 1031h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M572 1031h0.359" stroke="#006b62" stroke-width="7"/>
+<path d="M572 1024v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="778" y="991" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+1.48%</text>
+<text x="778" y="1015" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">240.39 → 243.93</text>
+<path d="M699 1031h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M778 1031h2.916" stroke="#006b62" stroke-width="7"/>
+<path d="M778 1024v14" stroke="#526b7d" stroke-width="1.5"/>
+<text x="984" y="991" text-anchor="middle" font-size="19" font-weight="700" fill="#006b62">+0.27%</text>
+<text x="984" y="1015" text-anchor="middle" font-size="16" font-weight="400" fill="#102b44">70.84 → 71.03</text>
+<path d="M905 1031h158" stroke="#cbd9e2" stroke-width="2"/>
+<path d="M984 1031h0.536" stroke="#006b62" stroke-width="7"/>
+<path d="M984 1024v14" stroke="#526b7d" stroke-width="1.5"/>
+<path d="M28 1054H1092" stroke="#d4dee6" />
+<text x="31" y="1083" text-anchor="start" font-size="15" font-weight="400" fill="#456078">막대 범위는 모두 −40% ~ +40%입니다. 가운데 선보다 왼쪽은 감소, 오른쪽은 증가입니다.</text>
+<text x="31" y="1108" text-anchor="start" font-size="15" font-weight="400" fill="#456078">각 행은 별도 측정입니다. 입력은 종류별 한 문항이며 속도에는 첫 토큰 준비 시간이 포함되지 않습니다.</text>
+</g>
+</svg>

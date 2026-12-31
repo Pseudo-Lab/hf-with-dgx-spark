@@ -1,0 +1,7148 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "3e2a3c952903417ac12d8e26f055b936c28626f2fcc62ac6f214b29c1bb4019d",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_profile.py": "41c7873b71217edbed99a28656615635369afd09ff0988c6fffae4a238e6bf1b",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "23b571d3a2efabf4825aace07785012eb2ccba873b0b1c66a61b83a3ce60af0d",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "404054a8f6c36e1d967f81de00faba53cb1eb28151349f792f1e49b751238823",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "index": 1,
+  "mode": "bf16",
+  "arm": "wide",
+  "anchor": "3813208aceb81c52651d34cf8c421163072c30ab48708f3c3df1da90bd76f76c",
+  "command": [
+    "--spark-1024",
+    "bf16"
+  ],
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "source": null,
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "eb8de29baded5f1e815c0971f9a3dcd7ac791197",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "eb8de29baded5f1e815c0971f9a3dcd7ac791197",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "eb8de29baded5f1e815c0971f9a3dcd7ac791197",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "eb8de29baded5f1e815c0971f9a3dcd7ac791197",
+        "dirty": false
+      }
+    }
+  },
+  "driver_sha256": "04c0e97bdb1d793add95824cd28d3a29d44d62be5734a6c1c3d676dee69e6120",
+  "timings": [
+    {
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "cache": "7175994998d1623d25b6dd1fc8f03ab10616cf086716b1db34fb9ebc3fb1b27f",
+      "first_ns": 195790262,
+      "last_ns": 13429958965,
+      "total_ns": 13431419862,
+      "key": "conv",
+      "route": "2fa6659c0ea6ead1c2360dacb61d9498d259197387e83f94fe0997cd5714f1ff"
+    },
+    {
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "cache": "6019a8da9fbef9aaf0e92448dcfb0b065e2600cc9feae93e183793b2b6aa1f81",
+      "first_ns": 222102971,
+      "last_ns": 9942222264,
+      "total_ns": 9943270526,
+      "key": "struct",
+      "route": "dc853902d679e9cfebdf4fb07f366b40b052ef9729532c626d3fc6f8420640a7"
+    },
+    {
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "cache": "8ffb84b0488e4cc743239b708ca7e0d8ae56b937c15f597d0e4235e99477aef9",
+      "first_ns": 150365185,
+      "last_ns": 19808631976,
+      "total_ns": 19809475520,
+      "key": "prose",
+      "route": "a56c9e4a4cb15f4b591ac6837760c0eef48a49e6b43bf7fe207a4b55c328cdf8"
+    },
+    {
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "cache": "8ffb84b0488e4cc743239b708ca7e0d8ae56b937c15f597d0e4235e99477aef9",
+      "first_ns": 107874013,
+      "last_ns": 19665100088,
+      "total_ns": 19666000352,
+      "key": "prose",
+      "route": "a56c9e4a4cb15f4b591ac6837760c0eef48a49e6b43bf7fe207a4b55c328cdf8"
+    },
+    {
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "cache": "6019a8da9fbef9aaf0e92448dcfb0b065e2600cc9feae93e183793b2b6aa1f81",
+      "first_ns": 238353597,
+      "last_ns": 9986786068,
+      "total_ns": 9987857691,
+      "key": "struct",
+      "route": "dc853902d679e9cfebdf4fb07f366b40b052ef9729532c626d3fc6f8420640a7"
+    },
+    {
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "cache": "7175994998d1623d25b6dd1fc8f03ab10616cf086716b1db34fb9ebc3fb1b27f",
+      "first_ns": 181557631,
+      "last_ns": 13350707082,
+      "total_ns": 13352207774,
+      "key": "conv",
+      "route": "2fa6659c0ea6ead1c2360dacb61d9498d259197387e83f94fe0997cd5714f1ff"
+    }
+  ],
+  "proof": {
+    "conv": {
+      "tokens": 906,
+      "output": "13c027d27a5049995b6d5d517cb5dece49cbf84cea73f8f8c0c67ea6a8c53491",
+      "logits": "b2bf449d80bb994e9d3853fced6c75940ce7c3faf184092ff444774947b0bf97",
+      "eos": true,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "9b0ee2bd7b9ddbb994a1d6d458d46063623f7a71519bc514fbde69d7e7d2e00d"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "51a8275fd030e26c27a2af5766e0107c29ca2b6a34993a942019e94f583ac4f3"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "5fd399031ea7fa0ff43b2792a145a63ab184c76bcaa6d34dd1323277549953a6"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 4828160,
+          "sha256": "09c921a9b3c21c4494373f33fc1b38cf51c9c6e3feb4c01bc13439198a786161"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 4828160,
+          "sha256": "dbb932c885f584a22bc385c7188d3915cad3894cbb40df562fd21e90d90ceee3"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 302080,
+          "sha256": "d0a215974c84e7308c814c96887798d306d64826998dd6edbda447c2d707834d"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "821d16421da279afa44b2d682c5be621bd7753dd5547a92878600aaef20bd688"
+        }
+      }
+    },
+    "struct": {
+      "tokens": 7630,
+      "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+      "logits": "693e96a6947b3423390cfb05ac18588ceb450e4ab63e6c02d7062ecd05ebf4db",
+      "eos": true,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "de063adde554db7a4341908552e6176723ea047d9f20b8532a8c70d66108e9f6"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "8025a828ad1d4fc0d5c964d60a361bbcb8e3e017488e87d8003abee3752936c1"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "572ac009c083e14706fea13fd46e4ed96d7c4bea98ec219dad4f294fbb871f0f"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 39562240,
+          "sha256": "6558b0efaeb06274df8e3da197ac19ab40295c3d73cb6202ad4f7803e21e5dde"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 39562240,
+          "sha256": "ad7f4b3364e057712f7a1b036ebc4113c76e69e16f512a3cf299cdaa43a15b6f"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 2472960,
+          "sha256": "a1551501c531c75bad75b1eb18d6414ea6f41df546659e5b18b0914b4b8c7503"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "196b737613cc73a2d4a6e16c40809be9a6fbfe3acc92fb5ccdc85a2d980b72d1"
+        }
+      },
+      "structured": {
+        "objects": 200,
+        "matching": 200,
+        "closed": true,
+        "complete": true
+      }
+    },
+    "prose": {
+      "tokens": 1200,
+      "output": "8b7908cb6840817edb08b9c49c4598636b9639040eb530e675e886a78c9b59e2",
+      "logits": "838b4a0a10f2f8cc9cdf3eb9b13dc8ed3da2e238546c2a25879d3317622ed303",
+      "eos": false,
+      "cache": {
+        "conv": {
+          "tensors": 32,
+          "elements": 1056770,
+          "sha256": "f2b33ac4df09735043bc3ae98c2abbc2d343a5c59c402bd7374e6754990cb017"
+        },
+        "recurrent": {
+          "tensors": 30,
+          "elements": 15728640,
+          "sha256": "0133df319aaf9313fcc559d5c08817bc1e8c17e5edc7e8a519fe938c00e724d1"
+        },
+        "length": {
+          "tensors": 30,
+          "elements": 30,
+          "sha256": "fd878e44c96650fd8c01248ad05bedacc4f523c44bf2acc1e3acc4ceb386951f"
+        },
+        "keys": {
+          "tensors": 10,
+          "elements": 6236160,
+          "sha256": "17db6a9d5eb90ac969495a2b363dc5efddfa49021c70caf856c50bbd6e7dff4a"
+        },
+        "values": {
+          "tensors": 10,
+          "elements": 6236160,
+          "sha256": "74f93179e4a63886e2d5b9df5964390ffdece00cb02e9a679ee680a6e538391d"
+        },
+        "groups": {
+          "tensors": 10,
+          "elements": 390400,
+          "sha256": "95e274436e45b7e79b72e020250f9ca8d218f5b9a94fd647c26304d0554d897b"
+        },
+        "tail": {
+          "tensors": 10,
+          "elements": 10240,
+          "sha256": "56eb22811127e18d61d753f14ebea8aa18d086811bd719593b1b6dcb9b612c50"
+        }
+      }
+    }
+  },
+  "paths": {
+    "conv": {
+      "verification_blocks": 342,
+      "verified_proposals": 854,
+      "matches": 563,
+      "periodic_blocks": 0,
+      "largest": 8,
+      "paired_steps": 0,
+      "cycles1024": 0,
+      "sha256": "7b5ccb7892894a29f4a3ccd12c6d5bf47c22800e8f4fc54d1beb977cf9d3c289"
+    },
+    "struct": {
+      "verification_blocks": 48,
+      "verified_proposals": 7949,
+      "matches": 7581,
+      "periodic_blocks": 8,
+      "largest": 1024,
+      "paired_steps": 0,
+      "cycles1024": 7,
+      "sha256": "dfecbe66be70e495b47cd84b60b47f4dda7c6f8acd36383f9d8ab02d03275062"
+    },
+    "prose": {
+      "verification_blocks": 548,
+      "verified_proposals": 1170,
+      "matches": 650,
+      "periodic_blocks": 0,
+      "largest": 8,
+      "paired_steps": 0,
+      "cycles1024": 0,
+      "sha256": "4c4996a462a313ca53730504af46ea1c267bd31d9c6e26bf25fd673fe30b7097"
+    }
+  },
+  "until_output_ns": 109991945873,
+  "cli": {
+    "settings": {
+      "engine": "stream",
+      "profile": "lossless-plus",
+      "prompt_tokens": 98,
+      "prompt_ids": true,
+      "eos": true,
+      "proposal_depth": 7,
+      "adaptive": true,
+      "screen_head": false,
+      "screen_bits": null,
+      "linked_qsa": true,
+      "linked_state": true,
+      "linked_vocab32": true,
+      "linked_vocab128": true,
+      "rust_mixer": true,
+      "window_limit": 16,
+      "expert_tile": 32,
+      "attn_tile": 32,
+      "linked_bf16": true,
+      "mapped_grams": true,
+      "rust_pack": true,
+      "reuse_preflight": true,
+      "cycle_width": 1024,
+      "linked_shared": true,
+      "linked_rows": "fused",
+      "linked_ple": true,
+      "qsa_fixed": 8,
+      "device_preflight": true,
+      "share_preflight": true,
+      "draft_graphs": 23,
+      "linked_commit_plans": 8,
+      "graph_grams": "recent",
+      "ahead_grams": true
+    },
+    "path": {
+      "verification_blocks": 48,
+      "verified_proposals": 7949,
+      "matches": 7581,
+      "periodic_blocks": 8,
+      "largest": 1024,
+      "paired_steps": 0,
+      "cycles1024": 7,
+      "sha256": "dfecbe66be70e495b47cd84b60b47f4dda7c6f8acd36383f9d8ab02d03275062"
+    },
+    "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+    "tokens": 7630,
+    "total_seconds": 10.002674928982742,
+    "ttft_seconds": 0.24648829002398998,
+    "decode_tok_s": 782.062407579082
+  },
+  "length_driver_sha256": "e569a1b4873b42814f7f7ddd88199eb2487e61c8d3b9d97d0e521a4c15dc3647",
+  "lengths": {
+    "control": "968c3493940364330835e5eba41f439660230a0d0f5ce5f39b89cf0eb62856da",
+    "proofs": [
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 48,
+          "tokens": 32,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+          "logits": "bd39f2d554b94883dcb140a377d7edb9739888f7de1424bb43ccfe74007db301",
+          "scores": "ff66f688d875b7c9d8f4a3e6e42f46fafc02c24e9bd156d3987a3c40a7ee8c8d",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "fd4365ce5ed1d1ba6dc81072b4b8ec463026904e4aace62c9c7d253118dbb3ee"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "304562b4c45ca988745a9fdbf88fd5532628d669f18edc83253b28cf32772d3d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "089ba90ef3f8d812da9fb401c8bfbc25975fc908539c573121fac3bc00151809"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "180458fe502137b05e54bdaa0ee53fc8d337e740f5eb6339a03a8f072a7d4538"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "52505710f7104075daf67470adac3ee2668950ac29bac66ca3a3fa1fc18be69d"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 25600,
+              "sha256": "4b00fdfb2edcf0796ad4680af72fd4824a0126d9dde8e9c7fb193599e07611ab"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "736dc2496fc666e2f9ab333a06177c89c0a825abd1e46681405bdcbfb7529316"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 48,
+          "tokens": 32,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+          "logits": "bd39f2d554b94883dcb140a377d7edb9739888f7de1424bb43ccfe74007db301",
+          "scores": "ff66f688d875b7c9d8f4a3e6e42f46fafc02c24e9bd156d3987a3c40a7ee8c8d",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "fd4365ce5ed1d1ba6dc81072b4b8ec463026904e4aace62c9c7d253118dbb3ee"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "304562b4c45ca988745a9fdbf88fd5532628d669f18edc83253b28cf32772d3d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "089ba90ef3f8d812da9fb401c8bfbc25975fc908539c573121fac3bc00151809"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "180458fe502137b05e54bdaa0ee53fc8d337e740f5eb6339a03a8f072a7d4538"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "52505710f7104075daf67470adac3ee2668950ac29bac66ca3a3fa1fc18be69d"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 25600,
+              "sha256": "4b00fdfb2edcf0796ad4680af72fd4824a0126d9dde8e9c7fb193599e07611ab"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "736dc2496fc666e2f9ab333a06177c89c0a825abd1e46681405bdcbfb7529316"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 48,
+          "tokens": 32,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+          "logits": "bd39f2d554b94883dcb140a377d7edb9739888f7de1424bb43ccfe74007db301",
+          "scores": "ff66f688d875b7c9d8f4a3e6e42f46fafc02c24e9bd156d3987a3c40a7ee8c8d",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "fd4365ce5ed1d1ba6dc81072b4b8ec463026904e4aace62c9c7d253118dbb3ee"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "304562b4c45ca988745a9fdbf88fd5532628d669f18edc83253b28cf32772d3d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "089ba90ef3f8d812da9fb401c8bfbc25975fc908539c573121fac3bc00151809"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "180458fe502137b05e54bdaa0ee53fc8d337e740f5eb6339a03a8f072a7d4538"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 404480,
+              "sha256": "52505710f7104075daf67470adac3ee2668950ac29bac66ca3a3fa1fc18be69d"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 25600,
+              "sha256": "4b00fdfb2edcf0796ad4680af72fd4824a0126d9dde8e9c7fb193599e07611ab"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "736dc2496fc666e2f9ab333a06177c89c0a825abd1e46681405bdcbfb7529316"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              5,
+              5,
+              3,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              2,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 2048,
+          "tokens": 256,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+          "logits": "a6a5e6bb3830ee2491bdcb88b5bee2af35a310266c575eefbdfee52f740e45de",
+          "scores": "f5741930afd9835467a09c8e6edaa91fc70010d1b27a949ff9277932f64beec5",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "6cf98c729a64940400b27db4bb96411e548c57fe198315351d311eab85ff9cfb"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "fd6b31c79e28458f4b5cc310e4e783150585df06d40286a6dfccd9d1eea214bd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f45c632e37a91a781b14b9a6c32959f08ca47c8951796be221cdb46cdec55263"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "3729136d3561286ec8d41de9ebca190779f58d0eeaccb409c971f50abf0627db"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "37890fd695a0d58eafbab2357f11bde393152fe01df6597ca4137c96e0429131"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 737280,
+              "sha256": "681650cd9ca2e8f7f5e3370e65f86d178357e07a8cde06a351d40e85ec96ac76"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "b004a4ff13a9e4933a6824d288bc407bb67cf15558a7a95143a6b7ad2a7f442c"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 2048,
+          "tokens": 256,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+          "logits": "a6a5e6bb3830ee2491bdcb88b5bee2af35a310266c575eefbdfee52f740e45de",
+          "scores": "f5741930afd9835467a09c8e6edaa91fc70010d1b27a949ff9277932f64beec5",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "6cf98c729a64940400b27db4bb96411e548c57fe198315351d311eab85ff9cfb"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "fd6b31c79e28458f4b5cc310e4e783150585df06d40286a6dfccd9d1eea214bd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f45c632e37a91a781b14b9a6c32959f08ca47c8951796be221cdb46cdec55263"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "3729136d3561286ec8d41de9ebca190779f58d0eeaccb409c971f50abf0627db"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "37890fd695a0d58eafbab2357f11bde393152fe01df6597ca4137c96e0429131"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 737280,
+              "sha256": "681650cd9ca2e8f7f5e3370e65f86d178357e07a8cde06a351d40e85ec96ac76"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "b004a4ff13a9e4933a6824d288bc407bb67cf15558a7a95143a6b7ad2a7f442c"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 2048,
+          "tokens": 256,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+          "logits": "a6a5e6bb3830ee2491bdcb88b5bee2af35a310266c575eefbdfee52f740e45de",
+          "scores": "f5741930afd9835467a09c8e6edaa91fc70010d1b27a949ff9277932f64beec5",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "6cf98c729a64940400b27db4bb96411e548c57fe198315351d311eab85ff9cfb"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "fd6b31c79e28458f4b5cc310e4e783150585df06d40286a6dfccd9d1eea214bd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f45c632e37a91a781b14b9a6c32959f08ca47c8951796be221cdb46cdec55263"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "3729136d3561286ec8d41de9ebca190779f58d0eeaccb409c971f50abf0627db"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 11791360,
+              "sha256": "37890fd695a0d58eafbab2357f11bde393152fe01df6597ca4137c96e0429131"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 737280,
+              "sha256": "681650cd9ca2e8f7f5e3370e65f86d178357e07a8cde06a351d40e85ec96ac76"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "b004a4ff13a9e4933a6824d288bc407bb67cf15558a7a95143a6b7ad2a7f442c"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              6,
+              6,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              5,
+              4,
+              4,
+              0
+            ],
+            [
+              5,
+              5,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              5,
+              5,
+              4,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              6,
+              5,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              5,
+              5,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              3,
+              2,
+              1,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              3,
+              3,
+              0,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              3,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              4,
+              4,
+              2,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              4,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              6,
+              6,
+              5,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              2,
+              0
+            ],
+            [
+              5,
+              4,
+              2,
+              0
+            ],
+            [
+              5,
+              5,
+              2,
+              0
+            ],
+            [
+              3,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 512,
+          "tokens": 32,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+          "logits": "7fdfd694f521fc5a19bc7430a94fcca1148efe04d2b72718af16383d3bbed1f9",
+          "scores": "c979c1a66a52ab39e99a38d89d2036c98a6e60c7a863731ea83130f94318b134",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "43ee13bd9f0bfc6b5bb2f0a479994c7f2915944dfad563c361ff5e74d7d33e2c"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "4b1993cd8b8b214f67409158b4bd9436845064f7340f6d3009e21b6069e2ce57"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "64e0ecbf95f715382ad4b10378ccf049dfe913800e7167ee69ebdd53cf7a717b"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "6f47ddcf4e4ed13e934c93668b0eb0db1a07f00f91fa4db6ca9e3646345bb878"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "fbde3f3901c1d28cbc6905ee80db22fe662a6116d71351ff86ac5e1a2c6ac417"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 174080,
+              "sha256": "954b434e236240cbe123c8099a95b9b70c487a7846785a7a1149841300f7b2fe"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "eb5d5b42252cede38691b92c8ebc19089e0b24451daa6abdce1908e955580713"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 512,
+          "tokens": 32,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+          "logits": "7fdfd694f521fc5a19bc7430a94fcca1148efe04d2b72718af16383d3bbed1f9",
+          "scores": "c979c1a66a52ab39e99a38d89d2036c98a6e60c7a863731ea83130f94318b134",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "43ee13bd9f0bfc6b5bb2f0a479994c7f2915944dfad563c361ff5e74d7d33e2c"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "4b1993cd8b8b214f67409158b4bd9436845064f7340f6d3009e21b6069e2ce57"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "64e0ecbf95f715382ad4b10378ccf049dfe913800e7167ee69ebdd53cf7a717b"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "6f47ddcf4e4ed13e934c93668b0eb0db1a07f00f91fa4db6ca9e3646345bb878"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "fbde3f3901c1d28cbc6905ee80db22fe662a6116d71351ff86ac5e1a2c6ac417"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 174080,
+              "sha256": "954b434e236240cbe123c8099a95b9b70c487a7846785a7a1149841300f7b2fe"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "eb5d5b42252cede38691b92c8ebc19089e0b24451daa6abdce1908e955580713"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 512,
+          "tokens": 32,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+          "logits": "7fdfd694f521fc5a19bc7430a94fcca1148efe04d2b72718af16383d3bbed1f9",
+          "scores": "c979c1a66a52ab39e99a38d89d2036c98a6e60c7a863731ea83130f94318b134",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "43ee13bd9f0bfc6b5bb2f0a479994c7f2915944dfad563c361ff5e74d7d33e2c"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "4b1993cd8b8b214f67409158b4bd9436845064f7340f6d3009e21b6069e2ce57"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "64e0ecbf95f715382ad4b10378ccf049dfe913800e7167ee69ebdd53cf7a717b"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "6f47ddcf4e4ed13e934c93668b0eb0db1a07f00f91fa4db6ca9e3646345bb878"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 2780160,
+              "sha256": "fbde3f3901c1d28cbc6905ee80db22fe662a6116d71351ff86ac5e1a2c6ac417"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 174080,
+              "sha256": "954b434e236240cbe123c8099a95b9b70c487a7846785a7a1149841300f7b2fe"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "eb5d5b42252cede38691b92c8ebc19089e0b24451daa6abdce1908e955580713"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 48,
+          "tokens": 256,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+          "logits": "b7c4119ee29eb3d6af872a5c14a910d5a911590a94c95658bf2c6e0b4517359f",
+          "scores": "af748fe391b26a05d91f9ab6bbfe9c7d02494ceef499fbff3db983f0c54281bc",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c362bc334c42a21a75252249575a2f014d5d93fda2f449f8a8eaacc58baf5bad"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "637d2b66cdd7db3fd5944440930070dd44a27eb707adbd35abba316f143973cd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "82a47295dea4432844214de1c8a9842c572a1f318b8e62c5d4e989a0ef38deab"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "bf80d25f9ce3928806a3c6635d7ee0df73618a5b895dc231bef5b9eff922404d"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "63051d15eea02a8a3966111c07fccb84f5bc195c51e50a1f07239ea695339218"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 97280,
+              "sha256": "1fbc81b7125fa20d1e12cfd655204f729d31f0d7adf0d1073eef3c70dad02adc"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "db882f683eb09481414956ceb6bb4d91e5e8fb8f2d479652376e42f129bd5a96"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 48,
+          "tokens": 256,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+          "logits": "b7c4119ee29eb3d6af872a5c14a910d5a911590a94c95658bf2c6e0b4517359f",
+          "scores": "af748fe391b26a05d91f9ab6bbfe9c7d02494ceef499fbff3db983f0c54281bc",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c362bc334c42a21a75252249575a2f014d5d93fda2f449f8a8eaacc58baf5bad"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "637d2b66cdd7db3fd5944440930070dd44a27eb707adbd35abba316f143973cd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "82a47295dea4432844214de1c8a9842c572a1f318b8e62c5d4e989a0ef38deab"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "bf80d25f9ce3928806a3c6635d7ee0df73618a5b895dc231bef5b9eff922404d"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "63051d15eea02a8a3966111c07fccb84f5bc195c51e50a1f07239ea695339218"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 97280,
+              "sha256": "1fbc81b7125fa20d1e12cfd655204f729d31f0d7adf0d1073eef3c70dad02adc"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "db882f683eb09481414956ceb6bb4d91e5e8fb8f2d479652376e42f129bd5a96"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 48,
+          "tokens": 256,
+          "input": "3306ca2b626e02a2522a5321887c398a98369a011499262b865516680fc95d4c",
+          "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+          "logits": "b7c4119ee29eb3d6af872a5c14a910d5a911590a94c95658bf2c6e0b4517359f",
+          "scores": "af748fe391b26a05d91f9ab6bbfe9c7d02494ceef499fbff3db983f0c54281bc",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c362bc334c42a21a75252249575a2f014d5d93fda2f449f8a8eaacc58baf5bad"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "637d2b66cdd7db3fd5944440930070dd44a27eb707adbd35abba316f143973cd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "82a47295dea4432844214de1c8a9842c572a1f318b8e62c5d4e989a0ef38deab"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "bf80d25f9ce3928806a3c6635d7ee0df73618a5b895dc231bef5b9eff922404d"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 1551360,
+              "sha256": "63051d15eea02a8a3966111c07fccb84f5bc195c51e50a1f07239ea695339218"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 97280,
+              "sha256": "1fbc81b7125fa20d1e12cfd655204f729d31f0d7adf0d1073eef3c70dad02adc"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "db882f683eb09481414956ceb6bb4d91e5e8fb8f2d479652376e42f129bd5a96"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              5,
+              5,
+              3,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              2,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              5,
+              5,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              3,
+              2,
+              1,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              3,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              3,
+              0
+            ],
+            [
+              6,
+              6,
+              2,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              4,
+              3,
+              3,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              5,
+              5,
+              3,
+              0
+            ],
+            [
+              6,
+              6,
+              5,
+              0
+            ],
+            [
+              5,
+              5,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              3,
+              3,
+              1,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              3,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              6,
+              6,
+              4,
+              0
+            ],
+            [
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 2048,
+          "tokens": 32,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+          "logits": "e04d7f6cc4b0ad1b06a02a2d06e81e1b098467579a0a8e5f80ba0afd9253a054",
+          "scores": "7e4e1e7d4a0e30ef21a567a704b531b140c3422b9b888b94003cdac273c1ce98",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c35854c9d4adc1f08058a3a88f22268b00fd94c381063ac8524c68edda8b1e27"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "1a44d80e7ba3647c85f62537397c7b71033c072e0f53dd4fa674b2ed75e6bdbd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "9a3c54f7185f14fa078d9041f180a7bd54d0857e39c9d7886d18a5af8b51cbec"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "f6d2aec4defae43f9d15acde6aabed8bffa9e310de97cf52214a226a8be5ab0e"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "52d823c1185f6afc53102012a12131a4dc002a9debe147c2523a35f58118b4ae"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 665600,
+              "sha256": "d7280475eb785d36e9953720fdecd1abbcc1d8b42304f120c2d4f66d23110156"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "cf5ea54697790d089af06437c039fd22675df9b2f6e4ebe7ee1a5b20d136fd3c"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 2048,
+          "tokens": 32,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+          "logits": "e04d7f6cc4b0ad1b06a02a2d06e81e1b098467579a0a8e5f80ba0afd9253a054",
+          "scores": "7e4e1e7d4a0e30ef21a567a704b531b140c3422b9b888b94003cdac273c1ce98",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c35854c9d4adc1f08058a3a88f22268b00fd94c381063ac8524c68edda8b1e27"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "1a44d80e7ba3647c85f62537397c7b71033c072e0f53dd4fa674b2ed75e6bdbd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "9a3c54f7185f14fa078d9041f180a7bd54d0857e39c9d7886d18a5af8b51cbec"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "f6d2aec4defae43f9d15acde6aabed8bffa9e310de97cf52214a226a8be5ab0e"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "52d823c1185f6afc53102012a12131a4dc002a9debe147c2523a35f58118b4ae"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 665600,
+              "sha256": "d7280475eb785d36e9953720fdecd1abbcc1d8b42304f120c2d4f66d23110156"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "cf5ea54697790d089af06437c039fd22675df9b2f6e4ebe7ee1a5b20d136fd3c"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 2048,
+          "tokens": 32,
+          "input": "bddd4b1e0607b019cb81c877ede5bd40f41cfa4c9feb1f09d40c0800eccdba81",
+          "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+          "logits": "e04d7f6cc4b0ad1b06a02a2d06e81e1b098467579a0a8e5f80ba0afd9253a054",
+          "scores": "7e4e1e7d4a0e30ef21a567a704b531b140c3422b9b888b94003cdac273c1ce98",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "c35854c9d4adc1f08058a3a88f22268b00fd94c381063ac8524c68edda8b1e27"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "1a44d80e7ba3647c85f62537397c7b71033c072e0f53dd4fa674b2ed75e6bdbd"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "9a3c54f7185f14fa078d9041f180a7bd54d0857e39c9d7886d18a5af8b51cbec"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "f6d2aec4defae43f9d15acde6aabed8bffa9e310de97cf52214a226a8be5ab0e"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 10644480,
+              "sha256": "52d823c1185f6afc53102012a12131a4dc002a9debe147c2523a35f58118b4ae"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 665600,
+              "sha256": "d7280475eb785d36e9953720fdecd1abbcc1d8b42304f120c2d4f66d23110156"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "cf5ea54697790d089af06437c039fd22675df9b2f6e4ebe7ee1a5b20d136fd3c"
+            }
+          },
+          "shape": [
+            32,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              5,
+              5,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "serial",
+        "result": {
+          "prefix": 512,
+          "tokens": 256,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+          "logits": "48340b4a083f7f6ce512bdc6b0a44576219413a55cba4d8022430ff4595bab1f",
+          "scores": "56c9c172b502fe072dbf973d289518ae2d671b52524e055d931073cb57f32d46",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "09c6b809b94fa97fa008a6ba4cd22e8685940b908c27524fcb658c5700ef39ff"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "feda3dc34ddb912b95e8cbad93caddda7d94d99ef5050492ba9d9511efd0c71d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f4636f85124ff324981cc7002a52112831a3f276f93c8cdc4cd2f9ab71e45f5c"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "7cd03d78443ca6e64de5ec43acaeff127b51fa1c8b129f3c7cb707741232d4f8"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "b5006027433c2cbd1bfef5c2c1d86017fb3f50b7f1bc571df2b1673df6aae6d7"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 245760,
+              "sha256": "456597b8489ab77d62f2c339dea917dc2bbe1f69aac47dfb50f5c665ced0d13e"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "e0c610605117b046f272d28d5bf90d8a0769a08186493f4c46954579e9b6f0d0"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": null
+      },
+      {
+        "arm": "mtp2",
+        "result": {
+          "prefix": 512,
+          "tokens": 256,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+          "logits": "48340b4a083f7f6ce512bdc6b0a44576219413a55cba4d8022430ff4595bab1f",
+          "scores": "56c9c172b502fe072dbf973d289518ae2d671b52524e055d931073cb57f32d46",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "09c6b809b94fa97fa008a6ba4cd22e8685940b908c27524fcb658c5700ef39ff"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "feda3dc34ddb912b95e8cbad93caddda7d94d99ef5050492ba9d9511efd0c71d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f4636f85124ff324981cc7002a52112831a3f276f93c8cdc4cd2f9ab71e45f5c"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "7cd03d78443ca6e64de5ec43acaeff127b51fa1c8b129f3c7cb707741232d4f8"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "b5006027433c2cbd1bfef5c2c1d86017fb3f50b7f1bc571df2b1673df6aae6d7"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 245760,
+              "sha256": "456597b8489ab77d62f2c339dea917dc2bbe1f69aac47dfb50f5c665ced0d13e"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "e0c610605117b046f272d28d5bf90d8a0769a08186493f4c46954579e9b6f0d0"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      },
+      {
+        "arm": "auto",
+        "result": {
+          "prefix": 512,
+          "tokens": 256,
+          "input": "c4c4ad64f665828a98b8c6753912ad0b61f3f71fae00e00b690504e73a0da5e2",
+          "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+          "logits": "48340b4a083f7f6ce512bdc6b0a44576219413a55cba4d8022430ff4595bab1f",
+          "scores": "56c9c172b502fe072dbf973d289518ae2d671b52524e055d931073cb57f32d46",
+          "cache": {
+            "conv": {
+              "tensors": 32,
+              "elements": 1056770,
+              "sha256": "09c6b809b94fa97fa008a6ba4cd22e8685940b908c27524fcb658c5700ef39ff"
+            },
+            "recurrent": {
+              "tensors": 30,
+              "elements": 15728640,
+              "sha256": "feda3dc34ddb912b95e8cbad93caddda7d94d99ef5050492ba9d9511efd0c71d"
+            },
+            "length": {
+              "tensors": 30,
+              "elements": 30,
+              "sha256": "f4636f85124ff324981cc7002a52112831a3f276f93c8cdc4cd2f9ab71e45f5c"
+            },
+            "keys": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "7cd03d78443ca6e64de5ec43acaeff127b51fa1c8b129f3c7cb707741232d4f8"
+            },
+            "values": {
+              "tensors": 10,
+              "elements": 3927040,
+              "sha256": "b5006027433c2cbd1bfef5c2c1d86017fb3f50b7f1bc571df2b1673df6aae6d7"
+            },
+            "groups": {
+              "tensors": 10,
+              "elements": 245760,
+              "sha256": "456597b8489ab77d62f2c339dea917dc2bbe1f69aac47dfb50f5c665ced0d13e"
+            },
+            "tail": {
+              "tensors": 10,
+              "elements": 10240,
+              "sha256": "e0c610605117b046f272d28d5bf90d8a0769a08186493f4c46954579e9b6f0d0"
+            }
+          },
+          "shape": [
+            256,
+            248320
+          ],
+          "first_unmasked_eos": null
+        },
+        "schedule": {
+          "history": [
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              3,
+              3,
+              3,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              6,
+              0
+            ],
+            [
+              6,
+              6,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              6,
+              6,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              2,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              6,
+              6,
+              6,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              4,
+              4,
+              1,
+              0
+            ],
+            [
+              5,
+              4,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              1,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              5,
+              5,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              1,
+              0
+            ],
+            [
+              4,
+              4,
+              3,
+              0
+            ],
+            [
+              7,
+              7,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              0,
+              0
+            ],
+            [
+              2,
+              1,
+              1,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              0,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              7,
+              7,
+              4,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              5,
+              0
+            ],
+            [
+              4,
+              4,
+              2,
+              0
+            ],
+            [
+              3,
+              3,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              3,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              4,
+              4,
+              3,
+              0
+            ],
+            [
+              6,
+              6,
+              5,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              6,
+              6,
+              5,
+              0
+            ],
+            [
+              3,
+              2,
+              2,
+              0
+            ],
+            [
+              7,
+              7,
+              0,
+              0
+            ],
+            [
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              4,
+              4,
+              4,
+              0
+            ],
+            [
+              7,
+              7,
+              7,
+              0
+            ],
+            [
+              1,
+              1,
+              1,
+              0
+            ]
+          ],
+          "cycles": [],
+          "paired": [],
+          "groups": []
+        }
+      }
+    ],
+    "runs": [
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 183650857,
+        "last_ns": 989979932,
+        "total_ns": 990046284
+      },
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 183118702,
+        "last_ns": 631697170,
+        "total_ns": 631770770
+      },
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 176844624,
+        "last_ns": 509182114,
+        "total_ns": 509999885
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 788123275,
+        "last_ns": 7422530063,
+        "total_ns": 7422626351
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 803599216,
+        "last_ns": 4302616625,
+        "total_ns": 4303479389
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 790211946,
+        "last_ns": 3531862953,
+        "total_ns": 3532846596
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 328072476,
+        "last_ns": 1141247736,
+        "total_ns": 1141305351
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 325046672,
+        "last_ns": 716220942,
+        "total_ns": 716926602
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 325155396,
+        "last_ns": 606709277,
+        "total_ns": 607470249
+      },
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 180401763,
+        "last_ns": 6829747875,
+        "total_ns": 6829837507
+      },
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 186626394,
+        "last_ns": 3664630160,
+        "total_ns": 3665588955
+      },
+      {
+        "run": 0,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 189586823,
+        "last_ns": 2883246251,
+        "total_ns": 2884156823
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 784868535,
+        "last_ns": 1605726850,
+        "total_ns": 1605785169
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 782988005,
+        "last_ns": 1202017242,
+        "total_ns": 1202923125
+      },
+      {
+        "run": 0,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 789615813,
+        "last_ns": 1083343555,
+        "total_ns": 1084263071
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 323960485,
+        "last_ns": 6964579072,
+        "total_ns": 6964663904
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 333085759,
+        "last_ns": 3764547372,
+        "total_ns": 3765363400
+      },
+      {
+        "run": 0,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 328808581,
+        "last_ns": 3085462168,
+        "total_ns": 3086418820
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 326757725,
+        "last_ns": 6893807336,
+        "total_ns": 6893893752
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 328535415,
+        "last_ns": 3086372606,
+        "total_ns": 3087300410
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 327270987,
+        "last_ns": 3761570583,
+        "total_ns": 3762460035
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 797569368,
+        "last_ns": 1610660106,
+        "total_ns": 1610740410
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 782586506,
+        "last_ns": 1079016929,
+        "total_ns": 1079896301
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 796853581,
+        "last_ns": 1217771722,
+        "total_ns": 1218665638
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 183996317,
+        "last_ns": 6770114133,
+        "total_ns": 6770201861
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 184315550,
+        "last_ns": 2880989047,
+        "total_ns": 2881913603
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 181256897,
+        "last_ns": 3661252729,
+        "total_ns": 3662235365
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 325530805,
+        "last_ns": 1135608312,
+        "total_ns": 1135673335
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 318131847,
+        "last_ns": 599224545,
+        "total_ns": 599981006
+      },
+      {
+        "run": 1,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 317110286,
+        "last_ns": 707910608,
+        "total_ns": 708632573
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 788489487,
+        "last_ns": 7397713499,
+        "total_ns": 7397808715
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 784071874,
+        "last_ns": 3520397517,
+        "total_ns": 3521433034
+      },
+      {
+        "run": 1,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 785215267,
+        "last_ns": 4290661082,
+        "total_ns": 4291548135
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 183377407,
+        "last_ns": 987845933,
+        "total_ns": 987909709
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 183607664,
+        "last_ns": 517516590,
+        "total_ns": 518334731
+      },
+      {
+        "run": 1,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 186065130,
+        "last_ns": 635563506,
+        "total_ns": 635625426
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 178784567,
+        "last_ns": 626764459,
+        "total_ns": 626827787
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 184124371,
+        "last_ns": 987836756,
+        "total_ns": 987898804
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 179189783,
+        "last_ns": 511966102,
+        "total_ns": 512780099
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 781362222,
+        "last_ns": 4280725981,
+        "total_ns": 4281587306
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 792705781,
+        "last_ns": 7452858645,
+        "total_ns": 7452953317
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 793112129,
+        "last_ns": 3528451003,
+        "total_ns": 3529416776
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 326561256,
+        "last_ns": 720465742,
+        "total_ns": 721174316
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 320746207,
+        "last_ns": 1123276082,
+        "total_ns": 1123332146
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 321714064,
+        "last_ns": 603442938,
+        "total_ns": 604187160
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 186408763,
+        "last_ns": 3662818931,
+        "total_ns": 3663842832
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 183391487,
+        "last_ns": 6741495842,
+        "total_ns": 6741586194
+      },
+      {
+        "run": 2,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 184027019,
+        "last_ns": 2880559250,
+        "total_ns": 2881475663
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 790680080,
+        "last_ns": 1212104399,
+        "total_ns": 1212966828
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 786627195,
+        "last_ns": 1591606595,
+        "total_ns": 1591669058
+      },
+      {
+        "run": 2,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 783137318,
+        "last_ns": 1077680164,
+        "total_ns": 1078537777
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 323850181,
+        "last_ns": 3760217825,
+        "total_ns": 3761089422
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 328926402,
+        "last_ns": 6884548364,
+        "total_ns": 6884643179
+      },
+      {
+        "run": 2,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 328947359,
+        "last_ns": 3089948539,
+        "total_ns": 3090937256
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 324889607,
+        "last_ns": 3757986565,
+        "total_ns": 3758908610
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 330529798,
+        "last_ns": 3082325027,
+        "total_ns": 3083287536
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 332125853,
+        "last_ns": 6903930281,
+        "total_ns": 6904021465
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 789922276,
+        "last_ns": 1209492556,
+        "total_ns": 1210391017
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 789246179,
+        "last_ns": 1084388251,
+        "total_ns": 1085249352
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 790916698,
+        "last_ns": 1600666901,
+        "total_ns": 1600727429
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 182365719,
+        "last_ns": 3668629451,
+        "total_ns": 3669601912
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 181425875,
+        "last_ns": 2885844431,
+        "total_ns": 2886777244
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 185079503,
+        "last_ns": 6728886549,
+        "total_ns": 6728984933
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 326272686,
+        "last_ns": 719590012,
+        "total_ns": 720306586
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 325299138,
+        "last_ns": 608550659,
+        "total_ns": 609303217
+      },
+      {
+        "run": 3,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 318741396,
+        "last_ns": 1121114953,
+        "total_ns": 1121174089
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 782012656,
+        "last_ns": 4290230256,
+        "total_ns": 4291134654
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 796932546,
+        "last_ns": 3531282199,
+        "total_ns": 3532239012
+      },
+      {
+        "run": 3,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 790079090,
+        "last_ns": 7416058382,
+        "total_ns": 7416145630
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 185344194,
+        "last_ns": 635437176,
+        "total_ns": 635508008
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 180428350,
+        "last_ns": 515374124,
+        "total_ns": 516174810
+      },
+      {
+        "run": 3,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 180145761,
+        "last_ns": 980228010,
+        "total_ns": 980279386
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 180020691,
+        "last_ns": 514088886,
+        "total_ns": 514896757
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 176161613,
+        "last_ns": 972143181,
+        "total_ns": 972195933
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 176856349,
+        "last_ns": 626339160,
+        "total_ns": 626403528
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 782017181,
+        "last_ns": 3515413305,
+        "total_ns": 3516389559
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 789265946,
+        "last_ns": 7406435088,
+        "total_ns": 7406520976
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 790112281,
+        "last_ns": 4299094129,
+        "total_ns": 4299979567
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 328836688,
+        "last_ns": 612671666,
+        "total_ns": 613427457
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 322794685,
+        "last_ns": 1132000506,
+        "total_ns": 1132056042
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 323171346,
+        "last_ns": 715617727,
+        "total_ns": 716332013
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 180351305,
+        "last_ns": 2878132526,
+        "total_ns": 2879038620
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 181443404,
+        "last_ns": 6789942453,
+        "total_ns": 6790034677
+      },
+      {
+        "run": 4,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 186754639,
+        "last_ns": 3670697783,
+        "total_ns": 3671653509
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 798095202,
+        "last_ns": 1092452607,
+        "total_ns": 1093318062
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 788896445,
+        "last_ns": 1598263672,
+        "total_ns": 1598320984
+      },
+      {
+        "run": 4,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 793153955,
+        "last_ns": 1214851164,
+        "total_ns": 1215710219
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 318429177,
+        "last_ns": 3076754470,
+        "total_ns": 3077702212
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 323875992,
+        "last_ns": 6917738714,
+        "total_ns": 6917814570
+      },
+      {
+        "run": 4,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 327824407,
+        "last_ns": 3765391331,
+        "total_ns": 3766284097
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "476ff320ee0e15847c94116b412fffbb3fec5f3364a7ba8f36e439bdddbd4777",
+        "first_ns": 326912166,
+        "last_ns": 3078591310,
+        "total_ns": 3079566172
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "edae6ff4c0caaeacc162ae14fc473e848f8c327beef45897809531f2f6a278ce",
+        "first_ns": 322540488,
+        "last_ns": 3762808297,
+        "total_ns": 3763765496
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "982e14866a2746a1c42844db3291989cf4db45fdfaf80e418af26d3831bc169e",
+        "cache": "83aed721a104f3b0ebc118fcc57d770d01421b14ae7e1f41fe8f384889bfde8b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 325948974,
+        "last_ns": 6944402660,
+        "total_ns": 6944492852
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "c0fbcd182dea4b92cb592692d06bafe520c3dbc3ff8cd2d71b3fec36c478956e",
+        "first_ns": 790038318,
+        "last_ns": 1085244823,
+        "total_ns": 1086114853
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "52a2495e557386be0adee7275dfe38fd1824fdcc32ce8981da74be2f8bbbd466",
+        "first_ns": 800659379,
+        "last_ns": 1221958125,
+        "total_ns": 1222810395
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "d979860e9318f9db139ede4611e9fb6e4ef53c4fad16edeb7b86417f2713ef97",
+        "cache": "1ee4d5287ef6913d5af15ae3980fbe9b7b5777076b07bbbb22d6856da8f0779b",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 791590124,
+        "last_ns": 1602612557,
+        "total_ns": 1602676845
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "b3b782260ee39b5fd19725d58d24d87061eb8401c0b803b08043e3c4dcdad7c9",
+        "first_ns": 174427358,
+        "last_ns": 2881191917,
+        "total_ns": 2882143291
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "4524698fb0183c6b9533ba0f42ec65afd7e6dff45c18b4b8bf1bcfad35214b7b",
+        "first_ns": 180707544,
+        "last_ns": 3669847463,
+        "total_ns": 3670827670
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "12c3b19346862aeb31929ae73143c680389107bd4b25cebc4d28c86e5937dbd6",
+        "cache": "ea4f106ee744c2074e381e3f0d54a7f5c9e7c00db9526be907bc53afc5899fa8",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 181857164,
+        "last_ns": 6744762657,
+        "total_ns": 6744854353
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "496e24e93860f16f3f3b8578be0de521258c99f4e463aed45b4c76ce94ace2a2",
+        "first_ns": 324765195,
+        "last_ns": 605661739,
+        "total_ns": 606419306
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "5221c2fef1edeb0948e98edf16dbc2b63d55054b026173fbe6c4fd2626e16239",
+        "first_ns": 318933351,
+        "last_ns": 711998604,
+        "total_ns": 712703467
+      },
+      {
+        "run": 5,
+        "prefix": 512,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "793320ae91a178c1fad0d6b99c3a05d18fd026390fbafcbc68a437c46f169203",
+        "cache": "0b837d0e8b8ca0a378593f04bc487b35f5b614a9f8bfe939e7264d45b706d443",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 327532844,
+        "last_ns": 1135731372,
+        "total_ns": 1135795932
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "auto",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "f8199fe79634381fb0472df6756d770b43c6dda9de76f84d0f1d7fb0e14b548d",
+        "first_ns": 803252894,
+        "last_ns": 3541682405,
+        "total_ns": 3542678436
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "mtp2",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "62c8c183a43faf5ff888e74efdde9d26a0399b11357c943c7db021762a7d66d2",
+        "first_ns": 797881345,
+        "last_ns": 4309872848,
+        "total_ns": 4310787983
+      },
+      {
+        "run": 5,
+        "prefix": 2048,
+        "tokens": 256,
+        "arm": "serial",
+        "output": "6e8cc90a20301c6e25f3c7f7531e52d4bb3c4f50571f4aa0f2e624124b47d574",
+        "cache": "a7edbbf80480525aaa437a115395f8fc955bf0379257eccae6d58661081df6e3",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 790092893,
+        "last_ns": 7406355303,
+        "total_ns": 7406435398
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "auto",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "e241bdb31ade29ba6fdeaaa4d02ffa7f4beb3f330745c7117e0268dca1c68763",
+        "first_ns": 183625011,
+        "last_ns": 518067543,
+        "total_ns": 518929910
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "mtp2",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "3e603ac7486405a27df1ec5ffe203912d4eb7f647054b640f82c90a3ec3bab56",
+        "first_ns": 191944170,
+        "last_ns": 641027106,
+        "total_ns": 641088546
+      },
+      {
+        "run": 5,
+        "prefix": 48,
+        "tokens": 32,
+        "arm": "serial",
+        "output": "b08b06dcb27c4e2b3684aa36986bcaf7acee841c465574ebfe57c657677b53ed",
+        "cache": "fc261de06653be9253a7c87cf48bd553c52b6ab356fe2f4f318f110877f78fda",
+        "schedule": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "first_ns": 180984248,
+        "last_ns": 978214715,
+        "total_ns": 978275019
+      }
+    ]
+  },
+  "recipe": {
+    "code": {
+      "check_hf_recipe.py": "526d388cf8c87615f9c8677d10f46c64ab96a0197f893134f7f97e3731ef9384",
+      "recipe_loopback.py": "3967106a92e4663664dfafe3bef72ac0a07745bbc8d14f5677ad8ab88572d3a2",
+      "pentatonic_files.py": "0ca45b6578ded80d2356f9ddf529f9252ed7c4b11fb8c5f2d3258f8f460b91fb"
+    },
+    "recipe": "f482bcbaa4a5a81df71f171e292374e632809623",
+    "engine": "1ce28b9630b8a76c5a218bcc0b10d3fe15d7537e",
+    "files": {
+      "bench/common.py": "7fc807487aec6d56ea40e9223f64d4706785914505e9772a52e6e2a13a487f04",
+      "bench/decode.py": "023dd917c54f5fb7562a572dcc808d8ddef59378102759c0cfa193ee3b7658cf",
+      "bench/prefill.py": "3fa698086d3cd1cf70f84b63c23e187da7fdcaf2a9a440a0418a7fc019cede08",
+      "RESULTS.md": "1cea027cd0dde606b02f4484014427bc17c5aa3a748279e781537b0e71c03cb1",
+      "serve.sh": "836a1abade68cd7e60e289cf08e6859239150e7f05935493a56047d38ad8b9ae"
+    },
+    "ignore_eos": true,
+    "mask_eos": false,
+    "prefix_cache": false,
+    "proofs": {
+      "code": {
+        "input": "f5972437ad75b776c8ec98147e08fab4dbba8875ad803622f6e64593d9d06c42",
+        "prefix": 29,
+        "tokens": 256,
+        "output": "5da8e4443e7e5bf3c29553d9f46afd4b2b78677e9c08b967dda84c7ddef717fa",
+        "text": "0541a4716b7d7ccb0829791645fb1edd240c117eaa4ce9a4e5a6fce45f9948f2",
+        "logits": "c052696256a12d08cb2ad851020b2f55f4ec9d19554a5ccd32833eb8f72dc0b8",
+        "scores": "c052696256a12d08cb2ad851020b2f55f4ec9d19554a5ccd32833eb8f72dc0b8",
+        "cache": {
+          "conv": {
+            "tensors": 32,
+            "elements": 1056770,
+            "sha256": "b2048c48d871951d58055816f4ad84d43b4962478b555f6a018c2c43ecd6ef28"
+          },
+          "recurrent": {
+            "tensors": 30,
+            "elements": 15728640,
+            "sha256": "c7c196c90d9244c923d28d91bf27cb0a3b5c9c2aabcce371dbf863eecdb19d3d"
+          },
+          "length": {
+            "tensors": 30,
+            "elements": 30,
+            "sha256": "6ba13b3eb45e9c1bd8406739d5677b3fa9cc24a3dddcfc0ef0e503d9b1a5359a"
+          },
+          "keys": {
+            "tensors": 10,
+            "elements": 1454080,
+            "sha256": "29a46c11a78ac6f9b306ba174d1ad8b01a693d6abc566c73239a09b536408104"
+          },
+          "values": {
+            "tensors": 10,
+            "elements": 1454080,
+            "sha256": "eb947f9482c65cbf95ecbdd1f702a08595bd5674ebfb9c23177659ea065eeae2"
+          },
+          "groups": {
+            "tensors": 10,
+            "elements": 90880,
+            "sha256": "b5737bbd06c9564a579bc2a3a7d0460463e887d22ab0cdb19949733068e48e96"
+          },
+          "tail": {
+            "tensors": 10,
+            "elements": 10240,
+            "sha256": "65162633d3b1163c9e5cb83152d6d54858d998c4e69eff18d904cd4a96e22d6b"
+          }
+        },
+        "shape": [
+          256,
+          248320
+        ],
+        "eos": []
+      },
+      "prose": {
+        "input": "876987838013fd9c199d694ac68050e2a89abfdb0cf395eec544113dcba11189",
+        "prefix": 16,
+        "tokens": 256,
+        "output": "37bd7bcbedd2183fbf83027e5e1332e39607e94a4b6d4116979cac6fdcc10b31",
+        "text": "f3d7205a5011c086b6a64e8b2abebbae399bef2ac0a06cb3d0e80a12321dd801",
+        "logits": "6009e6a2d84beb3f68b9bbaa36ee0b88924953fe8ac499d9a66af46a76976dfe",
+        "scores": "6009e6a2d84beb3f68b9bbaa36ee0b88924953fe8ac499d9a66af46a76976dfe",
+        "cache": {
+          "conv": {
+            "tensors": 32,
+            "elements": 1056770,
+            "sha256": "0aecb0ee3eb985772e2735f5dba385b7ad838c37a2089c950e95ea63df4117f4"
+          },
+          "recurrent": {
+            "tensors": 30,
+            "elements": 15728640,
+            "sha256": "2ac12b36fad64582232b3bb8ad19f17166357bc7c74abb15b8a1a338a5d6c83b"
+          },
+          "length": {
+            "tensors": 30,
+            "elements": 30,
+            "sha256": "46836dadbf61ef01184bc7884e7ad9f9da0bab774fab1d61e64863e59efd9ad7"
+          },
+          "keys": {
+            "tensors": 10,
+            "elements": 1387520,
+            "sha256": "c22925b5defb32398aca3437274682702c918a9188a3a7befd343d75b29f24f1"
+          },
+          "values": {
+            "tensors": 10,
+            "elements": 1387520,
+            "sha256": "a67c0e918c176a75113bd13558f7adb9183c6afce466ddc24648769e91610dc2"
+          },
+          "groups": {
+            "tensors": 10,
+            "elements": 87040,
+            "sha256": "41ef235431be35471a14c0804e2ac7948f9a69bd8b3ffdea2532910731f37f23"
+          },
+          "tail": {
+            "tensors": 10,
+            "elements": 10240,
+            "sha256": "9f56f50612a5c973c2451035ed370bc5ac7754183e6036fec3b3c48e761ee566"
+          }
+        },
+        "shape": [
+          256,
+          248320
+        ],
+        "eos": []
+      }
+    },
+    "control": "968c3493940364330835e5eba41f439660230a0d0f5ce5f39b89cf0eb62856da",
+    "paths": {
+      "code": {
+        "history": [
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            4,
+            3,
+            3,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            4,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            7,
+            7,
+            6,
+            0
+          ],
+          [
+            5,
+            5,
+            4,
+            0
+          ],
+          [
+            7,
+            6,
+            6,
+            0
+          ],
+          [
+            5,
+            4,
+            3,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            5,
+            5,
+            5,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            5,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            2,
+            0
+          ],
+          [
+            4,
+            4,
+            4,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            2,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            7,
+            7,
+            6,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            7,
+            7,
+            4,
+            0
+          ],
+          [
+            5,
+            5,
+            5,
+            0
+          ],
+          [
+            7,
+            7,
+            6,
+            0
+          ],
+          [
+            7,
+            7,
+            7,
+            0
+          ],
+          [
+            4,
+            4,
+            2,
+            0
+          ],
+          [
+            7,
+            7,
+            6,
+            0
+          ],
+          [
+            5,
+            5,
+            4,
+            0
+          ],
+          [
+            5,
+            5,
+            5,
+            0
+          ],
+          [
+            7,
+            7,
+            5,
+            0
+          ],
+          [
+            4,
+            4,
+            3,
+            0
+          ],
+          [
+            7,
+            7,
+            1,
+            0
+          ],
+          [
+            6,
+            6,
+            6,
+            0
+          ]
+        ],
+        "cycles": [],
+        "paired": [],
+        "groups": []
+      },
+      "prose": {
+        "history": [
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            2,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            4,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            4,
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            2,
+            0
+          ],
+          [
+            3,
+            3,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            4,
+            3,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            3,
+            3,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            5,
+            5,
+            5,
+            0
+          ],
+          [
+            3,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            4,
+            4,
+            0
+          ],
+          [
+            3,
+            3,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            7,
+            6,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            5,
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            5,
+            5,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            4,
+            4,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            1,
+            0
+          ],
+          [
+            6,
+            6,
+            4,
+            0
+          ],
+          [
+            3,
+            3,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            3,
+            3,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            3,
+            3,
+            0
+          ],
+          [
+            5,
+            5,
+            4,
+            0
+          ],
+          [
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            3,
+            3,
+            2,
+            0
+          ],
+          [
+            6,
+            5,
+            5,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            4,
+            3,
+            0
+          ],
+          [
+            5,
+            5,
+            4,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            4,
+            4,
+            1,
+            0
+          ],
+          [
+            5,
+            4,
+            4,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            3,
+            3,
+            0
+          ],
+          [
+            5,
+            5,
+            3,
+            0
+          ],
+          [
+            4,
+            4,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            1,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            4,
+            4,
+            4,
+            0
+          ],
+          [
+            3,
+            2,
+            2,
+            0
+          ],
+          [
+            4,
+            3,
+            3,
+            0
+          ]
+        ],
+        "cycles": [],
+        "paired": [],
+        "groups": []
+      }
+    },
+    "runs": [
+      {
+        "kind": "code",
+        "run": 0,
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 256,
+          "total_tokens": 285
+        },
+        "output": "5da8e4443e7e5bf3c29553d9f46afd4b2b78677e9c08b967dda84c7ddef717fa",
+        "text": "0541a4716b7d7ccb0829791645fb1edd240c117eaa4ce9a4e5a6fce45f9948f2",
+        "cache": "791a39e7d31141704eb40fcf83821f093cb83b96cafb9a47f3a0ad2c94700b2d",
+        "path": "e6b43f1972bb32dce017ca62bcb1960569e7c5e6de492c37192f7c1691b021b8",
+        "gen_ns": 2447029494,
+        "server_ns": 2447749876,
+        "wall_ns": 2460302725
+      },
+      {
+        "kind": "code",
+        "run": 1,
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 256,
+          "total_tokens": 285
+        },
+        "output": "5da8e4443e7e5bf3c29553d9f46afd4b2b78677e9c08b967dda84c7ddef717fa",
+        "text": "0541a4716b7d7ccb0829791645fb1edd240c117eaa4ce9a4e5a6fce45f9948f2",
+        "cache": "791a39e7d31141704eb40fcf83821f093cb83b96cafb9a47f3a0ad2c94700b2d",
+        "path": "e6b43f1972bb32dce017ca62bcb1960569e7c5e6de492c37192f7c1691b021b8",
+        "gen_ns": 2435522589,
+        "server_ns": 2436285819,
+        "wall_ns": 2439245767
+      },
+      {
+        "kind": "code",
+        "run": 2,
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 256,
+          "total_tokens": 285
+        },
+        "output": "5da8e4443e7e5bf3c29553d9f46afd4b2b78677e9c08b967dda84c7ddef717fa",
+        "text": "0541a4716b7d7ccb0829791645fb1edd240c117eaa4ce9a4e5a6fce45f9948f2",
+        "cache": "791a39e7d31141704eb40fcf83821f093cb83b96cafb9a47f3a0ad2c94700b2d",
+        "path": "e6b43f1972bb32dce017ca62bcb1960569e7c5e6de492c37192f7c1691b021b8",
+        "gen_ns": 2442609030,
+        "server_ns": 2443300422,
+        "wall_ns": 2445135299
+      },
+      {
+        "kind": "code",
+        "run": 3,
+        "usage": {
+          "prompt_tokens": 29,
+          "completion_tokens": 256,
+          "total_tokens": 285
+        },
+        "output": "5da8e4443e7e5bf3c29553d9f46afd4b2b78677e9c08b967dda84c7ddef717fa",
+        "text": "0541a4716b7d7ccb0829791645fb1edd240c117eaa4ce9a4e5a6fce45f9948f2",
+        "cache": "791a39e7d31141704eb40fcf83821f093cb83b96cafb9a47f3a0ad2c94700b2d",
+        "path": "e6b43f1972bb32dce017ca62bcb1960569e7c5e6de492c37192f7c1691b021b8",
+        "gen_ns": 2447108647,
+        "server_ns": 2447844791,
+        "wall_ns": 2449803924
+      },
+      {
+        "kind": "prose",
+        "run": 0,
+        "usage": {
+          "prompt_tokens": 16,
+          "completion_tokens": 256,
+          "total_tokens": 272
+        },
+        "output": "37bd7bcbedd2183fbf83027e5e1332e39607e94a4b6d4116979cac6fdcc10b31",
+        "text": "f3d7205a5011c086b6a64e8b2abebbae399bef2ac0a06cb3d0e80a12321dd801",
+        "cache": "bdf1e287bc06271e0f0cbb7d1b812ed5c9cc4b6476532fe15418627576efde2f",
+        "path": "0ca3c557b93e81e225b9ecfc2093c7e94ac62e44140b4e2bd5b51f9369a3fb66",
+        "gen_ns": 3897948796,
+        "server_ns": 3898642668,
+        "wall_ns": 3901195289
+      },
+      {
+        "kind": "prose",
+        "run": 1,
+        "usage": {
+          "prompt_tokens": 16,
+          "completion_tokens": 256,
+          "total_tokens": 272
+        },
+        "output": "37bd7bcbedd2183fbf83027e5e1332e39607e94a4b6d4116979cac6fdcc10b31",
+        "text": "f3d7205a5011c086b6a64e8b2abebbae399bef2ac0a06cb3d0e80a12321dd801",
+        "cache": "bdf1e287bc06271e0f0cbb7d1b812ed5c9cc4b6476532fe15418627576efde2f",
+        "path": "0ca3c557b93e81e225b9ecfc2093c7e94ac62e44140b4e2bd5b51f9369a3fb66",
+        "gen_ns": 3904265034,
+        "server_ns": 3904803784,
+        "wall_ns": 3907128566
+      },
+      {
+        "kind": "prose",
+        "run": 2,
+        "usage": {
+          "prompt_tokens": 16,
+          "completion_tokens": 256,
+          "total_tokens": 272
+        },
+        "output": "37bd7bcbedd2183fbf83027e5e1332e39607e94a4b6d4116979cac6fdcc10b31",
+        "text": "f3d7205a5011c086b6a64e8b2abebbae399bef2ac0a06cb3d0e80a12321dd801",
+        "cache": "bdf1e287bc06271e0f0cbb7d1b812ed5c9cc4b6476532fe15418627576efde2f",
+        "path": "0ca3c557b93e81e225b9ecfc2093c7e94ac62e44140b4e2bd5b51f9369a3fb66",
+        "gen_ns": 3895954310,
+        "server_ns": 3896516278,
+        "wall_ns": 3898934483
+      },
+      {
+        "kind": "prose",
+        "run": 3,
+        "usage": {
+          "prompt_tokens": 16,
+          "completion_tokens": 256,
+          "total_tokens": 272
+        },
+        "output": "37bd7bcbedd2183fbf83027e5e1332e39607e94a4b6d4116979cac6fdcc10b31",
+        "text": "f3d7205a5011c086b6a64e8b2abebbae399bef2ac0a06cb3d0e80a12321dd801",
+        "cache": "bdf1e287bc06271e0f0cbb7d1b812ed5c9cc4b6476532fe15418627576efde2f",
+        "path": "0ca3c557b93e81e225b9ecfc2093c7e94ac62e44140b4e2bd5b51f9369a3fb66",
+        "gen_ns": 3896802038,
+        "server_ns": 3897375125,
+        "wall_ns": 3899126739
+      }
+    ]
+  },
+  "hub": {
+    "pin": "version",
+    "loaded": [
+      "gb10-qwen4-lowbit",
+      "gb10-qwen4-attention",
+      "gb10-rmsnorm-gated",
+      "gb10-binary-draft"
+    ],
+    "namespace": "huggingface-KREW",
+    "offline": true,
+    "preflight": true,
+    "revision": "eb8de29baded5f1e815c0971f9a3dcd7ac791197",
+    "counts": {
+      "gb10-qwen4-lowbit": 125,
+      "gb10-qwen4-attention": 45,
+      "gb10-rmsnorm-gated": 10,
+      "gb10-binary-draft": 10
+    },
+    "sources": {
+      "docs/check_hf_snapshot.py": "d85ca43d47f414a3d15cc379f16aa44c0cb5825937bbe0e1225b897add21378a",
+      "docs/check_hf_spark.py": "d7d6e4e16ae5e73df5b7b02de3602ffebc11147ce7d8c8d0549b940e4ba4006e",
+      "kernels/gb10-qwen4-lowbit/prefix_session.py": "1af1dbc16fe28f172d685a1e2228d79a56ef83fc2688e3e1bca1cb2feae283bc",
+      "kernels/gb10-qwen4-lowbit/build.toml": "c00cc76431eecfd87c266ccd7cd12c45a7b6e7f1e0e0bb33922165c7fae231b7",
+      "kernels/gb10-qwen4-attention/build.toml": "57120eccb14e564db9092ed0c212f2e5bc40e638c00a845919fd06b7d329b9a1",
+      "kernels/gb10-rmsnorm-gated/build.toml": "9cb645ed13bd5d58197285837e37fde80926a3cd185b1e04da2faf8b4a81c20f",
+      "kernels/gb10-binary-draft/build.toml": "562e6c5f3969eb115f16df86493f9fb819a2b3a7d419b742039c1c26292f68b0",
+      "kernels/gb10-qwen4-lowbit/torch-ext/gb10_qwen4_lowbit/device.ptx": "3bb083a971de3a7978d4ee3003b221f44a26bb5701eff41d919db3a2a3b75f35",
+      "kernels/gb10-qwen4-attention/torch-ext/gb10_qwen4_attention/device.ptx": "884aea36eec56d848c87a6201215998a420c04b29d459c3097cd0781a885690f",
+      "kernels/gb10-binary-draft/torch-ext/gb10_binary_draft/device.ptx": "fd1bd87f07bbf62f975402ea3644c1f09ff9d5443b86bd610ae282fccb5e1895"
+    }
+  },
+  "peak": 80085465600,
+  "reserved": 83034636288,
+  "verified": "3dc1517291a394704337376e751a06d5e7c73f6e361e22677e39cdd9ad2742cf"
+}

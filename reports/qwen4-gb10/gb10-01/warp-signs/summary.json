@@ -1,0 +1,53 @@
+{
+ "layers": 40,
+ "windows": {
+  "8": {
+   "sum_layer_medians_us": {
+    "dual": 2474.1446245461702,
+    "q88": 2021.1848746985197,
+    "dual_reg": 2578.074384480715,
+    "q88_reg": 2138.617131859064
+   },
+   "register_over_shared": {
+    "dual": {
+     "speed": 0.9596870592407369,
+     "wins": 0
+    },
+    "q88": {
+     "speed": 0.9450896303919241,
+     "wins": 0
+    }
+   },
+   "quint_over_dual": {
+    "shared": 1.224106045675418,
+    "registers": 1.2054866418467516
+   },
+   "fastest": "q88"
+  },
+  "256": {
+   "sum_layer_medians_us": {
+    "dual": 2827.5293707847595,
+    "q88": 2381.2537509948015,
+    "dual_reg": 2951.1833786964417,
+    "q88_reg": 2495.1283764094114
+   },
+   "register_over_shared": {
+    "dual": {
+     "speed": 0.9581001950592779,
+     "wins": 0
+    },
+    "q88": {
+     "speed": 0.9543612158431383,
+     "wins": 0
+    }
+   },
+   "quint_over_dual": {
+    "shared": 1.1874120385546985,
+    "registers": 1.1827781714956533
+   },
+   "fastest": "q88"
+  }
+ },
+ "calls_per_graph": 128,
+ "bf16_values_per_mode_window": 83886080
+}

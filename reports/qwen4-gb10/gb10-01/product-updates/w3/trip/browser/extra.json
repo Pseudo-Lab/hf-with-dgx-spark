@@ -1,0 +1,18 @@
+{
+  "case": "trip",
+  "chrome": "159.0.8154.58",
+  "source": "666e91d7f2b711a850fccb0b2d71303fc9c6933b03b661925cdffc4d292eb52d",
+  "first": "3083c08e7010dad55e218855f442d37ec16a49cce2857404ac587cd8d6e52ae4",
+  "day": {
+    "stage": "complete",
+    "failure": null
+  },
+  "migration": {
+    "stage": "complete",
+    "failure": null
+  },
+  "mobile": {
+    "stage": "complete",
+    "failure": null
+  }
+}

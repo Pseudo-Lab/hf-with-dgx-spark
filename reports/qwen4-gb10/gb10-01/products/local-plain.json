@@ -1,0 +1,317 @@
+{
+  "document": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+  "trials": [
+    {
+      "round": 0,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 0,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 0,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 1,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 1,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 1,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 2,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 2,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 2,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 3,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 3,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 3,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 4,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 4,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 4,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 5,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 5,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 5,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 6,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 6,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 6,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 7,
+      "mode": "web",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 7,
+      "mode": "pause",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    },
+    {
+      "round": 7,
+      "mode": "file",
+      "chrome": "159.0.8154.58",
+      "before": null,
+      "after": {
+        "rows": 3,
+        "match": true,
+        "stored": 3,
+        "stored_match": true
+      },
+      "issues": []
+    }
+  ]
+}

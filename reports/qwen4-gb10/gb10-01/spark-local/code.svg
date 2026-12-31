@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="664" viewBox="0 0 1160 664" role="img" aria-labelledby="title desc">
+<title id="title">GB10 한 대의 코드 생성 처리량과 첫 토큰</title>
+<desc id="desc">각 막대는 동시 요청 수별 세 라운드 중앙값이다. 숫자 아래에 최솟값과 최댓값을 표시했다. 위 세 행은 로컬, 아래 두 행은 외부 서버다. 검증한 Qwen 4 원본 출력과 일치한 로컬 경로는 무손실 BF16이다.</desc>
+<rect width="1160" height="664" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="34" y="48" fill="#132e43" font-size="28" font-weight="700" text-anchor="start">코드 작성 요청 45개  ·  동시 요청 수에 따른 전체 처리량</text>
+<text x="34" y="80" fill="#465e6c" font-size="17" font-weight="400" text-anchor="start">Qwen4-35B-A3B     /     DGX Spark 1대     /     최대 256토큰     /     세 회차의 중앙값과 최솟값 – 최댓값</text>
+<text x="34" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="start">실행 경로</text>
+<text x="275" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="start">1개 동시</text>
+<text x="451" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="start">2개 동시</text>
+<text x="627" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="start">4개 동시</text>
+<text x="803" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="start">8개 동시</text>
+<text x="1124" y="124" fill="#465e6c" font-size="16" font-weight="700" text-anchor="end">8개 첫 토큰</text>
+<rect x="24" y="140" width="1112.00" height="34" rx="2" fill="#e5f5f0"/>
+<text x="35" y="163" fill="#067266" font-size="15" font-weight="700" text-anchor="start">KREW  ·  GPU 입력부터 CPU로 토큰 반환까지</text>
+<rect x="24" y="383" width="1112.00" height="34" rx="2" fill="#e9f0fa"/>
+<text x="35" y="406" fill="#375a8c" font-size="15" font-weight="700" text-anchor="start">공개 서버  ·  HTTP 요청과 응답 스트림 포함</text>
+<text x="34" y="213" fill="#132e43" font-size="17" font-weight="700" text-anchor="start">BF16 무손실</text>
+<text x="275" y="206" fill="#067266" font-size="20" font-weight="700" text-anchor="start">37.43</text>
+<rect x="275" y="213" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="275" y="213" width="10.03" height="4" rx="2" fill="#067266"/>
+<text x="275" y="236" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">37.4 – 37.6</text>
+<text x="451" y="206" fill="#067266" font-size="20" font-weight="700" text-anchor="start">58.67</text>
+<rect x="451" y="213" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="451" y="213" width="15.72" height="4" rx="2" fill="#067266"/>
+<text x="451" y="236" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">58.1 – 58.8</text>
+<text x="627" y="206" fill="#067266" font-size="20" font-weight="700" text-anchor="start">87.60</text>
+<rect x="627" y="213" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="627" y="213" width="23.48" height="4" rx="2" fill="#067266"/>
+<text x="627" y="236" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">85.6 – 95.2</text>
+<text x="803" y="206" fill="#067266" font-size="20" font-weight="700" text-anchor="start">131.38</text>
+<rect x="803" y="213" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="803" y="213" width="35.21" height="4" rx="2" fill="#067266"/>
+<text x="803" y="236" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">129.0 – 131.5</text>
+<text x="1124" y="213" fill="#067266" font-size="18" font-weight="700" text-anchor="end">1.104초</text>
+<text x="34" y="281" fill="#132e43" font-size="17" font-weight="700" text-anchor="start">순환형 W3</text>
+<text x="275" y="274" fill="#067266" font-size="20" font-weight="700" text-anchor="start">59.41</text>
+<rect x="275" y="281" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="275" y="281" width="15.92" height="4" rx="2" fill="#067266"/>
+<text x="275" y="304" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">59.1 – 59.6</text>
+<text x="451" y="274" fill="#067266" font-size="20" font-weight="700" text-anchor="start">103.53</text>
+<rect x="451" y="281" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="451" y="281" width="27.75" height="4" rx="2" fill="#067266"/>
+<text x="451" y="304" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">102.3 – 103.7</text>
+<text x="627" y="274" fill="#067266" font-size="20" font-weight="700" text-anchor="start">161.90</text>
+<rect x="627" y="281" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="627" y="281" width="43.39" height="4" rx="2" fill="#067266"/>
+<text x="627" y="304" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">161.7 – 165.5</text>
+<text x="803" y="274" fill="#067266" font-size="20" font-weight="700" text-anchor="start">242.66</text>
+<rect x="803" y="281" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="803" y="281" width="65.03" height="4" rx="2" fill="#067266"/>
+<text x="803" y="304" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">239.9 – 242.7</text>
+<text x="1124" y="281" fill="#067266" font-size="18" font-weight="700" text-anchor="end">0.716초</text>
+<text x="34" y="349" fill="#132e43" font-size="17" font-weight="700" text-anchor="start">Channel4</text>
+<text x="275" y="342" fill="#067266" font-size="20" font-weight="700" text-anchor="start">61.26</text>
+<rect x="275" y="349" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="275" y="349" width="16.42" height="4" rx="2" fill="#067266"/>
+<text x="275" y="372" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">61.2 – 61.3</text>
+<text x="451" y="342" fill="#067266" font-size="20" font-weight="700" text-anchor="start">105.13</text>
+<rect x="451" y="349" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="451" y="349" width="28.17" height="4" rx="2" fill="#067266"/>
+<text x="451" y="372" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">103.1 – 105.5</text>
+<text x="627" y="342" fill="#067266" font-size="20" font-weight="700" text-anchor="start">166.06</text>
+<rect x="627" y="349" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="627" y="349" width="44.50" height="4" rx="2" fill="#067266"/>
+<text x="627" y="372" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">163.5 – 173.1</text>
+<text x="803" y="342" fill="#067266" font-size="20" font-weight="700" text-anchor="start">240.55</text>
+<rect x="803" y="349" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="803" y="349" width="64.47" height="4" rx="2" fill="#067266"/>
+<text x="803" y="372" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">239.5 – 245.9</text>
+<text x="1124" y="349" fill="#067266" font-size="18" font-weight="700" text-anchor="end">0.696초</text>
+<text x="34" y="456" fill="#132e43" font-size="17" font-weight="700" text-anchor="start">SparkQwen strict 0.9.3</text>
+<text x="275" y="449" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">85.80</text>
+<rect x="275" y="456" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="275" y="456" width="22.99" height="4" rx="2" fill="#375a8c"/>
+<text x="275" y="479" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">84.3 – 86.9</text>
+<text x="451" y="449" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">108.11</text>
+<rect x="451" y="456" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="451" y="456" width="28.97" height="4" rx="2" fill="#375a8c"/>
+<text x="451" y="479" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">101.7 – 115.6</text>
+<text x="627" y="449" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">168.18</text>
+<rect x="627" y="456" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="627" y="456" width="45.07" height="4" rx="2" fill="#375a8c"/>
+<text x="627" y="479" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">156.4 – 176.9</text>
+<text x="803" y="449" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">242.41</text>
+<rect x="803" y="456" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="803" y="456" width="64.97" height="4" rx="2" fill="#375a8c"/>
+<text x="803" y="479" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">225.2 – 248.2</text>
+<text x="1124" y="456" fill="#375a8c" font-size="18" font-weight="700" text-anchor="end">0.494초</text>
+<text x="34" y="524" fill="#132e43" font-size="17" font-weight="700" text-anchor="start">Flux Engine 1.3.3</text>
+<text x="275" y="517" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">168.79</text>
+<rect x="275" y="524" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="275" y="524" width="45.24" height="4" rx="2" fill="#375a8c"/>
+<text x="275" y="547" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">158.1 – 188.9</text>
+<text x="451" y="517" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">226.02</text>
+<rect x="451" y="524" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="451" y="524" width="60.57" height="4" rx="2" fill="#375a8c"/>
+<text x="451" y="547" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">198.8 – 267.9</text>
+<text x="627" y="517" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">316.03</text>
+<rect x="627" y="524" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="627" y="524" width="84.70" height="4" rx="2" fill="#375a8c"/>
+<text x="627" y="547" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">293.9 – 317.3</text>
+<text x="803" y="517" fill="#375a8c" font-size="20" font-weight="700" text-anchor="start">472.37</text>
+<rect x="803" y="524" width="134.00" height="4" rx="2" fill="#e7ecee"/>
+<rect x="803" y="524" width="126.60" height="4" rx="2" fill="#375a8c"/>
+<text x="803" y="547" fill="#465e6c" font-size="14" font-weight="400" text-anchor="start">469.3 – 479.3</text>
+<text x="1124" y="524" fill="#375a8c" font-size="18" font-weight="700" text-anchor="end">0.347초</text>
+<rect x="24" y="575" width="1112.00" height="1" rx="2" fill="#c5d2dc"/>
+<text x="34" y="607" fill="#465e6c" font-size="16" font-weight="400" text-anchor="start">막대는 모두 0–500토큰/초 기준이다. 첫 토큰 시간은 동시 요청 8개로 실행한 24건의 중앙값이다.</text>
+<text x="34" y="637" fill="#132e43" font-size="16" font-weight="700" text-anchor="start">서버와 로컬은 측정 구간과 가중치가 다르다. 같은 입력 길이가 같은 출력이나 정답률을 뜻하지 않는다.</text>
+</g></svg>

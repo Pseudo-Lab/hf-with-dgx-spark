@@ -1,0 +1,156 @@
+{
+  "short": {
+    "baseline": {
+      "length_with_eos": 2177,
+      "eos": true,
+      "ids_sha256": "1d7c73b36daf1920af36285b954cbb085dca817bddc24e361efbaef8fad1d91e",
+      "matches_historical_answer": true,
+      "fp32_logits": 540592640,
+      "different_logits": 0,
+      "logits_sha256": "975747d640d70158de2b9c8144a3599201e4e5c89b28efea9a8a1c453865ca04",
+      "audit": {
+        "calls": 0,
+        "elements": 0,
+        "reference_calls": 0,
+        "optimized_calls": {}
+      }
+    },
+    "suite": {
+      "length_with_eos": 2177,
+      "eos": true,
+      "ids_sha256": "1d7c73b36daf1920af36285b954cbb085dca817bddc24e361efbaef8fad1d91e",
+      "matches_historical_answer": true,
+      "fp32_logits": 540592640,
+      "different_logits": 0,
+      "logits_sha256": "975747d640d70158de2b9c8144a3599201e4e5c89b28efea9a8a1c453865ca04",
+      "audit": {
+        "calls": 65310,
+        "elements": 273408000,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 182868,
+          "mix": 176337,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 87080,
+          "compress": 21770,
+          "select": 21770,
+          "mask": 21770,
+          "attention_gate": 21770,
+          "causal_step": 65280,
+          "recurrent": 65280,
+          "verified_decay": 65280,
+          "expert_projection": 174080,
+          "sdpa": 21760
+        }
+      }
+    },
+    "graph": {
+      "length_with_eos": 2177,
+      "eos": true,
+      "ids_sha256": "1d7c73b36daf1920af36285b954cbb085dca817bddc24e361efbaef8fad1d91e",
+      "matches_historical_answer": true,
+      "fp32_logits": 540592640,
+      "different_logits": 0,
+      "logits_sha256": "975747d640d70158de2b9c8144a3599201e4e5c89b28efea9a8a1c453865ca04",
+      "audit": {
+        "calls": 65310,
+        "elements": 273408000,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 8788,
+          "mix": 2257,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 87080,
+          "compress": 21770,
+          "select": 21770,
+          "mask": 21770,
+          "attention_gate": 21770,
+          "replay": 261120,
+          "causal_step": 65280,
+          "recurrent": 65280,
+          "verified_decay": 65280,
+          "sdpa": 21760
+        }
+      }
+    }
+  },
+  "code": {
+    "baseline": {
+      "length_with_eos": 2213,
+      "eos": true,
+      "ids_sha256": "b92c3ee06f980654b5d4af8f46b7e69e5262237c47ffeb5b8c79479ab34686c9",
+      "matches_historical_answer": true,
+      "fp32_logits": 549532160,
+      "different_logits": 0,
+      "logits_sha256": "ddc40bdb150423a0b6c61001e36931d18eee7a9c88680492337578adc0dd1b60",
+      "audit": {
+        "calls": 0,
+        "elements": 0,
+        "reference_calls": 0,
+        "optimized_calls": {}
+      }
+    },
+    "suite": {
+      "length_with_eos": 2213,
+      "eos": true,
+      "ids_sha256": "b92c3ee06f980654b5d4af8f46b7e69e5262237c47ffeb5b8c79479ab34686c9",
+      "matches_historical_answer": true,
+      "fp32_logits": 549532160,
+      "different_logits": 0,
+      "logits_sha256": "ddc40bdb150423a0b6c61001e36931d18eee7a9c88680492337578adc0dd1b60",
+      "audit": {
+        "calls": 66390,
+        "elements": 375889920,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 185892,
+          "mix": 179253,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 88520,
+          "compress": 22130,
+          "select": 22130,
+          "mask": 22130,
+          "attention_gate": 22130,
+          "causal_step": 66360,
+          "recurrent": 66360,
+          "verified_decay": 66360,
+          "expert_projection": 176960,
+          "sdpa": 22120
+        }
+      }
+    },
+    "graph": {
+      "length_with_eos": 2213,
+      "eos": true,
+      "ids_sha256": "b92c3ee06f980654b5d4af8f46b7e69e5262237c47ffeb5b8c79479ab34686c9",
+      "matches_historical_answer": true,
+      "fp32_logits": 549532160,
+      "different_logits": 0,
+      "logits_sha256": "ddc40bdb150423a0b6c61001e36931d18eee7a9c88680492337578adc0dd1b60",
+      "audit": {
+        "calls": 66390,
+        "elements": 375889920,
+        "reference_calls": 0,
+        "optimized_calls": {
+          "group_norm": 8932,
+          "mix": 2293,
+          "causal_prefill": 30,
+          "chunk": 30,
+          "norm_rope": 88520,
+          "compress": 22130,
+          "select": 22130,
+          "mask": 22130,
+          "attention_gate": 22130,
+          "replay": 265440,
+          "causal_step": 66360,
+          "recurrent": 66360,
+          "verified_decay": 66360,
+          "sdpa": 22120
+        }
+      }
+    }
+  }
+}

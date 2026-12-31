@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>재고 주문 계산기</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f6fa;color:#1a1a2e;line-height:1.5;padding:16px}
+h1{font-size:1.25rem;margin-bottom:12px;color:#16213e}
+.card{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column}
+.field label{font-size:.82rem;font-weight:600;margin-bottom:3px;color:#333}
+.field input{padding:8px 10px;border:1px solid #bbb;border-radius:6px;font-size:.95rem;width:100%}
+.field input:focus{outline:2px solid #2563eb;outline-offset:1px;border-color:#2563eb}
+.btn-row{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#add{padding:9px 20px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:.95rem;font-weight:600;cursor:pointer}
+#add:hover{background:#1d4ed8}
+#add:focus{outline:2px solid #1d4ed8;outline-offset:2px}
+#error{color:#c0392b;font-size:.85rem;min-height:1.2em;margin-top:6px}
+.filter-row{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.filter-row label{font-size:.88rem;cursor:pointer}
+.filter-row input[type=checkbox]{width:16px;height:16px;cursor:pointer}
+.summary{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.summary-box{background:#eef2ff;border-radius:8px;padding:10px 14px;flex:1;min-width:120px;text-align:center}
+.summary-box .s-label{font-size:.78rem;color:#555;margin-bottom:2px}
+.summary-box .s-val{font-size:1.15rem;font-weight:700;color:#1e3a5f}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+thead th{text-align:left;padding:8px 6px;border-bottom:2px solid #ddd;color:#444;font-size:.8rem;white-space:nowrap}
+#rows td{padding:8px 6px;border-bottom:1px solid #eee;vertical-align:middle}
+#rows .remove{padding:4px 10px;background:#e74c3c;color:#fff;border:none;border-radius:5px;font-size:.82rem;cursor:pointer}
+#rows .remove:hover{background:#c0392b}
+#rows .remove:focus{outline:2px solid #c0392b;outline-offset:2px}
+.empty-msg{padding:24px 8px;text-align:center;color:#888;font-size:.9rem}
+@media(max-width:420px){
+  thead th:nth-child(4),#rows td:nth-child(4){display:none}
+}
+</style>
+</head>
+<body>
+<h1>📦 재고 주문 계산기</h1>
+
+<div class="card">
+<div class="form-grid">
+<div class="field"><label for="name">품목명</label><input type="text" id="name" autocomplete="off"></div>
+<div class="field"><label for="stock">현재 수량 (개)</label><input type="number" id="stock" min="0" step="1"></div>
+<div class="field"><label for="target">목표 수량 (개)</label><input type="number" id="target" min="1" step="1"></div>
+<div class="field"><label for="unit">한 개당 원가 (원)</label><input type="number" id="unit" min="1" step="1"></div>
+</div>
+<div class="btn-row"><button type="button" id="add">추가</button></div>
+<div id="error" role="alert" aria-live="polite"></div>
+</div>
+
+<div class="card">
+<div class="filter-row">
+<input type="checkbox" id="only"><label for="only">주문할 품목만 보기</label>
+</div>
+<div class="summary">
+<div class="summary-box"><div class="s-label">보이는 품목 수</div><div class="s-val" id="count">0</div></div>
+<div class="summary-box"><div class="s-label">총 주문 금액 (원)</div><div class="s-val" id="total">0</div></div>
+</div>
+<table>
+<thead><tr><th>품목명</th><th>현재</th><th>목표</th><th>원가</th><th>부족</th><th>주문액</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="empty-msg" id="empty">등록된 품목이 없습니다. 위에서 품목을 추가해 주세요.</div>
+</div>
+
+<script>
+(function(){
+var KEY="stock_order_data";
+var data=[];
+try{var s=localStorage.getItem(KEY);if(s)data=JSON.parse(s);}catch(e){}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+
+var $name=document.getElementById("name"),
+    $stock=document.getElementById("stock"),
+    $target=document.getElementById("target"),
+    $unit=document.getElementById("unit"),
+    $add=document.getElementById("add"),
+    $error=document.getElementById("error"),
+    $only=document.getElementById("only"),
+    $rows=document.getElementById("rows"),
+    $count=document.getElementById("count"),
+    $total=document.getElementById("total"),
+    $empty=document.getElementById("empty");
+
+function fmt(n){return n.toLocaleString("ko-KR");}
+
+function render(){
+  $rows.innerHTML="";
+  var filtered=$only.checked?data.filter(function(d){return d.target-d.stock>0;}):data;
+  var sum=0;
+  filtered.forEach(function(d,i){
+    var need=Math.max(0,d.target-d.stock);
+    var cost=need*d.unit;
+    sum+=cost;
+    var tr=document.createElement("tr");
+
+    var td0=document.createElement("td");
+    td0.textContent=d.name;
+    tr.appendChild(td0);
+
+    var td1=document.createElement("td");
+    td1.textContent=fmt(d.stock);
+    tr.appendChild(td1);
+
+    var td2=document.createElement("td");
+    td2.textContent=fmt(d.target);
+    tr.appendChild(td2);
+
+    var td3=document.createElement("td");
+    td3.textContent=fmt(d.unit);
+    tr.appendChild(td3);
+
+    var td4=document.createElement("td");
+    td4.className="need";
+    td4.textContent=fmt(need);
+    tr.appendChild(td4);
+
+    var td5=document.createElement("td");
+    td5.className="cost";
+    td5.textContent=fmt(cost);
+    tr.appendChild(td5);
+
+    var td6=document.createElement("td");
+    var btn=document.createElement("button");
+    btn.className="remove";
+    btn.type="button";
+    btn.textContent="삭제";
+    btn.setAttribute("aria-label",d.name+" 삭제");
+    btn.addEventListener("click",function(){
+      var idx=data.indexOf(d);
+      if(idx>-1){data.splice(idx,1);save();render();}
+    });
+    td6.appendChild(btn);
+    tr.appendChild(td6);
+
+    $rows.appendChild(tr);
+  });
+
+  $count.textContent=fmt(filtered.length);
+  $total.textContent=fmt(sum);
+  $empty.style.display=filtered.length===0?"block":"none";
+  $empty.textContent=data.length===0?"등록된 품목이 없습니다. 위에서 품목을 추가해 주세요.":"조건에 맞는 품목이 없습니다.";
+}
+
+function showError(msg){$error.textContent=msg;}
+
+$add.addEventListener("click",function(){
+  var rawName=$name.value;
+  var name=rawName.trim();
+  if(!name){showError("품목명을 입력해 주세요.");return;}
+  for(var i=0;i<data.length;i++){if(data[i].name===name){showError("이미 등록된 품목명입니다: "+name);return;}}
+
+  var stockStr=$stock.value.trim();
+  var targetStr=$target.value.trim();
+  var unitStr=$unit.value.trim();
+
+  if(stockStr===""){showError("현재 수량을 입력해 주세요.");return;}
+  if(targetStr===""){showError("목표 수량을 입력해 주세요.");return;}
+  if(unitStr===""){showError("한 개당 원가를 입력해 주세요.");return;}
+
+  var stock=parseInt(stockStr,10);
+  var target=parseInt(targetStr,10);
+  var unit=parseInt(unitStr,10);
+
+  if(isNaN(stock)||stock<0){showError("현재 수량은 0 이상의 정수여야 합니다.");return;}
+  if(isNaN(target)||target<1){showError("목표 수량은 1 이상의 정수여야 합니다.");return;}
+  if(isNaN(unit)||unit<1){showError("한 개당 원가는 1 이상의 정수여야 합니다.");return;}
+  if(target<=stock){showError("목표 수량은 현재 수량보다 커야 합니다.");return;}
+
+  data.push({name:name,stock:stock,target:target,unit:unit});
+  save();
+  showError("");
+  $name.value="";$stock.value="";$target.value="";$unit.value="";
+  $name.focus();
+  render();
+});
+
+$only.addEventListener("change",function(){render();});
+
+render();
+})();
+</script>
+</body>
+</html>

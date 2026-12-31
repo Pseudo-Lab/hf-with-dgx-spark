@@ -1,0 +1,270 @@
+{
+  "repo": "wenzhouwu/Qwen4-35B-A3B-1bit-VQ-Uncensored-GGUF",
+  "revision": "a0f2c6bfa95ad34dd189d9ea2a4d8f099999341e",
+  "inventory": {
+    "main": {
+      "files": 1,
+      "bytes": 12133591328
+    },
+    "vision": {
+      "files": 1,
+      "bytes": 893975008
+    },
+    "ple": {
+      "files": 1,
+      "bytes": 10560236576
+    },
+    "restore": {
+      "files": 84,
+      "bytes": 110175128
+    },
+    "calibration": {
+      "files": 41,
+      "bytes": 2621940
+    }
+  },
+  "deployment_bytes": 23700599980,
+  "gguf_directory": {
+    "alignment": 32,
+    "offset": 10005728,
+    "tensors": 975,
+    "items": 49,
+    "sha256": "98b99f45e690554a05dd43f4e06ceac0f2f59d05b63f3fef0a1afffa94b75c20"
+  },
+  "sampled_header_bytes": 253872,
+  "sampled_sha256": "dad982292400a73b7a133d413cc477ffb8f5bd0d696c8957ae95ca763a4050fe",
+  "mtp_bytes_including_padding": 304555040,
+  "mtp_blob": {
+    "index": 40,
+    "centroids": 1024,
+    "bytes": 255371280
+  },
+  "expert_parameters": 32212254720,
+  "expert_bytes": 9690563200,
+  "expert_bits_per_weight": 2.406677405,
+  "larger_codebooks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "text_and_vision_bytes_without_mtp": 23396044940,
+  "layers": [
+    {
+      "index": 0,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 1,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 2,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 3,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 4,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 5,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 6,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 7,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 8,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 9,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 10,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 11,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 12,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 13,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 14,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 15,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 16,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 17,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 18,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 19,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 20,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 21,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 22,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 23,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 24,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 25,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 26,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 27,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 28,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 29,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 30,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 31,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 32,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 33,
+      "centroids": 512,
+      "bytes": 229156880
+    },
+    {
+      "index": 34,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 35,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 36,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 37,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 38,
+      "centroids": 1024,
+      "bytes": 255371280
+    },
+    {
+      "index": 39,
+      "centroids": 1024,
+      "bytes": 255371280
+    }
+  ]
+}

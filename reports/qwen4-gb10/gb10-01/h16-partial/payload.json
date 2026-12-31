@@ -1,0 +1,981 @@
+{
+  "codes": {
+    "model.language_model.layers.0.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "9b4827513e6dc3284eecfe61bdfee7d82f791663648d020fb76c892b69121abb"
+    ],
+    "model.language_model.layers.0.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "72a21e199234f923a72507e1a91c0c787ab6716932e65411d996164e613d552a"
+    ],
+    "model.language_model.layers.1.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "5021fe79243554195732257ac7fa6d30b533d764ba8804c283a45ca69b092c42"
+    ],
+    "model.language_model.layers.1.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "fffb5ddda00633d26e769dbb12cc7b5b1b1e1afe62baaa1c06942fd7c48effd9"
+    ],
+    "model.language_model.layers.2.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "cfa2964cdad132a2971aad47e7700bedbc85eac7e4a7088df28f1bf7e161b2fc"
+    ],
+    "model.language_model.layers.2.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "5d3e6beffbcf58919c637da4d78917bbd1eac702a217d7c54a163af8b511bd29"
+    ],
+    "model.language_model.layers.3.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "64fa61c9db8ad3b1c3f1b0b15fa1b4410d146d50fc15d332db882c2f559403e3"
+    ],
+    "model.language_model.layers.3.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "9dbfeb2b083fe1b41443ef1f4d05c992855ec5d2a654677599d73ef3b812825a"
+    ],
+    "model.language_model.layers.4.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "402153ac5d2b0d8f12c2693a87f16127f519415733628808939c92d5e11bea54"
+    ],
+    "model.language_model.layers.4.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "c0d9a5e0ef212db259ac1ef4c690cba62e08f7ff3ba8ad918a8425f4269a2d76"
+    ],
+    "model.language_model.layers.5.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "dbfb8116177039f571d1338f80e7439a209181a67c826edbebf7ae0ae729bb92"
+    ],
+    "model.language_model.layers.5.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "2b8d9713b3c75a6902f2db4ecdd8d31e2c984cc803a0e294d4e746c636e3ccf5"
+    ],
+    "model.language_model.layers.6.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "79cc38e23e88de933cb8f7c5477bc51db178933604da450abe3ff73521454741"
+    ],
+    "model.language_model.layers.6.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "9c3dec83a552e60baba62381829cb3e613baa3f8190a9e05ab8ec5a4cf4dd2b3"
+    ],
+    "model.language_model.layers.7.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "28ecaf9f2334580e59f54cd2856570f4aa8c5e5c0d7886389a2daf830c369ca8"
+    ],
+    "model.language_model.layers.7.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "e29a7a2a8a963005332d04fe8cf69b4fb54d6927927e5b81f2c90afdef0cb750"
+    ],
+    "model.language_model.layers.8.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "3585f62e8d661e29bf168edb9aa8eef8494f54a2d1cf66334acc1b629f4d8830"
+    ],
+    "model.language_model.layers.8.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "b1af17d21bbdfcd5e0cb80d3769cca0b5d16c46fe0a85d11e64452cf93f4cbf7"
+    ],
+    "model.language_model.layers.9.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "da4fbc6fb9f22408a88d0921ce3f22d4540cd862fb667416c40eb5c25271929f"
+    ],
+    "model.language_model.layers.9.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "13aaebedfbb2f7b10001b52fc4350377839c9875fed2b86385b8f3e4a9f71a77"
+    ],
+    "model.language_model.layers.10.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "59cef1cc0e6ea6f85fe5b41e9648196aedfa8f379f7e58e165dcf4d404256672"
+    ],
+    "model.language_model.layers.10.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "6da27a6fa8fba6b3a63f3eaac03f9d2ab396e656d5eb853433a5386d0668fc5b"
+    ],
+    "model.language_model.layers.11.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "0b0ac0cd8fe12693253cc6c5845b36a6c1c283a7d6e47383606a08ebad7f414d"
+    ],
+    "model.language_model.layers.11.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "73f9b4e5189a364274e0dced92c4931889e33032844d64e314c2c49f2a9b60a7"
+    ],
+    "model.language_model.layers.12.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "26b7881d9bf40eeaf6f28dc0f519f1a6acf0a3e202b9bf46a92ee3f64ff0118d"
+    ],
+    "model.language_model.layers.12.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "4719761ca5e4374538727b558d7dd88f51206581282bd9f64a64a2e2aaeac54d"
+    ],
+    "model.language_model.layers.13.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "2968b45f89d4ba745df15db199425f39defa421150f864ec5ae4f71babec2b96"
+    ],
+    "model.language_model.layers.13.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "780a34b4568ef86402a7f20354a995beac25c5e346c070f06d104d79da2635cf"
+    ],
+    "model.language_model.layers.14.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "2f3081fe36d94bc6f10bc53902717d32df4b52ba7bb0094c1ae3971ea7bb0a93"
+    ],
+    "model.language_model.layers.14.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "bf6d02f3d5485a28792740bafc6b8a7e4db4f7aaf69732bdcbc59cf82e9ec858"
+    ],
+    "model.language_model.layers.15.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "59ff23c5d47dbb5cfac5c0f1127e7de261e0746e346b924d8e6561a51d0d8cf5"
+    ],
+    "model.language_model.layers.15.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "1103e1029ec9feab876566ea1b194c57c3c81345c2897f899fce82573fbe1699"
+    ],
+    "model.language_model.layers.16.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "047b0abbe9dbaac05aee113fb4eac8412a528789ee6940fb57c486c5f122119e"
+    ],
+    "model.language_model.layers.16.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "d40a56cfb9683147d70eec81029f788bf217e8bb27d84e7a33e3f73e42fe32d4"
+    ],
+    "model.language_model.layers.17.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "1245b8ef9082e162311268eecf6211ff1146b709b078888a98ad3fd505eb3892"
+    ],
+    "model.language_model.layers.17.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "b56d426c0ad6713618277dab6ac1ae8c691e53be893f0f059d93a7335e0f63cf"
+    ],
+    "model.language_model.layers.18.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "70ca8499773f4e870918e59501e2f6fe29dfe7990cde3669c3ee89f7f1ea9ae3"
+    ],
+    "model.language_model.layers.18.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "4df3f8d9433da464fae15d544cfade79643f8688c9956e28889dbe360a99c4cf"
+    ],
+    "model.language_model.layers.19.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "c7b7acdae570d082574c7d0b28020987f55f377eae9b02f3dd2ef155cf741892"
+    ],
+    "model.language_model.layers.19.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "3b816de638db250eb8d2112a6783324c586454b1dcbd0f8dba659a9babd07db4"
+    ],
+    "model.language_model.layers.20.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "cea8cae213b0438f8ec4f1edf36b368a9f1f871ea8bb55d66df349806dfdf074"
+    ],
+    "model.language_model.layers.20.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "1f8bdedbd49ead7a6cf2495f4012a4a0287f1b3820660ba2e4785e5dc3d5861e"
+    ],
+    "model.language_model.layers.21.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "573e2ff3e8918a2ae7416c4ea7b35100c70c31999a55aaea8e3d4a6024a95b47"
+    ],
+    "model.language_model.layers.21.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "acfc088c789183a1c495d3bb8312d479d9dc1381da80183300fab35dcda0750d"
+    ],
+    "model.language_model.layers.22.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "d36d3c01e94d9b4c691b92cc64e9c344d48b18013eee6f49e244e8f7d2ba2e17"
+    ],
+    "model.language_model.layers.22.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "4e50c18a397b14211e6c1c06bb51387768225315320e193b55744a57ee35b85a"
+    ],
+    "model.language_model.layers.23.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "2d000adc1f3b9ad9e0f0dd3918aabfd80a068286fc1a99e35d808b47f978391d"
+    ],
+    "model.language_model.layers.23.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "3e1ab26b5766b6d8ced870e812834a0dd2e82f13f86a6c0f4244bed181f3970a"
+    ],
+    "model.language_model.layers.24.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "f23d84c894a0364f679979c28eb288bb97433cc930dfe903c166e8477fd52bf2"
+    ],
+    "model.language_model.layers.24.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "178ea749568b5aa78264652cb60d86d6b34a9606e17d8d36ad9e51f4bca9fcb5"
+    ],
+    "model.language_model.layers.25.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "9ba11e8cbe2a5f99fbd5ba6bf05a476fae32995e73e3056287b718716c771758"
+    ],
+    "model.language_model.layers.25.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "dc8f9b5379784164717dedd58d1d19f6384395682245aa4aa34c045fb9ee91b5"
+    ],
+    "model.language_model.layers.26.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "3761a5989640a4ad3c0db70ce6cccec98dd1660036daf418b437852de7334058"
+    ],
+    "model.language_model.layers.26.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "39433e64359feffc0b1692887e71f27b24bd87c9562448d0e4957dcae2703e32"
+    ],
+    "model.language_model.layers.27.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "7f4d7fc7f892de8af25f50c22f8f75b7a90037bc45b8e77704d1560d9ba56dc9"
+    ],
+    "model.language_model.layers.27.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "59e3b772ac8dd42a518026dcfd1e6d2af7d8d0168a9a306fa3f2bcd7aac8af8e"
+    ],
+    "model.language_model.layers.28.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "835e28ad52fec214892a7bb503eafa3c4483d5497146867225a7b8beaf7473fb"
+    ],
+    "model.language_model.layers.28.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "9410b27c245b61bb353737de8f57cfb3abb8cd2b7d461a6715b112caeafabbbe"
+    ],
+    "model.language_model.layers.29.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "4f032cf11122fae298dc0c5b36b98576c8145fb4c64150d2199c2e6f6594354a"
+    ],
+    "model.language_model.layers.29.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "a6f87cba98ca141db9f5a1878ce4dc79ce12c41d8a9314adbe8ad5877a10bead"
+    ],
+    "model.language_model.layers.30.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "ca8ff8a68411f55f1772b5f917511780516bec996022f5f2e3d27569ad3cc227"
+    ],
+    "model.language_model.layers.30.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "b2e45b43dc7218bbe4b321bba59be32f28841b123e2a0c89cebf2fa419ea27cd"
+    ],
+    "model.language_model.layers.31.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "9e53c8a79fe5916a9bd15db8f5406827c37910a63a241ce7c4e63d708f75c6a6"
+    ],
+    "model.language_model.layers.31.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "e86410c8504fd2ea091d7d122dea1a85b299cd7f14f3702cfd6383e31b75da72"
+    ],
+    "model.language_model.layers.32.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "21bf35277feaf8e8b96a683fa333d037f70d213d8c3d47665bc82419d8cc9f75"
+    ],
+    "model.language_model.layers.32.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "89a0ce848efe485915b6f03ec46fe9566f7f85fe93abd0a5543999ac71db300d"
+    ],
+    "model.language_model.layers.33.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "50a93c4dd47c88c564451a1ea9fdad2d7144c6798de3790e9753a1b4bf99204c"
+    ],
+    "model.language_model.layers.33.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "7833cb45aaa36e56115cd0449d188da80f91412fb6fd96b9565caf63a07c2947"
+    ],
+    "model.language_model.layers.34.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "8107457d902fae58c4f8289fe2c69709d0ab1ba2b5bc2715e5f1e19f1059608a"
+    ],
+    "model.language_model.layers.34.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "8667be61b6168445a443f64c28f447661daa5b4a69e109e7cdbd0967c9b60dff"
+    ],
+    "model.language_model.layers.35.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "01a625c578a7b6c5f36491cbb98ce796bbb08d02c205278bc28cf84c4585adf6"
+    ],
+    "model.language_model.layers.35.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "993ede7911019bfc78f19e860e88e75cb6eb2ef185f2169b33d75ec9fbf06f6e"
+    ],
+    "model.language_model.layers.36.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "12f7c1616107b2f2c2b12de814fa714bc31c245447c9a40a8a6aae435bace6f7"
+    ],
+    "model.language_model.layers.36.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "7c516404f8ab43a9c7be2397f2c7c461720d69d67f78a167e938d5b907dd7979"
+    ],
+    "model.language_model.layers.37.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "6c4cdf5720180a7588c2d2bd4f0a6701468e5e666becd3399a4c3406d3c56c45"
+    ],
+    "model.language_model.layers.37.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "81c4f06fe816d2d2ac6ee673e096cc087967f466321607853038fb1a1ea984fa"
+    ],
+    "model.language_model.layers.38.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "adc442819465269d2f24c2b5bf2612b2e628872b471ecb1c9b7b7b77fa26dcfc"
+    ],
+    "model.language_model.layers.38.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "3d6c4d9bbfb5edc16f3ddc00e7dcbdf66f490e7ef9612a50fe52c84cc8cb7b92"
+    ],
+    "model.language_model.layers.39.mlp.experts.up.code": [
+      "I32",
+      [
+        256,
+        1024,
+        16,
+        3
+      ],
+      50331648,
+      "f16c551a6aeab3dcdf8ab2f4d88446ad1e59f1565e2e47e4502c4b1491997c57"
+    ],
+    "model.language_model.layers.39.mlp.experts.down.code": [
+      "I32",
+      [
+        256,
+        2048,
+        4,
+        3
+      ],
+      25165824,
+      "cd1bf64cc2729a829740c43b4bef70ed0f44dcd65183494c6b7aa28325fc13c7"
+    ]
+  },
+  "parity-h16": {
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "extra_sha256": "b79a2e15f0a293ec216c0473b94394e5740db570c8875d0a0baf941118503bc4",
+    "extra_bytes": 3019898880,
+    "header": 282736,
+    "sha256": "5511a231e70a9b83438862c70762f95343ec7ca4dda87af94f2794497545d772",
+    "bytes": 27927944552
+  },
+  "joint-h16": {
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "extra_sha256": "369c55928b91368b9c8b036d2504468d9e46197f8cf470cc4af8980c5b6d1ab8",
+    "extra_bytes": 1308622848,
+    "header": 271768,
+    "sha256": "716559b94bc1c0948b86752fa8432aa2fa1fed9c28a7d4a12808e74ae249474f",
+    "bytes": 26216657552
+  },
+  "even-h16": {
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "extra_sha256": "33814ac148a65f7351256be97daba42b110d7f2e358bafeffbac9ef8e3910f71",
+    "extra_bytes": 1308622848,
+    "header": 270368,
+    "sha256": "2596aae60beb2fdbd104ee28d0236639caa5b4b352799892272be35a999334b0",
+    "bytes": 26216656152
+  },
+  "matched-h16": {
+    "groups": {
+      "routed": [
+        400,
+        12635668480,
+        "4114ba69ffab27b06187b0c6fa345c06993dce869b8a9f9c98883273c674bbe8"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "extra_sha256": "bbc8634e6acf398c71571cee1584eb13eae0dffe9d15e292eb19675526bbc1a8",
+    "extra_bytes": 1308622848,
+    "header": 271768,
+    "sha256": "41931c388c57a1c88eeb068ec3125181007adc0fc38db6e873dc4685d809c0f0",
+    "bytes": 26216657552
+  },
+  "verified": "fc75278d0e262ff52b5d429df5aff9abf9fa322d4e393a5c6940b8bba66233a1"
+}

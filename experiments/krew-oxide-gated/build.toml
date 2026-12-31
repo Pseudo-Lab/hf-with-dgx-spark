@@ -1,0 +1,17 @@
+[general]
+name = "krew-oxide-gated"
+version = 1
+edition = 6
+license = "Apache-2.0"
+backends = ["cuda"]
+
+[general.hub]
+repo-id = "huggingface-KREW/krew-oxide-gated"
+
+[tvm-ffi]
+
+[kernel.krew_oxide_gated]
+language = "rust-cuda-oxide"
+cargo-manifest = "Cargo.toml"
+cuda-capabilities = ["12.1"]
+src = ["Cargo.toml", "Cargo.lock", "src/lib.rs"]

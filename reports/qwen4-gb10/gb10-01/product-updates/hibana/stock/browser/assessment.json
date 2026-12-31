@@ -1,0 +1,61 @@
+{
+  "case": "stock",
+  "turn": 3,
+  "chrome": "159.0.8154.58",
+  "source": "2de5e42e48a29222bcdd0029b83aef1a1c421433dceedfd6724cb59cc8b9df02",
+  "document": "2de5e42e48a29222bcdd0029b83aef1a1c421433dceedfd6724cb59cc8b9df02",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "pack": false,
+    "receive": false,
+    "again": false,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "pack": "wrong-number",
+    "receive": "row-list",
+    "again": "wrong-number"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 989,
+      "controls": 12,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "4879d7d5d8b17af4a30a6dfb24891be210b39c57cd6174d360840fe8eae354a3"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1058,
+      "controls": 12,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "542847e05e786b6e6480b05760fc4eea1d9d4eed31c6dd12943b65d96a0fcb8f"
+    }
+  },
+  "feedback": [
+    "묶음 올림과 단가 적용, 저장 후 기본 묶음 수 복구",
+    "입고 시 재고와 주문 합계 변경, 필터까지 반영",
+    "입고 결과를 새로고침 후 복원하고 이중 입고 방지"
+  ],
+  "eval_ns": 8253581158
+}

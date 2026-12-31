@@ -1,0 +1,42 @@
+{
+  "rust": {
+    "versus": "base",
+    "questions": 450,
+    "groups": 350,
+    "faster": 404,
+    "slower": 46,
+    "both_faster": 343,
+    "both_slower": 19,
+    "gain_pct": 3.2771298185695796,
+    "order_pct": [
+      3.179249789603511,
+      3.3751649428999997
+    ],
+    "question_ci95_pct": [
+      3.1485218300267235,
+      3.4057298234790148
+    ],
+    "repeats": 8192,
+    "seed": 74119
+  },
+  "subset": {
+    "versus": "rust",
+    "questions": 450,
+    "groups": 350,
+    "faster": 218,
+    "slower": 232,
+    "both_faster": 176,
+    "both_slower": 177,
+    "gain_pct": -0.1118104020675359,
+    "order_pct": [
+      -0.09162681385311844,
+      -0.13201779934043367
+    ],
+    "question_ci95_pct": [
+      -0.7581476310001201,
+      0.5094572271375791
+    ],
+    "repeats": 8192,
+    "seed": 74119
+  }
+}

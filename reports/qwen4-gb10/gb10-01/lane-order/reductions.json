@@ -1,0 +1,122 @@
+[
+  {
+    "bits": 2,
+    "matrix": 56,
+    "group": 30897374,
+    "input": "f261350258e04d977ebeca07bea6267333366690c4f6007df535e655adf1ce8e",
+    "scores": "f89d67d21ad158a53d9d9495d6a5acd8cf02c8a9f66d5f7a4a248c87995d9432",
+    "serial": 9,
+    "tree": 4,
+    "exact": 9,
+    "difference": [
+      1,
+      -34
+    ],
+    "margin": [
+      787341,
+      -34
+    ],
+    "fixed": {
+      "serial_lower": 174,
+      "tree_lower": 0,
+      "tie": 255,
+      "changed": 255
+    },
+    "any_order": {
+      "serial_lower": 24453,
+      "tree_lower": 0,
+      "tie": 110682,
+      "changed": 110682
+    }
+  },
+  {
+    "bits": 2,
+    "matrix": 72,
+    "group": 48018073,
+    "input": "874681752b7f2eef8f311a7901d26e1b0d9c5d5fd8f256a96f6b450c151294e8",
+    "scores": "34bb1b54b4f5fc523754f354f4eba07f90a12b8ecebe3ea3fefd7243ecfb7acc",
+    "serial": 2,
+    "tree": 6,
+    "exact": 6,
+    "difference": [
+      -1,
+      -35
+    ],
+    "margin": [
+      1647017,
+      -33
+    ],
+    "fixed": {
+      "serial_lower": 0,
+      "tree_lower": 150,
+      "tie": 279,
+      "changed": 150
+    },
+    "any_order": {
+      "serial_lower": 0,
+      "tree_lower": 34593,
+      "tie": 100542,
+      "changed": 34593
+    }
+  },
+  {
+    "bits": 2,
+    "matrix": 77,
+    "group": 25373702,
+    "input": "6c104f862ee72f0f26ce124b5fa24b6ec8bc7358d7805c56efe791dca92ef7c3",
+    "scores": "5089f789afab36dc16e0b9021cddc2d3769d0a77285e7ab51395a483b5d758b2",
+    "serial": 6,
+    "tree": 4,
+    "exact": 6,
+    "difference": [
+      1,
+      -34
+    ],
+    "margin": [
+      2336541,
+      -34
+    ],
+    "fixed": {
+      "serial_lower": 174,
+      "tree_lower": 0,
+      "tie": 255,
+      "changed": 255
+    },
+    "any_order": {
+      "serial_lower": 18720,
+      "tree_lower": 0,
+      "tie": 116415,
+      "changed": 116415
+    }
+  },
+  {
+    "bits": 3,
+    "matrix": 67,
+    "group": 29054325,
+    "input": "62fee8870af607ead6c2d636bdcc6819f05f481d289e105e3d4536ca91827bf5",
+    "scores": "6f7a11ce64742d6673e0f2be8fdbb5386d2a42167c611b6ff4cec24a25933b4e",
+    "serial": 6,
+    "tree": 8,
+    "exact": 8,
+    "difference": [
+      -1,
+      -38
+    ],
+    "margin": [
+      4027883,
+      -36
+    ],
+    "fixed": {
+      "serial_lower": 0,
+      "tree_lower": 227,
+      "tie": 202,
+      "changed": 227
+    },
+    "any_order": {
+      "serial_lower": 0,
+      "tree_lower": 109782,
+      "tie": 25353,
+      "changed": 109782
+    }
+  }
+]

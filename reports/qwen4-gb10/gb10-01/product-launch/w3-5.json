@@ -1,0 +1,74 @@
+{
+  "engine": "33cc96cb58446b5dddbb2b39a71687fc4d17727e",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "profile": "w3",
+  "cache_sha256": "c61077ed77034389e21f8a72deae5463674a5c6f89fc66ee0fcde822bb839c57",
+  "limit": 6144,
+  "flags": [
+    "--spark-1024",
+    "w3",
+    "--code-lookup",
+    "--rust-choice"
+  ],
+  "cap": 1024,
+  "inputs": [
+    {
+      "case": "bench",
+      "kind": "first",
+      "raw": "b77cd3540cdbd8407ed6a841e3b16ee0594ab6d176a57d84075365d4f9cdb101",
+      "prompt": 673,
+      "tokens": 2528
+    },
+    {
+      "case": "bench",
+      "kind": "change",
+      "raw": "7cacb37c95789d23737c1d8c8f1a6df9061d201c8afa630a55091304196bb66a",
+      "prompt": 3385,
+      "tokens": 2984
+    },
+    {
+      "case": "bench",
+      "kind": "repair",
+      "raw": "6e47bd6c4adb5aaacd9b1f5dcd3cad6516812e2342afc67ab25f31a983adca52",
+      "prompt": 3896,
+      "tokens": 3044
+    }
+  ],
+  "commit": "5bb5494183220b6cf4ca5dd73e298d206a786fff",
+  "sources": {
+    "launch-plan.md": "5435fc5603cb9f654aa0fb39dffa7ddf0f253c7d52bd49544e87b68526411096",
+    "launch_plan.py": "cee7ce7748f1e53428bfdfa52c838407db74649dcd5965e8bee7b64efed434ed",
+    "run_launch.py": "3f135dc3afbacdfa2e06e170582a18a8a7a00929c21491d0e2b227ddd57c43e0",
+    "test_launch.py": "aa480907b8509350a375da5cb39e64db3f67bc0d18a0b33b4f0c6751fabbe2be"
+  },
+  "index": 5,
+  "stdout": "a2ec1d7b9850786151377482b9ba78bfe114ebbfa8dfaf5fc3fdb1bc2c1c126e",
+  "stamps": [
+    [
+      10915267809163,
+      10915198426096,
+      1797959989155206086
+    ],
+    [
+      10986749609723,
+      10986679665104,
+      1797960060637006982
+    ],
+    [
+      10994610276730,
+      10994540269824,
+      1797960068497673253
+    ],
+    [
+      10998566663234,
+      10998496626128,
+      1797960072454060477
+    ],
+    [
+      11000169993351,
+      11000099942992,
+      1797960074057389826
+    ]
+  ],
+  "gnu": "84.90 78.82 8.85 26318076 0\n"
+}

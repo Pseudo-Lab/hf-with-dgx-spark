@@ -1,0 +1,57 @@
+{
+  "case": "trip",
+  "turn": 2,
+  "chrome": "159.0.8154.58",
+  "source": "a14d68c03db20dc9e7b27ec31fdb3f560ac6a67df6443fadc5db6043fbe3fa73",
+  "document": "a14d68c03db20dc9e7b27ec31fdb3f560ac6a67df6443fadc5db6043fbe3fa73",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": true,
+    "literal": true,
+    "clean": true,
+    "split": true,
+    "none": true,
+    "restore": true,
+    "label": false,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "label": "unlabelled-incA"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 1260,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "4e595e753799e2fcb4270b046716b01daa40d1371addf34c5daf761e9e4cf75b"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1281,
+      "controls": 10,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "265437fa1c69e9c3096461f3749dbb1642bd9996d1d7df16e4683e76d07c3c4d"
+    }
+  },
+  "feedback": [
+    "모든 입력에 보이는 label for가 연결됨"
+  ],
+  "eval_ns": 7821318081
+}

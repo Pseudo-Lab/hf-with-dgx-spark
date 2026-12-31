@@ -1,0 +1,617 @@
+{
+  "checkpoint": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "diagnostics": {
+    "case-2": "c07302bd0a866a62bc4b8acab231a764acabddf6ecac604a335e9f9abbd9aa68",
+    "case-5": "11d46d2c473b9875e0963997e16aee9654a88255a03ac4624bf3ce6d24473cf3"
+  },
+  "files": [
+    [
+      "model-00001-of-00033.safetensors",
+      3840087952,
+      1936,
+      "10b178542c7ee5bab658497e41075fe13aeb32faf60378b38aae591373b3099d"
+    ],
+    [
+      "model-00002-of-00033.safetensors",
+      3840087968,
+      1952,
+      "8f24425e6d78a7adf2ded59e33bb9701986c4058fa22d773ae104157f398a391"
+    ],
+    [
+      "model-00003-of-00033.safetensors",
+      3840087968,
+      1952,
+      "ff25b83d88f69bd67b9c02dde6f0f5e275f52f708b7565a24dce826dde84afad"
+    ],
+    [
+      "model-00004-of-00033.safetensors",
+      3840087968,
+      1952,
+      "b4e99a70727939fc6fe82d0839535db96289f8cd7a25bac50fac89c72558b309"
+    ],
+    [
+      "model-00005-of-00033.safetensors",
+      3840087968,
+      1952,
+      "b96da6aa231dd29a6779d2fb49f30b3eae1f87ecc031947862285ffadfa9acc7"
+    ],
+    [
+      "model-00006-of-00033.safetensors",
+      3840087968,
+      1952,
+      "b6387e407c7fec6787274aed5cb218e66128574222a4b64efdc7a320f645bc86"
+    ],
+    [
+      "model-00007-of-00033.safetensors",
+      3840087968,
+      1952,
+      "ca2f0e44f6d19440d03961cc4b0a4640f8aa7422574425e807ac321d5627b414"
+    ],
+    [
+      "model-00008-of-00033.safetensors",
+      3840087968,
+      1952,
+      "817f2c05f50b650d3a79d5fd532f02846f2d85b8d6bdb70417fb8e104300d281"
+    ],
+    [
+      "model-00009-of-00033.safetensors",
+      3840087976,
+      1960,
+      "bc0c17550f91a9160cd18f69c9323253d259e0d9b1df707c73f70134f8cdc393"
+    ],
+    [
+      "model-00010-of-00033.safetensors",
+      3840087976,
+      1960,
+      "0fe5bfda4ceb700215df3bfd3fdbccb66eeae2e6f58b1d8fd9d3139c3b6f4cb1"
+    ],
+    [
+      "model-00011-of-00033.safetensors",
+      3657863056,
+      2544,
+      "e693c9d83cae23481fbf893ee2c31aa57750b93b6d2ed36737dd36c643fb25ef"
+    ],
+    [
+      "model-00012-of-00033.safetensors",
+      3758097088,
+      704,
+      "3a01542faafdb018741c23004a5bef45d096337c8c3df2af14d754c693db96d8"
+    ],
+    [
+      "model-00013-of-00033.safetensors",
+      3221226048,
+      576,
+      "a712f3abdce3648e3313be2970b1a623dbc98a770a143c1622bacbf8326f9185"
+    ],
+    [
+      "model-00014-of-00033.safetensors",
+      3221226048,
+      576,
+      "a6e2d6a4ef327ea7f214903e1cceb2edb0508ad475b9b24f5e0e845ddf6ec24a"
+    ],
+    [
+      "model-00015-of-00033.safetensors",
+      3221226048,
+      576,
+      "1ab0f381a36ed3aeeb6b7b4801313e649708927bf9cdb49a099ff491ff13936a"
+    ],
+    [
+      "model-00016-of-00033.safetensors",
+      3221226048,
+      576,
+      "c39fce08fb06a65a937968cee989c6cac6ac6e2555c2e809906eeffb1b98147d"
+    ],
+    [
+      "model-00017-of-00033.safetensors",
+      3221291720,
+      712,
+      "2fbd2908032b1f8742f09681d55976d3f36c75f6371c1d7cf93809ece1bbce41"
+    ],
+    [
+      "model-00018-of-00033.safetensors",
+      3221226048,
+      576,
+      "0792258142fa5612c39c5bc84c00c8f481366586b45ce4c4a8800639b2d7165f"
+    ],
+    [
+      "model-00019-of-00033.safetensors",
+      3238003400,
+      712,
+      "c4ad851264d2bbf8f64fb876cf1db63819c86824ca2f6e75fa46b1750d3f1b40"
+    ],
+    [
+      "model-00020-of-00033.safetensors",
+      3223389032,
+      872,
+      "2b53adce85ef8c98a9e9d486084fbf4b25709a0d88c6d4486cce8255d9820399"
+    ],
+    [
+      "model-00021-of-00033.safetensors",
+      3225420512,
+      736,
+      "6d4d3098178d775f125c0343fbe3c61381541b51dc6a694bf27ea805489a9a17"
+    ],
+    [
+      "model-00022-of-00033.safetensors",
+      3221226048,
+      576,
+      "8d594356d0fe7db624437398ad8a9f0b76847f30fca8c9cbef50edf100b9796e"
+    ],
+    [
+      "model-00023-of-00033.safetensors",
+      3221242576,
+      720,
+      "44e1bf9bf14b9558882579bbd8ea2f8b1fed474dc2cd7e56e22daa13092d27b9"
+    ],
+    [
+      "model-00024-of-00033.safetensors",
+      3221226048,
+      576,
+      "ce695c78c4574284f38e0016fd237bcede3a2eac4db13bb170e50a58e2c78338"
+    ],
+    [
+      "model-00025-of-00033.safetensors",
+      3222274752,
+      704,
+      "73bc1e9b6dbd5e446e7bbe4fa87848ca14a8df560419d0e45a1e3f84ab081de2"
+    ],
+    [
+      "model-00026-of-00033.safetensors",
+      3221226048,
+      576,
+      "1fcf29f66cc3a71e802a487a0e9ae902b06c26a3480f7be1cf20d092f8f5d18f"
+    ],
+    [
+      "model-00027-of-00033.safetensors",
+      3292529656,
+      1016,
+      "dc99757e9e99dd38f5e49c9e28baa20d31e6b7b6eada687baaa4146618cbcae6"
+    ],
+    [
+      "model-00028-of-00033.safetensors",
+      3223323344,
+      720,
+      "05fe01f4804e52581cc7335259413310e445417a7290503769d11dd7fbd03cb2"
+    ],
+    [
+      "model-00029-of-00033.safetensors",
+      3221291736,
+      728,
+      "08e7bc004a0dbb58aef13f38c7ad1de904d8a50272616f65f9634e8053df7324"
+    ],
+    [
+      "model-00030-of-00033.safetensors",
+      3221242576,
+      720,
+      "d4816940478ffbd64f0d939be488cf783014a06c487a89bf244d95bf2d12cccc"
+    ],
+    [
+      "model-00031-of-00033.safetensors",
+      3990681344,
+      22976,
+      "b66cf1fc3522278c036abb0e7891ea521fb393e7220f489085c961722be990a6"
+    ],
+    [
+      "model-00032-of-00033.safetensors",
+      3983571640,
+      59192,
+      "aed5e95aca181e3d9b674c3b35e407802131a1d600b6c8053abf366434d77a68"
+    ],
+    [
+      "model-00033-of-00033.safetensors",
+      1775812056,
+      81472,
+      "721c835acbb994608958f9fef6ba853090d12232b6893021d867ab59c1b70f7c"
+    ]
+  ],
+  "index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+  "samples": [
+    {
+      "expected": {
+        "file": 26,
+        "key": "model.language_model.layers.32.mlp.experts.down_proj",
+        "offset": 1644171264,
+        "within": 3080
+      },
+      "expected_sha256": [
+        "40853caf1cc0f3e44e8fb7fdf508a47d77796e366997426f922d7d187f82da70",
+        "b5891fe7a4d239e2afa640d1992a7650968f3e2951782230c93f9e8c11fc9288",
+        "aa5519df989bfab37b7a0fd91a2cc99dabbd198d4d76ca49da5c0b3442865d2e"
+      ],
+      "first": 1540,
+      "full": [
+        {
+          "file": 26,
+          "key": "model.language_model.layers.32.linear_attn.in_proj_qkv.weight",
+          "offset": 1644167168,
+          "within": 33553416
+        }
+      ],
+      "i": 65,
+      "lower": [
+        {
+          "file": 26,
+          "key": "model.language_model.layers.32.linear_attn.in_proj_qkv.weight",
+          "offset": 1644167168,
+          "within": 33553416
+        }
+      ],
+      "observed_sha256": [
+        "7b072687d9f2090edd43353ab705381fbe756940135db55dc7e82ab99c746772",
+        "8f52eaecbd0e23bc53637094027d83323ac743c1ed62d2ff95346c5bb8cbfee7",
+        "e4dd1eccc66a028c74743f597cce157f7951e19cb0c17468761a319120719ee5"
+      ],
+      "offset": 0,
+      "trial": "case-5",
+      "upper": [
+        {
+          "file": 26,
+          "key": "model.language_model.layers.32.linear_attn.in_proj_qkv.weight",
+          "offset": 1644167168,
+          "within": 33553416
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 27,
+        "key": "model.language_model.layers.33.mlp.experts.gate_up_proj",
+        "offset": 537268224,
+        "within": 396592
+      },
+      "expected_sha256": [
+        "681446542ec816372bc00b8d95b372ca3246ee2b49038cc2ccd44766485166ea",
+        "9f72977070aa400d48b4d0b6dbda1fb686643410c8234429dc4bcee4f5dae3b4",
+        "6e4e2a7abb0f86bdc251ab6cd031376c70c8e648306e224f949e6c7026cf99b7"
+      ],
+      "first": 198296,
+      "full": [
+        {
+          "file": 27,
+          "key": "model.language_model.layers.33.mlp.experts.gate_up_proj",
+          "offset": 537264128,
+          "within": 392496
+        }
+      ],
+      "i": 66,
+      "lower": [
+        {
+          "file": 27,
+          "key": "model.language_model.layers.33.mlp.experts.gate_up_proj",
+          "offset": 537264128,
+          "within": 392496
+        }
+      ],
+      "observed_sha256": [
+        "4d9989486ef9fb4d3b35eacff4d3edbfad5ef0ec02a2a338c30c48bc0dc38b71",
+        "17b6adf055f25368b4d5810efc3ea2515d91f927a403b20c99a9e04e70664342",
+        "f8a23d5c254da63cffdb9b63fb51153a1da66ba2b01d6fb941ae789ce415330b"
+      ],
+      "offset": 0,
+      "trial": "case-5",
+      "upper": [
+        {
+          "file": 27,
+          "key": "model.language_model.layers.33.mlp.experts.gate_up_proj",
+          "offset": 537264128,
+          "within": 392496
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 29,
+        "key": "model.language_model.layers.37.mlp.experts.down_proj",
+        "offset": 284435152,
+        "within": 284434432
+      },
+      "expected_sha256": [
+        "164860c2b9eda15352761c922f7874f1ea24d75d0f1dfdd72731217e906916c2",
+        "00f0ff2694709b61b976a4b5a2c9e23acffb21e8ffeba04f9a34e1e4f33ae3ed",
+        "38718aefc38310dca10c1e3c92cb22da888ebc04e5dac3f75b6d92667fe7726e"
+      ],
+      "first": 142217216,
+      "full": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.down_proj",
+          "offset": 284426960,
+          "within": 284426240
+        }
+      ],
+      "i": 75,
+      "lower": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.down_proj",
+          "offset": 284426960,
+          "within": 284426240
+        }
+      ],
+      "observed_sha256": [
+        "3e2f9d38c9beda7062aa4c21acb7d5ffc73c1aca935b8178e6dda2010aad8ad3",
+        "0f8d8d6aa46599af1f406f906bb1fb59f63d2aa4838c2ccb5be6152223f9149f",
+        "94dc7709dd2f965b8c49d7f74460b20f2dfffb154dda4e95361805fa309fe7e9"
+      ],
+      "offset": 720,
+      "trial": "case-5",
+      "upper": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.down_proj",
+          "offset": 284426960,
+          "within": 284426240
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 28,
+        "key": "model.language_model.layers.35.mlp.experts.gate_up_proj",
+        "offset": 539037696,
+        "within": 2166056
+      },
+      "expected_sha256": [
+        "29fd90fb85bdc5b04c208b8f96135ddcae5899bc0acaa22ccb58b8b5aa771138",
+        "6f30ea910e0dc7938d8fc357064fd32e66d5a30f4b2799c674b52d52c9b5f203",
+        "cd836d07a226a995d06b65ccb965f0b553cfaa5112764a36658f260576a2d0ed"
+      ],
+      "first": 1083028,
+      "full": [
+        {
+          "file": 28,
+          "key": "model.language_model.layers.35.mlp.experts.gate_up_proj",
+          "offset": 539033600,
+          "within": 2161960
+        }
+      ],
+      "i": 70,
+      "lower": [
+        {
+          "file": 28,
+          "key": "model.language_model.layers.35.mlp.experts.gate_up_proj",
+          "offset": 539033600,
+          "within": 2161960
+        }
+      ],
+      "observed_sha256": [
+        "9a3564db487c3d14386136cd46feb2ae694b5e648e5fa612cd15b932241a2371",
+        "fc99d422de8dcc1638e52d446797ef8a02ee59438e9c2fb6ab2329c3fa05acdf",
+        "f8aa57be84e60138ca23c581253ee141b0041509b69bd805516c34d4420b6fb2"
+      ],
+      "offset": 0,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 28,
+          "key": "model.language_model.layers.35.mlp.experts.gate_up_proj",
+          "offset": 539033600,
+          "within": 2161960
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 29,
+        "key": "model.language_model.layers.37.mlp.experts.gate_up_proj",
+        "offset": 791744512,
+        "within": 254872880
+      },
+      "expected_sha256": [
+        "02ee45634bcf7afdedda3c36bbc1c9078b03f537b4113507d4461e0b9a900b72",
+        "ac460125c29e2df9fd711c7e87c004946a6ca79eb7eafb21d8b7b7738ba9bc8b",
+        "a113bd15c6031f71ae15762d21c97d836c43cea916baacc097e6680ef34d66ae"
+      ],
+      "first": 127436440,
+      "full": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.gate_up_proj",
+          "offset": 791740416,
+          "within": 254868784
+        }
+      ],
+      "i": 74,
+      "lower": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.gate_up_proj",
+          "offset": 791740416,
+          "within": 254868784
+        }
+      ],
+      "observed_sha256": [
+        "43d51177fae4a61e5a2c8135d90294d2463ef37a4bcd7b29ffc129909812dd8c",
+        "5153eb99d46c652b27ade431ffa1395d75bd95278a80c5627aebe01dd79e0113",
+        "00b13e67b1c2957a0764dcef97487badccc087295af992247851bba2bf2a64a5"
+      ],
+      "offset": 0,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.37.mlp.experts.gate_up_proj",
+          "offset": 791740416,
+          "within": 254868784
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 29,
+        "key": "model.language_model.layers.38.mlp.experts.gate_up_proj",
+        "offset": 2159022080,
+        "within": 11537712
+      },
+      "expected_sha256": [
+        "5a1546ca4215e666221e7182812fc85394b9160c8eb620355fccd0786c308267",
+        "15156ed8bddbcc1a79217e1da8ceffe170f5df7f02efbd59c482f1be14337319",
+        "9f869e185cad53448e6d80e8315c5405660e495f905098edc0143e70a0f93a94"
+      ],
+      "first": 5768856,
+      "full": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.gate_up_proj",
+          "offset": 2159017984,
+          "within": 11533616
+        }
+      ],
+      "i": 76,
+      "lower": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.gate_up_proj",
+          "offset": 2159017984,
+          "within": 11533616
+        }
+      ],
+      "observed_sha256": [
+        "3a2b636d322df283d418e2cff631f074c28710485c48d4b171d31c46e33b2b27",
+        "7d7c104220cd86c5097eecb6ee30a4758b9a3696b5fb76507d18836c95082e92",
+        "ecc85be825325ca20b2dedb2e002a3f6e243b1aa5a5cd39f136fa4ab4af1790d"
+      ],
+      "offset": 0,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.gate_up_proj",
+          "offset": 2159017984,
+          "within": 11533616
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 29,
+        "key": "model.language_model.layers.38.mlp.experts.down_proj",
+        "offset": 1611935744,
+        "within": 1322288
+      },
+      "expected_sha256": [
+        "411d634bcc00e93576c8df2f30da1061f9c761f9e6f0d33faf06878f3fd84465",
+        "793c888fd5337cae1d8ba3ad8d3507ea252b13b12128e6f215622167a03d9d56",
+        "2bc0baa6f1a4067d216c0077877c7e7d55c5bfa221ff88409e0b4f77b370ff8e"
+      ],
+      "first": 661144,
+      "full": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.down_proj",
+          "offset": 1611923456,
+          "within": 1310000
+        }
+      ],
+      "i": 77,
+      "lower": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.down_proj",
+          "offset": 1611923456,
+          "within": 1310000
+        }
+      ],
+      "observed_sha256": [
+        "8e584a9c5d4b4564055aff92f8359a004c55fc7c08482047a408a0f6e8f6ba65",
+        "6cc15ede3c61ab4ea933b96f4bda27c9b50faf2f25a2d5e7055b7f6e2cfeffa0",
+        "35f60eb9b1a23926c98e0c43a7e035b8ecf09556a46850927e9651361c188b81"
+      ],
+      "offset": 0,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 29,
+          "key": "model.language_model.layers.38.mlp.experts.down_proj",
+          "offset": 1611923456,
+          "within": 1310000
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 30,
+        "key": "model.language_model.layers.39.mlp.experts.gate_up_proj",
+        "offset": 1096167426,
+        "within": 411202
+      },
+      "expected_sha256": [
+        "ae259eedf3338d1ce6816024dd7381af0fd85714b8e119e9dd3ebd5d1510c8eb",
+        "509f7cc062a9116e400e3501c0b4b24fffeb64e0868538cf9da8e282d1bef40c",
+        "cc25d4713c2932b7684a50c0e5004bcd8d1ab00c3dcc809133c47e821e721e10"
+      ],
+      "first": 205601,
+      "full": [],
+      "i": 78,
+      "lower": [
+        {
+          "file": 30,
+          "key": "model.language_model.layers.39.mlp.experts.gate_up_proj",
+          "offset": 1096155138,
+          "within": 398914
+        }
+      ],
+      "observed_sha256": [
+        "fc4e00adf6a6a5493387b58f49e69851ee649146fdeafa7cbf12767ffa1bc88d",
+        "07ec9a92c6affa40dacfccddcc82ff359aee88fabc1852b3dc7514b025afc21a",
+        "cc25d4713c2932b7684a50c0e5004bcd8d1ab00c3dcc809133c47e821e721e10"
+      ],
+      "offset": 2,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 30,
+          "key": "model.language_model.layers.39.mlp.experts.gate_up_proj",
+          "offset": 1096167426,
+          "within": 411202
+        }
+      ]
+    },
+    {
+      "expected": {
+        "file": 30,
+        "key": "model.language_model.layers.39.mlp.experts.down_proj",
+        "offset": 662450176,
+        "within": 103564864
+      },
+      "expected_sha256": [
+        "251feacb689b4790194572aa8829e7bdbe2bfebdce9e67deff2c3e70cb0b9cef",
+        "9830c639ae399dfeefc920a1612507aab1c73f5309788e8759d20b99e3d91cdf",
+        "3d428910cde2dc16fb81f4cb23c1eef9550070d479e55539d7adc102127949d7"
+      ],
+      "first": 51782432,
+      "full": [
+        {
+          "file": 30,
+          "key": "model.language_model.layers.39.mlp.experts.down_proj",
+          "offset": 662437888,
+          "within": 103552576
+        }
+      ],
+      "i": 79,
+      "lower": [
+        {
+          "file": 30,
+          "key": "model.language_model.layers.39.mlp.experts.down_proj",
+          "offset": 662437888,
+          "within": 103552576
+        }
+      ],
+      "observed_sha256": [
+        "0f47d9c4af4ef6c464074de50732b67849d99ed862e46514860254bd404f14fc",
+        "208d978a2eb8c1ca1c408456b20b4f9e89a85cc7fa22c473800bda7787832f0a",
+        "1aba09f90d49e5c52904a4c8662871d3510bfdd4f266c3f1f6dafd6b3c30cd3d"
+      ],
+      "offset": 0,
+      "trial": "case-2",
+      "upper": [
+        {
+          "file": 30,
+          "key": "model.language_model.layers.39.mlp.experts.down_proj",
+          "offset": 662437888,
+          "within": 103552576
+        }
+      ]
+    }
+  ]
+}

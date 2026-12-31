@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1112" height="474" viewBox="0 0 1112 474" role="img" aria-labelledby="title desc">
+<title id="title">Qwen4 전문가의 교차 초기화 효과</title>
+<desc id="desc">왼쪽은 같은 450개 질문에서 정오가 바뀐 횟수다. 오른쪽은 정답률 차이와 다섯 비교의 동시 95% 구간이다.</desc>
+<rect width="1112" height="474" rx="12" fill="#f6f8fb"/>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="28" y="41" font-size="24" fill="#132e4c" font-weight="700" text-anchor="start">Qwen4  ·  교차 초기화와 전문가 비트 수</text>
+<text x="1080" y="40" font-size="17" fill="#49637c" font-weight="500" text-anchor="end">450문항     /     정답률 차이와 동시 95% 구간</text>
+<rect x="28.00" y="59" width="1052.00" height="1" fill="#c0ccd9"/>
+<text x="28" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="start">비교한 조건</text>
+<text x="365" y="91" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">정답 → 오답</text>
+<text x="407" y="91" font-size="16" fill="#016861" font-weight="600" text-anchor="start">오답 → 정답</text>
+<text x="543" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">순증</text>
+<rect x="605.00" y="107" width="1.00" height="269" fill="#d0dae4"/>
+<text x="605" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">-8</text>
+<rect x="755.00" y="107" width="1.00" height="269" fill="#8298b0"/>
+<text x="755" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">0</text>
+<rect x="905.00" y="107" width="1.00" height="269" fill="#d0dae4"/>
+<text x="905" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">+8</text>
+<text x="1010" y="91" font-size="16" fill="#49637c" font-weight="600" text-anchor="middle">정답률 차이 (%p)</text>
+<rect x="386.00" y="113" width="1.00" height="204" fill="#8096a9"/>
+<text x="28" y="138" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">2.875비트  ·  교차 초기화</text>
+<rect x="317.56" y="124" width="68.44" height="16" fill="#ad4119"/>
+<text x="310.55555555555554" y="138" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">28</text>
+<rect x="386.00" y="124" width="88.00" height="16" fill="#016861"/>
+<text x="481.0" y="138" font-size="16" fill="#016861" font-weight="600" text-anchor="start">36</text>
+<text x="543" y="138" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">+8</text>
+<rect x="705.00" y="130" width="166.67" height="4" fill="#016861"/>
+<rect x="704.00" y="125" width="2.00" height="14" fill="#016861"/>
+<rect x="870.67" y="125" width="2.00" height="14" fill="#016861"/>
+<circle cx="788.33" cy="132" r="7" fill="#016861" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="137" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">+1.78  [-2.67, +6.22]</text>
+<text x="28" y="193" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">3.875비트  ·  교차 초기화</text>
+<rect x="344.44" y="179" width="41.56" height="16" fill="#ad4119"/>
+<text x="337.44444444444446" y="193" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">17</text>
+<rect x="386.00" y="179" width="70.89" height="16" fill="#016861"/>
+<text x="463.8888888888889" y="193" font-size="16" fill="#016861" font-weight="600" text-anchor="start">29</text>
+<text x="543" y="193" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">+12</text>
+<rect x="721.67" y="185" width="166.67" height="4" fill="#016861"/>
+<rect x="720.67" y="180" width="2.00" height="14" fill="#016861"/>
+<rect x="887.33" y="180" width="2.00" height="14" fill="#016861"/>
+<circle cx="805.00" cy="187" r="7" fill="#016861" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="192" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">+2.67  [-1.78, +7.11]</text>
+<text x="28" y="248" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">확장 Walsh  ·  1비트 추가</text>
+<rect x="324.89" y="234" width="61.11" height="16" fill="#ad4119"/>
+<text x="317.8888888888889" y="248" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">25</text>
+<rect x="386.00" y="234" width="44.00" height="16" fill="#016861"/>
+<text x="437.0" y="248" font-size="16" fill="#016861" font-weight="600" text-anchor="start">18</text>
+<text x="543" y="248" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">-7</text>
+<rect x="642.50" y="240" width="166.67" height="4" fill="#ad4119"/>
+<rect x="641.50" y="235" width="2.00" height="14" fill="#ad4119"/>
+<rect x="808.17" y="235" width="2.00" height="14" fill="#ad4119"/>
+<circle cx="725.83" cy="242" r="7" fill="#ad4119" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="247" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">-1.56  [-6.00, +2.89]</text>
+<text x="28" y="303" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">교차 초기화  ·  1비트 추가</text>
+<rect x="307.78" y="289" width="78.22" height="16" fill="#ad4119"/>
+<text x="300.77777777777777" y="303" font-size="16" fill="#ad4119" font-weight="600" text-anchor="end">32</text>
+<rect x="386.00" y="289" width="70.89" height="16" fill="#016861"/>
+<text x="463.8888888888889" y="303" font-size="16" fill="#016861" font-weight="600" text-anchor="start">29</text>
+<text x="543" y="303" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">-3</text>
+<rect x="659.17" y="295" width="166.67" height="4" fill="#ad4119"/>
+<rect x="658.17" y="290" width="2.00" height="14" fill="#ad4119"/>
+<rect x="824.83" y="290" width="2.00" height="14" fill="#ad4119"/>
+<circle cx="742.50" cy="297" r="7" fill="#ad4119" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="302" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">-0.67  [-5.11, +3.78]</text>
+<text x="28" y="358" font-size="16" fill="#132e4c" font-weight="600" text-anchor="start">두 폭에서 효과의 차이</text>
+<text x="386" y="358" font-size="15" fill="#49637c" font-weight="400" text-anchor="middle">상호작용</text>
+<text x="543" y="358" font-size="17" fill="#132e4c" font-weight="700" text-anchor="middle">+4</text>
+<rect x="688.33" y="350" width="166.67" height="4" fill="#016861"/>
+<rect x="687.33" y="345" width="2.00" height="14" fill="#016861"/>
+<rect x="854.00" y="345" width="2.00" height="14" fill="#016861"/>
+<circle cx="771.67" cy="352" r="7" fill="#016861" stroke="white" stroke-width="1.5"/>
+<text x="1082" y="357" font-size="15" fill="#132e4c" font-weight="500" text-anchor="end">+0.89  [-3.56, +5.33]</text>
+<rect x="28.00" y="387" width="1052.00" height="1" fill="#c0ccd9"/>
+<text x="28" y="420" font-size="16" fill="#49637c" font-weight="400" text-anchor="start">위 두 행은 확장 Walsh에서 교차 초기화로 바꾼 효과다. 셋째와 넷째 행은 같은 방식에서 2.875비트를 3.875비트로 늘린 효과다.</text>
+<text x="28" y="449" font-size="16" fill="#49637c" font-weight="400" text-anchor="start">마지막 행은 둘째 행에서 첫째 행을 뺀 값이다. 오른쪽 구간이 0을 지나면 차이의 방향을 확정하기 어렵다.</text>
+</g></svg>

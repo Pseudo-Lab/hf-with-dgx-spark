@@ -1,0 +1,376 @@
+[
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "bench",
+      "turn": 1,
+      "document": "71421db9d6c2a17d33c2dd8d3fcf2c998a33d2d2f672b5eb56f9e21b5e60609e",
+      "checks": [
+        "delete",
+        "persist"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": true,
+      "math": true,
+      "view": true,
+      "delete": true,
+      "persist": true,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "label": true,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {},
+    "issues": {},
+    "lookups": {
+      "add": 0,
+      "delete": 2
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 920,
+        "controls": 9,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "b27e9b69ae11d4dd1b9646f81e41270fd3d73e041f2258becac756669a49afd6"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 994,
+        "controls": 9,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "573ce4e4714510609c4b255eafa30db52ceac1994a0cdb74a6695c12d0026b9c"
+      }
+    }
+  },
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "bench",
+      "turn": 2,
+      "document": "bdee7ae69cf601d70ed5b9c5662177b7d2385d0daf542b4b56f04e233d8849a6",
+      "checks": [
+        "delete",
+        "persist",
+        "fallback"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": true,
+      "math": true,
+      "view": true,
+      "delete": true,
+      "persist": true,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "choose": true,
+      "hold": false,
+      "fallback": false,
+      "label": true,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {
+      "hold": "base",
+      "fallback": "number-format"
+    },
+    "issues": {},
+    "lookups": {
+      "add": 0,
+      "delete": 5
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 955,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "c30e2b2a54c371fa83e09c228367cdbafa1f9897bf262146a365f607493fe376"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 1133,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "9d53be13d54ef75e95489bf80fc438c5ce6aec67295a9864180a879e49a064b1"
+      }
+    }
+  },
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "bench",
+      "turn": 3,
+      "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+      "checks": [
+        "delete",
+        "persist",
+        "fallback"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": true,
+      "math": true,
+      "view": true,
+      "delete": true,
+      "persist": true,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "choose": true,
+      "hold": false,
+      "fallback": true,
+      "label": true,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {
+      "hold": "base"
+    },
+    "issues": {},
+    "lookups": {
+      "add": 0,
+      "delete": 5
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 955,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "c30e2b2a54c371fa83e09c228367cdbafa1f9897bf262146a365f607493fe376"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 1133,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "9d53be13d54ef75e95489bf80fc438c5ce6aec67295a9864180a879e49a064b1"
+      }
+    }
+  },
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "trip",
+      "turn": 1,
+      "document": "0d9df069dfde696f17be88bd8471e6b7e29b5447b2b7f74b08273b40b7d30814",
+      "checks": [
+        "add",
+        "delete",
+        "persist"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": false,
+      "math": false,
+      "view": false,
+      "delete": false,
+      "persist": false,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "label": true,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {
+      "add": "wrong-number",
+      "math": "wrong-number",
+      "view": "wrong-number",
+      "delete": "wrong-number",
+      "persist": "wrong-number"
+    },
+    "issues": {},
+    "lookups": {
+      "add": 35,
+      "delete": 0
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 920,
+        "controls": 7,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "ccb5ad9fd0641ab04d741b29bfe880ebce65d19daaaed4ec66a3bccb20dfd58d"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 920,
+        "controls": 7,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "fd70838729822662d81945959a8e9ae3782c4a42a1d2276ef329acc72a936c53"
+      }
+    }
+  },
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "trip",
+      "turn": 2,
+      "document": "a5848b06492d0746bf372dc442952115a09cccb97d6f0185777e9c1ccf038cdc",
+      "checks": [
+        "add",
+        "delete",
+        "persist"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": true,
+      "math": true,
+      "view": true,
+      "delete": true,
+      "persist": true,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "split": true,
+      "none": true,
+      "restore": true,
+      "label": false,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {
+      "label": "unlabelled-incA"
+    },
+    "issues": {},
+    "lookups": {
+      "add": 44,
+      "delete": 0
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 920,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "16abaab199174c6b7e2f1248a2ef489c739ca6309f9fa4bcd8ed5698ef9c9c89"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 1078,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "3fad50a4d01509badd37e018b1baf9f13200b7ef016829ddcaa5260e477b9528"
+      }
+    }
+  },
+  {
+    "source": {
+      "arm": "hibana",
+      "case": "trip",
+      "turn": 3,
+      "document": "c3bf877a933fa2f4c4b9a3d4c85bc9926ef8a3ab1ac7312fa4c5ad84cdf3106a",
+      "checks": [
+        "add",
+        "delete",
+        "persist"
+      ],
+      "chrome": "159.0.8154.58"
+    },
+    "passed": {
+      "empty": true,
+      "add": true,
+      "math": true,
+      "view": true,
+      "delete": true,
+      "persist": true,
+      "invalid": true,
+      "domain": true,
+      "literal": true,
+      "clean": true,
+      "split": true,
+      "none": true,
+      "restore": true,
+      "label": false,
+      "keyboard": true,
+      "desktop": true,
+      "mobile": true
+    },
+    "failures": {
+      "label": "unlabelled-incA"
+    },
+    "issues": {},
+    "lookups": {
+      "add": 44,
+      "delete": 0
+    },
+    "views": {
+      "desktop": {
+        "width": 1360,
+        "height": 920,
+        "scrollWidth": 1360,
+        "scrollHeight": 920,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "a058e23e6a2c6d67a48a6a28632266731b58ca3db2cb6c340c034236a34adb90"
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "scrollHeight": 1078,
+        "controls": 10,
+        "outside": 0,
+        "documentLanguage": true,
+        "sha256": "36824b59b348583f7a138325bf940d54b14ff70234442114c15a2457867c7f1c"
+      }
+    }
+  }
+]

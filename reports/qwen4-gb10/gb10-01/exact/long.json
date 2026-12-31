@@ -1,0 +1,24 @@
+{
+  "short": {
+    "matches_baseline": true,
+    "length_with_eos": 2177,
+    "eos": true,
+    "ids_sha256": "1d7c73b36daf1920af36285b954cbb085dca817bddc24e361efbaef8fad1d91e",
+    "audit": {
+      "calls": 65310,
+      "elements": 273408000,
+      "different_bits_before_correction": 0
+    }
+  },
+  "code": {
+    "matches_baseline": true,
+    "length_with_eos": 2213,
+    "eos": true,
+    "ids_sha256": "b92c3ee06f980654b5d4af8f46b7e69e5262237c47ffeb5b8c79479ab34686c9",
+    "audit": {
+      "calls": 66390,
+      "elements": 375889920,
+      "different_bits_before_correction": 0
+    }
+  }
+}

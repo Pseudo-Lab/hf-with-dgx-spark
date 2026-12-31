@@ -1,0 +1,55 @@
+{
+  "aggregate": {
+    "False": {
+      "prefill_to_first_ms": 14189.6202025,
+      "last_ms": 39951.374442500004,
+      "wall_seconds": 79.90274888500001,
+      "wall_tok_s": 205.04926587169942,
+      "decode_tok_s": 313.0243306014517,
+      "slot_tok_s": 2.4455025828238415,
+      "submitted_first_ms": 14189.6202025,
+      "submitted_last_ms": 39951.374442500004,
+      "peak_bytes": 105715244544,
+      "reserved_bytes": 109815267328
+    },
+    "True": {
+      "prefill_to_first_ms": 14150.4188975,
+      "last_ms": 38946.556093499996,
+      "wall_seconds": 77.89311218699999,
+      "wall_tok_s": 210.3395221989142,
+      "decode_tok_s": 325.21427355012656,
+      "slot_tok_s": 2.5407365121103638,
+      "submitted_first_ms": 14150.4188975,
+      "submitted_last_ms": 38946.556093499996,
+      "peak_bytes": 105715244544,
+      "reserved_bytes": 109326630912
+    }
+  },
+  "ratios": [
+    {
+      "wall_tok_s": 1.0263100368181566,
+      "decode_tok_s": 1.0403139381977997,
+      "slot_tok_s": 1.0403139381977997,
+      "submitted_first_ms": 0.9982363909854366,
+      "submitted_last_ms": 0.9743644358192921
+    },
+    {
+      "wall_tok_s": 1.025289306301953,
+      "decode_tok_s": 1.0375694528188346,
+      "slot_tok_s": 1.0375694528188346,
+      "submitted_first_ms": 0.9962394896476803,
+      "submitted_last_ms": 0.9753344678945621
+    },
+    {
+      "wall_tok_s": 1.02579992815251,
+      "decode_tok_s": 1.0389424774912954,
+      "slot_tok_s": 1.0389424774912954,
+      "submitted_first_ms": 0.9972373252813987,
+      "submitted_last_ms": 0.9748489666996014
+    }
+  ],
+  "requests": 512,
+  "tokens": 32768,
+  "logits": 8136949760,
+  "state_elements": 9684039680
+}

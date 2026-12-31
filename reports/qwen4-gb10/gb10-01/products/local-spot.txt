@@ -1,0 +1,14 @@
+0 row-list 2 [['공항 열차', '점심 식사', '전시 관람'], {'doc': 'complete', 'n': 0, 'texts': [], 'names': []}, {'doc': 'complete', 'n': 0, 'texts': [], 'names': []}]
+1 None 3 
+2 None 3 
+3 None 3 
+4 None 3 
+5 None 3 
+6 None 3 
+7 None 3 
+8 None 3 
+9 None 3 
+10 None 3 
+11 None 3 
+12 None 3 
+13 None 3 

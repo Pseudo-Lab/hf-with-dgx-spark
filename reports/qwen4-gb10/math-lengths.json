@@ -1,0 +1,2426 @@
+{
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "reference": "ref",
+  "source_sha256": "449460950d750f2e54186b42d72fb069cb78f1c7de50b1d31ad09b65568d205c",
+  "problems": 100,
+  "translations": [
+    "ko",
+    "en"
+  ],
+  "draws": 8192,
+  "seed": 741,
+  "common": {
+    "answers": 131,
+    "language": {
+      "ko": 57,
+      "en": 74
+    },
+    "tokens": {
+      "ref": 13595,
+      "pair2": 12796,
+      "same2": 13915,
+      "walsh2": 13692,
+      "sign1282": 13685,
+      "walsh1282": 14209,
+      "cross1282": 11790,
+      "pair3": 14554,
+      "same3": 12857,
+      "walsh3": 13794,
+      "sign1283": 13402,
+      "walsh1283": 14134,
+      "cross1283": 13209
+    }
+  },
+  "contrasts": 24,
+  "family_radius_pct": 10.346352759164759,
+  "settings": {
+    "pair2": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 22409,
+          "delta": -2756,
+          "shorter": 129,
+          "longer": 62,
+          "median_change": -7.0,
+          "a_capped": 5,
+          "b_capped": 3,
+          "change_pct": -10.951718656864694,
+          "individual_pct": [
+            -16.92099286824176,
+            -4.7809905525336385
+          ],
+          "simultaneous_pct": [
+            -21.29807141602945,
+            -0.6053658976999348
+          ]
+        },
+        "both": {
+          "answers": 158,
+          "a": 17699,
+          "b": 16680,
+          "delta": -1019,
+          "shorter": 96,
+          "longer": 53,
+          "median_change": -5.5,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -5.757387423018249,
+          "individual_pct": [
+            -11.687559254187295,
+            0.5377220140133616
+          ],
+          "simultaneous_pct": [
+            -16.10374018218301,
+            4.58896533614651
+          ]
+        },
+        "lost": {
+          "answers": 14,
+          "a": 1962,
+          "b": 1751,
+          "delta": -211,
+          "shorter": 9,
+          "longer": 5,
+          "median_change": -7.0,
+          "a_capped": 0,
+          "b_capped": 2
+        },
+        "gained": {
+          "answers": 7,
+          "a": 2108,
+          "b": 1234,
+          "delta": -874,
+          "shorter": 7,
+          "longer": 0,
+          "median_change": -82,
+          "a_capped": 3,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 21,
+          "a": 3396,
+          "b": 2744,
+          "delta": -652,
+          "shorter": 17,
+          "longer": 4,
+          "median_change": -43,
+          "a_capped": 2,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 11064,
+            "delta": -1824,
+            "shorter": 68,
+            "longer": 29,
+            "median_change": -13.0,
+            "a_capped": 4,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 67,
+            "a": 7107,
+            "b": 6740,
+            "delta": -367,
+            "shorter": 42,
+            "longer": 22,
+            "median_change": -6,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 8,
+            "a": 1155,
+            "b": 921,
+            "delta": -234,
+            "shorter": 5,
+            "longer": 3,
+            "median_change": -9.0,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 5,
+            "a": 1385,
+            "b": 736,
+            "delta": -649,
+            "shorter": 5,
+            "longer": 0,
+            "median_change": -82,
+            "a_capped": 2,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 20,
+            "a": 3241,
+            "b": 2667,
+            "delta": -574,
+            "shorter": 16,
+            "longer": 4,
+            "median_change": -38.0,
+            "a_capped": 2,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 11345,
+            "delta": -932,
+            "shorter": 61,
+            "longer": 33,
+            "median_change": -5.5,
+            "a_capped": 1,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 91,
+            "a": 10592,
+            "b": 9940,
+            "delta": -652,
+            "shorter": 54,
+            "longer": 31,
+            "median_change": -4,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 6,
+            "a": 807,
+            "b": 830,
+            "delta": 23,
+            "shorter": 4,
+            "longer": 2,
+            "median_change": -7.0,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 498,
+            "delta": -225,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -112.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 77,
+            "delta": -78,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -78,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 62,
+        "lost": 12,
+        "gained": 5,
+        "neither": 21
+      }
+    },
+    "same2": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24617,
+          "delta": -548,
+          "shorter": 83,
+          "longer": 109,
+          "median_change": 2.0,
+          "a_capped": 5,
+          "b_capped": 2,
+          "change_pct": -2.177627657460759,
+          "individual_pct": [
+            -7.55376944258391,
+            3.8705877403340487
+          ],
+          "simultaneous_pct": [
+            -12.523980416625518,
+            8.168725101704
+          ]
+        },
+        "both": {
+          "answers": 162,
+          "a": 17809,
+          "b": 17852,
+          "delta": 43,
+          "shorter": 67,
+          "longer": 87,
+          "median_change": 1.5,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": 0.24145095176596104,
+          "individual_pct": [
+            -4.884266340369124,
+            6.265735866330968
+          ],
+          "simultaneous_pct": [
+            -10.104901807398798,
+            10.58780371093072
+          ]
+        },
+        "lost": {
+          "answers": 10,
+          "a": 1852,
+          "b": 2040,
+          "delta": 188,
+          "shorter": 3,
+          "longer": 7,
+          "median_change": 20.0,
+          "a_capped": 0,
+          "b_capped": 2
+        },
+        "gained": {
+          "answers": 9,
+          "a": 2188,
+          "b": 1481,
+          "delta": -707,
+          "shorter": 5,
+          "longer": 4,
+          "median_change": -87,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 19,
+          "a": 3316,
+          "b": 3244,
+          "delta": -72,
+          "shorter": 8,
+          "longer": 11,
+          "median_change": 5,
+          "a_capped": 3,
+          "b_capped": 0
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12978,
+            "delta": 90,
+            "shorter": 39,
+            "longer": 58,
+            "median_change": 4.5,
+            "a_capped": 4,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 68,
+            "a": 6958,
+            "b": 7550,
+            "delta": 592,
+            "shorter": 25,
+            "longer": 40,
+            "median_change": 5.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 7,
+            "a": 1304,
+            "b": 1335,
+            "delta": 31,
+            "shorter": 3,
+            "longer": 4,
+            "median_change": 1,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 6,
+            "a": 1310,
+            "b": 849,
+            "delta": -461,
+            "shorter": 3,
+            "longer": 3,
+            "median_change": -42.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 19,
+            "a": 3316,
+            "b": 3244,
+            "delta": -72,
+            "shorter": 8,
+            "longer": 11,
+            "median_change": 5,
+            "a_capped": 3,
+            "b_capped": 0
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 11639,
+            "delta": -638,
+            "shorter": 44,
+            "longer": 51,
+            "median_change": 1.0,
+            "a_capped": 1,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 94,
+            "a": 10851,
+            "b": 10302,
+            "delta": -549,
+            "shorter": 42,
+            "longer": 47,
+            "median_change": 0.5,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 3,
+            "a": 548,
+            "b": 705,
+            "delta": 157,
+            "shorter": 0,
+            "longer": 3,
+            "median_change": 68,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 3,
+            "a": 878,
+            "b": 632,
+            "delta": -246,
+            "shorter": 2,
+            "longer": 1,
+            "median_change": -146,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 0,
+            "a": 0,
+            "b": 0,
+            "delta": 0,
+            "shorter": 0,
+            "longer": 0,
+            "median_change": null,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 66,
+        "lost": 8,
+        "gained": 6,
+        "neither": 20
+      }
+    },
+    "walsh2": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 25137,
+          "delta": -28,
+          "shorter": 98,
+          "longer": 89,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 5,
+          "change_pct": -0.11126564673157163,
+          "individual_pct": [
+            -7.458542522440286,
+            7.690642185943792
+          ],
+          "simultaneous_pct": [
+            -10.45761840589633,
+            10.235087112433188
+          ]
+        },
+        "both": {
+          "answers": 161,
+          "a": 17617,
+          "b": 18014,
+          "delta": 397,
+          "shorter": 74,
+          "longer": 74,
+          "median_change": 0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": 2.253505137083499,
+          "individual_pct": [
+            -4.317380087400621,
+            8.956395022979487
+          ],
+          "simultaneous_pct": [
+            -8.09284762208126,
+            12.599857896248258
+          ]
+        },
+        "lost": {
+          "answers": 11,
+          "a": 2044,
+          "b": 2393,
+          "delta": 349,
+          "shorter": 5,
+          "longer": 6,
+          "median_change": 5,
+          "a_capped": 0,
+          "b_capped": 4
+        },
+        "gained": {
+          "answers": 7,
+          "a": 2035,
+          "b": 1332,
+          "delta": -703,
+          "shorter": 6,
+          "longer": 1,
+          "median_change": -113,
+          "a_capped": 3,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 21,
+          "a": 3469,
+          "b": 3398,
+          "delta": -71,
+          "shorter": 13,
+          "longer": 8,
+          "median_change": -7,
+          "a_capped": 2,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12503,
+            "delta": -385,
+            "shorter": 53,
+            "longer": 42,
+            "median_change": -3.0,
+            "a_capped": 4,
+            "b_capped": 3
+          },
+          "both": {
+            "answers": 67,
+            "a": 6989,
+            "b": 7055,
+            "delta": 66,
+            "shorter": 32,
+            "longer": 30,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 8,
+            "a": 1273,
+            "b": 1437,
+            "delta": 164,
+            "shorter": 4,
+            "longer": 4,
+            "median_change": -3.5,
+            "a_capped": 0,
+            "b_capped": 2
+          },
+          "gained": {
+            "answers": 5,
+            "a": 1312,
+            "b": 954,
+            "delta": -358,
+            "shorter": 4,
+            "longer": 1,
+            "median_change": -34,
+            "a_capped": 2,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 20,
+            "a": 3314,
+            "b": 3057,
+            "delta": -257,
+            "shorter": 13,
+            "longer": 7,
+            "median_change": -9.0,
+            "a_capped": 2,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 12634,
+            "delta": 357,
+            "shorter": 45,
+            "longer": 47,
+            "median_change": 0.0,
+            "a_capped": 1,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 94,
+            "a": 10628,
+            "b": 10959,
+            "delta": 331,
+            "shorter": 42,
+            "longer": 44,
+            "median_change": 0.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 3,
+            "a": 771,
+            "b": 956,
+            "delta": 185,
+            "shorter": 1,
+            "longer": 2,
+            "median_change": 121,
+            "a_capped": 0,
+            "b_capped": 2
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 378,
+            "delta": -345,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -172.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 341,
+            "delta": 186,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 186,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 65,
+        "lost": 9,
+        "gained": 6,
+        "neither": 20
+      }
+    },
+    "sign1282": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24951,
+          "delta": -214,
+          "shorter": 96,
+          "longer": 91,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 5,
+          "change_pct": -0.8503874428770117,
+          "individual_pct": [
+            -7.147697827386884,
+            5.877097576134245
+          ],
+          "simultaneous_pct": [
+            -11.19674020204177,
+            9.495965316287748
+          ]
+        },
+        "both": {
+          "answers": 168,
+          "a": 18879,
+          "b": 18788,
+          "delta": -91,
+          "shorter": 80,
+          "longer": 77,
+          "median_change": 0.0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -0.482017055988135,
+          "individual_pct": [
+            -6.3742750621375315,
+            5.937416421503076
+          ],
+          "simultaneous_pct": [
+            -10.828369815152895,
+            9.864335703176623
+          ]
+        },
+        "lost": {
+          "answers": 4,
+          "a": 782,
+          "b": 1238,
+          "delta": 456,
+          "shorter": 1,
+          "longer": 3,
+          "median_change": 96.0,
+          "a_capped": 0,
+          "b_capped": 3
+        },
+        "gained": {
+          "answers": 5,
+          "a": 1516,
+          "b": 1012,
+          "delta": -504,
+          "shorter": 5,
+          "longer": 0,
+          "median_change": -79,
+          "a_capped": 3,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 23,
+          "a": 3988,
+          "b": 3913,
+          "delta": -75,
+          "shorter": 10,
+          "longer": 11,
+          "median_change": 0,
+          "a_capped": 2,
+          "b_capped": 2
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12309,
+            "delta": -579,
+            "shorter": 44,
+            "longer": 49,
+            "median_change": 0.0,
+            "a_capped": 4,
+            "b_capped": 3
+          },
+          "both": {
+            "answers": 73,
+            "a": 7793,
+            "b": 7603,
+            "delta": -190,
+            "shorter": 30,
+            "longer": 38,
+            "median_change": 2,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 469,
+            "b": 470,
+            "delta": 1,
+            "shorter": 1,
+            "longer": 1,
+            "median_change": 0.5,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 4,
+            "a": 1132,
+            "b": 698,
+            "delta": -434,
+            "shorter": 4,
+            "longer": 0,
+            "median_change": -91.0,
+            "a_capped": 2,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 21,
+            "a": 3494,
+            "b": 3538,
+            "delta": 44,
+            "shorter": 9,
+            "longer": 10,
+            "median_change": 0,
+            "a_capped": 2,
+            "b_capped": 2
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 12642,
+            "delta": 365,
+            "shorter": 52,
+            "longer": 42,
+            "median_change": -1.0,
+            "a_capped": 1,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 95,
+            "a": 11086,
+            "b": 11185,
+            "delta": 99,
+            "shorter": 50,
+            "longer": 39,
+            "median_change": -1,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 313,
+            "b": 768,
+            "delta": 455,
+            "shorter": 0,
+            "longer": 2,
+            "median_change": 227.5,
+            "a_capped": 0,
+            "b_capped": 2
+          },
+          "gained": {
+            "answers": 1,
+            "a": 384,
+            "b": 314,
+            "delta": -70,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -70,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 2,
+            "a": 494,
+            "b": 375,
+            "delta": -119,
+            "shorter": 1,
+            "longer": 1,
+            "median_change": -59.5,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 70,
+        "lost": 4,
+        "gained": 5,
+        "neither": 21
+      }
+    },
+    "walsh1282": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24907,
+          "delta": -258,
+          "shorter": 100,
+          "longer": 88,
+          "median_change": -0.5,
+          "a_capped": 5,
+          "b_capped": 2,
+          "change_pct": -1.0252334591694814,
+          "individual_pct": [
+            -8.033694719600655,
+            6.522003157766892
+          ],
+          "simultaneous_pct": [
+            -11.37158621833424,
+            9.321119299995278
+          ]
+        },
+        "both": {
+          "answers": 165,
+          "a": 18602,
+          "b": 19229,
+          "delta": 627,
+          "shorter": 80,
+          "longer": 74,
+          "median_change": 0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": 3.370605311256854,
+          "individual_pct": [
+            -4.795333711867031,
+            11.982024045756974
+          ],
+          "simultaneous_pct": [
+            -6.975747447907905,
+            13.716958070421613
+          ]
+        },
+        "lost": {
+          "answers": 7,
+          "a": 1059,
+          "b": 1243,
+          "delta": 184,
+          "shorter": 4,
+          "longer": 3,
+          "median_change": -4,
+          "a_capped": 0,
+          "b_capped": 1
+        },
+        "gained": {
+          "answers": 8,
+          "a": 1927,
+          "b": 1514,
+          "delta": -413,
+          "shorter": 4,
+          "longer": 4,
+          "median_change": -24.0,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 20,
+          "a": 3577,
+          "b": 2921,
+          "delta": -656,
+          "shorter": 12,
+          "longer": 7,
+          "median_change": -14.5,
+          "a_capped": 3,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12033,
+            "delta": -855,
+            "shorter": 51,
+            "longer": 43,
+            "median_change": -1.0,
+            "a_capped": 4,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 73,
+            "a": 7914,
+            "b": 7722,
+            "delta": -192,
+            "shorter": 36,
+            "longer": 32,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 348,
+            "b": 325,
+            "delta": -23,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -11.5,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 6,
+            "a": 1204,
+            "b": 1195,
+            "delta": -9,
+            "shorter": 2,
+            "longer": 4,
+            "median_change": 43.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 19,
+            "a": 3422,
+            "b": 2791,
+            "delta": -631,
+            "shorter": 11,
+            "longer": 7,
+            "median_change": -13,
+            "a_capped": 3,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 12874,
+            "delta": 597,
+            "shorter": 49,
+            "longer": 45,
+            "median_change": 0.0,
+            "a_capped": 1,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 92,
+            "a": 10688,
+            "b": 11507,
+            "delta": 819,
+            "shorter": 44,
+            "longer": 42,
+            "median_change": 0.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 5,
+            "a": 711,
+            "b": 918,
+            "delta": 207,
+            "shorter": 2,
+            "longer": 3,
+            "median_change": 1,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 319,
+            "delta": -404,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -202.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 130,
+            "delta": -25,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -25,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 67,
+        "lost": 7,
+        "gained": 7,
+        "neither": 19
+      }
+    },
+    "cross1282": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 20290,
+          "delta": -4875,
+          "shorter": 137,
+          "longer": 50,
+          "median_change": -12.0,
+          "a_capped": 5,
+          "b_capped": 1,
+          "change_pct": -19.37214385058613,
+          "individual_pct": [
+            -23.96718646071983,
+            -14.366500605897402
+          ],
+          "simultaneous_pct": [
+            -29.71849660975089,
+            -9.025791091421372
+          ]
+        },
+        "both": {
+          "answers": 164,
+          "a": 18367,
+          "b": 15698,
+          "delta": -2669,
+          "shorter": 106,
+          "longer": 46,
+          "median_change": -8.5,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -14.531496706048893,
+          "individual_pct": [
+            -19.460843216132908,
+            -9.322394408994226
+          ],
+          "simultaneous_pct": [
+            -24.87784946521365,
+            -4.185143946884134
+          ]
+        },
+        "lost": {
+          "answers": 8,
+          "a": 1294,
+          "b": 1141,
+          "delta": -153,
+          "shorter": 6,
+          "longer": 2,
+          "median_change": -20.5,
+          "a_capped": 0,
+          "b_capped": 0
+        },
+        "gained": {
+          "answers": 8,
+          "a": 2280,
+          "b": 1215,
+          "delta": -1065,
+          "shorter": 8,
+          "longer": 0,
+          "median_change": -103.5,
+          "a_capped": 3,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 20,
+          "a": 3224,
+          "b": 2236,
+          "delta": -988,
+          "shorter": 17,
+          "longer": 2,
+          "median_change": -30.5,
+          "a_capped": 2,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 9570,
+            "delta": -3318,
+            "shorter": 75,
+            "longer": 21,
+            "median_change": -21.5,
+            "a_capped": 4,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 69,
+            "a": 7476,
+            "b": 5976,
+            "delta": -1500,
+            "shorter": 48,
+            "longer": 18,
+            "median_change": -11,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 6,
+            "a": 786,
+            "b": 635,
+            "delta": -151,
+            "shorter": 5,
+            "longer": 1,
+            "median_change": -20.5,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 6,
+            "a": 1557,
+            "b": 864,
+            "delta": -693,
+            "shorter": 6,
+            "longer": 0,
+            "median_change": -94.5,
+            "a_capped": 2,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 19,
+            "a": 3069,
+            "b": 2095,
+            "delta": -974,
+            "shorter": 16,
+            "longer": 2,
+            "median_change": -31,
+            "a_capped": 2,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 10720,
+            "delta": -1557,
+            "shorter": 62,
+            "longer": 29,
+            "median_change": -6.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "both": {
+            "answers": 95,
+            "a": 10891,
+            "b": 9722,
+            "delta": -1169,
+            "shorter": 58,
+            "longer": 28,
+            "median_change": -4,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 508,
+            "b": 506,
+            "delta": -2,
+            "shorter": 1,
+            "longer": 1,
+            "median_change": -1.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 351,
+            "delta": -372,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -186.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 141,
+            "delta": -14,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -14,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 67,
+        "lost": 7,
+        "gained": 7,
+        "neither": 19
+      }
+    },
+    "pair3": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 26001,
+          "delta": 836,
+          "shorter": 90,
+          "longer": 90,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 7,
+          "change_pct": 3.3220743095569243,
+          "individual_pct": [
+            -4.530956080804776,
+            11.705036605804004
+          ],
+          "simultaneous_pct": [
+            -7.024278449607834,
+            13.668427068721684
+          ]
+        },
+        "both": {
+          "answers": 164,
+          "a": 18348,
+          "b": 19233,
+          "delta": 885,
+          "shorter": 72,
+          "longer": 75,
+          "median_change": 0.0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": 4.823413996075867,
+          "individual_pct": [
+            -2.9859029859029858,
+            13.567674113009199
+          ],
+          "simultaneous_pct": [
+            -5.522938763088892,
+            15.169766755240627
+          ]
+        },
+        "lost": {
+          "answers": 8,
+          "a": 1313,
+          "b": 1997,
+          "delta": 684,
+          "shorter": 2,
+          "longer": 5,
+          "median_change": 61.5,
+          "a_capped": 0,
+          "b_capped": 4
+        },
+        "gained": {
+          "answers": 7,
+          "a": 1820,
+          "b": 1271,
+          "delta": -549,
+          "shorter": 6,
+          "longer": 1,
+          "median_change": -70,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 21,
+          "a": 3684,
+          "b": 3500,
+          "delta": -184,
+          "shorter": 10,
+          "longer": 9,
+          "median_change": 0,
+          "a_capped": 3,
+          "b_capped": 3
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 11992,
+            "delta": -896,
+            "shorter": 51,
+            "longer": 40,
+            "median_change": -2.0,
+            "a_capped": 4,
+            "b_capped": 3
+          },
+          "both": {
+            "answers": 73,
+            "a": 7927,
+            "b": 7655,
+            "delta": -272,
+            "shorter": 35,
+            "longer": 31,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 335,
+            "b": 267,
+            "delta": -68,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -34.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 5,
+            "a": 1097,
+            "b": 757,
+            "delta": -340,
+            "shorter": 4,
+            "longer": 1,
+            "median_change": -70,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 20,
+            "a": 3529,
+            "b": 3313,
+            "delta": -216,
+            "shorter": 10,
+            "longer": 8,
+            "median_change": -1.5,
+            "a_capped": 3,
+            "b_capped": 3
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 14009,
+            "delta": 1732,
+            "shorter": 39,
+            "longer": 50,
+            "median_change": 0.5,
+            "a_capped": 1,
+            "b_capped": 4
+          },
+          "both": {
+            "answers": 91,
+            "a": 10421,
+            "b": 11578,
+            "delta": 1157,
+            "shorter": 37,
+            "longer": 44,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 6,
+            "a": 978,
+            "b": 1730,
+            "delta": 752,
+            "shorter": 0,
+            "longer": 5,
+            "median_change": 140.0,
+            "a_capped": 0,
+            "b_capped": 4
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 514,
+            "delta": -209,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -104.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 187,
+            "delta": 32,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 32,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 69,
+        "lost": 5,
+        "gained": 4,
+        "neither": 22
+      }
+    },
+    "same3": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 22899,
+          "delta": -2266,
+          "shorter": 104,
+          "longer": 77,
+          "median_change": -1.0,
+          "a_capped": 5,
+          "b_capped": 2,
+          "change_pct": -9.004569839062189,
+          "individual_pct": [
+            -13.870447470087393,
+            -4.08231414617857
+          ],
+          "simultaneous_pct": [
+            -19.350922598226948,
+            1.3417829201025704
+          ]
+        },
+        "both": {
+          "answers": 170,
+          "a": 19184,
+          "b": 18066,
+          "delta": -1118,
+          "shorter": 85,
+          "longer": 67,
+          "median_change": -0.5,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -5.827773144286906,
+          "individual_pct": [
+            -10.21997684454268,
+            -1.4328768571881774
+          ],
+          "simultaneous_pct": [
+            -16.174125903451664,
+            4.518579614877853
+          ]
+        },
+        "lost": {
+          "answers": 2,
+          "a": 477,
+          "b": 509,
+          "delta": 32,
+          "shorter": 0,
+          "longer": 2,
+          "median_change": 16.0,
+          "a_capped": 0,
+          "b_capped": 1
+        },
+        "gained": {
+          "answers": 5,
+          "a": 1516,
+          "b": 1010,
+          "delta": -506,
+          "shorter": 4,
+          "longer": 1,
+          "median_change": -137,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 23,
+          "a": 3988,
+          "b": 3314,
+          "delta": -674,
+          "shorter": 15,
+          "longer": 7,
+          "median_change": -8,
+          "a_capped": 3,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 11448,
+            "delta": -1440,
+            "shorter": 51,
+            "longer": 39,
+            "median_change": -1.0,
+            "a_capped": 4,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 74,
+            "a": 8144,
+            "b": 7597,
+            "delta": -547,
+            "shorter": 34,
+            "longer": 31,
+            "median_change": 0.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 1,
+            "a": 118,
+            "b": 125,
+            "delta": 7,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 7,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 3,
+            "a": 793,
+            "b": 628,
+            "delta": -165,
+            "shorter": 2,
+            "longer": 1,
+            "median_change": -35,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 22,
+            "a": 3833,
+            "b": 3098,
+            "delta": -735,
+            "shorter": 15,
+            "longer": 6,
+            "median_change": -9.0,
+            "a_capped": 3,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 11451,
+            "delta": -826,
+            "shorter": 53,
+            "longer": 38,
+            "median_change": -1.0,
+            "a_capped": 1,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 96,
+            "a": 11040,
+            "b": 10469,
+            "delta": -571,
+            "shorter": 51,
+            "longer": 36,
+            "median_change": -1.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 1,
+            "a": 359,
+            "b": 384,
+            "delta": 25,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 25,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 382,
+            "delta": -341,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -170.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 216,
+            "delta": 61,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 61,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 72,
+        "lost": 2,
+        "gained": 4,
+        "neither": 22
+      }
+    },
+    "walsh3": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24359,
+          "delta": -806,
+          "shorter": 102,
+          "longer": 78,
+          "median_change": -1.0,
+          "a_capped": 5,
+          "b_capped": 3,
+          "change_pct": -3.2028611166302405,
+          "individual_pct": [
+            -8.395536176188013,
+            2.0757271198260656
+          ],
+          "simultaneous_pct": [
+            -13.549213875795,
+            7.143491642534519
+          ]
+        },
+        "both": {
+          "answers": 167,
+          "a": 18549,
+          "b": 18272,
+          "delta": -277,
+          "shorter": 85,
+          "longer": 64,
+          "median_change": -1,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -1.4933419591352635,
+          "individual_pct": [
+            -5.8911839312522645,
+            3.2874206391907888
+          ],
+          "simultaneous_pct": [
+            -11.839694718300022,
+            8.853010800029496
+          ]
+        },
+        "lost": {
+          "answers": 5,
+          "a": 1112,
+          "b": 1380,
+          "delta": 268,
+          "shorter": 1,
+          "longer": 4,
+          "median_change": 33,
+          "a_capped": 0,
+          "b_capped": 1
+        },
+        "gained": {
+          "answers": 5,
+          "a": 1321,
+          "b": 1007,
+          "delta": -314,
+          "shorter": 3,
+          "longer": 2,
+          "median_change": -72,
+          "a_capped": 1,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 23,
+          "a": 4183,
+          "b": 3700,
+          "delta": -483,
+          "shorter": 13,
+          "longer": 8,
+          "median_change": -3,
+          "a_capped": 4,
+          "b_capped": 2
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12546,
+            "delta": -342,
+            "shorter": 45,
+            "longer": 47,
+            "median_change": 0.0,
+            "a_capped": 4,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 73,
+            "a": 7793,
+            "b": 8095,
+            "delta": 302,
+            "shorter": 30,
+            "longer": 36,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 469,
+            "b": 517,
+            "delta": 48,
+            "shorter": 0,
+            "longer": 2,
+            "median_change": 24.0,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 4,
+            "a": 982,
+            "b": 828,
+            "delta": -154,
+            "shorter": 2,
+            "longer": 2,
+            "median_change": -24.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 21,
+            "a": 3644,
+            "b": 3106,
+            "delta": -538,
+            "shorter": 13,
+            "longer": 7,
+            "median_change": -7,
+            "a_capped": 3,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 11813,
+            "delta": -464,
+            "shorter": 57,
+            "longer": 31,
+            "median_change": -2.0,
+            "a_capped": 1,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 94,
+            "a": 10756,
+            "b": 10177,
+            "delta": -579,
+            "shorter": 55,
+            "longer": 28,
+            "median_change": -2.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 3,
+            "a": 643,
+            "b": 863,
+            "delta": 220,
+            "shorter": 1,
+            "longer": 2,
+            "median_change": 101,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 1,
+            "a": 339,
+            "b": 179,
+            "delta": -160,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -160,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 2,
+            "a": 539,
+            "b": 594,
+            "delta": 55,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 27.5,
+            "a_capped": 1,
+            "b_capped": 1
+          }
+        }
+      },
+      "bilingual": {
+        "both": 71,
+        "lost": 3,
+        "gained": 3,
+        "neither": 23
+      }
+    },
+    "sign1283": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24294,
+          "delta": -871,
+          "shorter": 95,
+          "longer": 78,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 4,
+          "change_pct": -3.461156367971389,
+          "individual_pct": [
+            -8.269112207151665,
+            1.7306387150290325
+          ],
+          "simultaneous_pct": [
+            -13.807509127136148,
+            6.88519639119337
+          ]
+        },
+        "both": {
+          "answers": 166,
+          "a": 18507,
+          "b": 18431,
+          "delta": -76,
+          "shorter": 74,
+          "longer": 68,
+          "median_change": 0.0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -0.4106554276760145,
+          "individual_pct": [
+            -5.683363245771469,
+            5.580037164852668
+          ],
+          "simultaneous_pct": [
+            -10.757008186840773,
+            9.935697331488745
+          ]
+        },
+        "lost": {
+          "answers": 6,
+          "a": 1154,
+          "b": 1163,
+          "delta": 9,
+          "shorter": 4,
+          "longer": 2,
+          "median_change": -18.5,
+          "a_capped": 0,
+          "b_capped": 1
+        },
+        "gained": {
+          "answers": 5,
+          "a": 1340,
+          "b": 986,
+          "delta": -354,
+          "shorter": 4,
+          "longer": 1,
+          "median_change": -45,
+          "a_capped": 1,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 23,
+          "a": 4164,
+          "b": 3714,
+          "delta": -450,
+          "shorter": 13,
+          "longer": 7,
+          "median_change": -16,
+          "a_capped": 4,
+          "b_capped": 3
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 11669,
+            "delta": -1219,
+            "shorter": 56,
+            "longer": 34,
+            "median_change": -2.5,
+            "a_capped": 4,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 72,
+            "a": 7659,
+            "b": 7331,
+            "delta": -328,
+            "shorter": 38,
+            "longer": 26,
+            "median_change": -1.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 3,
+            "a": 603,
+            "b": 486,
+            "delta": -117,
+            "shorter": 2,
+            "longer": 1,
+            "median_change": -29,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 4,
+            "a": 1001,
+            "b": 822,
+            "delta": -179,
+            "shorter": 3,
+            "longer": 1,
+            "median_change": -30.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 21,
+            "a": 3625,
+            "b": 3030,
+            "delta": -595,
+            "shorter": 13,
+            "longer": 6,
+            "median_change": -17,
+            "a_capped": 3,
+            "b_capped": 2
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 12625,
+            "delta": 348,
+            "shorter": 39,
+            "longer": 44,
+            "median_change": 0.0,
+            "a_capped": 1,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 94,
+            "a": 10848,
+            "b": 11100,
+            "delta": 252,
+            "shorter": 36,
+            "longer": 42,
+            "median_change": 0.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 3,
+            "a": 551,
+            "b": 677,
+            "delta": 126,
+            "shorter": 2,
+            "longer": 1,
+            "median_change": -8,
+            "a_capped": 0,
+            "b_capped": 1
+          },
+          "gained": {
+            "answers": 1,
+            "a": 339,
+            "b": 164,
+            "delta": -175,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -175,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 2,
+            "a": 539,
+            "b": 684,
+            "delta": 145,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 72.5,
+            "a_capped": 1,
+            "b_capped": 1
+          }
+        }
+      },
+      "bilingual": {
+        "both": 69,
+        "lost": 5,
+        "gained": 4,
+        "neither": 22
+      }
+    },
+    "walsh1283": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24942,
+          "delta": -223,
+          "shorter": 94,
+          "longer": 82,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 3,
+          "change_pct": -0.8861514007550169,
+          "individual_pct": [
+            -6.676488833746898,
+            4.939931109804251
+          ],
+          "simultaneous_pct": [
+            -11.232504159919776,
+            9.460201358409742
+          ]
+        },
+        "both": {
+          "answers": 167,
+          "a": 18303,
+          "b": 18752,
+          "delta": 449,
+          "shorter": 75,
+          "longer": 68,
+          "median_change": 0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": 2.4531497568704586,
+          "individual_pct": [
+            -3.327182562564871,
+            8.580084600434434
+          ],
+          "simultaneous_pct": [
+            -7.8932030022943005,
+            12.799502516035218
+          ]
+        },
+        "lost": {
+          "answers": 5,
+          "a": 1358,
+          "b": 1323,
+          "delta": -35,
+          "shorter": 3,
+          "longer": 2,
+          "median_change": -58,
+          "a_capped": 0,
+          "b_capped": 2
+        },
+        "gained": {
+          "answers": 5,
+          "a": 1422,
+          "b": 885,
+          "delta": -537,
+          "shorter": 4,
+          "longer": 1,
+          "median_change": -111,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 23,
+          "a": 4082,
+          "b": 3982,
+          "delta": -100,
+          "shorter": 12,
+          "longer": 11,
+          "median_change": -1,
+          "a_capped": 3,
+          "b_capped": 1
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 12381,
+            "delta": -507,
+            "shorter": 49,
+            "longer": 43,
+            "median_change": 0.0,
+            "a_capped": 4,
+            "b_capped": 1
+          },
+          "both": {
+            "answers": 74,
+            "a": 7911,
+            "b": 7897,
+            "delta": -14,
+            "shorter": 34,
+            "longer": 32,
+            "median_change": 0.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 1,
+            "a": 351,
+            "b": 130,
+            "delta": -221,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -221,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 3,
+            "a": 699,
+            "b": 563,
+            "delta": -136,
+            "shorter": 2,
+            "longer": 1,
+            "median_change": -46,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 22,
+            "a": 3927,
+            "b": 3791,
+            "delta": -136,
+            "shorter": 12,
+            "longer": 10,
+            "median_change": -5.0,
+            "a_capped": 3,
+            "b_capped": 1
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 12561,
+            "delta": 284,
+            "shorter": 45,
+            "longer": 39,
+            "median_change": 0.0,
+            "a_capped": 1,
+            "b_capped": 2
+          },
+          "both": {
+            "answers": 93,
+            "a": 10392,
+            "b": 10855,
+            "delta": 463,
+            "shorter": 41,
+            "longer": 36,
+            "median_change": 0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 4,
+            "a": 1007,
+            "b": 1193,
+            "delta": 186,
+            "shorter": 2,
+            "longer": 2,
+            "median_change": 31.5,
+            "a_capped": 0,
+            "b_capped": 2
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 322,
+            "delta": -401,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -200.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 191,
+            "delta": 36,
+            "shorter": 0,
+            "longer": 1,
+            "median_change": 36,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 71,
+        "lost": 3,
+        "gained": 4,
+        "neither": 22
+      }
+    },
+    "cross1283": {
+      "lengths": {
+        "all": {
+          "answers": 200,
+          "a": 25165,
+          "b": 24513,
+          "delta": -652,
+          "shorter": 96,
+          "longer": 74,
+          "median_change": 0.0,
+          "a_capped": 5,
+          "b_capped": 4,
+          "change_pct": -2.5909000596065965,
+          "individual_pct": [
+            -7.0238410095590735,
+            2.3106136318209076
+          ],
+          "simultaneous_pct": [
+            -12.937252818771356,
+            7.7554526995581625
+          ]
+        },
+        "both": {
+          "answers": 170,
+          "a": 19304,
+          "b": 18861,
+          "delta": -443,
+          "shorter": 83,
+          "longer": 62,
+          "median_change": 0.0,
+          "a_capped": 0,
+          "b_capped": 0,
+          "change_pct": -2.294861168669706,
+          "individual_pct": [
+            -7.232453957192633,
+            3.020005480953686
+          ],
+          "simultaneous_pct": [
+            -12.641213927834464,
+            8.051491590495054
+          ]
+        },
+        "lost": {
+          "answers": 2,
+          "a": 357,
+          "b": 267,
+          "delta": -90,
+          "shorter": 1,
+          "longer": 0,
+          "median_change": -45.0,
+          "a_capped": 0,
+          "b_capped": 0
+        },
+        "gained": {
+          "answers": 8,
+          "a": 1994,
+          "b": 1743,
+          "delta": -251,
+          "shorter": 5,
+          "longer": 3,
+          "median_change": -21.5,
+          "a_capped": 2,
+          "b_capped": 0
+        },
+        "neither": {
+          "answers": 20,
+          "a": 3510,
+          "b": 3642,
+          "delta": 132,
+          "shorter": 7,
+          "longer": 9,
+          "median_change": 0.0,
+          "a_capped": 3,
+          "b_capped": 4
+        }
+      },
+      "language": {
+        "ko": {
+          "all": {
+            "answers": 100,
+            "a": 12888,
+            "b": 13472,
+            "delta": 584,
+            "shorter": 38,
+            "longer": 51,
+            "median_change": 1.0,
+            "a_capped": 4,
+            "b_capped": 4
+          },
+          "both": {
+            "answers": 75,
+            "a": 8262,
+            "b": 8716,
+            "delta": 454,
+            "shorter": 29,
+            "longer": 39,
+            "median_change": 1,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 0,
+            "a": 0,
+            "b": 0,
+            "delta": 0,
+            "shorter": 0,
+            "longer": 0,
+            "median_change": null,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 6,
+            "a": 1271,
+            "b": 1242,
+            "delta": -29,
+            "shorter": 3,
+            "longer": 3,
+            "median_change": -6.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 19,
+            "a": 3355,
+            "b": 3514,
+            "delta": 159,
+            "shorter": 6,
+            "longer": 9,
+            "median_change": 0,
+            "a_capped": 3,
+            "b_capped": 4
+          }
+        },
+        "en": {
+          "all": {
+            "answers": 100,
+            "a": 12277,
+            "b": 11041,
+            "delta": -1236,
+            "shorter": 58,
+            "longer": 23,
+            "median_change": -5.5,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "both": {
+            "answers": 95,
+            "a": 11042,
+            "b": 10145,
+            "delta": -897,
+            "shorter": 54,
+            "longer": 23,
+            "median_change": -5,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "lost": {
+            "answers": 2,
+            "a": 357,
+            "b": 267,
+            "delta": -90,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -45.0,
+            "a_capped": 0,
+            "b_capped": 0
+          },
+          "gained": {
+            "answers": 2,
+            "a": 723,
+            "b": 501,
+            "delta": -222,
+            "shorter": 2,
+            "longer": 0,
+            "median_change": -111.0,
+            "a_capped": 1,
+            "b_capped": 0
+          },
+          "neither": {
+            "answers": 1,
+            "a": 155,
+            "b": 128,
+            "delta": -27,
+            "shorter": 1,
+            "longer": 0,
+            "median_change": -27,
+            "a_capped": 0,
+            "b_capped": 0
+          }
+        }
+      },
+      "bilingual": {
+        "both": 72,
+        "lost": 2,
+        "gained": 7,
+        "neither": 19
+      }
+    }
+  }
+}

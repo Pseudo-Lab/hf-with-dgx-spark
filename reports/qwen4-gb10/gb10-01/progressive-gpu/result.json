@@ -1,0 +1,864 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "p4_fit.py": "33c2bd37ce2ba195bcf4d4bd7326c7f7ff62e5b378e48567509976f458d4bf57",
+    "progressive.rs": "97ba1b405fc5958e0c97c191392333f4cf47ccd5a025e54764cb3689a78f1e69",
+    "progressive_check.py": "9e6fa06fc67bdfdf915ec84b558b8731e312ca0cc138656573e7eb368d4beb0a",
+    "progressive_fit.py": "0600eafa828bb6eb5527aa1a6ae50ac7974df92ae6fedb3c5abeffee9df3a594",
+    "progressive_run.py": "0e6649c5f6da0577d43fba77f88d6a693cefa06efe213c28f0872e8d5507cbb1",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "retrieval_check.py": "98b18bb4be3eff7c5f2cbf502cb3fe6f473635deeaaba5cc73717ee180f34963"
+  },
+  "fit": "8d7b1a7cb244636cdd08a161fd786af2cb0ce5994b774b0a4e5968b6f158c5da",
+  "weight": [
+    1,
+    4,
+    16
+  ],
+  "sample": "aa22b8381d82ee5a19f8dd09c90ba27d3666d26284f60be2ceb2b1d32977cd91",
+  "experts": [
+    128,
+    256
+  ],
+  "order": "ABBABAABABBABAAB",
+  "layer": 20,
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "34934f78a4acba25b09c23b0de72bf022c217215",
+        "dirty": false
+      }
+    }
+  },
+  "prefixes": {
+    "2": [
+      1638400,
+      "aaad34a03339ca2c73d5144ffa542b30e654cae91a323c3350c26768ac005c6a",
+      "53c17fb216e01b17bfda953b7932cf8fca237cdda96c788d6c9dc8d53ce14172"
+    ],
+    "3": [
+      2457600,
+      "d59702fe60bcf7522f78630c9fffef90fde2d38a5fdc3b8bc71ef2ae0a189f8d",
+      "fac78240c09ae3d19fcc284deae615a55ce54a8a7cb65f58fc6fedfab892fcac"
+    ],
+    "4": [
+      3276800,
+      "dc38409faa6e244b9316a4b3f9ffa0495bef6d7158bc9b6c136a23461c92976d",
+      "fd3786f9f5cac899a192a57a61388d9e59933eb9db4377a9c57e8872cd3528a5"
+    ]
+  },
+  "panels": {
+    "gate_up_proj": {
+      "input": "348c050b1b63941f07fd62be125f6b4bbf24579aeaee7898158cdaecdd91b952",
+      "packed": "d8155e6c68a0254413bc61947a87d742c034463061148631b8913b936ed3d7c8",
+      "encode_ns": [
+        34201110,
+        24621438,
+        23815388
+      ],
+      "shape": [
+        128,
+        1024,
+        2048
+      ],
+      "widths": {
+        "2": {
+          "book_bytes": 64,
+          "table_bytes": 256,
+          "levels": [
+            [
+              15132,
+              15361
+            ],
+            [
+              15218,
+              15428
+            ],
+            [
+              15277,
+              15511
+            ],
+            [
+              15328,
+              15555
+            ],
+            [
+              15352,
+              15577
+            ],
+            [
+              15373,
+              15603
+            ],
+            [
+              15386,
+              15621
+            ],
+            [
+              15406,
+              15636
+            ],
+            [
+              15405,
+              15638
+            ],
+            [
+              15421,
+              15651
+            ],
+            [
+              15430,
+              15661
+            ],
+            [
+              15448,
+              15678
+            ],
+            [
+              15461,
+              15692
+            ],
+            [
+              15488,
+              15726
+            ],
+            [
+              15508,
+              15783
+            ],
+            [
+              15530,
+              15913
+            ]
+          ],
+          "packed": "efc7c0677847e2abdf45c594dab160257837be520feeda6c4396e2f5fbfae15f",
+          "carrier_packed": "efc7c0677847e2abdf45c594dab160257837be520feeda6c4396e2f5fbfae15f",
+          "materialized": "4ad080bf2a1ca32bb31fa2b7ef1443ba177a2eefc968527a60b2af234cd31316",
+          "carrier_materialized": "4ad080bf2a1ca32bb31fa2b7ef1443ba177a2eefc968527a60b2af234cd31316",
+          "cases": {
+            "1": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 16,
+              "replays": 8,
+              "ns": [
+                6549664,
+                4469632,
+                4468704,
+                6598592,
+                5074560,
+                6520128,
+                6533888,
+                4474144,
+                6529088,
+                4478944,
+                4451584,
+                6528160,
+                4481024,
+                6517856,
+                6529088,
+                4473056
+              ],
+              "ids": "28f2e5cdd0011c0939b8fd45ce90455b8811f872633bb3f4675db547842340d9",
+              "x": "f686d3dd7d4671b346c4bd87fa12112d5db630164f565c709ce2b80b8f227767",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 67108864,
+              "carrier_bytes": 134217728,
+              "reference": "3500f81f22b09ac96bfab1ddf1bed61323077a320ef528faf67cd72b19ccb3e3",
+              "carrier": "3500f81f22b09ac96bfab1ddf1bed61323077a320ef528faf67cd72b19ccb3e3",
+              "equal": "3500f81f22b09ac96bfab1ddf1bed61323077a320ef528faf67cd72b19ccb3e3"
+            },
+            "4": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 4,
+              "replays": 8,
+              "ns": [
+                4999424,
+                2881600,
+                3107840,
+                5258080,
+                2779904,
+                5006368,
+                5199904,
+                3114528,
+                5045792,
+                2834400,
+                2792672,
+                4975392,
+                2785280,
+                5015648,
+                4969600,
+                2777152
+              ],
+              "ids": "16ed4389f54a3c24370ec7d053f3f12c4620046666b23f424362982f76f0597c",
+              "x": "b2390871f50cd85ce12232b875d203bd06c2ee5a01a25795699c70a79fdc47a8",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 67108864,
+              "carrier_bytes": 134217728,
+              "reference": "56531a7f7b6be327d8fd231bf9d602c09f182fb38fa0aee19b26d4699025420f",
+              "carrier": "56531a7f7b6be327d8fd231bf9d602c09f182fb38fa0aee19b26d4699025420f",
+              "equal": "56531a7f7b6be327d8fd231bf9d602c09f182fb38fa0aee19b26d4699025420f"
+            },
+            "8": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 2,
+              "replays": 8,
+              "ns": [
+                4813344,
+                2625696,
+                2653984,
+                4825824,
+                2614240,
+                4826880,
+                4894752,
+                2908704,
+                5085312,
+                2636704,
+                2633728,
+                4862112,
+                2961632,
+                4997568,
+                4991936,
+                3034816
+              ],
+              "ids": "c31ed244b8dfa88c8edf4d45d4f3c3ea3c25d3fc29c398a077391ead461b94ef",
+              "x": "99a51df9ead55cc9042d2d1ec24c0abeb97e62488fd400872a832ac34cb3b8fd",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 67108864,
+              "carrier_bytes": 134217728,
+              "reference": "b742044e66b3f13efe5c063d6e14a7b1c1441ba0e39d4adf6aabba6507d93df1",
+              "carrier": "b742044e66b3f13efe5c063d6e14a7b1c1441ba0e39d4adf6aabba6507d93df1",
+              "equal": "b742044e66b3f13efe5c063d6e14a7b1c1441ba0e39d4adf6aabba6507d93df1"
+            }
+          }
+        },
+        "3": {
+          "book_bytes": 256,
+          "table_bytes": 256,
+          "levels": [
+            [
+              15016,
+              15308,
+              15216,
+              15418
+            ],
+            [
+              15068,
+              15387,
+              15283,
+              15489
+            ],
+            [
+              15126,
+              15470,
+              15366,
+              15550
+            ],
+            [
+              15167,
+              15513,
+              15401,
+              15603
+            ],
+            [
+              15188,
+              15532,
+              15420,
+              15626
+            ],
+            [
+              15223,
+              15554,
+              15447,
+              15643
+            ],
+            [
+              15242,
+              15574,
+              15469,
+              15660
+            ],
+            [
+              15268,
+              15599,
+              15494,
+              15679
+            ],
+            [
+              15268,
+              15604,
+              15494,
+              15688
+            ],
+            [
+              15284,
+              15621,
+              15508,
+              15708
+            ],
+            [
+              15291,
+              15630,
+              15516,
+              15728
+            ],
+            [
+              15313,
+              15644,
+              15533,
+              15750
+            ],
+            [
+              15331,
+              15658,
+              15545,
+              15769
+            ],
+            [
+              15361,
+              15687,
+              15573,
+              15806
+            ],
+            [
+              15386,
+              15744,
+              15619,
+              15876
+            ],
+            [
+              15429,
+              15829,
+              15669,
+              15968
+            ]
+          ],
+          "packed": "7144cdb2432bd13182fe09bd7b2400fe8e8401c6772fef0d12f1eac529472ecb",
+          "carrier_packed": "7144cdb2432bd13182fe09bd7b2400fe8e8401c6772fef0d12f1eac529472ecb",
+          "materialized": "e497a2a5e6c6b5b0e23969ed01b48e975b647331ccd04e2f005fa70efb8398fc",
+          "carrier_materialized": "e497a2a5e6c6b5b0e23969ed01b48e975b647331ccd04e2f005fa70efb8398fc",
+          "cases": {
+            "1": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 16,
+              "replays": 8,
+              "ns": [
+                6488256,
+                5911968,
+                5861184,
+                6494976,
+                5511552,
+                7215488,
+                6532000,
+                5746848,
+                6498304,
+                5521056,
+                5552000,
+                7005952,
+                5606304,
+                6510912,
+                6470720,
+                5525120
+              ],
+              "ids": "28f2e5cdd0011c0939b8fd45ce90455b8811f872633bb3f4675db547842340d9",
+              "x": "f686d3dd7d4671b346c4bd87fa12112d5db630164f565c709ce2b80b8f227767",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 100663296,
+              "carrier_bytes": 134217728,
+              "reference": "644a624cccdad457e71e17b4343a90b763258b631e5a7a695d4d671fd2d6fa09",
+              "carrier": "644a624cccdad457e71e17b4343a90b763258b631e5a7a695d4d671fd2d6fa09",
+              "equal": "644a624cccdad457e71e17b4343a90b763258b631e5a7a695d4d671fd2d6fa09"
+            },
+            "4": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 4,
+              "replays": 8,
+              "ns": [
+                4998816,
+                3913088,
+                3906784,
+                5335840,
+                4212736,
+                4942816,
+                4982816,
+                4316672,
+                5226464,
+                3897088,
+                3938368,
+                4954048,
+                3917824,
+                4978432,
+                4987840,
+                3910624
+              ],
+              "ids": "16ed4389f54a3c24370ec7d053f3f12c4620046666b23f424362982f76f0597c",
+              "x": "b2390871f50cd85ce12232b875d203bd06c2ee5a01a25795699c70a79fdc47a8",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 100663296,
+              "carrier_bytes": 134217728,
+              "reference": "dd5cfd4e1e71d46679198d5efd970a34142f69c3f8a179b927a325752163e03d",
+              "carrier": "dd5cfd4e1e71d46679198d5efd970a34142f69c3f8a179b927a325752163e03d",
+              "equal": "dd5cfd4e1e71d46679198d5efd970a34142f69c3f8a179b927a325752163e03d"
+            },
+            "8": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 2,
+              "replays": 8,
+              "ns": [
+                4831424,
+                3795456,
+                3795008,
+                4869952,
+                3772704,
+                4880416,
+                4823968,
+                3767200,
+                4819168,
+                3777536,
+                3757152,
+                4808160,
+                3763776,
+                4848544,
+                4865344,
+                4068480
+              ],
+              "ids": "c31ed244b8dfa88c8edf4d45d4f3c3ea3c25d3fc29c398a077391ead461b94ef",
+              "x": "99a51df9ead55cc9042d2d1ec24c0abeb97e62488fd400872a832ac34cb3b8fd",
+              "elements": 131072,
+              "m": 1024,
+              "bytes": 100663296,
+              "carrier_bytes": 134217728,
+              "reference": "1c98b2aba2a7dcff56aaeda56c2e6a0d42646b92140d8f10fdacaf18387c15d4",
+              "carrier": "1c98b2aba2a7dcff56aaeda56c2e6a0d42646b92140d8f10fdacaf18387c15d4",
+              "equal": "1c98b2aba2a7dcff56aaeda56c2e6a0d42646b92140d8f10fdacaf18387c15d4"
+            }
+          }
+        }
+      }
+    },
+    "down_proj": {
+      "input": "710d786a8f95b8ce67be19872d166f6e1a9e2a0925e03c98c58df0fd81a86343",
+      "packed": "4fe4c7ce554fc89d6d6bd452b3ed209bff1372b0046551d042a0f601a12063e0",
+      "encode_ns": [
+        11583630,
+        12373456,
+        11678718
+      ],
+      "shape": [
+        128,
+        2048,
+        512
+      ],
+      "widths": {
+        "2": {
+          "book_bytes": 64,
+          "table_bytes": 256,
+          "levels": [
+            [
+              15132,
+              15361
+            ],
+            [
+              15218,
+              15428
+            ],
+            [
+              15277,
+              15511
+            ],
+            [
+              15328,
+              15555
+            ],
+            [
+              15352,
+              15577
+            ],
+            [
+              15373,
+              15603
+            ],
+            [
+              15386,
+              15621
+            ],
+            [
+              15406,
+              15636
+            ],
+            [
+              15405,
+              15638
+            ],
+            [
+              15421,
+              15651
+            ],
+            [
+              15430,
+              15661
+            ],
+            [
+              15448,
+              15678
+            ],
+            [
+              15461,
+              15692
+            ],
+            [
+              15488,
+              15726
+            ],
+            [
+              15508,
+              15783
+            ],
+            [
+              15530,
+              15913
+            ]
+          ],
+          "packed": "8a384a40ab3c6bc50782a89de6b307daa44b2cffba00047934497effd29d7e47",
+          "carrier_packed": "8a384a40ab3c6bc50782a89de6b307daa44b2cffba00047934497effd29d7e47",
+          "materialized": "9a0e89639691b57649a7f4b50a5250e3ad6da41902dd07eea1493235d9cab4ee",
+          "carrier_materialized": "9a0e89639691b57649a7f4b50a5250e3ad6da41902dd07eea1493235d9cab4ee",
+          "cases": {
+            "1": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 16,
+              "replays": 8,
+              "ns": [
+                2833920,
+                1542208,
+                1539616,
+                2862432,
+                1802784,
+                3164256,
+                3041728,
+                1556480,
+                2851488,
+                1568864,
+                1573728,
+                2877536,
+                1547968,
+                3266784,
+                3065088,
+                1670656
+              ],
+              "ids": "67f0525ab8ea779f27c3e52077be9dffa1a6887a239e32962731ed4084c6c4d4",
+              "x": "3f37be498e30c5b200d99b430640095c2f01a0e7e572d79b9ffb8d7344a4f796",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 33554432,
+              "carrier_bytes": 67108864,
+              "reference": "e52fcff0763eb6fb171f6e07c898c795a83b0ddee4e6ea95f9e4e0206f91938c",
+              "carrier": "e52fcff0763eb6fb171f6e07c898c795a83b0ddee4e6ea95f9e4e0206f91938c",
+              "equal": "e52fcff0763eb6fb171f6e07c898c795a83b0ddee4e6ea95f9e4e0206f91938c"
+            },
+            "4": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 4,
+              "replays": 8,
+              "ns": [
+                2486720,
+                1193568,
+                1177376,
+                2493440,
+                1185312,
+                2519360,
+                2503808,
+                1188992,
+                2489440,
+                1190400,
+                1173600,
+                2483968,
+                1262688,
+                2764224,
+                2679008,
+                1208128
+              ],
+              "ids": "c7a352ce9388d612fff62ead37a055ae99bc96406cd96fdbc3232989fc5df634",
+              "x": "006f34f1f99ef41f52a4717b7662eaee12a539d7dc4f45391b9588b8fb7b330b",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 33554432,
+              "carrier_bytes": 67108864,
+              "reference": "2293eb144de5fca670d0b2f85e53937fa6eec8e7b1304aa0cfd5aba1d89240f3",
+              "carrier": "2293eb144de5fca670d0b2f85e53937fa6eec8e7b1304aa0cfd5aba1d89240f3",
+              "equal": "2293eb144de5fca670d0b2f85e53937fa6eec8e7b1304aa0cfd5aba1d89240f3"
+            },
+            "8": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 2,
+              "replays": 8,
+              "ns": [
+                2382912,
+                1137760,
+                1172640,
+                2383072,
+                1141792,
+                2383904,
+                2392992,
+                1137632,
+                2386432,
+                1140544,
+                1130432,
+                2436832,
+                1138496,
+                2606464,
+                2536288,
+                1164096
+              ],
+              "ids": "485adcbd0020276586547511363dd5f4ac3596e582336bb1a0a029cd9af8b308",
+              "x": "43e82de417ebfe515524e8d11745b5d111609d9841d19ed0d402df0246742ad2",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 33554432,
+              "carrier_bytes": 67108864,
+              "reference": "91836254a0a522eacf9e5cd2baf997c307f6ac268f6c7d04f9ff22b490c7c8e4",
+              "carrier": "91836254a0a522eacf9e5cd2baf997c307f6ac268f6c7d04f9ff22b490c7c8e4",
+              "equal": "91836254a0a522eacf9e5cd2baf997c307f6ac268f6c7d04f9ff22b490c7c8e4"
+            }
+          }
+        },
+        "3": {
+          "book_bytes": 256,
+          "table_bytes": 256,
+          "levels": [
+            [
+              15016,
+              15308,
+              15216,
+              15418
+            ],
+            [
+              15068,
+              15387,
+              15283,
+              15489
+            ],
+            [
+              15126,
+              15470,
+              15366,
+              15550
+            ],
+            [
+              15167,
+              15513,
+              15401,
+              15603
+            ],
+            [
+              15188,
+              15532,
+              15420,
+              15626
+            ],
+            [
+              15223,
+              15554,
+              15447,
+              15643
+            ],
+            [
+              15242,
+              15574,
+              15469,
+              15660
+            ],
+            [
+              15268,
+              15599,
+              15494,
+              15679
+            ],
+            [
+              15268,
+              15604,
+              15494,
+              15688
+            ],
+            [
+              15284,
+              15621,
+              15508,
+              15708
+            ],
+            [
+              15291,
+              15630,
+              15516,
+              15728
+            ],
+            [
+              15313,
+              15644,
+              15533,
+              15750
+            ],
+            [
+              15331,
+              15658,
+              15545,
+              15769
+            ],
+            [
+              15361,
+              15687,
+              15573,
+              15806
+            ],
+            [
+              15386,
+              15744,
+              15619,
+              15876
+            ],
+            [
+              15429,
+              15829,
+              15669,
+              15968
+            ]
+          ],
+          "packed": "f8a7b6eef4ea88b0d51db092dc50d5e0e2a8471595daf1bf6f5be153cfbd1e0a",
+          "carrier_packed": "f8a7b6eef4ea88b0d51db092dc50d5e0e2a8471595daf1bf6f5be153cfbd1e0a",
+          "materialized": "33ec46c2a38b09e79654e76c6b44ba585aea11ae82dc7f1633b529a372c36376",
+          "carrier_materialized": "33ec46c2a38b09e79654e76c6b44ba585aea11ae82dc7f1633b529a372c36376",
+          "cases": {
+            "1": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 16,
+              "replays": 8,
+              "ns": [
+                2845248,
+                2241472,
+                2237344,
+                2833120,
+                2248128,
+                2865632,
+                3280960,
+                2450848,
+                2957152,
+                2249408,
+                2243808,
+                2875328,
+                2236640,
+                2866848,
+                3251776,
+                2543776
+              ],
+              "ids": "67f0525ab8ea779f27c3e52077be9dffa1a6887a239e32962731ed4084c6c4d4",
+              "x": "3f37be498e30c5b200d99b430640095c2f01a0e7e572d79b9ffb8d7344a4f796",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 50331648,
+              "carrier_bytes": 67108864,
+              "reference": "e2c3c5dcad825d48f4ae3ec974ec6bd6e2e08cce7f1493f80de6bfdc76c9ab01",
+              "carrier": "e2c3c5dcad825d48f4ae3ec974ec6bd6e2e08cce7f1493f80de6bfdc76c9ab01",
+              "equal": "e2c3c5dcad825d48f4ae3ec974ec6bd6e2e08cce7f1493f80de6bfdc76c9ab01"
+            },
+            "4": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 4,
+              "replays": 8,
+              "ns": [
+                2506592,
+                2005856,
+                2265568,
+                2687360,
+                2003840,
+                2525504,
+                2498528,
+                1937792,
+                2495456,
+                1933568,
+                2135328,
+                2733952,
+                2117440,
+                2565376,
+                2498560,
+                1945120
+              ],
+              "ids": "c7a352ce9388d612fff62ead37a055ae99bc96406cd96fdbc3232989fc5df634",
+              "x": "006f34f1f99ef41f52a4717b7662eaee12a539d7dc4f45391b9588b8fb7b330b",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 50331648,
+              "carrier_bytes": 67108864,
+              "reference": "4cebb633825732e47fbb0f8c7ee22ecd503f4b15865f293ae5edf85b61a8cda5",
+              "carrier": "4cebb633825732e47fbb0f8c7ee22ecd503f4b15865f293ae5edf85b61a8cda5",
+              "equal": "4cebb633825732e47fbb0f8c7ee22ecd503f4b15865f293ae5edf85b61a8cda5"
+            },
+            "8": {
+              "order": "ABBABAABABBABAAB",
+              "calls": 2,
+              "replays": 8,
+              "ns": [
+                2399200,
+                1855456,
+                1861600,
+                2394304,
+                1847392,
+                2435424,
+                2395936,
+                1858688,
+                2389312,
+                1849312,
+                1851552,
+                2399136,
+                1847520,
+                2435136,
+                2379904,
+                1838208
+              ],
+              "ids": "485adcbd0020276586547511363dd5f4ac3596e582336bb1a0a029cd9af8b308",
+              "x": "43e82de417ebfe515524e8d11745b5d111609d9841d19ed0d402df0246742ad2",
+              "elements": 262144,
+              "m": 2048,
+              "bytes": 50331648,
+              "carrier_bytes": 67108864,
+              "reference": "dd9d3511f132ffdd8d0cd703e3fd1f06c1b0fed27ca5641671dd444fb8fd2f1d",
+              "carrier": "dd9d3511f132ffdd8d0cd703e3fd1f06c1b0fed27ca5641671dd444fb8fd2f1d",
+              "equal": "dd9d3511f132ffdd8d0cd703e3fd1f06c1b0fed27ca5641671dd444fb8fd2f1d"
+            }
+          }
+        }
+      }
+    }
+  },
+  "peak": 1982913024,
+  "verified": "6c67b0cdfb95031ae97edede265c8cee66668233579a0963071c240229777374"
+}

@@ -1,0 +1,2223 @@
+{
+  "continuity_sha256": "46ca08dfdf72eb8512de70be2b0162b4e19998d7cc849d23524807201751af4e",
+  "arms": {
+    "native": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2318,
+            "ns": 181346789301,
+            "first_ns": 2225302141,
+            "cache_values": 48370720,
+            "test_ns": 8969417214,
+            "audit_ns": 179809568795,
+            "output": "7aa9ee91b3026c229dcc539388a1fc64017b61f70c88cfe2005a61c5e3105825",
+            "document": "7aa9ee91b3026c229dcc539388a1fc64017b61f70c88cfe2005a61c5e3105825",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "6e05c62e0f91ad2582a5be50ef8f7d3bf634cf169e12782e36809cb2dae33ef1",
+            "passed": 13,
+            "count": 14,
+            "core": 9,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3175,
+            "tokens": 2764,
+            "ns": 213393170961,
+            "first_ns": 2998915539,
+            "cache_values": 79501600,
+            "test_ns": 10057271316,
+            "audit_ns": 218333767013,
+            "output": "7b1b1646b4301845b8cbc708c8f7f8685417e93d520ca978cf002ba2afbbeae4",
+            "document": "7b1b1646b4301845b8cbc708c8f7f8685417e93d520ca978cf002ba2afbbeae4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "9f693a14cd232b5c0930e4cbddbf1bd021cf2de11dd4592ad9174003ce19bf52",
+            "inputs": "27eefe6fa7a67cd0f113f7049e2b95a3c53bb1f599a33fe1612b384f1bd31832",
+            "generated": "81fed700229ac5b36240065bf257e12d561e7028733eb0975cbb17e0160addef",
+            "passed": 16,
+            "count": 17,
+            "core": 12,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3650,
+            "tokens": 2781,
+            "ns": 213367098648,
+            "first_ns": 2976464290,
+            "cache_values": 84697120,
+            "test_ns": 10200460219,
+            "audit_ns": 218952918684,
+            "output": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+            "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "9350c9a11286631ad7158390987cd5548b89baffaaf6461bf0d2db53585e4e33",
+            "inputs": "e835e387c84f3041b643f2981c5fd60320b4a2f4ba2dfa7e44ae8c1984645bcd",
+            "generated": "69d762886479b6af653dad1d64021c834266e885df06f3e2514786ddcb26f7cd",
+            "passed": 17,
+            "count": 17,
+            "core": 13,
+            "missed": [],
+            "accepted": true
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 2388,
+            "ns": 183206943198,
+            "first_ns": 1105152227,
+            "cache_values": 49257760,
+            "test_ns": 6092064335,
+            "audit_ns": 181270893774,
+            "output": "3083c08e7010dad55e218855f442d37ec16a49cce2857404ac587cd8d6e52ae4",
+            "document": "3083c08e7010dad55e218855f442d37ec16a49cce2857404ac587cd8d6e52ae4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "f001dd4ac4a1cb8913f19958142b7cc56f7ad333946431755036a376b3c39fb7",
+            "passed": 5,
+            "count": 14,
+            "core": 4,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3250,
+            "tokens": 2841,
+            "ns": 218702866998,
+            "first_ns": 2718245671,
+            "cache_values": 81106720,
+            "test_ns": 8148996097,
+            "audit_ns": 222211719491,
+            "output": "cb26a039f05030737e6d7c227fd314550f2196943883fef58ab28a016ca6a571",
+            "document": "cb26a039f05030737e6d7c227fd314550f2196943883fef58ab28a016ca6a571",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "00e11883b899b8c2a8935622d790c5415f67177fcb31d630889766137deeabdd",
+            "inputs": "042adf0ad913bdd2a80757cf6837a3967df5e6f882ed069c2d52dafb38f1358f",
+            "generated": "f453cb617f0c58a25554deaa1b3902bee1a86fee4d5ea34023bfddbdd59e797d",
+            "passed": 10,
+            "count": 17,
+            "core": 9,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "mobile",
+              "persist"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3825,
+            "tokens": 2830,
+            "ns": 217404168646,
+            "first_ns": 3073799463,
+            "cache_values": 87062560,
+            "test_ns": 8305904129,
+            "audit_ns": 224437356527,
+            "output": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+            "document": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "969a10cdcfcd330632caf680bd138d3075b02546adf57f4d2197285652d82ff1",
+            "inputs": "86fd1abbe7712280d892d45113758901e54d9294822598883a7fcd2561338dfd",
+            "generated": "4e19447668d116b38662c05a96a0a4dba24fd0258419eb0686cd16b7b10a5aa6",
+            "passed": 16,
+            "count": 17,
+            "core": 12,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2421,
+            "ns": 183694298308,
+            "first_ns": 940222989,
+            "cache_values": 48994080,
+            "test_ns": 8203599812,
+            "audit_ns": 185987397088,
+            "output": "be27c08dbee3866bb76860b86942533df9cdca0d02aa84b774bdee693d4d57cb",
+            "document": "be27c08dbee3866bb76860b86942533df9cdca0d02aa84b774bdee693d4d57cb",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "4e926fb35fbcd5e891c4c07345fda78634533dc556aa2300983ab63f7a74b642",
+            "passed": 14,
+            "count": 14,
+            "core": 10,
+            "missed": [],
+            "accepted": true
+          },
+          {
+            "turn": 2,
+            "prompt": 3231,
+            "tokens": 2827,
+            "ns": 217570566314,
+            "first_ns": 2752000644,
+            "cache_values": 80758560,
+            "test_ns": 9811946524,
+            "audit_ns": 223609634512,
+            "output": "8b3deeb2551b051d96092fd80176cd25e24128c649a5fe13d34fdc596731caaa",
+            "document": "8b3deeb2551b051d96092fd80176cd25e24128c649a5fe13d34fdc596731caaa",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "f2356e6f176e19587c50e9128ae8d1d7a561b7476bc96db2af3a4a72415cd49a",
+            "inputs": "ed03636d40a4ad043f4ddf5d35a2c1642c9f3d19ea0111565b6a5501a1dfc41d",
+            "generated": "457d70f624f966e9f16f9c84a82eaee1031bb90b0a13b06bdc1abc57c3c5d5c1",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "again",
+              "pack",
+              "receive"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3699,
+            "tokens": 2813,
+            "ns": 216629801680,
+            "first_ns": 2898478162,
+            "cache_values": 85552160,
+            "test_ns": 9707250291,
+            "audit_ns": 221897142660,
+            "output": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+            "document": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "8d78af1f9e80fd27248b41d64802997600ca3402f8aaebe0f4ebb9b6728b3100",
+            "inputs": "364e92f58399e3e7e6095de648278868ff194a07528f7319c3ab2dabb345fad4",
+            "generated": "f3c8cb90b73e819406aca0e84fe63efa66921162771e02979e86a05849b8aa2a",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "again",
+              "pack",
+              "receive"
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "totals": {
+        "initial": 1,
+        "changed": 0,
+        "released": 1,
+        "functional": 1,
+        "points": 47,
+        "first_points": 32,
+        "change_points": 40,
+        "attempts": 9,
+        "repairs": 3,
+        "prompt": 22819,
+        "tokens": 23983,
+        "ns": 1845315704054,
+        "browser_ns": 79496909937,
+        "tps": 12.997,
+        "released_hour_model": 1.951,
+        "released_hour_with_tests": 1.87,
+        "cache_values": 645301280,
+        "capped": 0,
+        "strict": 9,
+        "core": 35,
+        "usable": 12,
+        "logits": 5955458560,
+        "day": 2,
+        "upgrade_eligible": 2,
+        "upgraded": 1,
+        "accepted_day": 1
+      },
+      "costs": {
+        "bench": {
+          "ns": 608107058910,
+          "ns_with_tests": 637334207659,
+          "tokens": 7863,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "domain"
+          ],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 619313978842,
+          "ns_with_tests": 641860943403,
+          "tokens": 8059,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "add",
+            "delete",
+            "desktop",
+            "label",
+            "mobile",
+            "persist"
+          ],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 617894666302,
+          "ns_with_tests": 645617462929,
+          "tokens": 8061,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "e40d83643d31b9ef37f555735eb3369bdd77e19f0ea4d2c1c8736c455aa3b094",
+      "prepare_ns": 57961799418,
+      "peak_allocated": 74276048384,
+      "extra": {
+        "bench": {
+          "day": true,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "trip": {
+          "day": true,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "stock": {
+          "day": false,
+          "upgrade": false,
+          "details": {
+            "upgrade": {
+              "stage": "upgrade",
+              "failure": "number-format"
+            },
+            "day": {
+              "stage": "six",
+              "failure": "wrong-number"
+            }
+          }
+        }
+      }
+    },
+    "bf16": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2318,
+            "ns": 26232829548,
+            "first_ns": 2657877791,
+            "cache_values": 48370720,
+            "test_ns": 9007022438,
+            "audit_ns": 28924489417,
+            "output": "7aa9ee91b3026c229dcc539388a1fc64017b61f70c88cfe2005a61c5e3105825",
+            "document": "7aa9ee91b3026c229dcc539388a1fc64017b61f70c88cfe2005a61c5e3105825",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "6e05c62e0f91ad2582a5be50ef8f7d3bf634cf169e12782e36809cb2dae33ef1",
+            "passed": 13,
+            "count": 14,
+            "core": 9,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3175,
+            "tokens": 2764,
+            "ns": 24413717962,
+            "first_ns": 1280744192,
+            "cache_values": 79501600,
+            "test_ns": 10160851840,
+            "audit_ns": 30202452434,
+            "output": "7b1b1646b4301845b8cbc708c8f7f8685417e93d520ca978cf002ba2afbbeae4",
+            "document": "7b1b1646b4301845b8cbc708c8f7f8685417e93d520ca978cf002ba2afbbeae4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "9f693a14cd232b5c0930e4cbddbf1bd021cf2de11dd4592ad9174003ce19bf52",
+            "inputs": "27eefe6fa7a67cd0f113f7049e2b95a3c53bb1f599a33fe1612b384f1bd31832",
+            "generated": "81fed700229ac5b36240065bf257e12d561e7028733eb0975cbb17e0160addef",
+            "passed": 16,
+            "count": 17,
+            "core": 12,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3650,
+            "tokens": 2781,
+            "ns": 23356047124,
+            "first_ns": 1291072388,
+            "cache_values": 84697120,
+            "test_ns": 10357371149,
+            "audit_ns": 28959121744,
+            "output": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+            "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "9350c9a11286631ad7158390987cd5548b89baffaaf6461bf0d2db53585e4e33",
+            "inputs": "e835e387c84f3041b643f2981c5fd60320b4a2f4ba2dfa7e44ae8c1984645bcd",
+            "generated": "69d762886479b6af653dad1d64021c834266e885df06f3e2514786ddcb26f7cd",
+            "passed": 17,
+            "count": 17,
+            "core": 13,
+            "missed": [],
+            "accepted": true
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 2388,
+            "ns": 24073816957,
+            "first_ns": 462704052,
+            "cache_values": 49257760,
+            "test_ns": 6141106254,
+            "audit_ns": 28656638892,
+            "output": "3083c08e7010dad55e218855f442d37ec16a49cce2857404ac587cd8d6e52ae4",
+            "document": "3083c08e7010dad55e218855f442d37ec16a49cce2857404ac587cd8d6e52ae4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "f001dd4ac4a1cb8913f19958142b7cc56f7ad333946431755036a376b3c39fb7",
+            "passed": 5,
+            "count": 14,
+            "core": 4,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3250,
+            "tokens": 2841,
+            "ns": 25381425729,
+            "first_ns": 1175617282,
+            "cache_values": 81106720,
+            "test_ns": 7842796828,
+            "audit_ns": 31706208599,
+            "output": "cb26a039f05030737e6d7c227fd314550f2196943883fef58ab28a016ca6a571",
+            "document": "cb26a039f05030737e6d7c227fd314550f2196943883fef58ab28a016ca6a571",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "00e11883b899b8c2a8935622d790c5415f67177fcb31d630889766137deeabdd",
+            "inputs": "042adf0ad913bdd2a80757cf6837a3967df5e6f882ed069c2d52dafb38f1358f",
+            "generated": "f453cb617f0c58a25554deaa1b3902bee1a86fee4d5ea34023bfddbdd59e797d",
+            "passed": 10,
+            "count": 17,
+            "core": 9,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "mobile",
+              "persist"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3825,
+            "tokens": 2830,
+            "ns": 23944984503,
+            "first_ns": 1330897258,
+            "cache_values": 87062560,
+            "test_ns": 8748700730,
+            "audit_ns": 30608580038,
+            "output": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+            "document": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "969a10cdcfcd330632caf680bd138d3075b02546adf57f4d2197285652d82ff1",
+            "inputs": "86fd1abbe7712280d892d45113758901e54d9294822598883a7fcd2561338dfd",
+            "generated": "4e19447668d116b38662c05a96a0a4dba24fd0258419eb0686cd16b7b10a5aa6",
+            "passed": 16,
+            "count": 17,
+            "core": 12,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2421,
+            "ns": 24512732442,
+            "first_ns": 394383008,
+            "cache_values": 48994080,
+            "test_ns": 7996801676,
+            "audit_ns": 30389595066,
+            "output": "be27c08dbee3866bb76860b86942533df9cdca0d02aa84b774bdee693d4d57cb",
+            "document": "be27c08dbee3866bb76860b86942533df9cdca0d02aa84b774bdee693d4d57cb",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "4e926fb35fbcd5e891c4c07345fda78634533dc556aa2300983ab63f7a74b642",
+            "passed": 14,
+            "count": 14,
+            "core": 10,
+            "missed": [],
+            "accepted": true
+          },
+          {
+            "turn": 2,
+            "prompt": 3231,
+            "tokens": 2827,
+            "ns": 24171947318,
+            "first_ns": 1172130616,
+            "cache_values": 80758560,
+            "test_ns": 9764155874,
+            "audit_ns": 30425177423,
+            "output": "8b3deeb2551b051d96092fd80176cd25e24128c649a5fe13d34fdc596731caaa",
+            "document": "8b3deeb2551b051d96092fd80176cd25e24128c649a5fe13d34fdc596731caaa",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "f2356e6f176e19587c50e9128ae8d1d7a561b7476bc96db2af3a4a72415cd49a",
+            "inputs": "ed03636d40a4ad043f4ddf5d35a2c1642c9f3d19ea0111565b6a5501a1dfc41d",
+            "generated": "457d70f624f966e9f16f9c84a82eaee1031bb90b0a13b06bdc1abc57c3c5d5c1",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "again",
+              "pack",
+              "receive"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3699,
+            "tokens": 2813,
+            "ns": 23949123939,
+            "first_ns": 1297068893,
+            "cache_values": 85552160,
+            "test_ns": 9902971461,
+            "audit_ns": 30838124224,
+            "output": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+            "document": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "8d78af1f9e80fd27248b41d64802997600ca3402f8aaebe0f4ebb9b6728b3100",
+            "inputs": "364e92f58399e3e7e6095de648278868ff194a07528f7319c3ab2dabb345fad4",
+            "generated": "f3c8cb90b73e819406aca0e84fe63efa66921162771e02979e86a05849b8aa2a",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "again",
+              "pack",
+              "receive"
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "totals": {
+        "initial": 1,
+        "changed": 0,
+        "released": 1,
+        "functional": 1,
+        "points": 47,
+        "first_points": 32,
+        "change_points": 40,
+        "attempts": 9,
+        "repairs": 3,
+        "prompt": 22819,
+        "tokens": 23983,
+        "ns": 220036625522,
+        "browser_ns": 79921778250,
+        "tps": 108.995,
+        "released_hour_model": 16.361,
+        "released_hour_with_tests": 12.002,
+        "cache_values": 645301280,
+        "capped": 0,
+        "strict": 9,
+        "core": 35,
+        "usable": 12,
+        "logits": 5955458560,
+        "day": 2,
+        "upgrade_eligible": 2,
+        "upgraded": 1,
+        "accepted_day": 1
+      },
+      "costs": {
+        "bench": {
+          "ns": 74002594634,
+          "ns_with_tests": 103527840061,
+          "tokens": 7863,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "domain"
+          ],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 73400227189,
+          "ns_with_tests": 96132831001,
+          "tokens": 8059,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "add",
+            "delete",
+            "desktop",
+            "label",
+            "mobile",
+            "persist"
+          ],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 72633803699,
+          "ns_with_tests": 100297732710,
+          "tokens": 8061,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "c06de17fbcc49fc30df4791b4c75c6b53ac23bb05096b96faceaeaa335afe34c",
+      "prepare_ns": 124319684139,
+      "peak_allocated": 80085465088,
+      "extra": {
+        "bench": {
+          "day": true,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "trip": {
+          "day": true,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "stock": {
+          "day": false,
+          "upgrade": false,
+          "details": {
+            "upgrade": {
+              "stage": "upgrade",
+              "failure": "number-format"
+            },
+            "day": {
+              "stage": "six",
+              "failure": "wrong-number"
+            }
+          }
+        }
+      }
+    },
+    "w3": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2528,
+            "ns": 14241337279,
+            "first_ns": 213376849,
+            "cache_values": 50587680,
+            "test_ns": 8303619520,
+            "audit_ns": 19393813280,
+            "output": "0aaaa9e7ad79c6cdbc183deef16c50799363984a85198b4805a46bdffaa1c44e",
+            "document": "0aaaa9e7ad79c6cdbc183deef16c50799363984a85198b4805a46bdffaa1c44e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "033742e05f1ec478329cf989ad7081be04868fddf5c22ee11a10730d932ea253",
+            "passed": 12,
+            "count": 14,
+            "core": 9,
+            "missed": [
+              "domain",
+              "label"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3385,
+            "tokens": 2984,
+            "ns": 14107320433,
+            "first_ns": 762681538,
+            "cache_values": 84041760,
+            "test_ns": 10417720602,
+            "audit_ns": 21242828690,
+            "output": "db483f566d60ad38d01a952011c0db00eaba28b26b5c524a09f00ee566aa0e55",
+            "document": "db483f566d60ad38d01a952011c0db00eaba28b26b5c524a09f00ee566aa0e55",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "e7cbf6208c5feb71db05fb6602cc8011d674c1aafa1d016908c52ffd0c2d2fb0",
+            "inputs": "3354e5c846f019901edb5c01b0db0778ce5c359b8b738b409cee7e37cd24ab0f",
+            "generated": "b4cd0a4f5cf6fbe0824dac59012c54fd1ae01fc0d0b826e8693d5b4557814414",
+            "passed": 14,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "hold",
+              "label"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3896,
+            "tokens": 3044,
+            "ns": 13962234156,
+            "first_ns": 797376076,
+            "cache_values": 90071840,
+            "test_ns": 10402664824,
+            "audit_ns": 21835296586,
+            "output": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+            "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "571f70e731b01d77a34378c779aa0a0e95de118b3c19e99e31a4731320685a56",
+            "inputs": "89a32a2d74353246f4917ada5fe4e8c1ae1f686e0e9ae2d593a89377b50cf592",
+            "generated": "d2660d9d373cdc62d0616dbaf273e2a56ad5ca2187ebd4d80ad02cf616c547bf",
+            "passed": 14,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "hold",
+              "label"
+            ],
+            "accepted": false
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 2809,
+            "ns": 15773327076,
+            "first_ns": 186712764,
+            "cache_values": 53703200,
+            "test_ns": 6694424128,
+            "audit_ns": 22618864399,
+            "output": "3d33f36432641e3a2ebcf39778709b18975cd872ebe4b3cf6c4327e8a502c01a",
+            "document": "3d33f36432641e3a2ebcf39778709b18975cd872ebe4b3cf6c4327e8a502c01a",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "5639c02714f7814ee5294ccee71376e3d1190ed4aace5bd586a0eafd9e042e97",
+            "passed": 14,
+            "count": 14,
+            "core": 10,
+            "missed": [],
+            "accepted": true
+          },
+          {
+            "turn": 2,
+            "prompt": 3671,
+            "tokens": 2890,
+            "ns": 13878760505,
+            "first_ns": 752423682,
+            "cache_values": 86069280,
+            "test_ns": 8607496348,
+            "audit_ns": 20981856353,
+            "output": "a14d68c03db20dc9e7b27ec31fdb3f560ac6a67df6443fadc5db6043fbe3fa73",
+            "document": "a14d68c03db20dc9e7b27ec31fdb3f560ac6a67df6443fadc5db6043fbe3fa73",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "8afcb1e01f6542767c04d1ac3461b675d37ff413e3be1af4bb9a2584b91db6a3",
+            "inputs": "856bf6e6ae805806c1718098c02033eb9e84334fc7badea181d9d54e85fd15e6",
+            "generated": "537d3f33ca0ca0c85a268f17c43315ecfb9dedd430be2916a28eb6399737ac96",
+            "passed": 16,
+            "count": 17,
+            "core": 13,
+            "missed": [
+              "label"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3775,
+            "tokens": 2850,
+            "ns": 12992912859,
+            "first_ns": 773501543,
+            "cache_values": 86745120,
+            "test_ns": 8606294805,
+            "audit_ns": 19909386829,
+            "output": "0a67f00c8bdc3dff66e63fef638143488098bfc1af02149c1bbc9f658dc58353",
+            "document": "0a67f00c8bdc3dff66e63fef638143488098bfc1af02149c1bbc9f658dc58353",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "70d325d356ceb66379537e714b7be65a10707f38a351b0470a26c4b1ad3f4796",
+            "inputs": "1f97fadc65cbadec0e698ba7047859eab695773a8f6150e381955b61fed87dc6",
+            "generated": "45d4d31ceddb941e9e909dc8b45831c8fbe25acb9f5c751379eb1331d57b728c",
+            "passed": 16,
+            "count": 17,
+            "core": 13,
+            "missed": [
+              "label"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2657,
+            "ns": 14395428797,
+            "first_ns": 175550860,
+            "cache_values": 51486240,
+            "test_ns": 7792351383,
+            "audit_ns": 20609132269,
+            "output": "3e46e780ca84bd0a4834cb56e0e6e67e195b3045ea4ae4837a472fcddc6e4815",
+            "document": "3e46e780ca84bd0a4834cb56e0e6e67e195b3045ea4ae4837a472fcddc6e4815",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "6929869d8b5be928ce33cf26467c2653164a5e3296339cec671f64d52db0ec0a",
+            "passed": 12,
+            "count": 14,
+            "core": 8,
+            "missed": [
+              "domain",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3467,
+            "tokens": 2926,
+            "ns": 13502299789,
+            "first_ns": 714099052,
+            "cache_values": 84295200,
+            "test_ns": 9511066975,
+            "audit_ns": 20664603700,
+            "output": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+            "document": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "0e0a56e6a4a55b0124693e922e53d98ba0a629010093df8813cd080d94060fa5",
+            "inputs": "25ec5fa09d97e081e3eb4b8bfa699c3e7af6cb50c36a26e5dd6e18dc4f413b98",
+            "generated": "2818bd4f2ca3b8697e3ca53b14c9bc557c93ebc3ab0b881585d373caee92b812",
+            "passed": 15,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "pack"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3785,
+            "tokens": 2926,
+            "ns": 13263130128,
+            "first_ns": 781256186,
+            "cache_values": 87653920,
+            "test_ns": 9656533107,
+            "audit_ns": 20525719913,
+            "output": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+            "document": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "4329c0be97871702b573c6c17756db1733a65c69ac32d7888e085737a2940074",
+            "inputs": "e0c713ab48fa4a2553814a969e3f70172ca3ffac689bbffca4b26e39e204edfb",
+            "generated": "2818bd4f2ca3b8697e3ca53b14c9bc557c93ebc3ab0b881585d373caee92b812",
+            "passed": 15,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "pack"
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "totals": {
+        "initial": 1,
+        "changed": 0,
+        "released": 0,
+        "functional": 1,
+        "points": 45,
+        "first_points": 38,
+        "change_points": 45,
+        "attempts": 9,
+        "repairs": 3,
+        "prompt": 23968,
+        "tokens": 25614,
+        "ns": 126116751022,
+        "browser_ns": 79992171692,
+        "tps": 203.098,
+        "released_hour_model": 0.0,
+        "released_hour_with_tests": 0.0,
+        "cache_values": 674654240,
+        "capped": 0,
+        "strict": 9,
+        "core": 35,
+        "usable": 10,
+        "logits": 6360468480,
+        "day": 2,
+        "upgrade_eligible": 3,
+        "upgraded": 1,
+        "accepted_day": 0
+      },
+      "costs": {
+        "bench": {
+          "ns": 42310891868,
+          "ns_with_tests": 71434896814,
+          "tokens": 8556,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 42645000440,
+          "ns_with_tests": 66553215721,
+          "tokens": 8549,
+          "lost_on_change": [
+            "label"
+          ],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 41160858714,
+          "ns_with_tests": 68120810179,
+          "tokens": 8509,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "c8d05a5454e173b917bdd7844e1fe972eb15264a767c5b97971f7fcd3b6c3d12",
+      "prepare_ns": 56236871644,
+      "peak_allocated": 54546699776,
+      "reference_sha256": "a006caa5fc86815a12975bbd8f42dbead9f3269af26a8b34ce9faf5be638471e",
+      "extra": {
+        "bench": {
+          "day": false,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "reopen",
+              "failure": "base"
+            }
+          }
+        },
+        "trip": {
+          "day": true,
+          "upgrade": false,
+          "details": {
+            "upgrade": {
+              "stage": "upgrade",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "stock": {
+          "day": true,
+          "upgrade": false,
+          "details": {
+            "upgrade": {
+              "stage": "upgrade",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        }
+      }
+    },
+    "channel4": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2331,
+            "ns": 14112656456,
+            "first_ns": 296788190,
+            "cache_values": 48507680,
+            "test_ns": 8714603835,
+            "audit_ns": 19780745953,
+            "output": "0a8d7925dc29e6ea59e29310bbcd831f96ea363aa89e0ba97665d8a0d8ae71d0",
+            "document": "0a8d7925dc29e6ea59e29310bbcd831f96ea363aa89e0ba97665d8a0d8ae71d0",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "ad3b09eb4a6033e4cfbd3c4b6ef027efa4ede6e8c0a566db5482ddae47a1fe3e",
+            "passed": 13,
+            "count": 14,
+            "core": 10,
+            "missed": [
+              "label"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3188,
+            "tokens": 2718,
+            "ns": 13512225415,
+            "first_ns": 1022013841,
+            "cache_values": 79153440,
+            "test_ns": 10710748908,
+            "audit_ns": 19157516653,
+            "output": "fb1bd89e38624c5f8fab144832ea9f03846ac90576fd12b1a079095ad76f83a9",
+            "document": "fb1bd89e38624c5f8fab144832ea9f03846ac90576fd12b1a079095ad76f83a9",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "6cbd5698d880d4c046f53b0be67a426aa38c54a9f12cdec39eb594e2f3f0cb9d",
+            "inputs": "a6786a57817b7ba4566ec8bcee3c25e770409f7d1fc5d1b611d46eaae5ab3ada",
+            "generated": "485f15eeff963c5f417974b37302b5789477290751793798f33093440c9e680c",
+            "passed": 16,
+            "count": 17,
+            "core": 13,
+            "missed": [
+              "label"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3599,
+            "tokens": 2726,
+            "ns": 13219483178,
+            "first_ns": 1075717894,
+            "cache_values": 83577120,
+            "test_ns": 10863160996,
+            "audit_ns": 18900001037,
+            "output": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+            "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "ce597ef873da212b758f47adfa0e6e4c29c758b7382f543aa4699959554029a9",
+            "inputs": "320ec6fb6361553320a6ccbfc198a182cd8057ffbb96dac3c1fa2895bca39c19",
+            "generated": "c9bee40f19dbcf7fcb1f4a0d7390c1658e50340cf6b914a7cfbbcb99bd0a08b3",
+            "passed": 17,
+            "count": 17,
+            "core": 13,
+            "missed": [],
+            "accepted": true
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 2402,
+            "ns": 14482963859,
+            "first_ns": 250838557,
+            "cache_values": 49404960,
+            "test_ns": 6799941846,
+            "audit_ns": 20575407643,
+            "output": "f5e2bbf191b2d17e369adf0dad746ff8976dfae508f3ba292cae3cc42d0bb654",
+            "document": "f5e2bbf191b2d17e369adf0dad746ff8976dfae508f3ba292cae3cc42d0bb654",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "23a724e5b59838f5a6815e60275acf65301d320ff5df224a8ba8d1ef45bb4e1e",
+            "passed": 8,
+            "count": 14,
+            "core": 4,
+            "missed": [
+              "add",
+              "delete",
+              "domain",
+              "math",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3264,
+            "tokens": 2989,
+            "ns": 15191051760,
+            "first_ns": 975793220,
+            "cache_values": 82816800,
+            "test_ns": 8803621917,
+            "audit_ns": 21414316997,
+            "output": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+            "document": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "33f033ac4522311138925f09434d5ca35a789f6e00e07b35fb62a75b40a63ee8",
+            "inputs": "bfef29c5bacf1414a3600ef9042d9bc00f59048de6300a6785df7bfa24554ab1",
+            "generated": "61a9a959227f7a240b96332ec8936a710b82c8922bfa53ab69eb269af148350c",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "domain",
+              "restore",
+              "split"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3919,
+            "tokens": 2989,
+            "ns": 14881451798,
+            "first_ns": 1180197068,
+            "cache_values": 89733920,
+            "test_ns": 8753244257,
+            "audit_ns": 21335576707,
+            "output": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+            "document": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "d90a21b034b16972894cc7b830a2ed65401255245dd06f813df192c05b750ca9",
+            "inputs": "49cf9c9411e537e71fcdac89fcbd94d8a9ba4b3c596c06b0e1374c41d8450328",
+            "generated": "61a9a959227f7a240b96332ec8936a710b82c8922bfa53ab69eb269af148350c",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "domain",
+              "restore",
+              "split"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2383,
+            "ns": 13633554086,
+            "first_ns": 234891066,
+            "cache_values": 48592160,
+            "test_ns": 6294838590,
+            "audit_ns": 19257592758,
+            "output": "3775bdca66012da7af2a016af64e1f286826a62a3b6cbc3fc61cb330359c51a3",
+            "document": "3775bdca66012da7af2a016af64e1f286826a62a3b6cbc3fc61cb330359c51a3",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "662f7e829677660a6e6de1e069e6c2b004a6c27377d038e5f0e1617051e883f2",
+            "passed": 5,
+            "count": 14,
+            "core": 4,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3193,
+            "tokens": 2754,
+            "ns": 13668255856,
+            "first_ns": 955271457,
+            "cache_values": 79586080,
+            "test_ns": 7635590106,
+            "audit_ns": 19813941179,
+            "output": "a998826b631ca1e0c2cfc45d958aef6404f00ab367d5f5e54b652a1b14c47717",
+            "document": "a998826b631ca1e0c2cfc45d958aef6404f00ab367d5f5e54b652a1b14c47717",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "d221de94b0a9ffefcbc6027abba65ee50b669c7949fd6e1ed57083bed4bf00c6",
+            "inputs": "474def8b62ad55264cf1e2f3a24465333fd7f22abe54212bae45e5d01beebd97",
+            "generated": "6a08b2ac6841725792000dcabdf32cef2d4ee0c42738ed924e8461eff7621444",
+            "passed": 15,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "pack"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3613,
+            "tokens": 2839,
+            "ns": 14348836558,
+            "first_ns": 1108722924,
+            "cache_values": 84918560,
+            "test_ns": 7630196547,
+            "audit_ns": 20428116378,
+            "output": "a8828b098a3ed745376311cc9c18ccc7e45c7b88d9ee92ca658c6f1ce1af2378",
+            "document": "a8828b098a3ed745376311cc9c18ccc7e45c7b88d9ee92ca658c6f1ce1af2378",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "f22461009812f7fe11f34ab7280afbb504fe0df71fc89a59145e44a04f3dbf32",
+            "inputs": "7ef764ef3f4489c18a976bf0d4f09f33a217a4de70ed43b46f0fb6434d414879",
+            "generated": "7947f79f5f99e88e70280e509b114003e91e43898894d4b2c740cdb9abb2b227",
+            "passed": 17,
+            "count": 17,
+            "core": 13,
+            "missed": [],
+            "accepted": true
+          }
+        ]
+      },
+      "totals": {
+        "initial": 0,
+        "changed": 0,
+        "released": 2,
+        "functional": 2,
+        "points": 48,
+        "first_points": 26,
+        "change_points": 45,
+        "attempts": 9,
+        "repairs": 3,
+        "prompt": 22765,
+        "tokens": 24131,
+        "ns": 127050478966,
+        "browser_ns": 76205947002,
+        "tps": 189.932,
+        "released_hour_model": 56.67,
+        "released_hour_with_tests": 35.423,
+        "cache_values": 646290720,
+        "capped": 0,
+        "strict": 9,
+        "core": 36,
+        "usable": 12,
+        "logits": 5992209920,
+        "day": 3,
+        "upgrade_eligible": 1,
+        "upgraded": 1,
+        "accepted_day": 2
+      },
+      "costs": {
+        "bench": {
+          "ns": 40844365049,
+          "ns_with_tests": 71132878788,
+          "tokens": 7775,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "label"
+          ],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 44555467417,
+          "ns_with_tests": 68912275437,
+          "tokens": 8380,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 41650646500,
+          "ns_with_tests": 63211271743,
+          "tokens": 7976,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "domain",
+            "pack"
+          ],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "109464d5f9c5fe915864c16921176deba85bcdd104ef739eab6956c883d0384a",
+      "prepare_ns": 22614955793,
+      "peak_allocated": 35467515392,
+      "reference_sha256": "a2e23b1ab49d8b9f44bc67900a84dce43951c775e536c8fc4b882d17682c791c",
+      "extra": {
+        "bench": {
+          "day": true,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "trip": {
+          "day": true,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "wrong-number"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "stock": {
+          "day": true,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        }
+      }
+    },
+    "sparkles": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2788,
+            "ns": 15885013790,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8400865608,
+            "audit_ns": null,
+            "output": "94125d8db7e06def98f72e0ec383141df80304e85915e6350b86ada2308e7c33",
+            "document": "94125d8db7e06def98f72e0ec383141df80304e85915e6350b86ada2308e7c33",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "9d00f0b7d11e1ef56b62f14ba46d81a400e96297fb8e1efc477c8f266c884aef",
+            "passed": 14,
+            "count": 14,
+            "core": 10,
+            "missed": [],
+            "accepted": true
+          },
+          {
+            "turn": 2,
+            "prompt": 3645,
+            "tokens": 3293,
+            "ns": 11444641785,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 10977702922,
+            "audit_ns": null,
+            "output": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+            "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "d203d3789cf7da62bb52524d0c9dbc169741d1bc0caf10575899498ffd8eaaf0",
+            "inputs": "6cd226dbf63ebd971fbf1c0a908039e7fb15bcddea64ef3042d2727b93945426",
+            "generated": "fc58665da6f5224361bbccb27e73364151120cc42167131f7e80e414b20bc824",
+            "passed": 17,
+            "count": 17,
+            "core": 13,
+            "missed": [],
+            "accepted": true
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 2309,
+            "ns": 13425346679,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 6641870706,
+            "audit_ns": null,
+            "output": "1defd828d344338cf73024120fee46638ea460e809ab250ed108e1174576ed83",
+            "document": "1defd828d344338cf73024120fee46638ea460e809ab250ed108e1174576ed83",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "02c52913af353b9aee1bf112fc58a0e30e8948be46da720411b4bfb7087ba6f8",
+            "passed": 13,
+            "count": 14,
+            "core": 9,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3171,
+            "tokens": 2778,
+            "ns": 9945295554,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8454785478,
+            "audit_ns": null,
+            "output": "ee97e45130f0dd09f15d199f6f5a9845264ca6d411c665d2085f97ec8c9d04b8",
+            "document": "ee97e45130f0dd09f15d199f6f5a9845264ca6d411c665d2085f97ec8c9d04b8",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "6f35c6757a07e0657c2fdd074859fc1ab01945e75ef1d66d97f2311416c432a4",
+            "inputs": "7fbf9eb6e6579acd20d2756a30d4d1110ab9c35ced6cacd2663d33a49a457a3e",
+            "generated": "70fa8fac87f6ec1ab52619f3b4e4c7f4683c01c521d650e91f3df65c9636d403",
+            "passed": 14,
+            "count": 17,
+            "core": 10,
+            "missed": [
+              "domain",
+              "restore",
+              "split"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3708,
+            "tokens": 2788,
+            "ns": 7652765864,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8499242744,
+            "audit_ns": null,
+            "output": "43004ed3321e473d379abd464d5776ca1333dab241a895f589806810caafe211",
+            "document": "43004ed3321e473d379abd464d5776ca1333dab241a895f589806810caafe211",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "7dc9695ac5340b2577e83616f41c6967596a3e652cbba2b7384400c809f81ccd",
+            "inputs": "7cdea47fcf45cd037037bbf1ac2844f1d695e2a64dce1ddbfb49f3ab526da233",
+            "generated": "791780f45c9d175bdcbb790e768abe00880c5b83960fb4f97d04bc11b41e26ed",
+            "passed": 16,
+            "count": 17,
+            "core": 12,
+            "missed": [
+              "domain"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2646,
+            "ns": 14736217595,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 6443265808,
+            "audit_ns": null,
+            "output": "663f37c45db7bc0212b5ee7e0de85f208d85e8c024d6620febfed43794e96fde",
+            "document": "8fe8ee37e3bd7d7a367224682c57f2a2677a0b2bb6359d7f37c5f2b16dd0050c",
+            "strict": false,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "7687d75e4e1bb1d8187e8612cbc366b75fc0d6b2e6142f5ba1911d1057624ec0",
+            "passed": 5,
+            "count": 14,
+            "core": 4,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 3456,
+            "tokens": 3112,
+            "ns": 10276102492,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8401504908,
+            "audit_ns": null,
+            "output": "e5428ab3f06befe1d585e140e3a46f0a2b5d933824d3e5059be183e646939d44",
+            "document": "e5428ab3f06befe1d585e140e3a46f0a2b5d933824d3e5059be183e646939d44",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "51bfaa2289bda5a7700dc1d540ea324f719df4a7b772b436516f2c10975f44f9",
+            "inputs": "581c136dbdab9f9d23ae51346c338f83b0f32c6cf0c241b3294abb8285c64fcd",
+            "generated": "fbb19c76d3cba2fce6b1df57bfbd75c4ac895cba3d12e82f4bc6ef2ea269c503",
+            "passed": 7,
+            "count": 17,
+            "core": 6,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "label",
+              "math",
+              "mobile",
+              "pack",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 4091,
+            "tokens": 3089,
+            "ns": 8095354428,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 9455960592,
+            "audit_ns": null,
+            "output": "9a66d70fc6d5ac5191b75e8218c7f37793eafda5e4bb07a65806088911e845c4",
+            "document": "9a66d70fc6d5ac5191b75e8218c7f37793eafda5e4bb07a65806088911e845c4",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "581bad67994ace7b9f0bb7fe98fb3453f482c436cb20b1adbb7fd1f003520444",
+            "inputs": "7d07e20dccf5740b49906885fe98c8da4a4b431f6e00b13bcd026e4ca4e93a37",
+            "generated": "c74a7a9f53b46873cadbe0cd01d802df43da5536724dd05de32d59498f945108",
+            "passed": 15,
+            "count": 17,
+            "core": 11,
+            "missed": [
+              "domain",
+              "pack"
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "totals": {
+        "initial": 1,
+        "changed": 1,
+        "released": 1,
+        "functional": 1,
+        "points": 48,
+        "first_points": 32,
+        "change_points": 38,
+        "attempts": 8,
+        "repairs": 2,
+        "prompt": 20060,
+        "tokens": 22803,
+        "ns": 91460738187,
+        "browser_ns": 67275198766,
+        "tps": 249.32,
+        "released_hour_model": 39.361,
+        "released_hour_with_tests": 22.679,
+        "cache_values": 0,
+        "capped": 0,
+        "strict": 7,
+        "core": 36,
+        "usable": 12,
+        "logits": null,
+        "day": 3,
+        "upgrade_eligible": 2,
+        "upgraded": 1,
+        "accepted_day": 1
+      },
+      "costs": {
+        "bench": {
+          "ns": 27329655575,
+          "ns_with_tests": 46708224105,
+          "tokens": 6081,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 31023408097,
+          "ns_with_tests": 54619307025,
+          "tokens": 7875,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "restore",
+            "split"
+          ],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 33107674515,
+          "ns_with_tests": 57408405823,
+          "tokens": 8847,
+          "lost_on_change": [],
+          "fixed_on_repair": [
+            "add",
+            "delete",
+            "desktop",
+            "label",
+            "math",
+            "mobile",
+            "persist",
+            "view"
+          ],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "2182f0287871765ba0030a4b72adf43e86281b39b7b313cc4b5eddb934ff624f",
+      "prepare_ns": 4445608695,
+      "peak_allocated": null,
+      "extra": {
+        "bench": {
+          "day": true,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "trip": {
+          "day": true,
+          "upgrade": false,
+          "details": {
+            "upgrade": {
+              "stage": "upgrade",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        },
+        "stock": {
+          "day": true,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "complete",
+              "failure": null
+            }
+          }
+        }
+      }
+    },
+    "hibana": {
+      "cases": {
+        "bench": [
+          {
+            "turn": 1,
+            "prompt": 673,
+            "tokens": 2084,
+            "ns": 10008644631,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 11000802019,
+            "audit_ns": null,
+            "output": "71421db9d6c2a17d33c2dd8d3fcf2c998a33d2d2f672b5eb56f9e21b5e60609e",
+            "document": "71421db9d6c2a17d33c2dd8d3fcf2c998a33d2d2f672b5eb56f9e21b5e60609e",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "50d4bca2e8304da865c4a3e2368efe509fb9dd7d786413f8c27f0bd2892dfc89",
+            "inputs": "0d6fbde12c9f0a1bcd4df5b7766b7aede40924cdeddd8231687a9cf1426913df",
+            "generated": "5d87d8d693dbefd112ae6ee1005385b8f1952e2c595b46209c63c6435f307a6f",
+            "passed": 12,
+            "count": 14,
+            "core": 8,
+            "missed": [
+              "delete",
+              "persist"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 2941,
+            "tokens": 2521,
+            "ns": 11261631869,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 14316638878,
+            "audit_ns": null,
+            "output": "bdee7ae69cf601d70ed5b9c5662177b7d2385d0daf542b4b56f04e233d8849a6",
+            "document": "bdee7ae69cf601d70ed5b9c5662177b7d2385d0daf542b4b56f04e233d8849a6",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "145a43b60f5092096f325ea17445f17aef3311f652adfd0003fa799ab2158aee",
+            "inputs": "28b18930c53253eb6d355edcaed5f4577118adf4dfc8f880b5a9571b50f11451",
+            "generated": "e4a77d878ff3a75b184448e2120e4f3558e6aef1fa69aa98c2658d3c892fa6c6",
+            "passed": 13,
+            "count": 17,
+            "core": 9,
+            "missed": [
+              "delete",
+              "fallback",
+              "hold",
+              "persist"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3452,
+            "tokens": 2662,
+            "ns": 4786942784,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 14168496274,
+            "audit_ns": null,
+            "output": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+            "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "6dca1d3f9baac953c682c3bb49856b9b412988dbaa8f2042251934271b1ee95e",
+            "inputs": "be2caa99e3d24d52fb7baf2148e9edc35ee76beb4cc9a761521fbae2f1c7fab7",
+            "generated": "1729b73563d4d0e5fe3db77bce5cc948f74a4312761406a80b1733badb5639d7",
+            "passed": 13,
+            "count": 17,
+            "core": 9,
+            "missed": [
+              "delete",
+              "fallback",
+              "hold",
+              "persist"
+            ],
+            "accepted": false
+          }
+        ],
+        "trip": [
+          {
+            "turn": 1,
+            "prompt": 687,
+            "tokens": 1973,
+            "ns": 7405816015,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 19263981536,
+            "audit_ns": null,
+            "output": "0d9df069dfde696f17be88bd8471e6b7e29b5447b2b7f74b08273b40b7d30814",
+            "document": "0d9df069dfde696f17be88bd8471e6b7e29b5447b2b7f74b08273b40b7d30814",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "a3f54b7b413e7751153fd297a3b8e14a9c0205cd2594fccdb0ac49480858069f",
+            "inputs": "fa6578e67483ca424a71ebd497201fee8e4d391b338fc1f805f4c24b59a437dc",
+            "generated": "177335b3468d7eb99f6f8528ee66b877d29b70313f6dc95bde6ef6812f79d872",
+            "passed": 1,
+            "count": 14,
+            "core": 1,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "empty",
+              "invalid",
+              "keyboard",
+              "label",
+              "literal",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 2835,
+            "tokens": 2387,
+            "ns": 4873541681,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 24511254955,
+            "audit_ns": null,
+            "output": "a5848b06492d0746bf372dc442952115a09cccb97d6f0185777e9c1ccf038cdc",
+            "document": "a5848b06492d0746bf372dc442952115a09cccb97d6f0185777e9c1ccf038cdc",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "99c21690d487a5edaa9ca6aedd3fa3f3bc460f332d435d899e65de440e31c203",
+            "inputs": "79999661aded0c5701da1a03b7cdf06b604d1c1722c719f735c67b469f8eab44",
+            "generated": "88fa33d3663eec678910a94acc1b5958fb824106ded70aefa3f9cb38b66fead2",
+            "passed": 1,
+            "count": 17,
+            "core": 1,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "empty",
+              "invalid",
+              "keyboard",
+              "label",
+              "literal",
+              "math",
+              "mobile",
+              "none",
+              "persist",
+              "restore",
+              "split",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3513,
+            "tokens": 2414,
+            "ns": 4037224887,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 24441831551,
+            "audit_ns": null,
+            "output": "c3bf877a933fa2f4c4b9a3d4c85bc9926ef8a3ab1ac7312fa4c5ad84cdf3106a",
+            "document": "c3bf877a933fa2f4c4b9a3d4c85bc9926ef8a3ab1ac7312fa4c5ad84cdf3106a",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "c97a00a2e9288035fba9b9c7f3869b04a1541e24f9cbe7ef1d9978333183d917",
+            "inputs": "4f321dd834dc7841e7f257aa90baec1badbefad17bdd050209928953e991b4c3",
+            "generated": "f6c0994d435c65a96d7500aaf19fa8d503c1553baf02d50835289c7e184aa601",
+            "passed": 1,
+            "count": 17,
+            "core": 1,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "domain",
+              "empty",
+              "invalid",
+              "keyboard",
+              "label",
+              "literal",
+              "math",
+              "mobile",
+              "none",
+              "persist",
+              "restore",
+              "split",
+              "view"
+            ],
+            "accepted": false
+          }
+        ],
+        "stock": [
+          {
+            "turn": 1,
+            "prompt": 629,
+            "tokens": 2180,
+            "ns": 8148594657,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 6850665256,
+            "audit_ns": null,
+            "output": "c5539322f4dce4c0d9228c39061ceaa458f32c4e109f93e5be389be91b4eaf6a",
+            "document": "c5539322f4dce4c0d9228c39061ceaa458f32c4e109f93e5be389be91b4eaf6a",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "cc5f46a440d60b1cb87069078ab12df92f087994ad675c287494429e68e4eac3",
+            "inputs": "00226600ea1a18df645ac23bf0be863a12ef0deef5ea0b02f05279b28b4775da",
+            "generated": "625f7cd44b4fa1a53fdc46898bc2fbd4fe3784c9a2bf28fef28a41e73563d218",
+            "passed": 6,
+            "count": 14,
+            "core": 5,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 2,
+            "prompt": 2990,
+            "tokens": 2595,
+            "ns": 5028331290,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8251677800,
+            "audit_ns": null,
+            "output": "9f5390df574c23603465d3c06011b8ee965c0eef4131e9e2ea4677ff29f2a3ec",
+            "document": "9f5390df574c23603465d3c06011b8ee965c0eef4131e9e2ea4677ff29f2a3ec",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "ca06b88724bcf2f8b16c120b4effb72513c29d247b4a89160280bbe4cc91d8ad",
+            "inputs": "c17117fdf43fa903a1b953718a5731b0588bb5bdbde0a26d1f2e867c2a5f4310",
+            "generated": "9f5e0cf2f9c181c0ff2ce2c1d85316196f61912c55ebf670511dd3068a77c97c",
+            "passed": 9,
+            "count": 17,
+            "core": 8,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          },
+          {
+            "turn": 3,
+            "prompt": 3538,
+            "tokens": 2606,
+            "ns": 3501423188,
+            "first_ns": null,
+            "cache_values": 0,
+            "test_ns": 8296483726,
+            "audit_ns": null,
+            "output": "9cf6357150bb987ae3924773337600c98714757c2e1f5963c13a544f7a7c41a6",
+            "document": "9cf6357150bb987ae3924773337600c98714757c2e1f5963c13a544f7a7c41a6",
+            "strict": true,
+            "chrome": "159.0.8154.58",
+            "complete": true,
+            "eos": true,
+            "request": "fd493c80dc1f859428791e0f47f9c8bef7af9391a73654716471a77144851803",
+            "inputs": "e3408556f2df9cff13d8de4018cb15c92603c7a146cc28dec40571014f5ea366",
+            "generated": "3caa89ab040c762c46e14907c3615009ebbaa1c4f7dd71b17d977bbd5110d3ad",
+            "passed": 9,
+            "count": 17,
+            "core": 8,
+            "missed": [
+              "add",
+              "delete",
+              "desktop",
+              "label",
+              "math",
+              "mobile",
+              "persist",
+              "view"
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "totals": {
+        "initial": 0,
+        "changed": 0,
+        "released": 0,
+        "functional": 0,
+        "points": 23,
+        "first_points": 19,
+        "change_points": 23,
+        "attempts": 9,
+        "repairs": 3,
+        "prompt": 21258,
+        "tokens": 21422,
+        "ns": 59052151002,
+        "browser_ns": 131101831995,
+        "tps": 362.764,
+        "released_hour_model": 0.0,
+        "released_hour_with_tests": 0.0,
+        "cache_values": 0,
+        "capped": 0,
+        "strict": 9,
+        "core": 18,
+        "usable": 5,
+        "logits": null,
+        "day": 0,
+        "upgrade_eligible": 1,
+        "upgraded": 1,
+        "accepted_day": 0
+      },
+      "costs": {
+        "bench": {
+          "ns": 26057219284,
+          "ns_with_tests": 65543156455,
+          "tokens": 7267,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "trip": {
+          "ns": 16316582583,
+          "ns_with_tests": 84533650625,
+          "tokens": 6774,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        },
+        "stock": {
+          "ns": 16678349135,
+          "ns_with_tests": 40077175917,
+          "tokens": 7381,
+          "lost_on_change": [],
+          "fixed_on_repair": [],
+          "lost_on_repair": []
+        }
+      },
+      "run_sha256": "538c9738a6d91998b318c4eaec5025e6fd99364c5d4508f1eb79bc3dca4e8cdd",
+      "prepare_ns": 30177772093,
+      "peak_allocated": 58085431808,
+      "extra": {
+        "bench": {
+          "day": false,
+          "upgrade": true,
+          "details": {
+            "upgrade": {
+              "stage": "complete",
+              "failure": null
+            },
+            "day": {
+              "stage": "remove",
+              "failure": "control-timeout"
+            }
+          }
+        },
+        "trip": {
+          "day": false,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "control-timeout"
+            },
+            "day": {
+              "stage": "add-1",
+              "failure": "control-timeout"
+            }
+          }
+        },
+        "stock": {
+          "day": false,
+          "upgrade": null,
+          "details": {
+            "upgrade": {
+              "stage": "initial",
+              "failure": "row-list"
+            },
+            "day": {
+              "stage": "six",
+              "failure": "row-list"
+            }
+          }
+        }
+      }
+    }
+  },
+  "native_speedup": 8.3864
+}

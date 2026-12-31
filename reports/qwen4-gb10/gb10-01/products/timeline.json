@@ -1,0 +1,568 @@
+{
+  "native": {
+    "file_interval_ns": 1927558778810,
+    "generation_and_tests_ns": 1924812613991,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 181577274676,
+        "assessment_ns": 190460113744,
+        "model_ns": 181346789301,
+        "first_token_ns": 2225302141,
+        "test_ns": 8969417214
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 190777115568,
+        "response_ns": 404485337622,
+        "assessment_ns": 414453245669,
+        "model_ns": 213393170961,
+        "first_token_ns": 2998915539,
+        "test_ns": 10057271316
+      },
+      {
+        "app": "bench",
+        "turn": 3,
+        "begin_ns": 414595384609,
+        "response_ns": 628238261002,
+        "assessment_ns": 638326346271,
+        "model_ns": 213367098648,
+        "first_token_ns": 2976464290,
+        "test_ns": 10200460219
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 638455939272,
+        "response_ns": 821904191777,
+        "assessment_ns": 827918939733,
+        "model_ns": 183206943198,
+        "first_token_ns": 1105152227,
+        "test_ns": 6092064335
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 828055917969,
+        "response_ns": 1047034195525,
+        "assessment_ns": 1055109825343,
+        "model_ns": 218702866998,
+        "first_token_ns": 2718245671,
+        "test_ns": 8148996097
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 1055207956021,
+        "response_ns": 1272881602738,
+        "assessment_ns": 1281081928007,
+        "model_ns": 217404168646,
+        "first_token_ns": 3073799463,
+        "test_ns": 8305904129
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 1281194746393,
+        "response_ns": 1465049386223,
+        "assessment_ns": 1473158887834,
+        "model_ns": 183694298308,
+        "first_token_ns": 940222989,
+        "test_ns": 8203599812
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 1473296146404,
+        "response_ns": 1691187002019,
+        "assessment_ns": 1700905442078,
+        "model_ns": 217570566314,
+        "first_token_ns": 2752000644,
+        "test_ns": 9811946524
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 1701019710763,
+        "response_ns": 1917956652063,
+        "assessment_ns": 1927558778810,
+        "model_ns": 216629801680,
+        "first_token_ns": 2898478162,
+        "test_ns": 9707250291
+      }
+    ]
+  },
+  "bf16": {
+    "file_interval_ns": 302472097929,
+    "generation_and_tests_ns": 299958403772,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 26557547093,
+        "assessment_ns": 35477772797,
+        "model_ns": 26232829548,
+        "first_token_ns": 2657877791,
+        "test_ns": 9007022438
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 35705097502,
+        "response_ns": 60358089711,
+        "assessment_ns": 70436703946,
+        "model_ns": 24413717962,
+        "first_token_ns": 1280744192,
+        "test_ns": 10160851840
+      },
+      {
+        "app": "bench",
+        "turn": 3,
+        "begin_ns": 70574193864,
+        "response_ns": 94200120191,
+        "assessment_ns": 104450788849,
+        "model_ns": 23356047124,
+        "first_token_ns": 1291072388,
+        "test_ns": 10357371149
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 104597288908,
+        "response_ns": 128862875447,
+        "assessment_ns": 134900374352,
+        "model_ns": 24073816957,
+        "first_token_ns": 462704052,
+        "test_ns": 6141106254
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 135062374811,
+        "response_ns": 160692069391,
+        "assessment_ns": 168454406933,
+        "model_ns": 25381425729,
+        "first_token_ns": 1175617282,
+        "test_ns": 7842796828
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 168552470061,
+        "response_ns": 192765419125,
+        "assessment_ns": 201386935393,
+        "model_ns": 23944984503,
+        "first_token_ns": 1330897258,
+        "test_ns": 8748700730
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 201531564641,
+        "response_ns": 226217470897,
+        "assessment_ns": 234115768079,
+        "model_ns": 24512732442,
+        "first_token_ns": 394383008,
+        "test_ns": 7996801676
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 234260659235,
+        "response_ns": 258680921165,
+        "assessment_ns": 268335199070,
+        "model_ns": 24171947318,
+        "first_token_ns": 1172130616,
+        "test_ns": 9764155874
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 268462758802,
+        "response_ns": 292685553321,
+        "assessment_ns": 302472097929,
+        "model_ns": 23949123939,
+        "first_token_ns": 1297068893,
+        "test_ns": 9902971461
+      }
+    ]
+  },
+  "w3": {
+    "file_interval_ns": 207147391883,
+    "generation_and_tests_ns": 206108922714,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 14443810760,
+        "assessment_ns": 22669652988,
+        "model_ns": 14241337279,
+        "first_token_ns": 213376849,
+        "test_ns": 8303619520
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 22751249809,
+        "response_ns": 37065576938,
+        "assessment_ns": 47385840652,
+        "model_ns": 14107320433,
+        "first_token_ns": 762681538,
+        "test_ns": 10417720602
+      },
+      {
+        "app": "bench",
+        "turn": 3,
+        "begin_ns": 47491515099,
+        "response_ns": 61555710561,
+        "assessment_ns": 71845739116,
+        "model_ns": 13962234156,
+        "first_token_ns": 797376076,
+        "test_ns": 10402664824
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 71959771255,
+        "response_ns": 87899648717,
+        "assessment_ns": 94486001863,
+        "model_ns": 15773327076,
+        "first_token_ns": 186712764,
+        "test_ns": 6694424128
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 94599003008,
+        "response_ns": 108602750491,
+        "assessment_ns": 117100290147,
+        "model_ns": 13878760505,
+        "first_token_ns": 752423682,
+        "test_ns": 8607496348
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 117214229694,
+        "response_ns": 130303395848,
+        "assessment_ns": 138820464009,
+        "model_ns": 12992912859,
+        "first_token_ns": 773501543,
+        "test_ns": 8606294805
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 138911442846,
+        "response_ns": 153368151015,
+        "assessment_ns": 161079411033,
+        "model_ns": 14395428797,
+        "first_token_ns": 175550860,
+        "test_ns": 7792351383
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 161164657238,
+        "response_ns": 174756513632,
+        "assessment_ns": 184191593896,
+        "model_ns": 13502299789,
+        "first_token_ns": 714099052,
+        "test_ns": 9511066975
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 184275875564,
+        "response_ns": 197631891223,
+        "assessment_ns": 207147391883,
+        "model_ns": 13263130128,
+        "first_token_ns": 781256186,
+        "test_ns": 9656533107
+      }
+    ]
+  },
+  "channel4": {
+    "file_interval_ns": 204747914527,
+    "generation_and_tests_ns": 203256425968,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 14270745919,
+        "assessment_ns": 22878410797,
+        "model_ns": 14112656456,
+        "first_token_ns": 296788190,
+        "test_ns": 8714603835
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 22992175837,
+        "response_ns": 36719279687,
+        "assessment_ns": 47327748837,
+        "model_ns": 13512225415,
+        "first_token_ns": 1022013841,
+        "test_ns": 10710748908
+      },
+      {
+        "app": "bench",
+        "turn": 3,
+        "begin_ns": 47434360180,
+        "response_ns": 60889527653,
+        "assessment_ns": 71663247156,
+        "model_ns": 13219483178,
+        "first_token_ns": 1075717894,
+        "test_ns": 10863160996
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 71754541078,
+        "response_ns": 86352770359,
+        "assessment_ns": 93057772536,
+        "model_ns": 14482963859,
+        "first_token_ns": 250838557,
+        "test_ns": 6799941846
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 93156698282,
+        "response_ns": 108558598706,
+        "assessment_ns": 117225635429,
+        "model_ns": 15191051760,
+        "first_token_ns": 975793220,
+        "test_ns": 8803621917
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 117366873968,
+        "response_ns": 132449802905,
+        "assessment_ns": 141091726752,
+        "model_ns": 14881451798,
+        "first_token_ns": 1180197068,
+        "test_ns": 8753244257
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 141204044817,
+        "response_ns": 154950379957,
+        "assessment_ns": 161161408963,
+        "model_ns": 13633554086,
+        "first_token_ns": 234891066,
+        "test_ns": 6294838590
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 161251186941,
+        "response_ns": 175033897983,
+        "assessment_ns": 182586580503,
+        "model_ns": 13668255856,
+        "first_token_ns": 955271457,
+        "test_ns": 7635590106
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 182676337321,
+        "response_ns": 197236438177,
+        "assessment_ns": 204747914527,
+        "model_ns": 14348836558,
+        "first_token_ns": 1108722924,
+        "test_ns": 7630196547
+      }
+    ]
+  },
+  "sparkles": {
+    "file_interval_ns": 158700683148,
+    "generation_and_tests_ns": 158735936953,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 15889565003,
+        "assessment_ns": 24198225571,
+        "model_ns": 15885013790,
+        "first_token_ns": null,
+        "test_ns": 8400865608
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 24297152493,
+        "response_ns": 35749520870,
+        "assessment_ns": 46635703448,
+        "model_ns": 11444641785,
+        "first_token_ns": null,
+        "test_ns": 10977702922
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 46729292317,
+        "response_ns": 60157629159,
+        "assessment_ns": 66697638452,
+        "model_ns": 13425346679,
+        "first_token_ns": null,
+        "test_ns": 6641870706
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 66803416690,
+        "response_ns": 76753133200,
+        "assessment_ns": 85136538927,
+        "model_ns": 9945295554,
+        "first_token_ns": null,
+        "test_ns": 8454785478
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 85212530146,
+        "response_ns": 92869996999,
+        "assessment_ns": 101281398022,
+        "model_ns": 7652765864,
+        "first_token_ns": null,
+        "test_ns": 8499242744
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 101370629272,
+        "response_ns": 116110358375,
+        "assessment_ns": 122476476705,
+        "model_ns": 14736217595,
+        "first_token_ns": null,
+        "test_ns": 6443265808
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 122560758642,
+        "response_ns": 132843760615,
+        "assessment_ns": 141145143317,
+        "model_ns": 10276102492,
+        "first_token_ns": null,
+        "test_ns": 8401504908
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 141249872176,
+        "response_ns": 149350810813,
+        "assessment_ns": 158700683148,
+        "model_ns": 8095354428,
+        "first_token_ns": null,
+        "test_ns": 9455960592
+      }
+    ]
+  },
+  "hibana": {
+    "file_interval_ns": 190134150419,
+    "generation_and_tests_ns": 190153982997,
+    "turns": [
+      {
+        "app": "bench",
+        "turn": 1,
+        "begin_ns": 0,
+        "response_ns": 10011894511,
+        "assessment_ns": 20902232752,
+        "model_ns": 10008644631,
+        "first_token_ns": null,
+        "test_ns": 11000802019
+      },
+      {
+        "app": "bench",
+        "turn": 2,
+        "begin_ns": 21019259042,
+        "response_ns": 32285959676,
+        "assessment_ns": 46492334912,
+        "model_ns": 11261631869,
+        "first_token_ns": null,
+        "test_ns": 14316638878
+      },
+      {
+        "app": "bench",
+        "turn": 3,
+        "begin_ns": 46609566590,
+        "response_ns": 51402132736,
+        "assessment_ns": 65484551370,
+        "model_ns": 4786942784,
+        "first_token_ns": null,
+        "test_ns": 14168496274
+      },
+      {
+        "app": "trip",
+        "turn": 1,
+        "begin_ns": 65573789191,
+        "response_ns": 72983149982,
+        "assessment_ns": 92154716408,
+        "model_ns": 7405816015,
+        "first_token_ns": null,
+        "test_ns": 19263981536
+      },
+      {
+        "app": "trip",
+        "turn": 2,
+        "begin_ns": 92250095007,
+        "response_ns": 97127581116,
+        "assessment_ns": 121550583646,
+        "model_ns": 4873541681,
+        "first_token_ns": null,
+        "test_ns": 24511254955
+      },
+      {
+        "app": "trip",
+        "turn": 3,
+        "begin_ns": 121642422543,
+        "response_ns": 125683770882,
+        "assessment_ns": 150036343016,
+        "model_ns": 4037224887,
+        "first_token_ns": null,
+        "test_ns": 24441831551
+      },
+      {
+        "app": "stock",
+        "turn": 1,
+        "begin_ns": 150127731048,
+        "response_ns": 158280552422,
+        "assessment_ns": 165042881484,
+        "model_ns": 8148594657,
+        "first_token_ns": null,
+        "test_ns": 6850665256
+      },
+      {
+        "app": "stock",
+        "turn": 2,
+        "begin_ns": 165137890245,
+        "response_ns": 170171350389,
+        "assessment_ns": 178339901581,
+        "model_ns": 5028331290,
+        "first_token_ns": null,
+        "test_ns": 8251677800
+      },
+      {
+        "app": "stock",
+        "turn": 3,
+        "begin_ns": 178428029329,
+        "response_ns": 181933065723,
+        "assessment_ns": 190134150419,
+        "model_ns": 3501423188,
+        "first_token_ns": null,
+        "test_ns": 8296483726
+      }
+    ]
+  }
+}

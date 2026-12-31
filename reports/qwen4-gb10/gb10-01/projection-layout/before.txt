@@ -1,0 +1,204 @@
+start 741 O 31ed0f0f59e7380cdf723be8c39f203dfc269c0d3a5960317b81df744e33cb31 62558032a469bd858de805d3163f929552039d3763ba596a3ed04181be118126 436a258ad5819905ea1aa164361ef139609eb1b2c63719e10ddd53318b5d04f1 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020 2
+('O', 4, 'torch offset') 2 torch.Size([4, 2048]) [[3, 1321], [3, 1935]]
+('O', 4, 'old offset') 2 torch.Size([4, 2048]) [[3, 1321], [3, 1935]]
+('O', 4, 'new offset') 2 torch.Size([4, 2048]) [[3, 1321], [3, 1935]]
+elt 741 O 4 3 1321 {'unaligned': '0x3bff', 'aligned': '0x3c00', 'old': '0x3c00', 'new': '0x3c00'} fma ('0x3bff8000', '0x3c00') mad ('0x3bff8000', '0x3c00')
+elt 741 O 4 3 1935 {'unaligned': '0x39b7', 'aligned': '0x39b8', 'old': '0x39b8', 'new': '0x39b8'} fma ('0x39b78000', '0x39b8') mad ('0x39b78000', '0x39b8')
+('O', 5, 'torch offset') 2 torch.Size([5, 2048]) [[3, 1321], [3, 1935]]
+('O', 5, 'old offset') 2 torch.Size([5, 2048]) [[3, 1321], [3, 1935]]
+('O', 5, 'new offset') 2 torch.Size([5, 2048]) [[3, 1321], [3, 1935]]
+('O', 6, 'torch offset') 2 torch.Size([6, 2048]) [[3, 1321], [3, 1935]]
+('O', 6, 'old offset') 2 torch.Size([6, 2048]) [[3, 1321], [3, 1935]]
+('O', 6, 'new offset') 2 torch.Size([6, 2048]) [[3, 1321], [3, 1935]]
+('O', 7, 'torch offset') 2 torch.Size([7, 2048]) [[3, 1321], [3, 1935]]
+('O', 7, 'old offset') 2 torch.Size([7, 2048]) [[3, 1321], [3, 1935]]
+('O', 7, 'new offset') 2 torch.Size([7, 2048]) [[3, 1321], [3, 1935]]
+('O', 8, 'torch offset') 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+('O', 8, 'old offset') 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+('O', 8, 'new offset') 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+elt 741 O 8 7 388 {'unaligned': '0x38f2', 'aligned': '0x38f3', 'old': '0x38f3', 'new': '0x38f3'} fma ('0x38f2c000', '0x38f3') mad ('0x38f2c000', '0x38f3')
+elt 741 O 8 7 1685 {'unaligned': '0xb7b7', 'aligned': '0xb7b5', 'old': '0xb7b5', 'new': '0xb7b5'} fma ('0xb7b50000', '0xb7b5') mad ('0xb7b50000', '0xb7b5')
+offset 0 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020
+('offset', 1, 2) 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+offset 1 436a258ad5819905ea1aa164361ef139609eb1b2c63719e10ddd53318b5d04f1
+('offset', 2, 4) 6 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [3, 1965], [4, 232], [7, 388], [7, 1685]]
+offset 2 49c28f317e1f868fc2f22b04d0a954085f6e4982291a81d03a209966c686abf4
+('offset', 3, 6) 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+offset 3 436a258ad5819905ea1aa164361ef139609eb1b2c63719e10ddd53318b5d04f1
+('offset', 4, 8) 6 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [3, 1965], [4, 232], [7, 388], [7, 1685]]
+offset 4 49c28f317e1f868fc2f22b04d0a954085f6e4982291a81d03a209966c686abf4
+('offset', 5, 10) 4 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [7, 388], [7, 1685]]
+offset 5 436a258ad5819905ea1aa164361ef139609eb1b2c63719e10ddd53318b5d04f1
+('offset', 6, 12) 6 torch.Size([8, 2048]) [[3, 1321], [3, 1935], [3, 1965], [4, 232], [7, 388], [7, 1685]]
+offset 6 49c28f317e1f868fc2f22b04d0a954085f6e4982291a81d03a209966c686abf4
+offset 8 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020
+offset 16 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020
+offset 24 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020
+offset 32 63424273e61a31361c56fc0351ddaf1ef95ad9be22d0e8ecc5de3fa943579020
+start 741 Q 9b905197448c92ba5aeacf913bbeec9b2003b943a47b48ecf3cee0e98dd8a708 e400b8d0618e8e1178306b8ac8680173242b1719dd1e057c184415359ed76a01 97018e7ea732436cbe31326041f28ecccd819ee5d823ff8339660c56866cb971 97018e7ea732436cbe31326041f28ecccd819ee5d823ff8339660c56866cb971 2
+start 741 Z 9b905197448c92ba5aeacf913bbeec9b2003b943a47b48ecf3cee0e98dd8a708 0cb734db97d7505e2c6f443842731401156a110ad24e6d0a87ad206b6790bdc7 cba57dcd18c941775194b7c06d1543b5e11c6c37ff75665a208f121f377234f0 cba57dcd18c941775194b7c06d1543b5e11c6c37ff75665a208f121f377234f0 2
+complete 741
+start 742 O 938c877671931e669d3ba46fbe257c83a705ab31e3e013330cadb03ee7b6dd75 26a3dd7d5738819c5338e33db5cb5014c261853a38e0376026a279c9e561a2ee 1f804e144ccfbc0af5a45fca20ad89d81b7115da33d0217c7075f753d79ec5a5 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf 2
+('O', 5, 'torch offset') 2 torch.Size([5, 2048]) [[4, 321], [4, 1982]]
+('O', 5, 'old offset') 2 torch.Size([5, 2048]) [[4, 321], [4, 1982]]
+('O', 5, 'new offset') 2 torch.Size([5, 2048]) [[4, 321], [4, 1982]]
+elt 742 O 5 4 321 {'unaligned': '0xba00', 'aligned': '0xba01', 'old': '0xba01', 'new': '0xba01'} fma ('0xba009400', '0xba01') mad ('0xba009400', '0xba01')
+elt 742 O 5 4 1982 {'unaligned': '0x3f94', 'aligned': '0x3f95', 'old': '0x3f95', 'new': '0x3f95'} fma ('0x3f948004', '0x3f95') mad ('0x3f948004', '0x3f95')
+('O', 6, 'torch offset') 3 torch.Size([6, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 6, 'old offset') 3 torch.Size([6, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 6, 'new offset') 3 torch.Size([6, 2048]) [[4, 321], [4, 1982], [5, 834]]
+elt 742 O 6 5 834 {'unaligned': '0x3ce1', 'aligned': '0x3ce2', 'old': '0x3ce2', 'new': '0x3ce2'} fma ('0x3ce18000', '0x3ce2') mad ('0x3ce18000', '0x3ce2')
+('O', 7, 'torch offset') 3 torch.Size([7, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 7, 'old offset') 3 torch.Size([7, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 7, 'new offset') 3 torch.Size([7, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 8, 'torch offset') 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 8, 'old offset') 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+('O', 8, 'new offset') 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+offset 0 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf
+('offset', 1, 2) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+offset 1 1f804e144ccfbc0af5a45fca20ad89d81b7115da33d0217c7075f753d79ec5a5
+('offset', 2, 4) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 831]]
+offset 2 8f43801e01d287f0b70f9bdaaf38fd7bb6c47088470da3c017b7f5345dab3b95
+('offset', 3, 6) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+offset 3 1f804e144ccfbc0af5a45fca20ad89d81b7115da33d0217c7075f753d79ec5a5
+('offset', 4, 8) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 831]]
+offset 4 8f43801e01d287f0b70f9bdaaf38fd7bb6c47088470da3c017b7f5345dab3b95
+('offset', 5, 10) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 834]]
+offset 5 1f804e144ccfbc0af5a45fca20ad89d81b7115da33d0217c7075f753d79ec5a5
+('offset', 6, 12) 3 torch.Size([8, 2048]) [[4, 321], [4, 1982], [5, 831]]
+offset 6 8f43801e01d287f0b70f9bdaaf38fd7bb6c47088470da3c017b7f5345dab3b95
+offset 8 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf
+offset 16 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf
+offset 24 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf
+offset 32 34f3963edc82ad5186cc3c62d9446953e5f58766e0fb84cad99c77267ac0efdf
+start 742 Q fcbfa86f9c89b049247aa0b83acdb5d10e5d02d29e32060e15946a0f9f247bd5 d8417186702d150094571b54e28bc3338652cb346c973de986feb232e61cf65f 261e6e0987fa2f16cb85f9ea9face704a80e8bddbde717020897a637675d4e44 261e6e0987fa2f16cb85f9ea9face704a80e8bddbde717020897a637675d4e44 2
+start 742 Z fcbfa86f9c89b049247aa0b83acdb5d10e5d02d29e32060e15946a0f9f247bd5 05a7643efe14ebfa553e7961f7b1f7eaed0af3157d9fb800abf51baf71e570f8 53f9388100ff6fe049cf7e201bb63d30027464455440dd65e2b3aac7b059cb40 53f9388100ff6fe049cf7e201bb63d30027464455440dd65e2b3aac7b059cb40 2
+complete 742
+start 1261 O b9790bc1ff43ac09c82ffe4fc3669f1377e3b9eee6349ccce5deffbd93653b03 416e281058a37b0d3408ec16c47230b7ccdbb9e7d3f7b26b92a8a8290c74a4b4 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5 2
+('O', 3, 'torch offset') 1 torch.Size([3, 2048]) [[2, 2015]]
+('O', 3, 'old offset') 1 torch.Size([3, 2048]) [[2, 2015]]
+('O', 3, 'new offset') 1 torch.Size([3, 2048]) [[2, 2015]]
+elt 1261 O 3 2 2015 {'unaligned': '0x3b56', 'aligned': '0x3b57', 'old': '0x3b57', 'new': '0x3b57'} fma ('0x3b568800', '0x3b57') mad ('0x3b568800', '0x3b57')
+('O', 4, 'torch offset') 2 torch.Size([4, 2048]) [[2, 2015], [3, 376]]
+('O', 4, 'old offset') 2 torch.Size([4, 2048]) [[2, 2015], [3, 376]]
+('O', 4, 'new offset') 2 torch.Size([4, 2048]) [[2, 2015], [3, 376]]
+elt 1261 O 4 3 376 {'unaligned': '0x3b94', 'aligned': '0x3b93', 'old': '0x3b93', 'new': '0x3b93'} fma ('0x3b937c80', '0x3b93') mad ('0x3b937c80', '0x3b93')
+('O', 5, 'torch offset') 2 torch.Size([5, 2048]) [[2, 2015], [3, 376]]
+('O', 5, 'old offset') 2 torch.Size([5, 2048]) [[2, 2015], [3, 376]]
+('O', 5, 'new offset') 2 torch.Size([5, 2048]) [[2, 2015], [3, 376]]
+('O', 6, 'torch offset') 2 torch.Size([6, 2048]) [[2, 2015], [3, 376]]
+('O', 6, 'old offset') 2 torch.Size([6, 2048]) [[2, 2015], [3, 376]]
+('O', 6, 'new offset') 2 torch.Size([6, 2048]) [[2, 2015], [3, 376]]
+('O', 7, 'torch offset') 2 torch.Size([7, 2048]) [[2, 2015], [3, 376]]
+('O', 7, 'old offset') 2 torch.Size([7, 2048]) [[2, 2015], [3, 376]]
+('O', 7, 'new offset') 2 torch.Size([7, 2048]) [[2, 2015], [3, 376]]
+('O', 8, 'torch offset') 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+('O', 8, 'old offset') 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+('O', 8, 'new offset') 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 0 cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5
+('offset', 1, 2) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 1 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+('offset', 2, 4) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 2 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+('offset', 3, 6) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 3 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+('offset', 4, 8) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 4 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+('offset', 5, 10) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 5 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+('offset', 6, 12) 2 torch.Size([8, 2048]) [[2, 2015], [3, 376]]
+offset 6 b73b080eeefe03548e696358b892d373b3c0e984b48fcdbb68e7450faecab66e
+offset 8 cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5
+offset 16 cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5
+offset 24 cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5
+offset 32 cab1d383c5cc5a40d59cc38dfd96faf3cdb3dce17f54c021c5fbe8e7071d9bc5
+start 1261 Q 62e9b26da0db959b1584a5dbd97fecdc639d1f1bc0a4a83d963038f1ceefc042 de6b90789fa08ed24b2839960e0cb23482be3b3ec11d6a1e8b29746fcd6d5c0a 59b93a9ce7fa10d80ba4116be08d95551e5f55281a298eeadfe615c130083cf1 59b93a9ce7fa10d80ba4116be08d95551e5f55281a298eeadfe615c130083cf1 2
+start 1261 Z 62e9b26da0db959b1584a5dbd97fecdc639d1f1bc0a4a83d963038f1ceefc042 181afe8d472a63091fa44931e810593b0e4701fff57e2d13d9c1d28bfa63e13a 9f88a6626abe11f110bc2a0c512cd408ffafc815813f06ffb4110f18676c4b63 9f88a6626abe11f110bc2a0c512cd408ffafc815813f06ffb4110f18676c4b63 2
+complete 1261
+tiny_control 2048 4096 5464
+tiny_torch 2048 4096 0 0 5464
+tiny_torch 2048 4096 2 0 5464
+tiny_projection 2048 4096 False False [683, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_projection 2048 4096 False True [683, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_noshare 2048 4096 False 683
+tiny_projection 2048 4096 True False [683, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_noshare 2048 4096 True 683
+tiny_control 8192 2048 21848
+tiny_torch 8192 2048 0 0 21848
+tiny_torch 8192 2048 2 0 21848
+tiny_projection 8192 2048 False False [2731, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_projection 8192 2048 False True [2731, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_qkv False [2731, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_projection 8192 2048 True False [2731, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_qkv True [2731, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_control 4096 2048 10912
+tiny_torch 4096 2048 0 0 10912
+tiny_torch 4096 2048 2 0 10912
+tiny_projection 4096 2048 False False [1364, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_projection 4096 2048 False True [1364, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny_projection 4096 2048 True False [1364, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+tiny complete
+order 2048 4096 0 709 403b950ffdc8f08067362fc031da36eab30f43653f5bd606690c5c355b33cac8 0 []
+order 2048 4096 1 711 88f68c2668b0b11ecf41ef5cd3509809a1d6f415a1fa70f09e1d4939cabc10e6 16 [((0, 16, 32), 1, 0), ((0, 16, 64), 1, 0), ((0, 16, 128), 1, 0), ((0, 16, 256), 1, 0)]
+order 2048 4096 2 670 f19c69c441cf381e6a44177168b3c09fa6cad7f12c18895889f8722ba1f67420 751 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 2048 4096 3 711 88f68c2668b0b11ecf41ef5cd3509809a1d6f415a1fa70f09e1d4939cabc10e6 16 [((0, 16, 32), 1, 0), ((0, 16, 64), 1, 0), ((0, 16, 128), 1, 0), ((0, 16, 256), 1, 0)]
+order 2048 4096 4 670 f19c69c441cf381e6a44177168b3c09fa6cad7f12c18895889f8722ba1f67420 751 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 2048 4096 5 711 88f68c2668b0b11ecf41ef5cd3509809a1d6f415a1fa70f09e1d4939cabc10e6 16 [((0, 16, 32), 1, 0), ((0, 16, 64), 1, 0), ((0, 16, 128), 1, 0), ((0, 16, 256), 1, 0)]
+order 2048 4096 6 670 f19c69c441cf381e6a44177168b3c09fa6cad7f12c18895889f8722ba1f67420 751 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 2048 4096 8 709 403b950ffdc8f08067362fc031da36eab30f43653f5bd606690c5c355b33cac8 0 []
+order 2048 4096 16 709 403b950ffdc8f08067362fc031da36eab30f43653f5bd606690c5c355b33cac8 0 []
+order 2048 4096 24 709 403b950ffdc8f08067362fc031da36eab30f43653f5bd606690c5c355b33cac8 0 []
+order 2048 4096 32 709 403b950ffdc8f08067362fc031da36eab30f43653f5bd606690c5c355b33cac8 0 []
+sentinel 2048 0 1 0 0 0
+sentinel 2048 1 1 0 0 0
+sentinel 2048 0 2 0 0 0
+sentinel 2048 1 2 0 0 0
+sentinel 2048 0 4 0 0 0
+sentinel 2048 1 4 0 0 0
+sentinel 2048 0 6 0 0 0
+sentinel 2048 1 6 0 0 0
+sentinel 2048 0 8 0 0 0
+sentinel 2048 1 8 0 0 0
+order 8192 2048 0 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 1 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 2 2705 fe4f57671a634d40d41a6a63370e20790365eb4057e9ad13f79cbe400c585310 3067 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 8192 2048 3 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 4 2705 fe4f57671a634d40d41a6a63370e20790365eb4057e9ad13f79cbe400c585310 3067 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 8192 2048 5 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 6 2705 fe4f57671a634d40d41a6a63370e20790365eb4057e9ad13f79cbe400c585310 3067 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 8192 2048 8 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 16 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 24 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+order 8192 2048 32 2770 4baf4987f64d2605d6b01c3ac5a1c81a541eb3ecb001c7a7d0ece9dd99aaa7f2 0 []
+sentinel 8192 0 1 0 0 0
+sentinel 8192 1 1 0 0 0
+sentinel 8192 0 2 0 0 0
+sentinel 8192 1 2 0 0 0
+sentinel 8192 0 4 0 0 0
+sentinel 8192 1 4 0 0 0
+sentinel 8192 0 6 0 0 0
+sentinel 8192 1 6 0 0 0
+sentinel 8192 0 8 0 0 0
+sentinel 8192 1 8 0 0 0
+order 4096 2048 0 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 1 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 2 1382 d03fcdf36f9f78ddb513e576befcd595d034265fa91f46bfbfb817b7eabf41e5 1520 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 4096 2048 3 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 4 1382 d03fcdf36f9f78ddb513e576befcd595d034265fa91f46bfbfb817b7eabf41e5 1520 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 4096 2048 5 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 6 1382 d03fcdf36f9f78ddb513e576befcd595d034265fa91f46bfbfb817b7eabf41e5 1520 [((0, 1, 2), 0, 1), ((0, 1, 4), 0, 1), ((0, 1, 8), 0, 1), ((0, 2, 1), 1, 0)]
+order 4096 2048 8 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 16 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 24 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+order 4096 2048 32 1384 ce079207a4a1afdb0b485023a64e01a72e8db7251861b418b246d18cde754bc5 0 []
+sentinel 4096 0 1 0 0 0
+sentinel 4096 1 1 0 0 0
+sentinel 4096 0 2 0 0 0
+sentinel 4096 1 2 0 0 0
+sentinel 4096 0 4 0 0 0
+sentinel 4096 1 4 0 0 0
+sentinel 4096 0 6 0 0 0
+sentinel 4096 1 6 0 0 0
+sentinel 4096 0 8 0 0 0
+sentinel 4096 1 8 0 0 0
+order complete

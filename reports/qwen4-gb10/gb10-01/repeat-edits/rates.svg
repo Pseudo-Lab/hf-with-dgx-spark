@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 792" role="img" aria-labelledby="title desc">
+<title id="title">Qwen 4의 반복 편집에서 요청별 처리량과 검증 횟수</title>
+<desc id="desc">첫 토큰을 포함한 처리량이다. 두 방법 모두 목표 모델의 확인을 거친다. 검증 블록의 수와 바뀐 제안의 효과도 표시한다.</desc>
+<rect width="1160" height="792" fill="#f6f9fb"/>
+<g font-family="Noto Sans CJK KR,Malgun Gothic,sans-serif">
+<text x="26" y="41" text-anchor="start" font-size="27" font-weight="700" fill="#172e42">같은 치환을 다시 제안하면 검증 횟수가 줄어들까?</text>
+<text x="26" y="78" text-anchor="start" font-size="17" font-weight="400" fill="#172e42">Qwen 4 · GB10 한 대 · 첫 토큰 포함 · 네 번의 총 출력 토큰 수 / 총시간</text>
+<rect x="26" y="99" width="22.00" height="11" fill="#8499aa" rx="3"/>
+<text x="57" y="111" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">원문 연장</text>
+<rect x="192" y="99" width="22.00" height="11" fill="#007663" rx="3"/>
+<text x="223" y="111" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">치환 반영</text>
+<text x="26" y="150" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">작업</text>
+<text x="254" y="150" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">생성 처리량 (토큰/초)</text>
+<text x="754" y="150" text-anchor="end" font-size="16" font-weight="700" fill="#172e42">속도 배율</text>
+<text x="935" y="150" text-anchor="end" font-size="16" font-weight="700" fill="#172e42">검증 블록 수</text>
+<text x="1126" y="150" text-anchor="end" font-size="16" font-weight="700" fill="#172e42">개선 / 손해</text>
+<rect x="14" y="164" width="1130.00" height="56" fill="#e4f3ee" rx="3"/>
+<text x="26" y="198" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">장부 상태 변경</text>
+<rect x="254" y="174" width="56.08" height="13" fill="#8499aa" rx="3"/>
+<text x="319" y="187" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">58.2</text>
+<rect x="254" y="196" width="235.74" height="13" fill="#007663" rx="3"/>
+<text x="499" y="209" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">244.8</text>
+<text x="754" y="199" text-anchor="end" font-size="17" font-weight="700" fill="#007663">4.20×</text>
+<text x="935" y="199" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">33 → 8</text>
+<text x="1126" y="199" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">4 / 0</text>
+<rect x="14" y="222" width="1130.00" height="56" fill="#ffffff" rx="3"/>
+<text x="26" y="256" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">자바스크립트 이름 변경</text>
+<rect x="254" y="232" width="135.23" height="13" fill="#8499aa" rx="3"/>
+<text x="398" y="245" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">140.4</text>
+<rect x="254" y="254" width="153.92" height="13" fill="#007663" rx="3"/>
+<text x="417" y="267" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">159.9</text>
+<text x="754" y="257" text-anchor="end" font-size="17" font-weight="700" fill="#007663">1.14×</text>
+<text x="935" y="257" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">9 → 7</text>
+<text x="1126" y="257" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">1 / 0</text>
+<rect x="14" y="280" width="1130.00" height="56" fill="#e4f3ee" rx="3"/>
+<text x="26" y="314" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">한국어 시설 목록</text>
+<rect x="254" y="290" width="80.49" height="13" fill="#8499aa" rx="3"/>
+<text x="343" y="303" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">83.6</text>
+<rect x="254" y="312" width="234.86" height="13" fill="#007663" rx="3"/>
+<text x="498" y="325" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">243.9</text>
+<text x="754" y="315" text-anchor="end" font-size="17" font-weight="700" fill="#007663">2.92×</text>
+<text x="935" y="315" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">26 → 8</text>
+<text x="1126" y="315" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">3 / 0</text>
+<rect x="14" y="338" width="1130.00" height="56" fill="#ffffff" rx="3"/>
+<text x="26" y="372" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">서버 주소 YAML</text>
+<rect x="254" y="348" width="71.20" height="13" fill="#8499aa" rx="3"/>
+<text x="334" y="361" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">73.9</text>
+<rect x="254" y="370" width="159.79" height="13" fill="#007663" rx="3"/>
+<text x="423" y="383" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">166.0</text>
+<text x="754" y="373" text-anchor="end" font-size="17" font-weight="700" fill="#007663">2.24×</text>
+<text x="935" y="373" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">33 → 14</text>
+<text x="1126" y="373" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">2 / 0</text>
+<rect x="14" y="396" width="1130.00" height="56" fill="#e4f3ee" rx="3"/>
+<text x="26" y="430" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">중국어 통행 표</text>
+<rect x="254" y="406" width="69.80" height="13" fill="#8499aa" rx="3"/>
+<text x="333" y="419" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">72.5</text>
+<rect x="254" y="428" width="189.00" height="13" fill="#007663" rx="3"/>
+<text x="452" y="441" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">196.3</text>
+<text x="754" y="431" text-anchor="end" font-size="17" font-weight="700" fill="#007663">2.71×</text>
+<text x="935" y="431" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">31 → 9</text>
+<text x="1126" y="431" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">3 / 0</text>
+<rect x="14" y="454" width="1130.00" height="56" fill="#ffffff" rx="3"/>
+<text x="26" y="488" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">지역명 CSV</text>
+<rect x="254" y="464" width="66.95" height="13" fill="#8499aa" rx="3"/>
+<text x="330" y="477" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">69.5</text>
+<rect x="254" y="486" width="269.32" height="13" fill="#007663" rx="3"/>
+<text x="532" y="499" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">279.7</text>
+<text x="754" y="489" text-anchor="end" font-size="17" font-weight="700" fill="#007663">4.02×</text>
+<text x="935" y="489" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">34 → 8</text>
+<text x="1126" y="489" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">4 / 0</text>
+<rect x="14" y="512" width="1130.00" height="56" fill="#e4f3ee" rx="3"/>
+<text x="26" y="546" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">48행 보관 표</text>
+<rect x="254" y="522" width="69.76" height="13" fill="#8499aa" rx="3"/>
+<text x="333" y="535" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">72.4</text>
+<rect x="254" y="544" width="299.42" height="13" fill="#007663" rx="3"/>
+<text x="562" y="557" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">311.0</text>
+<text x="754" y="547" text-anchor="end" font-size="17" font-weight="700" fill="#007663">4.29×</text>
+<text x="935" y="547" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">98 → 24</text>
+<text x="1126" y="547" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">9 / 0</text>
+<rect x="14" y="582" width="1130.00" height="56" fill="#ffffff" rx="3"/>
+<text x="26" y="616" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">첫 두 행만 변경</text>
+<rect x="254" y="592" width="226.79" height="13" fill="#8499aa" rx="3"/>
+<text x="490" y="605" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">235.5</text>
+<rect x="254" y="614" width="112.66" height="13" fill="#007663" rx="3"/>
+<text x="376" y="627" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">117.0</text>
+<text x="754" y="617" text-anchor="end" font-size="17" font-weight="700" fill="#95400f">0.50×</text>
+<text x="935" y="617" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">7 → 12</text>
+<text x="1126" y="617" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">1 / 6</text>
+<rect x="14" y="640" width="1130.00" height="56" fill="#e8edf2" rx="3"/>
+<text x="26" y="674" text-anchor="start" font-size="16" font-weight="700" fill="#172e42">내용 요약</text>
+<rect x="254" y="650" width="52.90" height="13" fill="#8499aa" rx="3"/>
+<text x="316" y="663" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">54.9</text>
+<rect x="254" y="672" width="52.96" height="13" fill="#007663" rx="3"/>
+<text x="316" y="685" text-anchor="start" font-size="15" font-weight="700" fill="#172e42">55.0</text>
+<text x="754" y="675" text-anchor="end" font-size="17" font-weight="700" fill="#007663">1.00×</text>
+<text x="935" y="675" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">40 → 40</text>
+<text x="1126" y="675" text-anchor="end" font-size="17" font-weight="400" fill="#172e42">0 / 0</text>
+<text x="26" y="739" text-anchor="start" font-size="15" font-weight="400" fill="#172e42">배율과 검증 블록 수는 두 실행을 비교한다. 마지막 열은 치환한 실행의 같은 위치에서 원문을 제안했을 때와 대조한다.</text>
+<text x="26" y="766" text-anchor="start" font-size="15" font-weight="400" fill="#172e42">후보가 연속으로 더 많이 채택된 블록 수를 개선으로, 더 적게 채택된 블록 수를 손해로 센다. 아래 두 행은 대조군이다.</text>
+</g>
+</svg>

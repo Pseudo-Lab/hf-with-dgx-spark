@@ -1,0 +1,6 @@
+task,requests,release_diff,base_batch_reproduced,df_step_reproduced,switch_base,switch_df,batch_diff,step_diff,crossed,unchanged
+public,24,3,24,24,3,3,0,0,3,21
+holdout,450,97,450,450,97,97,0,0,97,353
+kmmlu,250,44,250,250,44,44,0,0,44,206
+ko,100,23,100,100,23,23,0,0,23,77
+en,100,30,100,100,30,30,0,0,30,70

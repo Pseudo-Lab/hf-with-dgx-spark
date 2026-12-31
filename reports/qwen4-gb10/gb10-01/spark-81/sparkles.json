@@ -1,0 +1,221 @@
+{
+  "reads": {
+    "32768": {
+      "cold": {
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ],
+        "tokens_s": 8812.814,
+        "ttft_s": 3.718
+      },
+      "warm_replay": {
+        "cached_tokens": [
+          32767,
+          32767,
+          32767
+        ],
+        "tokens_s": 1458494.681,
+        "ttft_s": 0.022
+      }
+    },
+    "8192": {
+      "cold": {
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ],
+        "tokens_s": 9095.734,
+        "ttft_s": 0.901
+      },
+      "warm_replay": {
+        "cached_tokens": [
+          8191,
+          8191,
+          8191
+        ],
+        "tokens_s": 457551.385,
+        "ttft_s": 0.018
+      }
+    }
+  },
+  "run": {
+    "checkpoint": "modified",
+    "cold": {
+      "32768": {
+        "ttft": 3.718,
+        "verified": true
+      },
+      "8192": {
+        "ttft": 0.901,
+        "verified": true
+      }
+    },
+    "comparison": "sparkmodelbench-v1",
+    "concurrency": {
+      "1": {
+        "input_tokens": [
+          155,
+          153,
+          152
+        ],
+        "rate": 143.094,
+        "rates": [
+          130.872,
+          150.601,
+          143.094
+        ],
+        "stream": 152.489,
+        "ttft": 0.116,
+        "wall": [
+          1.956103,
+          1.699859,
+          1.789029
+        ]
+      },
+      "2": {
+        "input_tokens": [
+          152,
+          152,
+          155,
+          154,
+          153,
+          152
+        ],
+        "rate": 210.635,
+        "rates": [
+          208.83,
+          221.158,
+          210.635
+        ],
+        "stream": 113.763,
+        "ttft": 0.128,
+        "wall": [
+          2.45176,
+          2.315086,
+          2.430744
+        ]
+      },
+      "4": {
+        "input_tokens": [
+          151,
+          157,
+          153,
+          152,
+          153,
+          155,
+          152,
+          155,
+          150,
+          156,
+          152,
+          153
+        ],
+        "rate": 303.581,
+        "rates": [
+          295.393,
+          303.581,
+          314.477
+        ],
+        "stream": 86.144,
+        "ttft": 0.163,
+        "wall": [
+          3.466568,
+          3.373065,
+          3.256201
+        ]
+      },
+      "8": {
+        "input_tokens": [
+          154,
+          150,
+          149,
+          156,
+          152,
+          154,
+          154,
+          155,
+          153,
+          154,
+          157,
+          153,
+          153,
+          156,
+          156,
+          157,
+          156,
+          149,
+          153,
+          155,
+          155,
+          155,
+          154,
+          156
+        ],
+        "rate": 395.656,
+        "rates": [
+          395.656,
+          391.162,
+          403.312
+        ],
+        "stream": 53.225,
+        "ttft": 0.214,
+        "wall": [
+          5.176213,
+          5.235685,
+          5.077954
+        ]
+      }
+    },
+    "date": "2026-12-21",
+    "decode": {
+      "code": {
+        "passed": 5,
+        "rate": 187.861,
+        "tokens": 6099
+      },
+      "prose": {
+        "passed": 5,
+        "rate": 116.578,
+        "tokens": 1587
+      },
+      "structured": {
+        "passed": 5,
+        "rate": 291.897,
+        "tokens": 798
+      }
+    },
+    "files": {
+      "concurrency": "26cac8f564fa1b8e2e45c43052ed593d809264eb0dda3c79d45dbd5f27cd42cf",
+      "entry": "6ad97b67911687b613648ffbaca19f193f33031f66a2792d8623667f7954526d",
+      "result": "11b57fe61c22c25052973330775630f45a28207a95458beb306bf99662362660"
+    },
+    "id": "qwen4-35b-a3b-sparkles-v360-dgx-spark-tp1",
+    "kv": "nvfp4",
+    "nll": {
+      "long_32k": 0.616393,
+      "short": 1.326371
+    },
+    "package": "devteapot/sparkles",
+    "passed": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "selected": true,
+    "source": "rounds",
+    "suite": "a0ecc1c19817b3f444268a8fc01eaf3f0803851c",
+    "target": "reduced",
+    "tp": 1,
+    "vendor": "devteapot"
+  }
+}

@@ -1,0 +1,56 @@
+--- a/kernels/qwen35-gdn-gb10/time_gdn_prefill.py
++++ b/kernels/qwen35-gdn-gb10/time_gdn_prefill.py
+@@ -2,6 +2,9 @@
+
+ import argparse
++import json
+ import statistics
+ import time
++from functools import partial
++from pathlib import Path
+
+ import torch
+@@ -14,5 +17,12 @@
+ parser.add_argument("--without-atlas", action="store_true", help="drop the Qwen3_5GatedDeltaNet SM121 entry before loading")
+ parser.add_argument("--device", default="cuda:0")
++parser.add_argument("--jsonl", type=Path, help="write raw repetitions to a new file")
++parser.add_argument("--run-order", type=int, help="position of this process in the experiment")
+ args = parser.parse_args()
++if args.jsonl is not None:
++    if args.run_order is None or args.run_order < 1:
++        parser.error("--jsonl requires a positive --run-order")
++    if args.jsonl.exists():
++        parser.error("choose a new --jsonl file")
+
+ if args.without_atlas:
+@@ -36,5 +46,6 @@
+ print(f"use_kernels={model.use_kernels}  GDN forward from {gdn.forward.__module__}")
+
+-sync = torch.cuda.synchronize if args.device.startswith("cuda") else (lambda: None)
++sync = partial(torch.cuda.synchronize, model.device) if model.device.type == "cuda" else (lambda: None)
++records = []
+ vocab = model.config.get_text_config().vocab_size
+ for length in (512, 2048, 8192):
+@@ -47,7 +58,20 @@
+         for _ in range(5):
+             sync()
+-            start = time.perf_counter()
++            start = time.perf_counter_ns()
+             model(input_ids=ids, use_cache=False, logits_to_keep=1)
+             sync()
+-            times.append((time.perf_counter() - start) * 1000)
++            elapsed_ns = time.perf_counter_ns() - start
++            times.append(elapsed_ns / 1_000_000)
++            if args.jsonl is not None:
++                records.append(dict(
++                    run_order=args.run_order, without_atlas=args.without_atlas,
++                    model=args.model, revision=args.revision, merge_adapter=args.merge_adapter,
++                    device=str(model.device), input_tokens=length, seed=1 + length,
++                    repeat=len(times), latency_ns=elapsed_ns,
++                ))
+     print(f"{length:>5} tokens: median {statistics.median(times):8.2f} ms  ({', '.join(f'{t:.1f}' for t in times)})")
++
++if args.jsonl is not None:
++    with args.jsonl.open("x", encoding="utf-8") as out:
++        for row in records:
++            print(json.dumps(row), file=out)

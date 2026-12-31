@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="582" viewBox="0 0 1100 582" role="img" aria-labelledby="title desc">
+<title id="title">배치와 KV 길이에 따른 한 토큰 GQA 속도</title>
+<desc id="desc">NVIDIA GB10에서 합성 입력으로 측정한 원본 대비 속도 배수와 호출 시간. 별표는 기본 설정에서 사용하지 않는 실험 경로다.</desc>
+<rect width="1100" height="582" rx="18" fill="#f8fafc"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif" fill="#182a41">
+<text x="34" y="47" font-size="27" font-weight="700">배치와 KV 길이에 따른 한 토큰 GQA 속도</text>
+<text x="34" y="79" font-size="16" fill="#526478">NVIDIA GB10  ·  합성 입력  ·  속도 배수는 12쌍의 중앙값  ·  아래 숫자는 원본 → 전용 커널 시간(µs)</text>
+<text x="35" y="131" font-size="16" font-weight="600" fill="#526478">배치 / 키 개수</text>
+<text x="249" y="131" font-weight="700" text-anchor="middle" font-size="18">49</text>
+<text x="431" y="131" font-weight="700" text-anchor="middle" font-size="18">847</text>
+<text x="613" y="131" font-weight="700" text-anchor="middle" font-size="18">2,048</text>
+<text x="795" y="131" font-weight="700" text-anchor="middle" font-size="18">4,096</text>
+<text x="977" y="131" font-weight="700" text-anchor="middle" font-size="18">8,192</text>
+<text x="39" y="189" font-size="19" font-weight="700">배치 1</text>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 1 · 키 49개 · 1.30배 · 35.0 → 26.9 µs</title>
+<rect x="162" y="148" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="249" y="177" font-size="22" font-weight="700">1.30×</text>
+<text x="249" y="201" font-size="15">35.0 → 26.9</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 1 · 키 847개 · 2.75배 · 77.3 → 27.3 µs</title>
+<rect x="344" y="148" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="431" y="177" font-size="22" font-weight="700">2.75×</text>
+<text x="431" y="201" font-size="15">77.3 → 27.3</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 1 · 키 2,048개 · 4.63배 · 138.2 → 30.1 µs</title>
+<rect x="526" y="148" width="174" height="67" rx="8" fill="#116978"/>
+<text x="613" y="177" font-size="22" font-weight="700">4.63×</text>
+<text x="613" y="201" font-size="15">138.2 → 30.1</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 1 · 키 4,096개 · 6.33배 · 263.9 → 41.7 µs</title>
+<rect x="708" y="148" width="174" height="67" rx="8" fill="#094c5e"/>
+<text x="795" y="177" font-size="22" font-weight="700">6.33×</text>
+<text x="795" y="201" font-size="15">263.9 → 41.7</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 1 · 키 8,192개 · 9.32배 · 507.2 → 51.3 µs</title>
+<rect x="890" y="148" width="174" height="67" rx="8" fill="#094c5e"/>
+<text x="977" y="177" font-size="22" font-weight="700">9.32×</text>
+<text x="977" y="201" font-size="15">507.2 → 51.3</text>
+</g>
+<text x="39" y="263" font-size="19" font-weight="700">배치 2</text>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 2 · 키 49개 · 1.31배 · 35.4 → 27.0 µs</title>
+<rect x="162" y="222" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="249" y="251" font-size="22" font-weight="700">1.31×</text>
+<text x="249" y="275" font-size="15">35.4 → 27.0</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 2 · 키 847개 · 2.76배 · 76.3 → 27.7 µs</title>
+<rect x="344" y="222" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="431" y="251" font-size="22" font-weight="700">2.76×</text>
+<text x="431" y="275" font-size="15">76.3 → 27.7</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 2 · 키 2,048개 · 4.61배 · 138.6 → 30.6 µs</title>
+<rect x="526" y="222" width="174" height="67" rx="8" fill="#116978"/>
+<text x="613" y="251" font-size="22" font-weight="700">4.61×</text>
+<text x="613" y="275" font-size="15">138.6 → 30.6</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 2 · 키 4,096개 · 5.07배 · 260.3 → 50.4 µs</title>
+<rect x="708" y="222" width="174" height="67" rx="8" fill="#094c5e"/>
+<text x="795" y="251" font-size="22" font-weight="700">5.07×</text>
+<text x="795" y="275" font-size="15">260.3 → 50.4</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 2 · 키 8,192개 · 2.75배 · 564.4 → 209.3 µs</title>
+<rect x="890" y="222" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="977" y="251" font-size="22" font-weight="700">2.75×</text>
+<text x="977" y="275" font-size="15">564.4 → 209.3</text>
+</g>
+<text x="39" y="337" font-size="19" font-weight="700">배치 3</text>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 3 · 키 49개 · 1.28배 · 35.0 → 27.4 µs</title>
+<rect x="162" y="296" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="249" y="325" font-size="22" font-weight="700">1.28×</text>
+<text x="249" y="349" font-size="15">35.0 → 27.4</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 3 · 키 847개 · 2.86배 · 77.9 → 27.2 µs</title>
+<rect x="344" y="296" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="431" y="325" font-size="22" font-weight="700">2.86×</text>
+<text x="431" y="349" font-size="15">77.9 → 27.2</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 3 · 키 2,048개 · 3.79배 · 144.2 → 38.8 µs</title>
+<rect x="526" y="296" width="174" height="67" rx="8" fill="#116978"/>
+<text x="613" y="325" font-size="22" font-weight="700">3.79×</text>
+<text x="613" y="349" font-size="15">144.2 → 38.8</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 3 · 키 4,096개 · 2.41배 · 281.8 → 120.4 µs</title>
+<rect x="708" y="296" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="795" y="325" font-size="22" font-weight="700">2.41×</text>
+<text x="795" y="349" font-size="15">281.8 → 120.4</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 3 · 키 8,192개 · 2.01배 · 616.2 → 306.2 µs</title>
+<rect x="890" y="296" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="977" y="325" font-size="22" font-weight="700">2.01×</text>
+<text x="977" y="349" font-size="15">616.2 → 306.2</text>
+</g>
+<text x="39" y="411" font-size="19" font-weight="700">배치 4</text>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 4 · 키 49개 · 1.29배 · 35.2 → 27.2 µs</title>
+<rect x="162" y="370" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="249" y="399" font-size="22" font-weight="700">1.29×</text>
+<text x="249" y="423" font-size="15">35.2 → 27.2</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 4 · 키 847개 · 2.76배 · 78.8 → 27.7 µs</title>
+<rect x="344" y="370" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="431" y="399" font-size="22" font-weight="700">2.76×</text>
+<text x="431" y="423" font-size="15">78.8 → 27.7</text>
+</g>
+<g text-anchor="middle" fill="#ffffff">
+<title>배치 4 · 키 2,048개 · 3.57배 · 141.3 → 41.5 µs</title>
+<rect x="526" y="370" width="174" height="67" rx="8" fill="#116978"/>
+<text x="613" y="399" font-size="22" font-weight="700">3.57×</text>
+<text x="613" y="423" font-size="15">141.3 → 41.5</text>
+</g>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 4 · 키 4,096개 · 1.54배 · 322.0 → 206.8 µs</title>
+<rect x="708" y="370" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="795" y="399" font-size="22" font-weight="700">1.54×</text>
+<text x="795" y="423" font-size="15">322.0 → 206.8</text>
+</g>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 4 · 키 8,192개 · 1.46배 · 615.1 → 423.0 µs</title>
+<rect x="890" y="370" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="977" y="399" font-size="22" font-weight="700">1.46×</text>
+<text x="977" y="423" font-size="15">615.1 → 423.0</text>
+</g>
+<text x="39" y="485" font-size="19" font-weight="700">배치 8</text>
+<g text-anchor="middle" fill="#1d4556">
+<title>배치 8 · 키 49개 · 1.33배 · 36.0 → 27.1 µs</title>
+<rect x="162" y="444" width="174" height="67" rx="8" fill="#deefef"/>
+<text x="249" y="473" font-size="22" font-weight="700">1.33×</text>
+<text x="249" y="497" font-size="15">36.0 → 27.1</text>
+</g>
+<g text-anchor="middle" fill="#103d47">
+<title>배치 8 · 키 847개 · 2.46배 · 76.3 → 33.7 µs</title>
+<rect x="344" y="444" width="174" height="67" rx="8" fill="#9cdbd7"/>
+<text x="431" y="473" font-size="22" font-weight="700">2.46×</text>
+<text x="431" y="497" font-size="15">76.3 → 33.7</text>
+</g>
+<g text-anchor="middle" fill="#405066">
+<title>배치 8 · 키 2,048개 · 0.95배 · 209.6 → 216.1 µs *</title>
+<rect x="526" y="444" width="174" height="67" rx="8" fill="#e7ebf0"/>
+<text x="613" y="473" font-size="22" font-weight="700">0.95× *</text>
+<text x="613" y="497" font-size="15">209.6 → 216.1</text>
+</g>
+<g text-anchor="middle" fill="#405066">
+<title>배치 8 · 키 4,096개 · 1.07배 · 425.8 → 399.3 µs *</title>
+<rect x="708" y="444" width="174" height="67" rx="8" fill="#e7ebf0"/>
+<text x="795" y="473" font-size="22" font-weight="700">1.07× *</text>
+<text x="795" y="497" font-size="15">425.8 → 399.3</text>
+</g>
+<g text-anchor="middle" fill="#405066">
+<title>배치 8 · 키 8,192개 · 0.97배 · 797.4 → 820.9 µs *</title>
+<rect x="890" y="444" width="174" height="67" rx="8" fill="#e7ebf0"/>
+<text x="977" y="473" font-size="22" font-weight="700">0.97× *</text>
+<text x="977" y="497" font-size="15">797.4 → 820.9</text>
+</g>
+<text x="35" y="554" font-size="16" fill="#526478">* 회색 칸은 실험용 커널을 직접 측정했습니다. 배치 8에서 키가 1,024개를 넘으면 기본 설정은 PyTorch SDPA를 실행합니다.</text>
+</g>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="630" viewBox="0 0 1140 630" role="img" aria-labelledby="heading caption">
+<title id="heading">Qwen 4 W3에서 32개 요청의 첫 토큰과 둘째 토큰</title>
+<desc id="caption">그래프로 프리필하고 요청을 여덟 개씩 전달하면 첫 여덟 요청은 약 0.50초에 첫 토큰을 받는다. 둘째 토큰은 네 그룹 모두 약 2.08초에 나온다.</desc>
+<rect width="1140" height="630" fill="white"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="33" y="47" font-size="29" fill="#112f45" text-anchor="start" font-weight="700">첫 토큰을 먼저 보내면 둘째 토큰도 빨라질까?</text>
+<text x="34" y="80" font-size="17" fill="#486172" text-anchor="start" font-weight="400">Qwen4-35B-A3B   /   DGX Spark 1대   /   W3   /   한 번에 32개 요청   /   여덟 번의 중앙값</text>
+<rect x="18" y="302" width="1104" height="210" rx="10" fill="#eff8f7"/>
+<text x="34" y="126" font-size="16" fill="#486172" text-anchor="start" font-weight="700">프리필 방식</text>
+<text x="221" y="126" font-size="16" fill="#486172" text-anchor="start" font-weight="700">요청 순서</text>
+<text x="326.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">0초</text>
+<line x1="326.0" y1="145" x2="326.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<text x="434.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">0.5초</text>
+<line x1="434.0" y1="145" x2="434.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<text x="542.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">1초</text>
+<line x1="542.0" y1="145" x2="542.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<text x="650.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">1.5초</text>
+<line x1="650.0" y1="145" x2="650.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<text x="758.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">2초</text>
+<line x1="758.0" y1="145" x2="758.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<text x="866.0" y="126" font-size="15" fill="#486172" text-anchor="middle" font-weight="400">2.5초</text>
+<line x1="866.0" y1="145" x2="866.0" y2="506" stroke="#d3e1e4" stroke-width="1"/>
+<line x1="18" y1="144" x2="1122" y2="144" stroke="#9bb1bb" stroke-width="1"/>
+<circle cx="920" cy="120" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<text x="933" y="126" font-size="16" fill="#006e73" text-anchor="start" font-weight="700">첫째</text>
+<path d="M1025 112 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="1038" y="126" font-size="16" fill="#a64c13" text-anchor="start" font-weight="700">둘째</text>
+<text x="34" y="179" font-size="17" fill="#112f45" text-anchor="start" font-weight="700">일반 프리필</text>
+<text x="260" y="179" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">1–32번</text>
+<line x1="326" y1="172" x2="827.6" y2="172" stroke="#becdd4" stroke-width="2"/>
+<line x1="827.6" y1="172" x2="841.7" y2="172" stroke="#709199" stroke-width="5"/>
+<circle cx="827.6" cy="172" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M841.7 164 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="179" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">2.322초</text>
+<text x="1099" y="179" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.388초</text>
+<text x="34" y="231" font-size="17" fill="#112f45" text-anchor="start" font-weight="700">작업표만 고정</text>
+<text x="260" y="231" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">1–32번</text>
+<line x1="326" y1="224" x2="852.3" y2="224" stroke="#becdd4" stroke-width="2"/>
+<line x1="852.3" y1="224" x2="866.4" y2="224" stroke="#709199" stroke-width="5"/>
+<circle cx="852.3" cy="224" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M866.4 216 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="231" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">2.436초</text>
+<text x="1099" y="231" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.502초</text>
+<text x="34" y="283" font-size="17" fill="#112f45" text-anchor="start" font-weight="700">그래프 · 한 번에 전달</text>
+<text x="260" y="283" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">1–32번</text>
+<line x1="326" y1="276" x2="762.0" y2="276" stroke="#becdd4" stroke-width="2"/>
+<line x1="762.0" y1="276" x2="775.8" y2="276" stroke="#709199" stroke-width="5"/>
+<circle cx="762.0" cy="276" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M775.8 268 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="283" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">2.019초</text>
+<text x="1099" y="283" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.082초</text>
+<text x="34" y="335" font-size="17" fill="#112f45" text-anchor="start" font-weight="700">그래프 · 8개씩 전달</text>
+<text x="260" y="335" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">1–8번</text>
+<line x1="326" y1="328" x2="433.9" y2="328" stroke="#becdd4" stroke-width="2"/>
+<line x1="433.9" y1="328" x2="776.1" y2="328" stroke="#709199" stroke-width="5"/>
+<circle cx="433.9" cy="328" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M776.1 320 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="335" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">0.499초</text>
+<text x="1099" y="335" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.084초</text>
+<text x="34" y="387" font-size="17" fill="#112f45" text-anchor="start" font-weight="700"></text>
+<text x="260" y="387" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">9–16번</text>
+<line x1="326" y1="380" x2="543.9" y2="380" stroke="#becdd4" stroke-width="2"/>
+<line x1="543.9" y1="380" x2="776.1" y2="380" stroke="#709199" stroke-width="5"/>
+<circle cx="543.9" cy="380" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M776.1 372 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="387" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">1.009초</text>
+<text x="1099" y="387" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.084초</text>
+<text x="34" y="439" font-size="17" fill="#112f45" text-anchor="start" font-weight="700"></text>
+<text x="260" y="439" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">17–24번</text>
+<line x1="326" y1="432" x2="651.6" y2="432" stroke="#becdd4" stroke-width="2"/>
+<line x1="651.6" y1="432" x2="776.1" y2="432" stroke="#709199" stroke-width="5"/>
+<circle cx="651.6" cy="432" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M776.1 424 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="439" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">1.507초</text>
+<text x="1099" y="439" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.084초</text>
+<text x="34" y="491" font-size="17" fill="#112f45" text-anchor="start" font-weight="700"></text>
+<text x="260" y="491" font-size="17" fill="#486172" text-anchor="middle" font-weight="400">25–32번</text>
+<line x1="326" y1="484" x2="762.2" y2="484" stroke="#becdd4" stroke-width="2"/>
+<line x1="762.2" y1="484" x2="776.1" y2="484" stroke="#709199" stroke-width="5"/>
+<circle cx="762.2" cy="484" r="6" fill="#006e73" stroke="#fff" stroke-width="1.5"/>
+<path d="M776.1 476 l8 8 -8 8 -8 -8 z" fill="#a64c13" stroke="#fff" stroke-width="1.5"/>
+<text x="988" y="491" font-size="18" fill="#006e73" text-anchor="end" font-weight="700">2.020초</text>
+<text x="1099" y="491" font-size="18" fill="#a64c13" text-anchor="end" font-weight="700">2.084초</text>
+<text x="34" y="555" font-size="18" fill="#112f45" text-anchor="start" font-weight="700">첫 8개 요청은 약 0.50초에 첫 토큰을 받지만, 둘째 토큰은 마지막 8개와 함께 약 2.08초에 나온다.</text>
+<text x="34" y="590" font-size="16" fill="#486172" text-anchor="start" font-weight="400">시간은 각 묶음을 시작한 뒤 로컬에서 토큰이 준비된 시점이다. 그래프 준비 비용과 네트워크 전송은 제외했다.</text>
+</g></svg>

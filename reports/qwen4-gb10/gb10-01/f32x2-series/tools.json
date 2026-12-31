@@ -1,0 +1,93 @@
+{
+  "13.0.48": {
+    "release": "13.0.0",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.0.48-archive.tar.xz",
+    "bytes": 22362000,
+    "archive_sha256": "3146cee5148535cb06ea5727b6cc1b0d97a85838d1d98514dc6a589ca38e1495",
+    "binary_sha256": "f2bb0f2f4127f5fa3febffa9c836f7bdcfe960e11bfdb6044b4b19d6015b1627"
+  },
+  "13.0.88": {
+    "release": "13.0.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.0.88-archive.tar.xz",
+    "bytes": 22383012,
+    "archive_sha256": "01b01e10aa2662ad1b3aeab3317151d7d6d4a650eeade55ded504f6b7fced18e",
+    "binary_sha256": "a1941a04ca4fd233b2fbe50c625b1e72b3d5f79ebe80209a272c85482dfbb487"
+  },
+  "13.1.80": {
+    "release": "13.1.0",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.1.80-archive.tar.xz",
+    "bytes": 23905388,
+    "archive_sha256": "98953234c9d9aa1e927a6ba861a9213f9f1233c777b6120f67fdd42fd470364e",
+    "binary_sha256": "39c5a1275fd0809d5f1f009497f3f78fd5e7c7450361e6902ecfdb8b42780b07"
+  },
+  "13.1.115": {
+    "release": "13.1.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.1.115-archive.tar.xz",
+    "bytes": 23863224,
+    "archive_sha256": "746ffb5d35ebeb13a633f772a435bcb8a1b3b06da9c6aec5f5e709f5aad0e476",
+    "binary_sha256": "4e5577645e82615923dec2aec05a922ad7014118e781c96fd2739e840cf04b94"
+  },
+  "13.2.51": {
+    "release": "13.2.0",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.2.51-archive.tar.xz",
+    "bytes": 26694012,
+    "archive_sha256": "28d201ffc46627abd919d623d85e721f33c92cf02749e023cd66d6fa0f1206a7",
+    "binary_sha256": "f5d0bd4bb7597943e444bb4d28136dcd4c6e0b6d0e71c29f46bd0b37f1e8e53d"
+  },
+  "13.2.78": {
+    "release": "13.2.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.2.78-archive.tar.xz",
+    "bytes": 26697504,
+    "archive_sha256": "02ae0459399e8ee851150c5489c0193bb699e4b2e8aed8ba58986e4bca9eb799",
+    "binary_sha256": "623241c41030050ea9a43130ec03322166ea2822f9c091ec5bd2bed135b2864e"
+  },
+  "13.2.86": {
+    "release": "13.2.2",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.2.86-archive.tar.xz",
+    "bytes": 26709472,
+    "archive_sha256": "0ae0716074fb8ca9a2eaebb0acd1425d8a41904ace1320793bbad270c3ce043f",
+    "binary_sha256": "e4c5a1a9273185c1330c36a0858a71d72a8f842dbe9bd053089e9c997d89ac66"
+  },
+  "13.3.33": {
+    "release": "13.3.0",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.3.33-archive.tar.xz",
+    "bytes": 27194924,
+    "archive_sha256": "b5dde44aadd52234af3944ae3b2e74e811ad8e71fb600bcc9dfe6d8540353499",
+    "binary_sha256": "f9a0a7f1f7f03b402ca222168a8ae4870fdb312354356b444941fbba7754326e"
+  },
+  "13.3.73": {
+    "release": "13.3.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.3.73-archive.tar.xz",
+    "bytes": 27195068,
+    "archive_sha256": "87044b338bf1cb062512c4bc790dd24d1c61b043119b5743f583128a954474a8",
+    "binary_sha256": "54c52f1db6da31a0143cd32bfe56dafd46e49559e8afd25f0725073b88df416b"
+  },
+  "13.4.59": {
+    "release": "13.4.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.4.59-archive.tar.xz",
+    "bytes": 28520612,
+    "archive_sha256": "8b98a77f0a4b34bf4eee30154ceb3dc9d4099129f886ed42d7d49c2c969514bc",
+    "binary_sha256": "a941bdea2a015e87a55195d488f98f5128198235a4042f311f8222f593b1ce5a"
+  },
+  "13.4.92": {
+    "release": "13.4.2",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.4.92-archive.tar.xz",
+    "bytes": 28527044,
+    "archive_sha256": "8aebd451afb3984bc0019e803ae8a01a3837b7c69f36db779a7ce77e70831f5f",
+    "binary_sha256": "5a603db15dbc0b048c1fe2f39d97509b6e220f85c6da295b7332be39460ac64b"
+  },
+  "13.5.37": {
+    "release": "13.5.0",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.5.37-archive.tar.xz",
+    "bytes": 27944812,
+    "archive_sha256": "0c6756fdda5a4c5159dc5181788bd68c9d261e71d6f299ebb241185e113254a3",
+    "binary_sha256": "525154a59c576d707da68be72657404a43773f89f33f5de831eae383373e92d4"
+  },
+  "13.5.79": {
+    "release": "13.5.1",
+    "archive": "cuda_nvcc/linux-sbsa/cuda_nvcc-linux-sbsa-13.5.79-archive.tar.xz",
+    "bytes": 27893908,
+    "archive_sha256": "604d9e5eaaa0b6e299a7a34ea7ab12ef96a13d93ad0328c4c1c40d8457a04028",
+    "binary_sha256": "196f761da287c2a8fa631c5e762c22e725a6af610c23a52bdd6d9cc5aa19a066"
+  }
+}

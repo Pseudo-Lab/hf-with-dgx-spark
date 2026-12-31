@@ -1,0 +1,37 @@
+{
+  "tokens_per_pass": 65536,
+  "logits_per_pass": 16273899520,
+  "elapsed_ns": [
+    179478091447,
+    160620684686,
+    160609674327,
+    179871484742
+  ],
+  "pairs": [
+    1.1174033518650768,
+    1.1199293286392145
+  ],
+  "base": {
+    "tps": 364.7478908700943,
+    "first_ms": 2287.285982,
+    "median_ready_ms": 2287.3327735000003,
+    "median_interval_ms": 83.36760483170255
+  },
+  "routes": {
+    "tps": 408.0311724045223,
+    "first_ms": 2287.7830045,
+    "median_ready_ms": 2291.0920459999998,
+    "median_interval_ms": 74.05515873972602
+  },
+  "speedup": 1.1186662969624777,
+  "profiles": {
+    "base": {
+      "panels": "base",
+      "state": null
+    },
+    "routes": {
+      "panels": "both",
+      "state": "p4w16"
+    }
+  }
+}

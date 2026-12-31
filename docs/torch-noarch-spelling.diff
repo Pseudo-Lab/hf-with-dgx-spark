@@ -1,0 +1,15 @@
+--- a/docs/source/builder/writing-kernels.md
++++ b/docs/source/builder/writing-kernels.md
+@@ -316,3 +316,3 @@
+ or ROCm architectures. However, for kernels that support only a limited range of
+-archs, the `cuda-capabilites` and `rocm-archs` options can be used to specify
++archs, the `cuda_capabilities` and `rocm_archs` options can be used to specify
+ the supported archs. These are then exported to `metadata.json` for consumption
+@@ -324,5 +324,5 @@
+   [Triton autotune configurations](triton-autotune.md).
+-- `cuda-capabilities` (optional): a list of CUDA compute capabilities the kernel
++- `cuda_capabilities` (optional): a list of CUDA compute capabilities the kernel
+   supports (e.g. `["9.0", "10.0"]`).
+-- `rocm-archs` (optional): a list of ROCm architectures the kernel supports
++- `rocm_archs` (optional): a list of ROCm architectures the kernel supports
+   (e.g. `["gfx942"]`).

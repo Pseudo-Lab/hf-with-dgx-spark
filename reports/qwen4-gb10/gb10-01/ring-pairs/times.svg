@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="704" viewBox="0 0 1040 704" role="img" aria-labelledby="title desc">
+<title id="title">40개 층의 2·3비트 가중치 압축에서 줄어든 시간</title>
+<desc id="desc">각 비트에서 80개 행렬을 측정했다. 위쪽은 세 가지 경로 탐색 커널의 GPU 시간이다. 아래쪽은 기존과 새 방식으로 가중치 한 행렬을 압축한 시간의 합이다.</desc>
+<rect width="1040" height="704" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32.00" y="46.00" text-anchor="start" font-size="25" fill="#10324a" font-weight="700">40개 층의 2·3비트 가중치 압축에서 줄어든 시간</text>
+<text x="32.00" y="78.00" text-anchor="start" font-size="16" fill="#426073" font-weight="400">Qwen4-35B-A3B   /   GB10 한 대   /   비트당 80개 행렬   /   행렬별 중앙값의 합계(ms)</text>
+<rect x="32.00" y="104.00" width="16.00" height="16.00" fill="#5b7492"/>
+<text x="57.00" y="118.00" text-anchor="start" font-size="16" fill="#10324a" font-weight="400">이전 CUDA Rust</text>
+<rect x="240.00" y="104.00" width="16.00" height="16.00" fill="#9d5814"/>
+<text x="265.00" y="118.00" text-anchor="start" font-size="16" fill="#10324a" font-weight="400">가장 빠른 Triton</text>
+<rect x="463.00" y="104.00" width="16.00" height="16.00" fill="#006b60"/>
+<text x="488.00" y="118.00" text-anchor="start" font-size="16" fill="#10324a" font-weight="400">두 경로를 함께 처리하는 CUDA Rust</text>
+<text x="32.00" y="174.00" text-anchor="start" font-size="20" fill="#10324a" font-weight="700">경로 탐색 커널  ·  0~350ms</text>
+<text x="1000.00" y="174.00" text-anchor="end" font-size="15" fill="#426073" font-weight="400">각 행렬에 맞춰 고른 Triton과 비교</text>
+<text x="32.00" y="215.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">2비트</text>
+<rect x="32.00" y="228.00" width="463.00" height="1.00" fill="#cddbe5"/>
+<rect x="32.00" y="242.00" width="168.73" height="23.00" fill="#5b7492"/>
+<text x="209.73" y="260.00" text-anchor="start" font-size="15" fill="#5b7492" font-weight="700">173.69</text>
+<rect x="32.00" y="276.00" width="113.54" height="23.00" fill="#9d5814"/>
+<text x="154.54" y="294.00" text-anchor="start" font-size="15" fill="#9d5814" font-weight="700">116.88</text>
+<rect x="32.00" y="310.00" width="46.73" height="23.00" fill="#006b60"/>
+<text x="87.73" y="328.00" text-anchor="start" font-size="15" fill="#006b60" font-weight="700">48.10</text>
+<text x="32.00" y="373.00" text-anchor="start" font-size="17" fill="#006b60" font-weight="700">Triton 대비 2.43배    ·    80 / 80개에서 단축</text>
+<text x="542.00" y="215.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">3비트</text>
+<rect x="542.00" y="228.00" width="463.00" height="1.00" fill="#cddbe5"/>
+<rect x="542.00" y="242.00" width="328.37" height="23.00" fill="#5b7492"/>
+<text x="879.37" y="260.00" text-anchor="start" font-size="15" fill="#5b7492" font-weight="700">338.02</text>
+<rect x="542.00" y="276.00" width="194.15" height="23.00" fill="#9d5814"/>
+<text x="745.15" y="294.00" text-anchor="start" font-size="15" fill="#9d5814" font-weight="700">199.86</text>
+<rect x="542.00" y="310.00" width="88.32" height="23.00" fill="#006b60"/>
+<text x="639.32" y="328.00" text-anchor="start" font-size="15" fill="#006b60" font-weight="700">90.91</text>
+<text x="542.00" y="373.00" text-anchor="start" font-size="17" fill="#006b60" font-weight="700">Triton 대비 2.20배    ·    80 / 80개에서 단축</text>
+<rect x="22.00" y="400.00" width="996.00" height="218.00" fill="#f2f6f9"/>
+<text x="32.00" y="434.00" text-anchor="start" font-size="20" fill="#10324a" font-weight="700">행렬 압축 전체  ·  0~2,400ms</text>
+<text x="1000.00" y="434.00" text-anchor="end" font-size="15" fill="#426073" font-weight="400">스케일 탐색과 저장까지 포함해 이전 CUDA Rust와 비교</text>
+<text x="32.00" y="471.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">2비트</text>
+<rect x="32.00" y="484.00" width="463.00" height="1.00" fill="#cddbe5"/>
+<rect x="32.00" y="496.00" width="254.50" height="23.00" fill="#5b7492"/>
+<text x="295.50" y="514.00" text-anchor="start" font-size="15" fill="#5b7492" font-weight="700">1,796.48</text>
+<rect x="32.00" y="530.00" width="237.07" height="23.00" fill="#006b60"/>
+<text x="278.07" y="548.00" text-anchor="start" font-size="15" fill="#006b60" font-weight="700">1,673.46</text>
+<text x="32.00" y="594.00" text-anchor="start" font-size="17" fill="#006b60" font-weight="700">전체 시간 6.85% 감소    ·    80 / 80개에서 단축</text>
+<text x="542.00" y="471.00" text-anchor="start" font-size="19" fill="#10324a" font-weight="700">3비트</text>
+<rect x="542.00" y="484.00" width="463.00" height="1.00" fill="#cddbe5"/>
+<rect x="542.00" y="496.00" width="315.54" height="23.00" fill="#5b7492"/>
+<text x="866.54" y="514.00" text-anchor="start" font-size="15" fill="#5b7492" font-weight="700">2,227.32</text>
+<rect x="542.00" y="530.00" width="281.05" height="23.00" fill="#006b60"/>
+<text x="832.05" y="548.00" text-anchor="start" font-size="15" fill="#006b60" font-weight="700">1,983.87</text>
+<text x="542.00" y="594.00" text-anchor="start" font-size="17" fill="#006b60" font-weight="700">전체 시간 10.93% 감소    ·    80 / 80개에서 단축</text>
+<text x="32.00" y="653.00" text-anchor="start" font-size="15" fill="#426073" font-weight="400">탐색 시간은 CUDA 이벤트로, 행렬 압축은 GPU 동기화까지 호스트 시계로 측정했습니다.</text>
+<text x="32.00" y="678.00" text-anchor="start" font-size="15" fill="#426073" font-weight="400">층마다 전문가 한 명의 두 행렬을 비교했습니다. 토큰 생성 시간은 포함하지 않습니다.</text>
+</g>
+</svg>

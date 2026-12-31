@@ -1,0 +1,74 @@
+{
+  "manifest_sha256": "52a4453c45ef8f4bab1d4b1ebda4d3ad293303a8e470c609468ef89fff23d970",
+  "w3_manifest_sha256": "e6292b90b15c4e4733b71fca516ef8e7b032d5185034715521660a930dee57c7",
+  "script_sha256": "323cc15bcf0b6e28a250f3eb21ae6ee25302dee1a408e294825473c159ab6dfe",
+  "records": {
+    "7d83fac3c8f038eebf69d6373e332853fb5001a7": {
+      "file_bytes": 46877915780,
+      "files": 11,
+      "tensors": {
+        "ple/F8_E4M3": 20480458752,
+        "buffers/I64": 280,
+        "experts/F32": 245760,
+        "ple/F32": 4,
+        "other/BF16": 5650704640,
+        "vision/BF16": 893142496,
+        "experts/F8_E4M3": 2013265920,
+        "experts/U8": 16106127360,
+        "mtp/BF16": 1717249536
+      }
+    },
+    "b5e5f103d0413640b83981af5b9cb932fd0e6d53": {
+      "file_bytes": 46877915780,
+      "files": 11,
+      "tensors": {
+        "ple/F8_E4M3": 20480458752,
+        "buffers/I64": 280,
+        "experts/F32": 245760,
+        "ple/F32": 4,
+        "other/BF16": 5650704640,
+        "vision/BF16": 893142496,
+        "experts/F8_E4M3": 2013265920,
+        "experts/U8": 16106127360,
+        "mtp/BF16": 1717249536
+      }
+    },
+    "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7": {
+      "file_bytes": 790326352,
+      "files": 1,
+      "tensors": {
+        "draft/BF16": 790317568
+      }
+    },
+    "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8": {
+      "file_bytes": 790326352,
+      "files": 1,
+      "tensors": {
+        "draft/BF16": 790317568
+      }
+    },
+    "4c786e3ed901beeb9f6b9c5f6fcf13f19f45fb68": {
+      "file_bytes": 13212078080,
+      "files": 80,
+      "tensors": {
+        "w3/F32": 125829120,
+        "w3/U32": 12079595520,
+        "w3/U8": 1006632960
+      }
+    }
+  },
+  "summary": {
+    "changed_target_shards": [
+      "model-00010-of-00011.safetensors",
+      "model-00011-of-00011.safetensors"
+    ],
+    "source_text_bytes": 44250802436,
+    "source_text_bpw": 6.3764184583500265,
+    "source_expert_bytes": 18119639040,
+    "source_expert_bpw": 4.50006103515625,
+    "gptq_expert_bytes": 13212057600,
+    "gptq_expert_bpw": 3.28125,
+    "draft_bytes": 790317568
+  },
+  "verified": "fbb2a5756ff8bf03567714e191985f34b8daeae6b7b7290306bae238d7e9ee50"
+}

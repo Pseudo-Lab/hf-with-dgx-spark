@@ -1,0 +1,409 @@
+{
+  "external": {
+    "tokens": 384,
+    "output_tps": 35.42344125428238,
+    "wall_tps": 34.482203159592146,
+    "mean_first_ms": 98.63333333333333
+  },
+  "reference": {
+    "native": {
+      "all": {
+        "requests": 9,
+        "tokens": 1152,
+        "output_tps": 13.96638745535787,
+        "wall_tps": 13.594113469621906,
+        "mean_first_ms": 250.97917188888889,
+        "remaining_tps": 13.857275053362887
+      },
+      "rounds": [
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.97344476150219,
+          "wall_tps": 13.599915853183976,
+          "mean_first_ms": 251.59064266666667,
+          "remaining_tps": 13.864277224302953
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.946242565280969,
+          "wall_tps": 13.57526573818924,
+          "mean_first_ms": 250.813667,
+          "remaining_tps": 13.837287545239711
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.979520039183546,
+          "wall_tps": 13.607200046902403,
+          "mean_first_ms": 250.53320599999998,
+          "remaining_tps": 13.870305038877424
+        }
+      ],
+      "cases": {
+        "prose_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.942993897558859,
+          "wall_tps": 13.592043496855217,
+          "mean_first_ms": 237.03633266666668,
+          "remaining_tps": 13.83406425773418
+        },
+        "code_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.990022892397263,
+          "wall_tps": 13.60704773377642,
+          "mean_first_ms": 257.512456,
+          "remaining_tps": 13.88072583855041
+        },
+        "reasoning_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 13.966224758605541,
+          "wall_tps": 13.583270443811102,
+          "mean_first_ms": 258.388727,
+          "remaining_tps": 13.857113627678935
+        }
+      },
+      "proof_tokens": 384,
+      "proof_logits": 95354880,
+      "ended": [
+        false,
+        false,
+        false
+      ],
+      "relative_to_stock": {
+        "output_tps": 1.0,
+        "wall_tps": 1.0,
+        "mean_first_ms": 1.0
+      },
+      "relative_to_external": {
+        "output_tps": 0.3942696406908083,
+        "wall_tps": 0.3942356411133301,
+        "mean_first_ms": 2.5445674743719726
+      }
+    }
+  },
+  "lossless-plus": {
+    "direct": {
+      "all": {
+        "requests": 9,
+        "tokens": 1152,
+        "output_tps": 39.7773040094771,
+        "wall_tps": 37.55441890919376,
+        "mean_first_ms": 190.47175944444444,
+        "remaining_tps": 39.46654382190306
+      },
+      "rounds": [
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.72558045727083,
+          "wall_tps": 37.49678171054686,
+          "mean_first_ms": 191.52107833333332,
+          "remaining_tps": 39.4152243599484
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.76729384260914,
+          "wall_tps": 37.55795670997454,
+          "mean_first_ms": 189.34069466666665,
+          "remaining_tps": 39.45661185946376
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.83920376958994,
+          "wall_tps": 37.60868553866524,
+          "mean_first_ms": 190.55350533333333,
+          "remaining_tps": 39.52795999014002
+        }
+      ],
+      "cases": {
+        "prose_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.79005767091068,
+          "wall_tps": 37.636481990589644,
+          "mean_first_ms": 184.0714856666667,
+          "remaining_tps": 39.47919784535669
+        },
+        "code_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.777792796656904,
+          "wall_tps": 37.54233539174817,
+          "mean_first_ms": 191.60833733333334,
+          "remaining_tps": 39.46702879043303
+        },
+        "reasoning_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 39.764070059136614,
+          "wall_tps": 37.484751645965474,
+          "mean_first_ms": 195.73545533333333,
+          "remaining_tps": 39.45341326179961
+        }
+      },
+      "proof_tokens": 384,
+      "proof_logits": 95354880,
+      "ended": [
+        false,
+        false,
+        false
+      ],
+      "relative_to_stock": {
+        "output_tps": 2.848073930114082,
+        "wall_tps": 2.7625500547067494,
+        "mean_first_ms": 0.7589146063832273
+      },
+      "relative_to_external": {
+        "output_tps": 1.1229090850869372,
+        "wall_tps": 1.0890956919249806,
+        "mean_first_ms": 1.9311094232285684
+      }
+    },
+    "mtp7": {
+      "all": {
+        "requests": 9,
+        "tokens": 1152,
+        "output_tps": 76.52268143008698,
+        "wall_tps": 68.81946209742802,
+        "mean_first_ms": 187.2323032222222,
+        "remaining_tps": 75.92484798141443
+      },
+      "rounds": [
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 76.56835663278085,
+          "wall_tps": 68.71498155475697,
+          "mean_first_ms": 191.05814166666667,
+          "remaining_tps": 75.97016634658723
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 76.57963042739357,
+          "wall_tps": 68.9594188161671,
+          "mean_first_ms": 184.701381,
+          "remaining_tps": 75.98135206467956
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 76.42026408543893,
+          "wall_tps": 68.78444665753068,
+          "mean_first_ms": 185.93738699999997,
+          "remaining_tps": 75.82323077227144
+        }
+      ],
+      "cases": {
+        "prose_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 65.21164727461797,
+          "wall_tps": 59.58485400908622,
+          "mean_first_ms": 185.35737833333334,
+          "remaining_tps": 64.70218128028503
+        },
+        "code_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 72.35394838865338,
+          "wall_tps": 65.46622473318867,
+          "mean_first_ms": 186.12561733333334,
+          "remaining_tps": 71.78868316686702
+        },
+        "reasoning_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 99.51800504225025,
+          "wall_tps": 86.69658920723856,
+          "mean_first_ms": 190.21391400000002,
+          "remaining_tps": 98.74052062785768
+        }
+      },
+      "proof_tokens": 384,
+      "proof_logits": 95354880,
+      "ended": [
+        false,
+        false,
+        false
+      ],
+      "relative_to_stock": {
+        "output_tps": 5.479060471054803,
+        "wall_tps": 5.0624457601604895,
+        "mean_first_ms": 0.746007335242591
+      },
+      "relative_to_external": {
+        "output_tps": 2.160227203245988,
+        "wall_tps": 1.99579654985833,
+        "mean_first_ms": 1.8982660009012053
+      }
+    }
+  },
+  "ring-mid": {
+    "direct": {
+      "all": {
+        "requests": 9,
+        "tokens": 1152,
+        "output_tps": 63.69578476695642,
+        "wall_tps": 60.97231386315273,
+        "mean_first_ms": 89.76134266666666,
+        "remaining_tps": 63.198161448464575
+      },
+      "rounds": [
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.544123444097316,
+          "wall_tps": 60.873951359276006,
+          "mean_first_ms": 88.35727933333334,
+          "remaining_tps": 63.0476849796903
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.77081018462957,
+          "wall_tps": 61.01899537995169,
+          "mean_first_ms": 90.51950799999999,
+          "remaining_tps": 63.27260073006215
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.77296431437469,
+          "wall_tps": 61.0242336747889,
+          "mean_first_ms": 90.40724066666667,
+          "remaining_tps": 63.274738030668644
+        }
+      ],
+      "cases": {
+        "prose_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.47634811057786,
+          "wall_tps": 60.84167543883607,
+          "mean_first_ms": 87.32197266666667,
+          "remaining_tps": 62.980439140963966
+        },
+        "code_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.79259602331509,
+          "wall_tps": 61.088452347990845,
+          "mean_first_ms": 88.819911,
+          "remaining_tps": 63.29421636688294
+        },
+        "reasoning_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 63.81955571596808,
+          "wall_tps": 60.98731879642197,
+          "mean_first_ms": 93.14214433333332,
+          "remaining_tps": 63.32096543693708
+        }
+      },
+      "proof_tokens": 384,
+      "proof_logits": 95354880,
+      "ended": [
+        false,
+        false,
+        false
+      ],
+      "relative_to_stock": {
+        "output_tps": 4.560648555007764,
+        "wall_tps": 4.4851997152594425,
+        "mean_first_ms": 0.3576445885573523
+      },
+      "relative_to_external": {
+        "output_tps": 1.798125267099965,
+        "wall_tps": 1.768225585266632,
+        "mean_first_ms": 0.9100507874281852
+      }
+    },
+    "mtp7": {
+      "all": {
+        "requests": 9,
+        "tokens": 1152,
+        "output_tps": 134.82225048715307,
+        "wall_tps": 123.39665086561983,
+        "mean_first_ms": 87.90711477777778,
+        "remaining_tps": 133.7689516552222
+      },
+      "rounds": [
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 134.86727082322082,
+          "wall_tps": 123.30915124097737,
+          "mean_first_ms": 88.96010266666667,
+          "remaining_tps": 133.8136202699144
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 134.67252028865803,
+          "wall_tps": 123.42971582481451,
+          "mean_first_ms": 86.57368633333334,
+          "remaining_tps": 133.6203912239029
+        },
+        {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 134.92722351813242,
+          "wall_tps": 123.45118056436309,
+          "mean_first_ms": 88.18755533333332,
+          "remaining_tps": 133.873104584397
+        }
+      ],
+      "cases": {
+        "prose_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 112.80162437229637,
+          "wall_tps": 104.8259685208026,
+          "mean_first_ms": 86.33604266666667,
+          "remaining_tps": 111.92036168188781
+        },
+        "code_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 142.5225243070634,
+          "wall_tps": 129.99915160996377,
+          "mean_first_ms": 86.51815533333333,
+          "remaining_tps": 141.4090670859145
+        },
+        "reasoning_greedy": {
+          "requests": 3,
+          "tokens": 384,
+          "output_tps": 156.98674352712555,
+          "wall_tps": 141.24564730571677,
+          "mean_first_ms": 90.86714633333334,
+          "remaining_tps": 155.76028459331988
+        }
+      },
+      "proof_tokens": 384,
+      "proof_logits": 95354880,
+      "ended": [
+        false,
+        false,
+        false
+      ],
+      "relative_to_stock": {
+        "output_tps": 9.653337408696316,
+        "wall_tps": 9.077212069868935,
+        "mean_first_ms": 0.3502566133921869
+      },
+      "relative_to_external": {
+        "output_tps": 3.806017871593835,
+        "wall_tps": 3.578560519886438,
+        "mean_first_ms": 0.8912515861214375
+      }
+    }
+  }
+}

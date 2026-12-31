@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 746" width="1160" height="746" role="img" aria-labelledby="title desc">
+<title id="title">W3과 P4의 편집 유형별 생성 처리량</title>
+<desc id="desc">세 가지 제안 방식의 첫 토큰 포함 처리량을 두 번 측정했다. 각 행 맨 오른쪽 수치는 MTP 7 대비 긴 제안의 속도 배율이다.</desc>
+<rect width="1160" height="746" rx="14" fill="#f6f9fb"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="26" y="41" font-size="26" font-weight="700" text-anchor="start" fill="#182f44">편집할 곳이 많아도 원문을 길게 제안하는 편이 빠를까?</text>
+<text x="26" y="76" font-size="17" font-weight="400" text-anchor="start" fill="#182f44">Qwen 4  ·  GB10 한 대  ·  첫 토큰 포함 처리량(토큰/초)  ·  배치 1</text>
+<rect x="26" y="99" width="23.00" height="13" rx="3" fill="#74899b"/>
+<text x="58" y="112" font-size="15" font-weight="700" text-anchor="start" fill="#182f44">MTP 7</text>
+<rect x="166" y="99" width="23.00" height="13" rx="3" fill="#346aaf"/>
+<text x="198" y="112" font-size="15" font-weight="700" text-anchor="start" fill="#182f44">길이별 제한</text>
+<rect x="306" y="99" width="23.00" height="13" rx="3" fill="#007a6b"/>
+<text x="338" y="112" font-size="15" font-weight="700" text-anchor="start" fill="#182f44">긴 제안</text>
+<text x="472" y="112" font-size="15" font-weight="400" text-anchor="start" fill="#182f44">가는 선은 각 회차의 범위, 숫자는 두 회차를 합친 처리량</text>
+<rect x="16" y="188" width="1128.00" height="111" rx="6" fill="#fff"/>
+<text x="30" y="235" font-size="17" font-weight="700" text-anchor="start" fill="#182f44">한 곳만 수정</text>
+<text x="30" y="262" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">7건</text>
+<text x="194" y="154" font-size="19" font-weight="700" text-anchor="start" fill="#182f44">W3 · ring-mid</text>
+<text x="634" y="154" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">긴 제안 / MTP</text>
+<text x="194" y="178" font-size="13" font-weight="400" text-anchor="start" fill="#4d6378">0</text>
+<text x="488" y="178" font-size="13" font-weight="400" text-anchor="end" fill="#4d6378">350</text>
+<rect x="194" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="341" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="488" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="194" y="203" width="156.98" height="19" rx="3" fill="#74899b"/>
+<rect x="350.8387797909545" y="211" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="351.11388573986795" y="208" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="350.8387797909545" y="208" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="219" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">186.9</text>
+<rect x="194" y="234" width="250.10" height="19" rx="3" fill="#346aaf"/>
+<rect x="443.9021776597153" y="242" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="444.2966314142723" y="239" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="443.9021776597153" y="239" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="250" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">297.7</text>
+<rect x="194" y="265" width="272.82" height="19" rx="3" fill="#007a6b"/>
+<rect x="466.7796037888211" y="273" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="466.7796037888211" y="270" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="466.86058971471755" y="270" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="281" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">324.8</text>
+<text x="633" y="250" font-size="18" font-weight="700" text-anchor="end" fill="#00695c">1.74×</text>
+<text x="670" y="154" font-size="19" font-weight="700" text-anchor="start" fill="#182f44">P4 · microscale</text>
+<text x="1110" y="154" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">긴 제안 / MTP</text>
+<text x="670" y="178" font-size="13" font-weight="400" text-anchor="start" fill="#4d6378">0</text>
+<text x="964" y="178" font-size="13" font-weight="400" text-anchor="end" fill="#4d6378">350</text>
+<rect x="670" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="817" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="964" y="195" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="670" y="203" width="155.25" height="19" rx="3" fill="#74899b"/>
+<rect x="825.2127737526729" y="211" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="825.2127737526729" y="208" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="825.2781634441272" y="208" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="219" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">184.8</text>
+<rect x="670" y="234" width="242.08" height="19" rx="3" fill="#346aaf"/>
+<rect x="911.8437707756151" y="242" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="912.3185705863274" y="239" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="911.8437707756151" y="239" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="250" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">288.2</text>
+<rect x="670" y="265" width="263.97" height="19" rx="3" fill="#007a6b"/>
+<rect x="933.7941850626216" y="273" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="934.1366038551403" y="270" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="933.7941850626216" y="270" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="281" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">314.2</text>
+<text x="1109" y="250" font-size="18" font-weight="700" text-anchor="end" fill="#00695c">1.70×</text>
+<rect x="16" y="306" width="1128.00" height="111" rx="6" fill="#fff"/>
+<text x="30" y="353" font-size="17" font-weight="700" text-anchor="start" fill="#182f44">여러 곳 수정</text>
+<text x="30" y="380" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">2건</text>
+<rect x="194" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="341" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="488" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="194" y="321" width="157.61" height="19" rx="3" fill="#74899b"/>
+<rect x="351.35230975167156" y="329" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="351.870350277829" y="326" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="351.35230975167156" y="326" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="337" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">187.6</text>
+<rect x="194" y="352" width="168.99" height="19" rx="3" fill="#346aaf"/>
+<rect x="362.913627489064" y="360" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="363.0659806414128" y="357" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="362.913627489064" y="357" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="368" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">201.2</text>
+<rect x="194" y="383" width="93.78" height="19" rx="3" fill="#007a6b"/>
+<rect x="287.6637618864639" y="391" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="287.6637618864639" y="388" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="287.9031432506048" y="388" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="399" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">111.6</text>
+<text x="633" y="368" font-size="18" font-weight="700" text-anchor="end" fill="#984309">0.60×</text>
+<rect x="670" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="817" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="964" y="313" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="670" y="321" width="152.25" height="19" rx="3" fill="#74899b"/>
+<rect x="822.090960105824" y="329" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="822.4086979109036" y="326" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="822.090960105824" y="326" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="337" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">181.2</text>
+<rect x="670" y="352" width="160.88" height="19" rx="3" fill="#346aaf"/>
+<rect x="830.7937907046718" y="360" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="830.7937907046718" y="357" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="830.9664093027028" y="357" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="368" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">191.5</text>
+<rect x="670" y="383" width="87.76" height="19" rx="3" fill="#007a6b"/>
+<rect x="757.7565621207825" y="391" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="757.7586007877364" y="388" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="757.7565621207825" y="388" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="399" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">104.5</text>
+<text x="1109" y="368" font-size="18" font-weight="700" text-anchor="end" fill="#984309">0.58×</text>
+<rect x="16" y="424" width="1128.00" height="111" rx="6" fill="#fff"/>
+<text x="30" y="471" font-size="17" font-weight="700" text-anchor="start" fill="#182f44">요약 등 대조군</text>
+<text x="30" y="498" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">3건</text>
+<rect x="194" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="341" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="488" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="194" y="439" width="72.85" height="19" rx="3" fill="#74899b"/>
+<rect x="266.80511224684494" y="447" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="266.9008587103061" y="444" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="266.80511224684494" y="444" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="455" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">86.7</text>
+<rect x="194" y="470" width="72.66" height="19" rx="3" fill="#346aaf"/>
+<rect x="266.3413503878613" y="478" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="266.3413503878613" y="475" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="266.98607175790943" y="475" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="486" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">86.5</text>
+<rect x="194" y="501" width="67.67" height="19" rx="3" fill="#007a6b"/>
+<rect x="261.659595447701" y="509" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="261.659595447701" y="506" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="261.68953389323156" y="506" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="517" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">80.6</text>
+<text x="633" y="486" font-size="18" font-weight="700" text-anchor="end" fill="#984309">0.93×</text>
+<rect x="670" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="817" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="964" y="431" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="670" y="439" width="75.56" height="19" rx="3" fill="#74899b"/>
+<rect x="745.422459263186" y="447" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="745.6938257871216" y="444" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="745.422459263186" y="444" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="455" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">89.9</text>
+<rect x="670" y="470" width="75.26" height="19" rx="3" fill="#346aaf"/>
+<rect x="745.2408825814485" y="478" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="745.2807268348852" y="475" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="745.2408825814485" y="475" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="486" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">89.6</text>
+<rect x="670" y="501" width="70.98" height="19" rx="3" fill="#007a6b"/>
+<rect x="740.9218134917767" y="509" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="740.9218134917767" y="506" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="741.0469767264512" y="506" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="517" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">84.5</text>
+<text x="1109" y="486" font-size="18" font-weight="700" text-anchor="end" fill="#984309">0.94×</text>
+<rect x="16" y="542" width="1128.00" height="111" rx="6" fill="#e4f2f0"/>
+<text x="30" y="589" font-size="17" font-weight="700" text-anchor="start" fill="#182f44">전체 요청</text>
+<text x="30" y="616" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">12건</text>
+<rect x="194" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="341" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="488" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="194" y="557" width="125.24" height="19" rx="3" fill="#74899b"/>
+<rect x="319.1274272045788" y="565" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="319.3532319088346" y="562" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="319.1274272045788" y="562" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="573" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">149.1</text>
+<rect x="194" y="588" width="154.14" height="19" rx="3" fill="#346aaf"/>
+<rect x="347.87875327497954" y="596" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="347.87875327497954" y="593" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="348.4044645336372" y="593" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="604" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">183.5</text>
+<rect x="194" y="619" width="136.02" height="19" rx="3" fill="#007a6b"/>
+<rect x="329.95621087641564" y="627" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="329.95621087641564" y="624" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="330.08427577010093" y="624" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="542" y="635" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">161.9</text>
+<text x="633" y="604" font-size="18" font-weight="700" text-anchor="end" fill="#00695c">1.09×</text>
+<rect x="670" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="817" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="964" y="549" width="1.00" height="97" rx="0" fill="#dce6eb"/>
+<rect x="670" y="557" width="125.46" height="19" rx="3" fill="#74899b"/>
+<rect x="795.3731425956765" y="565" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="795.5515933857462" y="562" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="795.3731425956765" y="562" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="573" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">149.4</text>
+<rect x="670" y="588" width="153.13" height="19" rx="3" fill="#346aaf"/>
+<rect x="823.0644779460625" y="596" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="823.1875976970086" y="593" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="823.0644779460625" y="593" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="604" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">182.3</text>
+<rect x="670" y="619" width="134.79" height="19" rx="3" fill="#007a6b"/>
+<rect x="804.768943089274" y="627" width="1.00" height="3" rx="0" fill="#182f44"/>
+<rect x="804.768943089274" y="624" width="1.00" height="9" rx="0" fill="#182f44"/>
+<rect x="804.8145031794872" y="624" width="1.00" height="9" rx="0" fill="#182f44"/>
+<text x="1018" y="635" font-size="15" font-weight="700" text-anchor="end" fill="#182f44">160.5</text>
+<text x="1109" y="604" font-size="18" font-weight="700" text-anchor="end" fill="#00695c">1.07×</text>
+<text x="26" y="689" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">각 열의 동일한 양자화 가중치로 한 토큰씩 생성했을 때와 모든 토큰, 로짓, 종료 캐시가 일치했다.</text>
+<text x="26" y="719" font-size="16" font-weight="400" text-anchor="start" fill="#182f44">두 방식 모두 최대 127토큰이다. 두 모델의 출력 길이가 다를 수 있어 배율은 각 열 안에서만 비교한다.</text>
+</g>
+</svg>

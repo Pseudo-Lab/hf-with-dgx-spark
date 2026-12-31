@@ -1,0 +1,184 @@
+[
+  {
+    "modes": {
+      "baseline": {
+        "flips": [],
+        "exact_scores_vs_baseline": true,
+        "exact_scores_vs_triton": false,
+        "max_abs_vs_baseline": 0.0
+      },
+      "repeat": {
+        "flips": [],
+        "exact_scores_vs_baseline": true,
+        "exact_scores_vs_triton": false,
+        "max_abs_vs_baseline": 0.0
+      },
+      "triton": {
+        "flips": [
+          8
+        ],
+        "exact_scores_vs_baseline": false,
+        "exact_scores_vs_triton": true,
+        "max_abs_vs_baseline": 5.46875
+      },
+      "mean_only": {
+        "flips": [],
+        "exact_scores_vs_baseline": true,
+        "exact_scores_vs_triton": false,
+        "max_abs_vs_baseline": 0.0
+      },
+      "norm_only": {
+        "flips": [],
+        "exact_scores_vs_baseline": true,
+        "exact_scores_vs_triton": false,
+        "max_abs_vs_baseline": 0.0
+      },
+      "gate_only": {
+        "flips": [
+          8
+        ],
+        "exact_scores_vs_baseline": false,
+        "exact_scores_vs_triton": true,
+        "max_abs_vs_baseline": 5.46875
+      },
+      "fixed_routers": {
+        "flips": [
+          8
+        ],
+        "exact_scores_vs_baseline": false,
+        "exact_scores_vs_triton": false,
+        "max_abs_vs_baseline": 0.5
+      }
+    },
+    "changes": [
+      {
+        "position": 8,
+        "ids": [
+          21,
+          20
+        ],
+        "pieces": [
+          "6",
+          "5"
+        ],
+        "scores": {
+          "baseline": [
+            21.875,
+            21.5
+          ],
+          "repeat": [
+            21.875,
+            21.5
+          ],
+          "triton": [
+            22.875,
+            24.625
+          ],
+          "mean_only": [
+            21.875,
+            21.5
+          ],
+          "norm_only": [
+            21.875,
+            21.5
+          ],
+          "gate_only": [
+            22.875,
+            24.625
+          ],
+          "fixed_routers": [
+            22.0,
+            22.0
+          ]
+        },
+        "top2_gaps": {
+          "baseline": 0.375,
+          "repeat": 0.375,
+          "triton": 1.75,
+          "mean_only": 0.375,
+          "norm_only": 0.375,
+          "gate_only": 1.75,
+          "fixed_routers": -0.0
+        }
+      }
+    ],
+    "top1": {
+      "baseline": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        21
+      ],
+      "repeat": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        21
+      ],
+      "triton": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        20
+      ],
+      "mean_only": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        21
+      ],
+      "norm_only": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        21
+      ],
+      "gate_only": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        20
+      ],
+      "fixed_routers": [
+        58,
+        16,
+        11,
+        220,
+        18,
+        11,
+        220,
+        20
+      ]
+    },
+    "case": 24,
+    "first": 8,
+    "original_prefix_matches": {
+      "baseline": true,
+      "triton": true
+    }
+  }
+]

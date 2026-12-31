@@ -1,0 +1,718 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "basalt_fixtures.py": "ea6fcf6537936a3961e36c219bef6dd03df1f5a6d6ccdee5e3ee68e4e960b0a8",
+    "basalt_speed_check.py": "e950d3b3f46f7e24f9a8a4c00bdf4afca90c4e0fdee943f13efab3bab2d632bd",
+    "basalt_speed_run.py": "40934bd8fef186e3aeaaca3be3e551785d78e5b787d183e78d0d772dd200dab9",
+    "cycle_width_run.py": "86b87b2388ea1f6d33d5551ed16305794ba16b427093f78f798cd3e128d09de9",
+    "gb10_memory.py": "b25a0358d7276484bec358710cef083c728e60356250af2b91dc3d85eafe732e",
+    "generate.py": "7050b0c94407bad7224d6c6b4a832eeef147848a7be7d8afc83bc038e599be11",
+    "kernel_time.py": "938595cedcbae7421ba29bb99f310f78c23304301ad95821a3acc242d5260fe2",
+    "record.py": "22b03e8d996e967de0d595ad252d7271c6322d775a2b0d24a1512ca88fc3f71b",
+    "spark_profile.py": "60318999481d3ca02e81147c452e1cd59a956c817bcf52e3f3e2227a5a807c48",
+    "spark_profile_check.py": "6ac11af3fe4097af72b92a82f1985a22af96ea244613bf150eb34300561d7c4d",
+    "spark_profile_cli.py": "ef4ecc59640ecb303ad5965993ffa68f483fb7409e969d7cecfdc9392e762b88",
+    "src/linked_commit.rs": "1305ec65d3e7b1c1ff21530a20fcbaef2d37b329add7d09ce89977e5489aec5a",
+    "src/ranked_routes.rs": "f72de22b2320341e7ab0b263d7022817d48aad135205b0812630ab5ee6816d2b",
+    "src/routes.rs": "b6fe6b1ebf35957bd44da880f9c565fea1b146d5f5a61837f533ad7e881df143",
+    "torch-ext/gb10_qwen4_lowbit/draft.py": "5c5ad7a8d5e2dd4074f8b05de98dc80f468b1f10ce7cf8631489665df48ce2ce",
+    "torch-ext/gb10_qwen4_lowbit/early_grams.py": "3dd4aa54fb7ac1bbd88ccd3f84648cef1efeb005049ac49861ffca92abb063be",
+    "torch-ext/gb10_qwen4_lowbit/front.py": "d88bfd51ff1cf4c48172359c4ba85ab2b2f8a0c95b2021db33432dcc3bbb9beb",
+    "torch-ext/gb10_qwen4_lowbit/linked_commit.py": "7ad727600cbf8de0486115eb00869d0d43ea400a58224ab4ef6c9878abe4f600",
+    "torch-ext/gb10_qwen4_lowbit/moe.py": "dcb7ce3df3d1c66a6911403c31ed98e93112b983c40a5696456239bd48848170",
+    "torch-ext/gb10_qwen4_lowbit/narrow_int8.py": "41c1b5ce06dc86d4ee7fa6a36be262b54746d6018a4a7969049118053d7b5bb0",
+    "torch-ext/gb10_qwen4_lowbit/ple_panel.py": "845ffcf655b6a6470da46983fcd7b14b61ab3c6a4a00cef667e105d77b4ddd50",
+    "torch-ext/gb10_qwen4_lowbit/preflight_bits.py": "6a06d0c8c0c0645f3651fa13ebe93292f1bbe95a61ce1467e59347a311822b9b",
+    "torch-ext/gb10_qwen4_lowbit/ranked_routes.py": "4883baabe96f289afe4a48b67852629df2e84e4744f932089fe9e34d0b6995bb",
+    "torch-ext/gb10_qwen4_lowbit/stream.py": "ae8cc82bd8525f294ccb7ddf24c96c505b03568331268da427095b73dbae232b",
+    "torch-ext/gb10_qwen4_lowbit/target.py": "da457a6f98fc77182d06a7bab6a23aacb59ced3518898871feaf7e9e56977a5f",
+    "torch-ext/gb10_qwen4_lowbit/wide_suffix.py": "51fb4c97d8df321adbbf7d1c642bdf923e99ed524f42577c2de2f9728a4a89b6"
+  },
+  "mode": "bf16",
+  "arm": "jobs",
+  "command": [
+    "--spark-1024",
+    "bf16",
+    "--ranked-jobs",
+    "--fast-preflight"
+  ],
+  "source": null,
+  "fixtures": {
+    "source": "jesdga95/basalt",
+    "revision": "c696074aa19b348df8efcdf2ce5da31f3a61293e",
+    "files": {
+      "conv": "d11820f93433545689cb29d964b924bb8dccae38ce3513ae07c8e33352705ca0",
+      "prose": "0677b11b48ba92d4aedcfa19fb1b4cb33c20fb560b8e72f0fcd4a7e8a410521f",
+      "struct": "e18d5aa0114ed9669ad552c7762a657b2e8dca2b2a87cd3715b60af1bd76350f",
+      "prefill": "90c2ed956c20d970fc6086c668f510c1e4e51a301fcb9e2c29e1159bd7108252"
+    },
+    "lengths": {
+      "conv": 38,
+      "struct": 98,
+      "prose": 19,
+      "pp1": 16676,
+      "pp2": 16676,
+      "pp3": 16676
+    },
+    "limits": {
+      "conv": 1200,
+      "struct": 8192,
+      "prose": 1200,
+      "pp1": 32,
+      "pp2": 32,
+      "pp3": 32
+    },
+    "nonces": [
+      [
+        89852,
+        42057,
+        129781,
+        143922
+      ],
+      [
+        78997,
+        95817,
+        55213,
+        62781
+      ],
+      [
+        121792,
+        24359,
+        30457,
+        51474
+      ]
+    ],
+    "sha256": {
+      "conv": "344497f06975ddbbb539e21125ebbe7daef4ba2afc2a7fb5ff9d39e2a740e316",
+      "struct": "32a5bd7b694ff2c1b91bdf5bc1a565065ce80c5e4def743f2bcf5471544010b4",
+      "prose": "f75b7b65b8196a68fd20357478d2f76156d1eca50d4b337bbd3c2f9aed05674f",
+      "pp1": "eb0c92f5b1e23d006eb24200379e1304656eb688cd7538a4585a57f1b8315c68",
+      "pp2": "750b9eb04a5b6ab644206d18e03e9782322daa8baa90e8d66b017ba499818f8e",
+      "pp3": "9795b6ba13d5664e901f7a185514c0ad870c7554a7bf78f90351f1a406e9dce7"
+    }
+  },
+  "anchor": "3813208aceb81c52651d34cf8c421163072c30ab48708f3c3df1da90bd76f76c",
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "850dee097bbd575f160d0687a4bb4b54e196a04f",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "850dee097bbd575f160d0687a4bb4b54e196a04f",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "850dee097bbd575f160d0687a4bb4b54e196a04f",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "850dee097bbd575f160d0687a4bb4b54e196a04f",
+        "dirty": false
+      }
+    }
+  },
+  "driver_sha256": "9cdfa44dd6e8483d58de1141f37f5d71d10b5d267f5d10ed26c909b9a8b08d44",
+  "tokens": 7630,
+  "output": "460ce6efe2003c7291c33c88845e811db056fe5f5bce8ea856277119868e002b",
+  "cache": "6019a8da9fbef9aaf0e92448dcfb0b065e2600cc9feae93e183793b2b6aa1f81",
+  "route": {
+    "verification_blocks": 48,
+    "verified_proposals": 7949,
+    "matches": 7581,
+    "periodic_blocks": 8,
+    "largest": 1024,
+    "paired_steps": 0,
+    "cycles1024": 7,
+    "sha256": "dfecbe66be70e495b47cd84b60b47f4dda7c6f8acd36383f9d8ab02d03275062"
+  },
+  "profile": {
+    "calls": 443969,
+    "kernel_ns": 9838191347,
+    "by_name": {
+      "_activate": [
+        2166,
+        25527267
+      ],
+      "_activation": [
+        8100,
+        18666855
+      ],
+      "_all_visible": [
+        10,
+        15072
+      ],
+      "_allow": [
+        5200,
+        9428829
+      ],
+      "_blocks": [
+        8000,
+        77676569
+      ],
+      "_causal": [
+        30,
+        263489
+      ],
+      "_coalesce": [
+        1520,
+        1297889
+      ],
+      "_combine": [
+        2166,
+        52009352
+      ],
+      "_commit": [
+        60,
+        1359139
+      ],
+      "_copy_tail": [
+        10,
+        9056
+      ],
+      "_denominator": [
+        11200,
+        23136197
+      ],
+      "_down": [
+        246,
+        2622755
+      ],
+      "_end": [
+        8000,
+        6800624
+      ],
+      "_front": [
+        246,
+        5848530
+      ],
+      "_gate": [
+        5456,
+        10131674
+      ],
+      "_gather": [
+        5200,
+        5929102
+      ],
+      "_hcproj": [
+        6480,
+        118385501
+      ],
+      "_inject": [
+        3760,
+        7689301
+      ],
+      "_jobs": [
+        40,
+        128288
+      ],
+      "_lexical": [
+        40,
+        10610777
+      ],
+      "_limits": [
+        10,
+        10016
+      ],
+      "_mark": [
+        5210,
+        5502250
+      ],
+      "_mix": [
+        8920,
+        30057112
+      ],
+      "_normalize": [
+        246,
+        586914
+      ],
+      "_ordered": [
+        11200,
+        43905959
+      ],
+      "_pack": [
+        30,
+        600992
+      ],
+      "_prefix": [
+        11200,
+        11255035
+      ],
+      "_project": [
+        6,
+        20739091
+      ],
+      "_query": [
+        5446,
+        7503998
+      ],
+      "_rank": [
+        246,
+        1057795
+      ],
+      "_read": [
+        60,
+        264418
+      ],
+      "_rms": [
+        5743,
+        13560256
+      ],
+      "_rope": [
+        20830,
+        29072401
+      ],
+      "_save": [
+        5200,
+        4898061
+      ],
+      "_scale": [
+        30,
+        528289
+      ],
+      "_select": [
+        4246,
+        9597621
+      ],
+      "_single": [
+        15630,
+        25647834
+      ],
+      "_slots": [
+        10,
+        34977
+      ],
+      "_state": [
+        60,
+        295264
+      ],
+      "_value": [
+        246,
+        1553091
+      ],
+      "_warp": [
+        4246,
+        11213346
+      ],
+      "_window": [
+        15600,
+        188740404
+      ],
+      "act128": [
+        984,
+        1012769
+      ],
+      "attn_in_d16": [
+        80,
+        13814814
+      ],
+      "attn_in_d4": [
+        120,
+        19543449
+      ],
+      "attn_in_d6": [
+        80,
+        12949088
+      ],
+      "attn_in_d8": [
+        1320,
+        212580237
+      ],
+      "attn_out_d16": [
+        80,
+        5427667
+      ],
+      "attn_out_d4": [
+        120,
+        7777229
+      ],
+      "attn_out_d6": [
+        80,
+        4985928
+      ],
+      "attn_out_d8": [
+        1320,
+        83115232
+      ],
+      "bf16_in128": [
+        2400,
+        1180765878
+      ],
+      "bf16_out128": [
+        2400,
+        515900193
+      ],
+      "carry16": [
+        14160,
+        295137333
+      ],
+      "cut_emit": [
+        246,
+        764707
+      ],
+      "cut_high": [
+        246,
+        661282
+      ],
+      "cut_low": [
+        246,
+        484545
+      ],
+      "cut_masks": [
+        246,
+        551489
+      ],
+      "decode8192": [
+        5200,
+        19957676
+      ],
+      "defer_flex": [
+        1200,
+        29286501
+      ],
+      "delta_ab": [
+        15600,
+        74342579
+      ],
+      "exp_down": [
+        1600,
+        392646717
+      ],
+      "exp_long_down": [
+        36,
+        1445411
+      ],
+      "exp_long_up": [
+        6,
+        472098
+      ],
+      "exp_mid_down": [
+        40,
+        2174500
+      ],
+      "exp_mid_up": [
+        40,
+        6351182
+      ],
+      "exp_one_down": [
+        40,
+        10401757
+      ],
+      "exp_one_up": [
+        40,
+        21158158
+      ],
+      "exp_short_down": [
+        40,
+        23673495
+      ],
+      "exp_short_up": [
+        40,
+        46909529
+      ],
+      "exp_up": [
+        1600,
+        804567046
+      ],
+      "fanout": [
+        40,
+        251521
+      ],
+      "fmha_cutlassF_bf16_aligned_32x128_gmem_sm80": [
+        10,
+        162592
+      ],
+      "gate_kv_d16": [
+        4900,
+        126504598
+      ],
+      "gate_kv_d4": [
+        150,
+        3568774
+      ],
+      "gate_kv_d6": [
+        100,
+        2584742
+      ],
+      "gate_kv_d8": [
+        1650,
+        40952942
+      ],
+      "gather_jobs": [
+        80,
+        76448
+      ],
+      "index4": [
+        30,
+        608481
+      ],
+      "index8": [
+        5170,
+        178609856
+      ],
+      "input_tile": [
+        246,
+        315104
+      ],
+      "linked_commit": [
+        8,
+        6019788
+      ],
+      "linked_down": [
+        2400,
+        80481773
+      ],
+      "linked_gate": [
+        2400,
+        195929442
+      ],
+      "memcpy32_post": [
+        21758,
+        17259277
+      ],
+      "mix": [
+        40,
+        300065
+      ],
+      "mixer_down128": [
+        4860,
+        244134066
+      ],
+      "mixer_up64": [
+        4860,
+        134266907
+      ],
+      "nvjet_sm121_tst_mma_128x144x64_2_32x72x64_tmaAB_bz_TNNN": [
+        8,
+        906050
+      ],
+      "nvjet_sm121_tst_mma_128x96x64_3_64x24x64_tmaAB_bz_TNNN": [
+        14,
+        455108
+      ],
+      "nvjet_sm121_tst_mma_192x104x64_2_32x104x64_tmaAB_bz_TNNN": [
+        82,
+        2440836
+      ],
+      "nvjet_sm121_tst_mma_192x160x64_2_48x80x64_tmaAB_bz_TNNN": [
+        7,
+        2772615
+      ],
+      "nvjet_sm121_tst_mma_256x128x64_2_64x64x64_tmaAB_bz_TNNN": [
+        1,
+        80896
+      ],
+      "nvjet_sm121_tst_mma_32x16x64_16_32x8x64_tmaAB_splitK_TNNN": [
+        60,
+        209184
+      ],
+      "nvjet_sm121_tst_mma_64x128x64_4_64x32x64_tmaAB_bz_TNNN": [
+        47,
+        4891189
+      ],
+      "nvjet_sm121_tst_mma_64x32x64_8_16x32x64_tmaAB_bz_TNNN": [
+        116,
+        1991718
+      ],
+      "nvjet_sm121_tst_mma_64x32x64_8_16x32x64_tmaAB_splitK_TNNN": [
+        122,
+        2738027
+      ],
+      "nvjet_sm121_tst_mma_64x32x64_8_32x16x64_tmaAB_bz_TNNN": [
+        25,
+        1420708
+      ],
+      "nvjet_sm121_tst_mma_64x64x64_6_16x32x64_tmaAB_bz_TNNN": [
+        2,
+        124960
+      ],
+      "nvjet_sm121_tst_mma_64x64x64_6_16x64x64_tmaAB_bz_TNNN": [
+        2,
+        35744
+      ],
+      "nvjet_sm121_tst_mma_64x96x64_4_64x24x64_tmaAB_splitK_TNNN": [
+        1,
+        30624
+      ],
+      "nvjet_sm121_tst_mma_96x128x64_3_96x16x64_tmaAB_bz_TNNN": [
+        41,
+        7926005
+      ],
+      "nvjet_sm121_tst_mma_96x64x64_4_16x64x64_tmaAB_bz_TNNN": [
+        42,
+        808225
+      ],
+      "other_at": [
+        124814,
+        406947770
+      ],
+      "other_cub": [
+        2,
+        4864
+      ],
+      "other_cublas": [
+        2009,
+        3473928
+      ],
+      "other_cutlass": [
+        2131,
+        50015234
+      ],
+      "other_kernel": [
+        817,
+        19850285
+      ],
+      "pick_high": [
+        246,
+        218692
+      ],
+      "pick_low": [
+        246,
+        244288
+      ],
+      "ple_grams": [
+        48,
+        248512
+      ],
+      "ple_project32": [
+        8,
+        59810355
+      ],
+      "ple_residual": [
+        520,
+        2451682
+      ],
+      "project12_k2048_d16": [
+        2,
+        7128113
+      ],
+      "project12_k2048_d8": [
+        33,
+        116861918
+      ],
+      "query_transpose4": [
+        11200,
+        215529822
+      ],
+      "rank_jobs_1024": [
+        280,
+        4224296
+      ],
+      "rank_jobs_512": [
+        40,
+        387456
+      ],
+      "rank_tile": [
+        246,
+        77241593
+      ],
+      "residual_decode": [
+        632,
+        125093207
+      ],
+      "shared_down_d16": [
+        80,
+        1250275
+      ],
+      "shared_down_d4": [
+        120,
+        1558661
+      ],
+      "shared_down_d8": [
+        1400,
+        20035611
+      ],
+      "tiled_down": [
+        320,
+        801275478
+      ],
+      "tiled_up": [
+        320,
+        1474460358
+      ],
+      "value_tiles": [
+        11200,
+        241953749
+      ],
+      "vec_down_4_2": [
+        246,
+        5364878
+      ],
+      "vec_o_8_8": [
+        246,
+        9506811
+      ],
+      "vec_q_8_4": [
+        246,
+        19819950
+      ],
+      "vec_up_4_4": [
+        246,
+        10601561
+      ],
+      "verify16": [
+        240,
+        3107464
+      ],
+      "vocab12_d128": [
+        60,
+        521612485
+      ],
+      "void": [
+        4744,
+        6033907
+      ]
+    },
+    "grid_x": {}
+  },
+  "peak": 75601587200,
+  "reserved": 79979085824,
+  "verified": "029ab0c96e8ac54ac545e1a64a7eb89f9d6fee3d971fd7fda2e66c86e991eaf8"
+}

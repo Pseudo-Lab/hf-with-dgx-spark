@@ -1,0 +1,764 @@
+[
+  {
+    "arm": "native",
+    "case": "bench",
+    "turn": 3,
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "native",
+    "case": "trip",
+    "turn": 3,
+    "document": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        },
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        },
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "native",
+    "case": "stock",
+    "turn": 3,
+    "document": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "six",
+      "failure": "wrong-number"
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "bf16",
+    "case": "bench",
+    "turn": 3,
+    "document": "898808b1a7a59fab93889d124aa754c6cbb7f78ebfbbbacd6520950918b707a3",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 42,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "bf16",
+    "case": "trip",
+    "turn": 3,
+    "document": "f9f1acb7b32f14d2cb3f705176af2d5ff05a0fb68d45fdf0ca491708b37e800e",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        },
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        },
+        {
+          "width": 40,
+          "height": 46,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "bf16",
+    "case": "stock",
+    "turn": 3,
+    "document": "e9bbe62ef97ee7ba6e6c1cd7a1b097d823bf032c37c0659805aa48b990cf149e",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "six",
+      "failure": "wrong-number"
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "w3",
+    "case": "bench",
+    "turn": 3,
+    "document": "3063ca03ff3c32c9658ce495048b71ff30c508c2ce6552cfb0b17fef48ea3a0f",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "reopen",
+      "failure": "base"
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 31,
+          "height": 30,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 30,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 31,
+          "height": 30,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "w3",
+    "case": "trip",
+    "turn": 3,
+    "document": "0a67f00c8bdc3dff66e63fef638143488098bfc1af02149c1bbc9f658dc58353",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 42,
+          "height": 29,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 42,
+          "height": 29,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 42,
+          "height": 29,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "w3",
+    "case": "stock",
+    "turn": 3,
+    "document": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 39,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 39,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 39,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "channel4",
+    "case": "bench",
+    "turn": 3,
+    "document": "7b76ec55a6632a9ddd15a218499ee29777eed1a9d16bcc0d01f104477c10a970",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "channel4",
+    "case": "trip",
+    "turn": 3,
+    "document": "0f9e3fcc50aae4b83799caf194134ea253744c71950c869c49f6aad149938ee4",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "persist",
+      "failure": "row-list"
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "channel4",
+    "case": "stock",
+    "turn": 3,
+    "document": "a8828b098a3ed745376311cc9c18ccc7e45c7b88d9ee92ca658c6f1ce1af2378",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 44,
+          "height": 27,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "initial",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "sparkles",
+    "case": "bench",
+    "turn": 2,
+    "document": "0b3644d8e91c529fb9eaa758abdc73511254949ee05d14cb028d637d0d855887",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 32,
+          "height": 46,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 32,
+          "height": 46,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        },
+        {
+          "width": 32,
+          "height": 46,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 2
+        }
+      ]
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "sparkles",
+    "case": "trip",
+    "turn": 3,
+    "document": "43004ed3321e473d379abd464d5776ca1333dab241a895f589806810caafe211",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 43,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 43,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        },
+        {
+          "width": 43,
+          "height": 26,
+          "fullyVisible": true,
+          "scrollable": false,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "upgrade",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "sparkles",
+    "case": "stock",
+    "turn": 3,
+    "document": "9a66d70fc6d5ac5191b75e8218c7f37793eafda5e4bb07a65806088911e845c4",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "complete",
+      "failure": null
+    },
+    "day": {
+      "stage": "complete",
+      "failure": null
+    },
+    "mobile": {
+      "stage": "complete",
+      "failure": null,
+      "buttons": [
+        {
+          "width": 46,
+          "height": 29,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 1
+        },
+        {
+          "width": 46,
+          "height": 29,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 1
+        },
+        {
+          "width": 46,
+          "height": 29,
+          "fullyVisible": false,
+          "scrollable": true,
+          "lines": 1
+        }
+      ]
+    },
+    "names": {
+      "stage": "initial",
+      "failure": "missing-name"
+    }
+  },
+  {
+    "arm": "hibana",
+    "case": "bench",
+    "turn": 3,
+    "document": "aeaad93179a9847555cdabc09aa689f60ea69c4a015e38b339adaa57c857197a",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "persist",
+      "failure": "control-timeout"
+    },
+    "day": {
+      "stage": "remove",
+      "failure": "control-timeout"
+    },
+    "mobile": {
+      "stage": "mobile-visible",
+      "failure": "delete-buttons",
+      "buttons": null
+    },
+    "names": {
+      "stage": "complete",
+      "failure": null
+    }
+  },
+  {
+    "arm": "hibana",
+    "case": "trip",
+    "turn": 3,
+    "document": "c3bf877a933fa2f4c4b9a3d4c85bc9926ef8a3ab1ac7312fa4c5ad84cdf3106a",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "persist",
+      "failure": "control-timeout"
+    },
+    "day": {
+      "stage": "add-1",
+      "failure": "control-timeout"
+    },
+    "mobile": {
+      "stage": "mobile-fill",
+      "failure": "control-timeout",
+      "buttons": null
+    },
+    "names": {
+      "stage": "initial",
+      "failure": "control-timeout"
+    }
+  },
+  {
+    "arm": "hibana",
+    "case": "stock",
+    "turn": 3,
+    "document": "9cf6357150bb987ae3924773337600c98714757c2e1f5963c13a544f7a7c41a6",
+    "chrome": "159.0.8154.58",
+    "persist": {
+      "stage": "persist",
+      "failure": "row-list"
+    },
+    "day": {
+      "stage": "six",
+      "failure": "row-list"
+    },
+    "mobile": {
+      "stage": "mobile-fill",
+      "failure": "row-list",
+      "buttons": null
+    },
+    "names": {
+      "stage": "initial",
+      "failure": "missing-name"
+    }
+  }
+]

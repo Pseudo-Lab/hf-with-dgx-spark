@@ -1,0 +1,253 @@
+{
+  "reference": {
+    "all": {
+      "strict": 252,
+      "numeric": 253,
+      "wrong": 1,
+      "unparsed": 2
+    },
+    "strata": [
+      {
+        "strict": 62,
+        "numeric": 63,
+        "wrong": 1,
+        "unparsed": 0
+      },
+      {
+        "strict": 64,
+        "numeric": 64,
+        "wrong": 0,
+        "unparsed": 0
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 0,
+        "unparsed": 1
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 0,
+        "unparsed": 1
+      }
+    ],
+    "tokens": 928,
+    "logits": 230440960,
+    "strict_errors": [
+      27,
+      74,
+      156,
+      196
+    ],
+    "wrong": [
+      196
+    ],
+    "strict": {
+      "wins": 0,
+      "losses": 0,
+      "difference_pp": 0.0,
+      "p_two_sided": 1.0
+    },
+    "numeric": {
+      "wins": 0,
+      "losses": 0,
+      "difference_pp": 0.0,
+      "p_two_sided": 1.0
+    },
+    "first_changed": 0,
+    "changed": 0,
+    "same_logits": 256,
+    "same_cache": 256
+  },
+  "lossless-plus": {
+    "all": {
+      "strict": 252,
+      "numeric": 253,
+      "wrong": 1,
+      "unparsed": 2
+    },
+    "strata": [
+      {
+        "strict": 62,
+        "numeric": 63,
+        "wrong": 1,
+        "unparsed": 0
+      },
+      {
+        "strict": 64,
+        "numeric": 64,
+        "wrong": 0,
+        "unparsed": 0
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 0,
+        "unparsed": 1
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 0,
+        "unparsed": 1
+      }
+    ],
+    "tokens": 928,
+    "logits": 230440960,
+    "strict_errors": [
+      27,
+      74,
+      156,
+      196
+    ],
+    "wrong": [
+      196
+    ],
+    "strict": {
+      "wins": 0,
+      "losses": 0,
+      "difference_pp": 0.0,
+      "p_two_sided": 1.0
+    },
+    "numeric": {
+      "wins": 0,
+      "losses": 0,
+      "difference_pp": 0.0,
+      "p_two_sided": 1.0
+    },
+    "first_changed": 0,
+    "changed": 0,
+    "same_logits": 256,
+    "same_cache": 256
+  },
+  "channel4": {
+    "all": {
+      "strict": 249,
+      "numeric": 253,
+      "wrong": 2,
+      "unparsed": 1
+    },
+    "strata": [
+      {
+        "strict": 62,
+        "numeric": 64,
+        "wrong": 0,
+        "unparsed": 0
+      },
+      {
+        "strict": 64,
+        "numeric": 64,
+        "wrong": 0,
+        "unparsed": 0
+      },
+      {
+        "strict": 60,
+        "numeric": 62,
+        "wrong": 1,
+        "unparsed": 1
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 1,
+        "unparsed": 0
+      }
+    ],
+    "tokens": 946,
+    "logits": 234910720,
+    "strict_errors": [
+      6,
+      27,
+      74,
+      156,
+      196,
+      198,
+      250
+    ],
+    "wrong": [
+      6,
+      27
+    ],
+    "strict": {
+      "wins": 0,
+      "losses": 3,
+      "difference_pp": -1.171875,
+      "p_two_sided": 0.25
+    },
+    "numeric": {
+      "wins": 1,
+      "losses": 1,
+      "difference_pp": 0.0,
+      "p_two_sided": 1.0
+    },
+    "first_changed": 4,
+    "changed": 6,
+    "same_logits": 0,
+    "same_cache": 0
+  },
+  "ring-mid": {
+    "all": {
+      "strict": 251,
+      "numeric": 251,
+      "wrong": 3,
+      "unparsed": 2
+    },
+    "strata": [
+      {
+        "strict": 62,
+        "numeric": 62,
+        "wrong": 1,
+        "unparsed": 1
+      },
+      {
+        "strict": 64,
+        "numeric": 64,
+        "wrong": 0,
+        "unparsed": 0
+      },
+      {
+        "strict": 62,
+        "numeric": 62,
+        "wrong": 1,
+        "unparsed": 1
+      },
+      {
+        "strict": 63,
+        "numeric": 63,
+        "wrong": 1,
+        "unparsed": 0
+      }
+    ],
+    "tokens": 928,
+    "logits": 230440960,
+    "strict_errors": [
+      27,
+      74,
+      156,
+      196,
+      250
+    ],
+    "wrong": [
+      27,
+      74,
+      156
+    ],
+    "strict": {
+      "wins": 0,
+      "losses": 1,
+      "difference_pp": -0.390625,
+      "p_two_sided": 1.0
+    },
+    "numeric": {
+      "wins": 0,
+      "losses": 2,
+      "difference_pp": -0.78125,
+      "p_two_sided": 0.5
+    },
+    "first_changed": 5,
+    "changed": 5,
+    "same_logits": 0,
+    "same_cache": 0
+  }
+}

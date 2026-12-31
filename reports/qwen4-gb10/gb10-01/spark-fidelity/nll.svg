@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="975" viewBox="0 0 1170 975" role="img" aria-labelledby="t d">
+<title id="t">같은 공개 문서에서 BF16 원본 대비 토큰 예측의 차이</title>
+<desc id="d">왼쪽은 짧은 문서 46개, 오른쪽은 긴 코드 한 개다. 원본과의 NLL 차이가 낮을수록 실제 다음 토큰에 높은 확률을 줬다. 로컬과 공개 서버를 분리했다.</desc>
+<rect width="1170" height="975" fill="#fbfcfd"/>
+<g font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif">
+<text x="31" y="38" font-size="16" font-weight="700" fill="#016e60" text-anchor="start">Qwen4-35B-A3B    /    DGX Spark    /    SparkModelBench</text>
+<text x="31" y="83" font-size="31" font-weight="700" fill="#142d43" text-anchor="start">다음 토큰을 예측할 때 원본과 얼마나 달라졌나</text>
+<text x="31" y="118" font-size="16" font-weight="400" fill="#455f72" text-anchor="start">원본과의 평균 음의 로그 확률 차이 × 1,000    ·    낮을수록 정답에 부여한 확률이 높음    ·    숫자 열은 실제 NLL</text>
+<text x="31" y="166" font-size="16" font-weight="700" fill="#016e60" text-anchor="start">로컬 모델</text>
+<text x="321" y="155" font-size="16" font-weight="700" fill="#142d43" text-anchor="start">짧은 문서 46개  ·  24,205토큰</text>
+<text x="704" y="185" font-size="14" font-weight="600" fill="#455f72" text-anchor="end">NLL</text>
+<text x="336.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">0</text>
+<text x="383.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">5</text>
+<text x="431.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">10</text>
+<text x="478.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">15</text>
+<text x="526.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">20</text>
+<text x="573.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">25</text>
+<text x="748" y="155" font-size="16" font-weight="700" fill="#142d43" text-anchor="start">긴 코드 1개  ·  31,466토큰</text>
+<text x="1134" y="185" font-size="14" font-weight="600" fill="#455f72" text-anchor="end">NLL</text>
+<text x="763.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">0</text>
+<text x="810.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">5</text>
+<text x="858.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">10</text>
+<text x="905.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">15</text>
+<text x="953.0" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">20</text>
+<text x="1000.5" y="185" font-size="14" font-weight="500" fill="#455f72" text-anchor="middle">25</text>
+<rect x="24" y="195" width="1122" height="140" fill="#e5f3f0"/>
+<text x="31" y="367" font-size="16" font-weight="700" fill="#315d99" text-anchor="start">공개 서버 15개</text>
+<text x="193" y="367" font-size="14" font-weight="400" fill="#455f72" text-anchor="start">짧은 문서의 NLL이 낮은 순서</text>
+<rect x="24" y="382" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="448" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="514" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="580" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="646" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="712" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="778" width="1122" height="33" fill="#edf3f9"/>
+<rect x="24" y="844" width="1122" height="33" fill="#edf3f9"/>
+<line x1="336.0" x2="336.0" y1="195" y2="335" stroke="#788e9f" stroke-width="1" stroke-linecap="round"/>
+<line x1="336.0" x2="336.0" y1="382" y2="877" stroke="#788e9f" stroke-width="1" stroke-linecap="round"/>
+<line x1="383.5" x2="383.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="383.5" x2="383.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="431.0" x2="431.0" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="431.0" x2="431.0" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="478.5" x2="478.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="478.5" x2="478.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="526.0" x2="526.0" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="526.0" x2="526.0" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="573.5" x2="573.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="573.5" x2="573.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="763.0" x2="763.0" y1="195" y2="335" stroke="#788e9f" stroke-width="1" stroke-linecap="round"/>
+<line x1="763.0" x2="763.0" y1="382" y2="877" stroke="#788e9f" stroke-width="1" stroke-linecap="round"/>
+<line x1="810.5" x2="810.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="810.5" x2="810.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="858.0" x2="858.0" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="858.0" x2="858.0" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="905.5" x2="905.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="905.5" x2="905.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="953.0" x2="953.0" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="953.0" x2="953.0" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="1000.5" x2="1000.5" y1="195" y2="335" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<line x1="1000.5" x2="1000.5" y1="382" y2="877" stroke="#d5e1eb" stroke-width="1" stroke-linecap="round"/>
+<text x="31" y="218" font-size="14" font-weight="600" fill="#142d43" text-anchor="start">BF16 원본 · 무손실 Rust</text>
+<line x1="336.0" x2="336.0" y1="213" y2="213" stroke="#016e60" stroke-width="2" stroke-linecap="round"/>
+<line x1="336.0" x2="336.0" y1="208" y2="218" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="336.0" x2="336.0" y1="208" y2="218" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="336.0" cy="213" r="5" fill="#016e60"/>
+<text x="704" y="218" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">1.314143</text>
+<circle cx="763.0" cy="213" r="5" fill="#016e60"/>
+<text x="1134" y="218" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">0.608262</text>
+<text x="31" y="253" font-size="14" font-weight="600" fill="#142d43" text-anchor="start">Channel4</text>
+<line x1="412.21" x2="505.56" y1="248" y2="248" stroke="#016e60" stroke-width="2" stroke-linecap="round"/>
+<line x1="412.21" x2="412.21" y1="243" y2="253" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="505.56" x2="505.56" y1="243" y2="253" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="459.27" cy="248" r="5" fill="#016e60"/>
+<text x="704" y="253" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">1.327119</text>
+<circle cx="849.82" cy="248" r="5" fill="#016e60"/>
+<text x="1134" y="253" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">0.617401</text>
+<text x="31" y="288" font-size="14" font-weight="600" fill="#142d43" text-anchor="start">순환형 W3</text>
+<line x1="466.64" x2="591.15" y1="283" y2="283" stroke="#016e60" stroke-width="2" stroke-linecap="round"/>
+<line x1="466.64" x2="466.64" y1="278" y2="288" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="591.15" x2="591.15" y1="278" y2="288" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="526.47" cy="283" r="5" fill="#016e60"/>
+<text x="704" y="288" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">1.334192</text>
+<circle cx="851.98" cy="283" r="5" fill="#016e60"/>
+<text x="1134" y="288" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">0.617628</text>
+<text x="31" y="323" font-size="14" font-weight="600" fill="#142d43" text-anchor="start">P4</text>
+<line x1="426.86" x2="521.39" y1="318" y2="318" stroke="#016e60" stroke-width="2" stroke-linecap="round"/>
+<line x1="426.86" x2="426.86" y1="313" y2="323" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="521.39" x2="521.39" y1="313" y2="323" stroke="#016e60" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="472.92" cy="318" r="5" fill="#016e60"/>
+<text x="704" y="323" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">1.328556</text>
+<circle cx="858.9" cy="318" r="5" fill="#016e60"/>
+<text x="1134" y="323" font-size="15" font-weight="700" fill="#016e60" text-anchor="end">0.618357</text>
+<text x="31" y="404" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">kindlingai-tessera-v080-bit350</text>
+<circle cx="336.08" cy="399" r="5" fill="#315d99"/>
+<text x="704" y="404" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.314151</text>
+<circle cx="760.31" cy="399" r="5" fill="#315d99"/>
+<text x="1134" y="404" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.607979</text>
+<text x="31" y="437" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">runtimenotes-vllm-dflash</text>
+<circle cx="358.79" cy="432" r="5" fill="#315d99"/>
+<text x="704" y="437" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.316542</text>
+<circle cx="757.59" cy="432" r="5" fill="#315d99"/>
+<text x="1134" y="437" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.607693</text>
+<text x="31" y="470" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">runtimenotes-vllm-mtp</text>
+<circle cx="358.79" cy="465" r="5" fill="#315d99"/>
+<text x="704" y="470" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.316542</text>
+<circle cx="760.02" cy="465" r="5" fill="#315d99"/>
+<text x="1134" y="470" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.607948</text>
+<text x="31" y="503" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">sparkqwen-strict-093</text>
+<circle cx="360.23" cy="498" r="5" fill="#315d99"/>
+<text x="704" y="503" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.316693</text>
+<circle cx="752.37" cy="498" r="5" fill="#315d99"/>
+<text x="1134" y="503" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.607143</text>
+<text x="31" y="536" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">theapathy-flux-v133</text>
+<circle cx="392.24" cy="531" r="5" fill="#315d99"/>
+<text x="704" y="536" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.320063</text>
+<circle cx="879.62" cy="531" r="5" fill="#315d99"/>
+<text x="1134" y="536" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.620538</text>
+<text x="31" y="569" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">diffbot-vllm</text>
+<circle cx="411.69" cy="564" r="5" fill="#315d99"/>
+<text x="704" y="569" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.322110</text>
+<circle cx="783.04" cy="564" r="5" fill="#315d99"/>
+<text x="1134" y="569" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.610372</text>
+<text x="31" y="602" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">swift-getaway</text>
+<circle cx="418.55" cy="597" r="5" fill="#315d99"/>
+<text x="704" y="602" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.322832</text>
+<circle cx="854.21" cy="597" r="5" fill="#315d99"/>
+<text x="1134" y="602" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.617863</text>
+<text x="31" y="635" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">atlas-pr483-maplepaladin73</text>
+<circle cx="423.67" cy="630" r="5" fill="#315d99"/>
+<text x="704" y="635" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.323371</text>
+<circle cx="815.32" cy="630" r="5" fill="#315d99"/>
+<text x="1134" y="635" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.613769</text>
+<text x="31" y="668" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">sparkqwen-spark-093</text>
+<circle cx="427.77" cy="663" r="5" fill="#315d99"/>
+<text x="704" y="668" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.323803</text>
+<circle cx="843.19" cy="663" r="5" fill="#315d99"/>
+<text x="1134" y="668" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.616703</text>
+<text x="31" y="701" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">aldrise-v81</text>
+<circle cx="437.53" cy="696" r="5" fill="#315d99"/>
+<text x="704" y="701" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.324830</text>
+<circle cx="879.25" cy="696" r="5" fill="#315d99"/>
+<text x="1134" y="701" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.620499</text>
+<text x="31" y="734" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">lex4-v3-mma21</text>
+<circle cx="452.53" cy="729" r="5" fill="#315d99"/>
+<text x="704" y="734" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.326409</text>
+<circle cx="840.23" cy="729" r="5" fill="#315d99"/>
+<text x="1134" y="734" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.616392</text>
+<text x="31" y="767" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">rad-v077</text>
+<circle cx="475.14" cy="762" r="5" fill="#315d99"/>
+<text x="704" y="767" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.328789</text>
+<circle cx="841.36" cy="762" r="5" fill="#315d99"/>
+<text x="1134" y="767" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.616511</text>
+<text x="31" y="800" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">tortoise-v0119</text>
+<circle cx="476.57" cy="795" r="5" fill="#315d99"/>
+<text x="704" y="800" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.328940</text>
+<circle cx="853.78" cy="795" r="5" fill="#315d99"/>
+<text x="1134" y="800" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.617818</text>
+<text x="31" y="833" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">brane-cuda-v7</text>
+<circle cx="477.86" cy="828" r="5" fill="#315d99"/>
+<text x="704" y="833" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.329075</text>
+<circle cx="829.53" cy="828" r="5" fill="#315d99"/>
+<text x="1134" y="833" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.615265</text>
+<text x="31" y="866" font-size="14" font-weight="500" fill="#142d43" text-anchor="start">nosia-v3</text>
+<circle cx="515.23" cy="861" r="5" fill="#315d99"/>
+<text x="704" y="866" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">1.333009</text>
+<circle cx="946.76" cy="861" r="5" fill="#315d99"/>
+<text x="1134" y="866" font-size="15" font-weight="500" fill="#315d99" text-anchor="end">0.627605</text>
+<text x="31" y="916" font-size="15" font-weight="400" fill="#455f72" text-anchor="start">선은 짧은 문서에서 로컬 모델과 원본의 차이에 대한 95% 문서 재표집 구간이다. 긴 코드와 외부 수치에는 구간을 추정하지 않았다.</text>
+<text x="31" y="945" font-size="15" font-weight="400" fill="#455f72" text-anchor="start">외부 서버의 점수는 제출자가 보고한 값이다. 생성과 채점에 다른 가중치를 사용한 경우도 있어 답변 품질 순위로 해석할 수 없다.</text>
+</g></svg>

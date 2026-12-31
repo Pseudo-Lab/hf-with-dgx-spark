@@ -1,0 +1,388 @@
+{
+  "rustc": "rustc 1.102.0-nightly (995a63205 2026-12-14)",
+  "ptxas": "Cuda compilation tools, release 13.0, V13.0.88",
+  "fatbinary": "Cuda compilation tools, release 13.0, V13.0.88",
+  "routes": "da32d84af5163d2f49ddc574893df0a3db32aaf25a7bb2f0eb788aa900ae84c9",
+  "targets": {
+    "9.0": "2d5df58f1d66a9a5922016cc14ac7c83aee24a9922cc2e1b63a9f77cc7aef999",
+    "9.0+PTX": "51f1af7de306ef9831aad1fb3846d26b32cd5a8f83fd5c305c3ca498d743bbbd",
+    "9.0a": "a30d96dc0c38f983095c1fa7360bc2aed69773fe0c86107c9e93b2bc48513b0d",
+    "9.0a+PTX": "9449ab29e8ed4196ff00ede2e6bd0bbed5bac1be89ce32c00c15ff068822d4d6",
+    "10.0": "910b874f9dea69570515f13e7d6a5bc8b8f1d4f43dca92f7d0b6126e15fc8e06",
+    "10.0+PTX": "1f54c1197eaa2102fe267f547dc7fa4755a60116e14efbcab63893ebb3c3b710",
+    "10.0a": "bbfbecb34d33d624c079ba1a834a2b520cf3191c371b2f40206fbcc4b7bd1ea6",
+    "10.0a+PTX": "ea19c9a93e576ec34a02dade18e2f5a0ecf1be2e7ff31477361dce69e116eb20",
+    "10.0f": "3068fe1e8e8a3965f6cd30e9fc2afe42416917c1a9f209ae171816354c341324",
+    "10.0f+PTX": "fb332cb4420a02ee8554ee9f416d75dbf3b14ea6bbe2fe7fc51c7a73f6346b5a",
+    "12.0": "3602da0dc0651617b034babe06c0373acb27d9942fa87004dbe477a728b582a3",
+    "12.0+PTX": "92302b874e1d7b823275f29a5c0d08bc87296e27339ee6872925c2c3f07837ba",
+    "12.0a": "81ef02a2c0345af6225e703f993cef49b153502c28c94fa333d1783984c5efce",
+    "12.0a+PTX": "f559ee52d2f460157917907f03aea7870227f6b7885bec9af222231a99f5b95d",
+    "12.0f": "0fabc3b1e6df6bbb2aabf8b0e4adca1944a324bdda75775963f1193d9c899be7",
+    "12.0f+PTX": "c213a946677d5c439f8e5e5aa27aa71357ccbac8a0ff6a4e0ea030687f136110",
+    "12.1": "750a1ea938d3ec9241960afd4bea7b0a921d21e0b19b3a7de85c9497d283fc74",
+    "12.1+PTX": "21b1c846139d2d616ddf0743b5bff1f5e27f141d05b28486a69218ee2183d1ba",
+    "12.1a": "b3a7ef1463ca9ae391fabca0013c03083dfefec053241bdb785052c0b794a1b5",
+    "12.1a+PTX": "1d57bda11d89205ca3f9eb5afaff8c047f56349fce8db8c2282305dde3f0e565",
+    "12.1f": "280cf2d6e2efc7415fd9a0e4b8b88e5fce606a4a0cfd328e052a5ae49913d38a",
+    "12.1f+PTX": "d9dfc014c1ecd7e8c9f28420fc8d35b1172208b3ef1c985a62071411a7a25dc5"
+  },
+  "head": "1ec68c8f0f9a9922ec9e9a8b65932f5d85c0a439",
+  "probe": "8d709691fb7ed7efb391e0607fc4ccde539f39c4e863b4da981a5f48b097fe9b",
+  "patch": "00d568ad2d37d4291873309e73f7d32e43efd5cd688271e978e4d5357da6c574",
+  "hf_commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+  "hf_archs": "62ab296bf7857e2f7756581758dc850f59b1319a8ad73e312ef09e0f8b9f5794",
+  "torch": "2.14.1+cu130",
+  "kernels": "0.19.1",
+  "driver": 13000,
+  "device": "NVIDIA GB10",
+  "results": {
+    "9.0": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "90"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "9.0+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "90"
+        ],
+        "ptx": [
+          "90"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "9.0a": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "90a"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "9.0a+PTX": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "90a"
+        ],
+        "ptx": [
+          "90a"
+        ]
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "10.0": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "100"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "10.0+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "100"
+        ],
+        "ptx": [
+          "100"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "10.0a": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "100a"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "10.0a+PTX": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "100a"
+        ],
+        "ptx": [
+          "100a"
+        ]
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "10.0f": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "100"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "10.0f+PTX": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "100"
+        ],
+        "ptx": [
+          "100f"
+        ]
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "12.0": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "120"
+        ],
+        "ptx": []
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.0+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "120"
+        ],
+        "ptx": [
+          "120"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.0a": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "120a"
+        ],
+        "ptx": []
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "12.0a+PTX": {
+      "status": 209,
+      "outputs": [],
+      "images": {
+        "elf": [
+          "120a"
+        ],
+        "ptx": [
+          "120a"
+        ]
+      },
+      "runtime": false,
+      "preflight": false
+    },
+    "12.0f": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "120"
+        ],
+        "ptx": []
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.0f+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "120"
+        ],
+        "ptx": [
+          "120f"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121"
+        ],
+        "ptx": []
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121"
+        ],
+        "ptx": [
+          "121"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1a": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121a"
+        ],
+        "ptx": []
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1a+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121a"
+        ],
+        "ptx": [
+          "121a"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1f": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121"
+        ],
+        "ptx": []
+      },
+      "runtime": true,
+      "preflight": true
+    },
+    "12.1f+PTX": {
+      "status": 0,
+      "outputs": [
+        "3b3873434f8672350c075b8e94e54243feee0d6fa645f07cf4f60a7251abf46a",
+        "7d07c9bfcf70e1ec0fbe7f01baf19f62d0e754d2b5b851675868143213a30a43",
+        "68a55f3b34328b6e1d02c20a8d1d4207118fc68ddbe93e24a01ce322d2a6cdc2",
+        "0027881a38ba8865ea469297a9b3ded6b012635a0c2254c4cfa8e25cde787c34"
+      ],
+      "images": {
+        "elf": [
+          "121"
+        ],
+        "ptx": [
+          "121f"
+        ]
+      },
+      "runtime": true,
+      "preflight": true
+    }
+  },
+  "verified": "6f3867f47ec5879d2181e7b23f429733e5dfcfc1128fcb6a19b20dbcb1aea463"
+}

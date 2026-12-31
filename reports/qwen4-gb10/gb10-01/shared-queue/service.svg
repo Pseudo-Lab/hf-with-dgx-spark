@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="608" viewBox="0 0 1120 608" role="img" aria-labelledby="title desc">
+<title id="title">GB10의 50슬롯 처리량과 순서별 범위</title>
+<desc id="desc">같은 450문항에서 토큰 수를 초로, 정답 수를 분으로 나눴다. 두 숫자의 범위는 정순과 역순이며 신뢰 구간이 아니다. W3와 P4는 이전 설정의 합산값도 표시한다.</desc>
+<rect width="1120" height="608" fill="#fff"/><g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<text x="32" y="43" text-anchor="start" font-size="27" font-weight="700" fill="#102c3b">GB10 한 대에서 처리한 토큰과 정답</text>
+<text x="33" y="76" text-anchor="start" font-size="17" font-weight="400" fill="#486576">Qwen4-35B-A3B  ·  50슬롯  ·  450문항 × 2회  ·  32행 투영과 INT8 잔차 혼합</text>
+<path d="M32.00 98 L1088.00 98" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="34" y="133" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">모델</text>
+<text x="190" y="133" text-anchor="end" font-size="18" font-weight="700" fill="#102c3b">정답</text>
+<text x="34" y="210" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">W3</text>
+<text x="190" y="210" text-anchor="end" font-size="18" font-weight="400" fill="#102c3b">310</text>
+<text x="34" y="271" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">P4</text>
+<text x="190" y="271" text-anchor="end" font-size="18" font-weight="400" fill="#102c3b">301</text>
+<text x="34" y="332" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">Spread4</text>
+<text x="190" y="332" text-anchor="end" font-size="18" font-weight="400" fill="#102c3b">305</text>
+<text x="34" y="393" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">Blend4</text>
+<text x="190" y="393" text-anchor="end" font-size="18" font-weight="400" fill="#102c3b">300</text>
+<text x="34" y="454" text-anchor="start" font-size="18" font-weight="700" fill="#102c3b">Channel4</text>
+<text x="190" y="454" text-anchor="end" font-size="18" font-weight="400" fill="#102c3b">313</text>
+<text x="250" y="133" text-anchor="start" font-size="18" font-weight="700" fill="#0067b0">토큰/초</text>
+<text x="250.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">200</text>
+<path d="M250.00 174 L250.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="312.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">210</text>
+<path d="M312.00 174 L312.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="374.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">220</text>
+<path d="M374.00 174 L374.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="436.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">230</text>
+<path d="M436.00 174 L436.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="498.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">240</text>
+<path d="M498.00 174 L498.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="560.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">250</text>
+<path d="M560.00 174 L560.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<path d="M250.00 204 L560.00 204" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="349.09" cy="204" r="6" stroke="#90602b" stroke-width="2.8" fill="white"/>
+<path d="M501.41 204 L520.96 204" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M501.41 196 L501.41 212" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M520.96 196 L520.96 212" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="511.12" cy="204" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<text x="640" y="210" text-anchor="end" font-size="18" font-weight="700" fill="#0067b0">242.12</text>
+<path d="M250.00 265 L560.00 265" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="306.81" cy="265" r="6" stroke="#90602b" stroke-width="2.8" fill="white"/>
+<path d="M424.04 265 L449.08 265" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M424.04 257 L424.04 273" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M449.08 257 L449.08 273" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="436.45" cy="265" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<text x="640" y="271" text-anchor="end" font-size="18" font-weight="700" fill="#0067b0">230.07</text>
+<path d="M250.00 326 L560.00 326" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M408.13 326 L443.49 326" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M408.13 318 L408.13 334" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M443.49 318 L443.49 334" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="425.59" cy="326" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<text x="640" y="332" text-anchor="end" font-size="18" font-weight="700" fill="#0067b0">228.32</text>
+<path d="M250.00 387 L560.00 387" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M446.05 387 L475.59 387" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M446.05 379 L446.05 395" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M475.59 379 L475.59 395" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="460.67" cy="387" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<text x="640" y="393" text-anchor="end" font-size="18" font-weight="700" fill="#0067b0">233.98</text>
+<path d="M250.00 448 L560.00 448" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M409.38 448 L450.51 448" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M409.38 440 L409.38 456" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M450.51 440 L450.51 456" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="429.65" cy="448" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<text x="640" y="454" text-anchor="end" font-size="18" font-weight="700" fill="#0067b0">228.98</text>
+<text x="699" y="133" text-anchor="start" font-size="18" font-weight="700" fill="#007768">정답/분</text>
+<text x="699.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">125</text>
+<path d="M699.00 174 L699.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="761.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">132</text>
+<path d="M761.00 174 L761.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="823.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">139</text>
+<path d="M823.00 174 L823.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="885.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">146</text>
+<path d="M885.00 174 L885.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="947.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">153</text>
+<path d="M947.00 174 L947.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="1009.0" y="163" text-anchor="middle" font-size="14" font-weight="400" fill="#486576">160</text>
+<path d="M1009.00 174 L1009.00 470" stroke="#eef4f6" stroke-width="1" fill="none" stroke-linecap="round"/>
+<path d="M699.00 204 L1009.00 204" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="787.80" cy="204" r="6" stroke="#90602b" stroke-width="2.8" fill="white"/>
+<path d="M923.83 204 L941.29 204" stroke="#007768" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M923.83 196 L923.83 212" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M941.29 196 L941.29 212" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="932.50" cy="204" r="6" stroke="#007768" stroke-width="2.8" fill="#007768"/>
+<text x="1089" y="210" text-anchor="end" font-size="18" font-weight="700" fill="#007768">151.36</text>
+<path d="M699.00 265 L1009.00 265" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="747.16" cy="265" r="6" stroke="#90602b" stroke-width="2.8" fill="white"/>
+<path d="M851.60 265 L873.91 265" stroke="#007768" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M851.60 257 L851.60 273" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M873.91 257 L873.91 273" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="862.66" cy="265" r="6" stroke="#007768" stroke-width="2.8" fill="#007768"/>
+<text x="1089" y="271" text-anchor="end" font-size="18" font-weight="700" fill="#007768">143.48</text>
+<path d="M699.00 326 L1009.00 326" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M906.74 326 L940.00 326" stroke="#007768" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M906.74 318 L906.74 334" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M940.00 318 L940.00 334" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="923.16" cy="326" r="6" stroke="#007768" stroke-width="2.8" fill="#007768"/>
+<text x="1089" y="332" text-anchor="end" font-size="18" font-weight="700" fill="#007768">150.31</text>
+<path d="M699.00 387 L1009.00 387" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M845.79 387 L871.59 387" stroke="#007768" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M845.79 379 L845.79 395" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M871.59 379 L871.59 395" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="858.55" cy="387" r="6" stroke="#007768" stroke-width="2.8" fill="#007768"/>
+<text x="1089" y="393" text-anchor="end" font-size="18" font-weight="700" fill="#007768">143.01</text>
+<path d="M699.00 448 L1009.00 448" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M932.17 448 L971.56 448" stroke="#007768" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M932.17 440 L932.17 456" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M971.56 440 L971.56 456" stroke="#007768" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="951.58" cy="448" r="6" stroke="#007768" stroke-width="2.8" fill="#007768"/>
+<text x="1089" y="454" text-anchor="end" font-size="18" font-weight="700" fill="#007768">153.52</text>
+<path d="M32.00 490 L1088.00 490" stroke="#eef4f6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="44.00" cy="521" r="6" stroke="#90602b" stroke-width="2.8" fill="white"/>
+<text x="62" y="527" text-anchor="start" font-size="16" font-weight="400" fill="#486576">W3·P4의 이전 16행 설정</text>
+<path d="M324.00 521 L370.00 521" stroke="#0067b0" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="347.00" cy="521" r="6" stroke="#0067b0" stroke-width="2.8" fill="#0067b0"/>
+<path d="M324.00 514 L324.00 528" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M370.00 514 L370.00 528" stroke="#0067b0" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="387" y="527" text-anchor="start" font-size="16" font-weight="400" fill="#486576">정순과 역순의 범위 · 채운 점은 두 회차의 합산 처리량</text>
+<text x="33" y="568" text-anchor="start" font-size="16" font-weight="400" fill="#486576">프리필과 슬롯 이동을 포함한다. 답변 길이가 달라 초당 토큰과 분당 정답의 순위가 다를 수 있다.</text>
+</g></svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="622" viewBox="0 0 1100 622" role="img" aria-labelledby="title desc">
+<title id="title">Qwen 4의 32토큰 생성 시간 단축률</title>
+<desc id="desc">GB10 한 대에서 원본 대비 각 경로의 단축률을 같은 순회 안에서 비교했다. 점은 중앙값, 가로선은 16쌍의 사분위 범위다.</desc>
+<rect width="1100" height="622" fill="#f8fafc" rx="18"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif" fill="#182a41">
+<text x="34" y="48" font-size="27" font-weight="700">32토큰 생성 시간 단축률</text>
+<text x="34" y="80" font-size="16" fill="#526478">Qwen4-35B-A3B  ·  NVIDIA GB10  ·  PyTorch 원본 대비  ·  각 16쌍</text>
+<rect x="22" y="437" width="1056" height="63" rx="8" fill="#e6f0f9"/>
+<path d="M240.0 137 V565" stroke="#8393a3"/>
+<text x="240.0" y="122" font-size="15" text-anchor="middle" fill="#506279">0%</text>
+<path d="M308.8 137 V565" stroke="#d4dfeb"/>
+<text x="308.8" y="122" font-size="15" text-anchor="middle" fill="#506279">5%</text>
+<path d="M377.5 137 V565" stroke="#d4dfeb"/>
+<text x="377.5" y="122" font-size="15" text-anchor="middle" fill="#506279">10%</text>
+<path d="M446.2 137 V565" stroke="#d4dfeb"/>
+<text x="446.2" y="122" font-size="15" text-anchor="middle" fill="#506279">15%</text>
+<path d="M515.0 137 V565" stroke="#d4dfeb"/>
+<text x="515.0" y="122" font-size="15" text-anchor="middle" fill="#506279">20%</text>
+<path d="M583.8 137 V565" stroke="#d4dfeb"/>
+<text x="583.8" y="122" font-size="15" text-anchor="middle" fill="#506279">25%</text>
+<path d="M652.5 137 V565" stroke="#d4dfeb"/>
+<text x="652.5" y="122" font-size="15" text-anchor="middle" fill="#506279">30%</text>
+<path d="M721.2 137 V565" stroke="#d4dfeb"/>
+<text x="721.2" y="122" font-size="15" text-anchor="middle" fill="#506279">35%</text>
+<path d="M790.0 137 V565" stroke="#d4dfeb"/>
+<text x="790.0" y="122" font-size="15" text-anchor="middle" fill="#506279">40%</text>
+<text x="920" y="122" fill="#175fa7" font-weight="700" font-size="17" text-anchor="end">49토큰 입력</text>
+<text x="1031" y="122" fill="#a04712" font-weight="700" font-size="17" text-anchor="end">847토큰 입력</text>
+<text x="36" y="166" font-size="18" font-weight="600">RMSNormGated</text>
+<g fill="#175fa7">
+<title>RMSNormGated · 49토큰 입력 · 중앙값 1.07% · 사분위 범위 0.63~1.44%</title>
+<path d="M248.62 151 H259.84" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="254.66" cy="151" r="5"/>
+<text x="920" y="166" text-anchor="end" font-size="19" font-weight="700">1.07%</text>
+</g>
+<g fill="#a04712">
+<title>RMSNormGated · 847토큰 입력 · 중앙값 1.30% · 사분위 범위 0.69~2.07%</title>
+<path d="M249.50 167 H268.49" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="257.83" cy="167" r="5"/>
+<text x="1031" y="166" text-anchor="end" font-size="19" font-weight="700">1.30%</text>
+</g>
+<text x="36" y="228" font-size="18" font-weight="600">정규화 + 선형 어텐션</text>
+<g fill="#175fa7">
+<title>정규화 + 선형 어텐션 · 49토큰 입력 · 중앙값 6.89% · 사분위 범위 6.68~7.21%</title>
+<path d="M331.89 213 H339.10" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="334.71" cy="213" r="5"/>
+<text x="920" y="228" text-anchor="end" font-size="19" font-weight="700">6.89%</text>
+</g>
+<g fill="#a04712">
+<title>정규화 + 선형 어텐션 · 847토큰 입력 · 중앙값 8.85% · 사분위 범위 8.01~9.12%</title>
+<path d="M350.14 229 H365.39" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="361.62" cy="229" r="5"/>
+<text x="1031" y="228" text-anchor="end" font-size="19" font-weight="700">8.85%</text>
+</g>
+<text x="36" y="290" font-size="18" font-weight="600">정규화 + 희소 어텐션</text>
+<g fill="#175fa7">
+<title>정규화 + 희소 어텐션 · 49토큰 입력 · 중앙값 5.26% · 사분위 범위 5.04~5.48%</title>
+<path d="M309.26 275 H315.31" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="312.35" cy="275" r="5"/>
+<text x="920" y="290" text-anchor="end" font-size="19" font-weight="700">5.26%</text>
+</g>
+<g fill="#a04712">
+<title>정규화 + 희소 어텐션 · 847토큰 입력 · 중앙값 6.01% · 사분위 범위 5.38~6.91%</title>
+<path d="M313.94 291 H335.03" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="322.58" cy="291" r="5"/>
+<text x="1031" y="290" text-anchor="end" font-size="19" font-weight="700">6.01%</text>
+</g>
+<text x="36" y="352" font-size="18" font-weight="600">정규화 + 두 어텐션</text>
+<g fill="#175fa7">
+<title>정규화 + 두 어텐션 · 49토큰 입력 · 중앙값 11.05% · 사분위 범위 10.70~11.52%</title>
+<path d="M387.12 337 H398.36" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="391.92" cy="337" r="5"/>
+<text x="920" y="352" text-anchor="end" font-size="19" font-weight="700">11.05%</text>
+</g>
+<g fill="#a04712">
+<title>정규화 + 두 어텐션 · 847토큰 입력 · 중앙값 12.70% · 사분위 범위 12.28~13.92%</title>
+<path d="M408.88 353 H431.43" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="414.69" cy="353" r="5"/>
+<text x="1031" y="352" text-anchor="end" font-size="19" font-weight="700">12.70%</text>
+</g>
+<text x="36" y="414" font-size="18" font-weight="600">잔차와 게이트 추가</text>
+<g fill="#175fa7">
+<title>잔차와 게이트 추가 · 49토큰 입력 · 중앙값 15.43% · 사분위 범위 15.28~15.69%</title>
+<path d="M450.06 399 H455.70" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="452.11" cy="399" r="5"/>
+<text x="920" y="414" text-anchor="end" font-size="19" font-weight="700">15.43%</text>
+</g>
+<g fill="#a04712">
+<title>잔차와 게이트 추가 · 847토큰 입력 · 중앙값 19.79% · 사분위 범위 19.41~20.09%</title>
+<path d="M506.83 415 H516.23" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="512.17" cy="415" r="5"/>
+<text x="1031" y="414" text-anchor="end" font-size="19" font-weight="700">19.79%</text>
+</g>
+<text x="36" y="476" font-size="18" font-weight="600">전문가 연산 추가</text>
+<g fill="#175fa7">
+<title>전문가 연산 추가 · 49토큰 입력 · 중앙값 34.53% · 사분위 범위 34.23~34.87%</title>
+<path d="M710.72 461 H719.46" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="714.82" cy="461" r="5"/>
+<text x="920" y="476" text-anchor="end" font-size="19" font-weight="700">34.53%</text>
+</g>
+<g fill="#a04712">
+<title>전문가 연산 추가 · 847토큰 입력 · 중앙값 34.45% · 사분위 범위 34.15~35.05%</title>
+<path d="M709.51 477 H721.92" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="713.74" cy="477" r="5"/>
+<text x="1031" y="476" text-anchor="end" font-size="19" font-weight="700">34.45%</text>
+</g>
+<text x="36" y="538" font-size="18" font-weight="600">CUDA 그래프 추가</text>
+<g fill="#175fa7">
+<title>CUDA 그래프 추가 · 49토큰 입력 · 중앙값 37.39% · 사분위 범위 37.07~37.53%</title>
+<path d="M749.78 523 H756.01" stroke="#175fa7" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="754.07" cy="523" r="5"/>
+<text x="920" y="538" text-anchor="end" font-size="19" font-weight="700">37.39%</text>
+</g>
+<g fill="#a04712">
+<title>CUDA 그래프 추가 · 847토큰 입력 · 중앙값 36.58% · 사분위 범위 36.29~36.77%</title>
+<path d="M738.97 539 H745.56" stroke="#a04712" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+<circle cx="743.02" cy="539" r="5"/>
+<text x="1031" y="538" text-anchor="end" font-size="19" font-weight="700">36.58%</text>
+</g>
+<text x="36" y="600" font-size="15" fill="#526478">점은 중앙값, 선은 25~75 백분위 구간입니다. 모델 로딩, 초기 컴파일, CUDA 그래프 준비 시간은 제외했습니다.</text>
+</g>
+</svg>

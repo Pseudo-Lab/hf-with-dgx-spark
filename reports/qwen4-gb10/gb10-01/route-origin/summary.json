@@ -1,0 +1,93 @@
+{
+  "100000": {
+    "downstream_events": [
+      20,
+      38,
+      39
+    ],
+    "first_qsa_rows": [
+      30592,
+      30592,
+      30592,
+      30592,
+      30592,
+      30592,
+      30592,
+      30592,
+      30592,
+      3840
+    ],
+    "layer": 9,
+    "modes": [
+      {
+        "edited": [
+          33,
+          6,
+          16
+        ],
+        "expert": 122,
+        "original": [
+          32,
+          6,
+          12
+        ],
+        "slot": 6
+      }
+    ],
+    "output_delta": [
+      1890,
+      2,
+      2
+    ],
+    "schedule_rows": 32,
+    "share": 0.90875,
+    "verified_labels_only": true
+  },
+  "5000": {
+    "downstream_events": [
+      8,
+      9,
+      13,
+      14,
+      22,
+      34
+    ],
+    "first_qsa_rows": [
+      30592,
+      16768,
+      4096,
+      256,
+      256,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "layer": 6,
+    "modes": [
+      {
+        "edited": [
+          81,
+          20,
+          24
+        ],
+        "expert": 176,
+        "original": [
+          75,
+          20,
+          22
+        ],
+        "slot": 5
+      }
+    ],
+    "output_delta": [
+      16756,
+      9,
+      136
+    ],
+    "schedule_rows": 75,
+    "share": 0.16916666666666666,
+    "verified_labels_only": true
+  }
+}

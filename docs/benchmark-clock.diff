@@ -1,0 +1,176 @@
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -65,4 +65,10 @@
+ [Writing Benchmark Scripts](#writing-benchmark-scripts)).
+
++Use `--no-reference-timing` when the reference is slow or cannot run in a CUDA
++graph. The runner still checks the result against `verify_<workload>()` once, if
++present. It skips reference capture, warmup and timing. The reference times
++and speedups in saved records are `null`. Kernel measurements and comparisons
++against a saved baseline remain available.
++
+ Pass `--show-stats` to also show the mean, standard deviation, min, max, IQR and
+ outlier count of each workload, a 95% confidence interval for the mean, and the
+@@ -331,5 +337,5 @@
+   (`torch.allclose(..., atol=1e-2)`) and show a speedup vs the reference
+   computation (reference median / kernel median), timed with the same loop as
+-  the kernel
++  the kernel unless you pass `--no-reference-timing`
+ - Store `self.params`, if set, as the workload's `params`
+
+--- a/kernels/src/kernels/_internals/cli/__init__.py
++++ b/kernels/src/kernels/_internals/cli/__init__.py
+@@ -152,4 +152,10 @@
+     benchmark_parser.add_argument("--warmup", type=int, default=10)
+     benchmark_parser.add_argument(
++        "--no-reference-timing",
++        action="store_false",
++        dest="time_reference",
++        help="Verify the kernel as usual but omit reference timings and speedups",
++    )
++    benchmark_parser.add_argument(
+         "--show-stats",
+         action="store_true",
+@@ -322,4 +328,5 @@
+         iterations=args.iterations,
+         warmup=args.warmup,
++        time_reference=args.time_reference,
+         output=args.output,
+         print_json=args.json,
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -444,4 +444,5 @@
+     is_local: bool,
+     revision: str,
++    time_reference: bool = True,
+ ) -> tuple[dict[str, TimingResults], str]:
+     results = {}
+@@ -521,9 +522,10 @@
+
+         # The kernel and its reference are timed the same way, so that the speedup compares like with like.
+-        timed_fn, ref_fn, calls = benchmark_fn, verify_fn, 1
++        reference = verify_fn if time_reference else None
++        timed_fn, ref_fn, calls = benchmark_fn, reference, 1
+         if use_cuda_graph:
+             try:
+                 timed_fn = _capture_cuda_graph(benchmark_fn, GRAPH_CALLS)
+-                ref_fn = _capture_cuda_graph(verify_fn, GRAPH_CALLS) if verify_fn is not None else None
++                ref_fn = _capture_cuda_graph(reference, GRAPH_CALLS) if reference is not None else None
+                 calls = GRAPH_CALLS
+             except Exception as e:
+@@ -532,5 +534,5 @@
+                     file=sys.stderr,
+                 )
+-                timed_fn, ref_fn = benchmark_fn, verify_fn
++                timed_fn, ref_fn = benchmark_fn, reference
+
+         ref_times_ms = _time_fn(ref_fn, iterations, warmup, calls) if ref_fn is not None else None
+@@ -676,4 +678,5 @@
+     is_local: bool,
+     revision: str,
++    time_reference: bool = True,
+ ) -> tuple[dict[str, TimingResults], str]:
+     print(f"Running {script_path.name}...", file=sys.stderr)
+@@ -697,4 +700,5 @@
+         results, kernel_sha = run_benchmark_class(
+             cls,
++            time_reference=time_reference,
+             iterations=iterations,
+             warmup=warmup,
+@@ -722,4 +726,5 @@
+     push_to_hub: str | None = None,
+     public: bool = False,
++    time_reference: bool = True,
+ ) -> BenchmarkResult:
+     if MISSING_DEPS:
+@@ -804,4 +809,5 @@
+             results, kernel_sha = run_benchmark_script(
+                 script_path,
++                time_reference=time_reference,
+                 iterations=iterations,
+                 warmup=warmup,
+--- a/kernels/src/kernels/_internals/cli/benchmark_jobs.py
++++ b/kernels/src/kernels/_internals/cli/benchmark_jobs.py
+@@ -63,4 +63,6 @@
+     if args.show_stats:
+         command.append("--show-stats")
++    if not args.time_reference:
++        command.append("--no-reference-timing")
+
+     api = _get_hf_api()
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -213,4 +213,59 @@
+
+
++def test_skip_reference_timing_keeps_verification(fake_kernel_repo, tmp_path, monkeypatch):
++    import sys
++
++    from kernels._internals.cli import benchmark_results, main
++
++    script = fake_kernel_repo / "benchmarks" / "benchmark_relu.py"
++    script.write_text(
++        FAKE_BENCHMARK_SCRIPT.replace(
++            "return torch.relu(self.x)",
++            "assert not hasattr(self, 'checked')\n        self.checked = True\n        return torch.relu(self.x)",
++        )
++    )
++    output = tmp_path / "results.jsonl"
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        ["kernels", "benchmark", str(fake_kernel_repo), "--no-reference-timing", "--output", str(output)],
++    )
++    main()
++    small, unverified = benchmark_results.read_records(output)
++    assert small["verified"] is True
++    assert len(small["wall_samples_ms"]) == small["iterations"]
++    assert small["ref_wall_samples_ms"] is None
++    assert small["wall_speedup"] is None
++    assert unverified["verified"] is None
++
++
++def test_skip_reference_timing_still_fails_on_mismatch(fake_kernel_repo, capsys):
++    script = fake_kernel_repo / "benchmarks" / "benchmark_relu.py"
++    script.write_text(FAKE_BENCHMARK_SCRIPT.replace("return torch.relu(self.x)", "return torch.relu(self.x) + 10"))
++    with pytest.raises(SystemExit) as exc:
++        benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, time_reference=False)
++    assert exc.value.code == 1
++    assert "Verification failed" in capsys.readouterr().err
++
++
++@pytest.mark.cuda_only
++def test_cuda_graph_without_reference_timing(fake_kernel_repo, monkeypatch):
++    monkeypatch.setattr(benchmark, "_backend", lambda: CUDA(version=Version(torch.version.cuda)))
++    _enable_cuda_graph(fake_kernel_repo)
++    script = fake_kernel_repo / "benchmarks" / "benchmark_relu.py"
++    script.write_text(
++        script.read_text().replace("return torch.relu(self.x)", "return torch.relu(self.x).cpu().cuda()")
++    )
++    result = benchmark.run_benchmark(
++        str(fake_kernel_repo), branch=None, version=None, iterations=2, warmup=0, time_reference=False
++    )
++    small = result.timing_results["ReluBenchmark.small"]
++    assert small.timing_mode == "cuda_graph"
++    assert small.verified is True
++    assert small.ref_device is None and small.ref_wall is None
++    assert small.wall_speedup is None and small.device_speedup is None
++    assert len(small.device.samples_ms) == 2
++
++
+ def test_run_benchmark_local(fake_kernel_repo):
+     result = benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=5, warmup=1)
+--- a/kernels/tests/test_cli_benchmark_jobs.py
++++ b/kernels/tests/test_cli_benchmark_jobs.py
+@@ -47,4 +47,5 @@
+         "--json",
+         "--show-stats",
++        "--no-reference-timing",
+     )
+
+@@ -61,4 +62,5 @@
+             "--json",
+             "--show-stats",
++            "--no-reference-timing",
+         ]
+         assert "secrets" not in call.kwargs

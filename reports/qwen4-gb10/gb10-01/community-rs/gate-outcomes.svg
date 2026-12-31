@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="562" viewBox="0 0 1160 562" role="img" aria-labelledby="title desc">
+<title id="title">게이트 변경과 Qwen 4의 문항별 정오 변화</title>
+<desc id="desc">전용 게이트는 450개 토큰열을 모두 유지했다. 일반 조합은 218개가 일치하고 16개를 새로 맞히고 17개를 놓쳤다.</desc>
+<g font-family="DejaVu Sans, Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<rect x="0.000" y="0" width="1160.000" height="562" fill="#FCFEFF"/>
+<rect x="0.000" y="0" width="9.000" height="562" fill="#3154A1"/>
+<text x="34" y="46" font-size="29" fill="#123149" text-anchor="start" font-weight="700">게이트를 바꾼 뒤 답과 점수가 어떻게 달라졌나</text>
+<text x="35" y="80" font-size="18" fill="#44647B" text-anchor="start" font-weight="400">Qwen4-35B-A3B  ·  GB10 한 대  ·  같은 문항을 원본 Transformers와 대조</text>
+<rect x="35.000" y="106" width="17.000" height="17" fill="#90AABD"/>
+<text x="61" y="121" font-size="17" fill="#123149" text-anchor="start" font-weight="400">토큰열 일치</text>
+<rect x="244.000" y="106" width="17.000" height="17" fill="#3154A1"/>
+<text x="270" y="121" font-size="17" fill="#123149" text-anchor="start" font-weight="400">토큰열 변경, 정오 유지</text>
+<rect x="584.000" y="106" width="17.000" height="17" fill="#087462"/>
+<text x="610" y="121" font-size="17" fill="#123149" text-anchor="start" font-weight="400">오답 → 정답</text>
+<rect x="810.000" y="106" width="17.000" height="17" fill="#AD472E"/>
+<text x="836" y="121" font-size="17" fill="#123149" text-anchor="start" font-weight="400">정답 → 오답</text>
+<rect x="25.000" y="145" width="1110.000" height="46" fill="#E4EEF6"/>
+<text x="36" y="175" font-size="17" fill="#123149" text-anchor="start" font-weight="700">게이트와 문항</text>
+<text x="252" y="175" font-size="17" fill="#123149" text-anchor="start" font-weight="700">문항별 비중</text>
+<text x="664" y="175" font-size="17" fill="#123149" text-anchor="middle" font-weight="700">일치</text>
+<text x="764" y="175" font-size="17" fill="#123149" text-anchor="middle" font-weight="700">유지</text>
+<text x="852" y="175" font-size="17" fill="#087462" text-anchor="middle" font-weight="700">맞힘</text>
+<text x="936" y="175" font-size="17" fill="#AD472E" text-anchor="middle" font-weight="700">놓침</text>
+<text x="1055" y="175" font-size="17" fill="#123149" text-anchor="middle" font-weight="700">정답 수</text>
+<text x="36" y="227" font-size="18" fill="#123149" text-anchor="start" font-weight="700">전용 게이트 전체</text>
+<rect x="252.000" y="207" width="348.000" height="23" fill="#90AABD"/>
+<text x="664" y="227" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">450</text>
+<text x="764" y="227" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">0</text>
+<text x="852" y="227" font-size="19" fill="#087462" text-anchor="middle" font-weight="700">0</text>
+<text x="936" y="227" font-size="19" fill="#AD472E" text-anchor="middle" font-weight="700">0</text>
+<text x="1055" y="227" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">306 / 450</text>
+<rect x="25.000" y="248" width="1110.000" height="48" fill="#EEF5FA"/>
+<text x="36" y="280" font-size="18" fill="#123149" text-anchor="start" font-weight="700">일반 조합 전체</text>
+<rect x="252.000" y="260" width="168.587" height="23" fill="#90AABD"/>
+<text x="664" y="280" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">218</text>
+<rect x="420.587" y="260" width="153.893" height="23" fill="#3154A1"/>
+<text x="764" y="280" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">199</text>
+<rect x="574.480" y="260" width="12.373" height="23" fill="#087462"/>
+<text x="852" y="280" font-size="19" fill="#087462" text-anchor="middle" font-weight="700">16</text>
+<rect x="586.853" y="260" width="13.147" height="23" fill="#AD472E"/>
+<text x="936" y="280" font-size="19" fill="#AD472E" text-anchor="middle" font-weight="700">17</text>
+<text x="1055" y="280" font-size="19" fill="#123149" text-anchor="middle" font-weight="700">305 / 450</text>
+<rect x="25.000" y="307" width="1110.000" height="2" fill="#CBDCE9"/>
+<text x="54" y="350" font-size="18" fill="#123149" text-anchor="start" font-weight="400">한국어 객관식</text>
+<rect x="252.000" y="330" width="242.208" height="23" fill="#90AABD"/>
+<text x="664" y="350" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">174</text>
+<rect x="494.208" y="330" width="75.168" height="23" fill="#3154A1"/>
+<text x="764" y="350" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">54</text>
+<rect x="569.376" y="330" width="13.920" height="23" fill="#087462"/>
+<text x="852" y="350" font-size="19" fill="#087462" text-anchor="middle" font-weight="400">10</text>
+<rect x="583.296" y="330" width="16.704" height="23" fill="#AD472E"/>
+<text x="936" y="350" font-size="19" fill="#AD472E" text-anchor="middle" font-weight="400">12</text>
+<text x="1055" y="350" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">132 / 250</text>
+<text x="54" y="403" font-size="18" fill="#123149" text-anchor="start" font-weight="400">한국어 수학</text>
+<rect x="252.000" y="383" width="38.280" height="23" fill="#90AABD"/>
+<text x="664" y="403" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">11</text>
+<rect x="290.280" y="383" width="288.840" height="23" fill="#3154A1"/>
+<text x="764" y="403" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">83</text>
+<rect x="579.120" y="383" width="13.920" height="23" fill="#087462"/>
+<text x="852" y="403" font-size="19" fill="#087462" text-anchor="middle" font-weight="400">4</text>
+<rect x="593.040" y="383" width="6.960" height="23" fill="#AD472E"/>
+<text x="936" y="403" font-size="19" fill="#AD472E" text-anchor="middle" font-weight="400">2</text>
+<text x="1055" y="403" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">77 / 100</text>
+<text x="54" y="456" font-size="18" fill="#123149" text-anchor="start" font-weight="400">영어 수학</text>
+<rect x="252.000" y="436" width="114.840" height="23" fill="#90AABD"/>
+<text x="664" y="456" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">33</text>
+<rect x="366.840" y="436" width="215.760" height="23" fill="#3154A1"/>
+<text x="764" y="456" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">62</text>
+<rect x="582.600" y="436" width="6.960" height="23" fill="#087462"/>
+<text x="852" y="456" font-size="19" fill="#087462" text-anchor="middle" font-weight="400">2</text>
+<rect x="589.560" y="436" width="10.440" height="23" fill="#AD472E"/>
+<text x="936" y="456" font-size="19" fill="#AD472E" text-anchor="middle" font-weight="400">3</text>
+<text x="1055" y="456" font-size="19" fill="#123149" text-anchor="middle" font-weight="400">96 / 100</text>
+<text x="35" y="511" font-size="18" fill="#123149" text-anchor="start" font-weight="700">일반 조합의 정답률 차이 -0.22%p   ·   짝지은 95% 구간 -2.67 ~ +2.22%p</text>
+<text x="35" y="541" font-size="16" fill="#44647B" text-anchor="start" font-weight="400">아래 세 행은 일반 조합의 과제별 내역이다. 같은 문제의 한글과 영문은 한 쌍으로 재표집했다.</text>
+</g></svg>

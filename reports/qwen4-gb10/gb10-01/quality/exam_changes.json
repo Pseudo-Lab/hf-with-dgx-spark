@@ -1,0 +1,3015 @@
+[
+  {
+    "subject": "Computer-Science",
+    "row": 250,
+    "runs": {
+      "baseline": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          18.25,
+          14.5,
+          11.8125,
+          19.125
+        ]
+      },
+      "repeat": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          18.25,
+          14.5,
+          11.8125,
+          19.125
+        ]
+      },
+      "triton": {
+        "token": "A",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          18.25,
+          16.125,
+          11.6875,
+          17.25
+        ]
+      },
+      "mean_only": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          17.75,
+          16.5,
+          12.125,
+          19.125
+        ]
+      },
+      "norm_only": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          17.75,
+          16.5,
+          12.125,
+          19.125
+        ]
+      },
+      "gate_only": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          17.5,
+          15.75,
+          11.25,
+          20.0
+        ]
+      },
+      "fixed_routers": {
+        "token": "D",
+        "correct": true,
+        "choice": "D",
+        "scores": [
+          18.625,
+          14.6875,
+          11.9375,
+          19.25
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 121920,
+        "elements": 15605760,
+        "mean_rows": 4771,
+        "inv_rows": 1132,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5941706,
+        "weighted_elements": 1,
+        "norm_only_elements": 1,
+        "gate_only_elements": 4,
+        "output_elements": 5
+      },
+      "by_layer": {
+        "9": 1,
+        "12": 2,
+        "21": 1,
+        "36": 1
+      },
+      "first": {
+        "layer": 9,
+        "step": 1,
+        "token_in_call": 78,
+        "head": 15,
+        "channel": 27,
+        "x": 0.013916015625,
+        "weight": 1.0234375,
+        "mean": [
+          2.037721969827544e-06,
+          2.037721515080193e-06
+        ],
+        "inv": [
+          573.7543334960938,
+          573.75439453125
+        ],
+        "weighted": [
+          8.125,
+          8.1875
+        ],
+        "sigmoid": [
+          0.01640303246676922,
+          0.016403036192059517
+        ],
+        "output": [
+          0.1328125,
+          0.134765625
+        ]
+      },
+      "max_abs": 0.001953125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1078
+      },
+      "total": {
+        "prefill": 5080
+      },
+      "by_layer": {
+        "10": 2,
+        "11": 4,
+        "12": 6,
+        "13": 7,
+        "14": 3,
+        "15": 11,
+        "16": 15,
+        "17": 21,
+        "18": 11,
+        "19": 20,
+        "20": 32,
+        "21": 28,
+        "22": 21,
+        "23": 42,
+        "24": 44,
+        "25": 48,
+        "26": 32,
+        "27": 60,
+        "28": 59,
+        "29": 51,
+        "30": 57,
+        "31": 63,
+        "32": 57,
+        "33": 69,
+        "34": 56,
+        "35": 54,
+        "36": 69,
+        "37": 58,
+        "38": 42,
+        "39": 36
+      }
+    }
+  },
+  {
+    "subject": "Education",
+    "row": 20,
+    "runs": {
+      "baseline": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.0,
+          21.0,
+          20.125,
+          17.125
+        ]
+      },
+      "repeat": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.0,
+          21.0,
+          20.125,
+          17.125
+        ]
+      },
+      "triton": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.5,
+          19.75,
+          20.125,
+          17.625
+        ]
+      },
+      "mean_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.75,
+          20.625,
+          21.0,
+          17.25
+        ]
+      },
+      "norm_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.75,
+          20.625,
+          21.0,
+          17.25
+        ]
+      },
+      "gate_only": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.25,
+          21.125,
+          20.375,
+          17.0
+        ]
+      },
+      "fixed_routers": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          16.75,
+          20.75,
+          20.125,
+          16.875
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 84480,
+        "elements": 10813440,
+        "mean_rows": 3227,
+        "inv_rows": 759,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 4116998,
+        "weighted_elements": 2,
+        "norm_only_elements": 2,
+        "gate_only_elements": 2,
+        "output_elements": 4
+      },
+      "by_layer": {
+        "6": 2,
+        "14": 1,
+        "24": 1
+      },
+      "first": {
+        "layer": 6,
+        "step": 1,
+        "token_in_call": 81,
+        "head": 16,
+        "channel": 92,
+        "x": -0.000244140625,
+        "weight": 0.9765625,
+        "mean": [
+          4.696025825978722e-06,
+          4.696026280726073e-06
+        ],
+        "inv": [
+          419.0,
+          418.9999694824219
+        ],
+        "weighted": [
+          -0.10009765625,
+          -0.099609375
+        ],
+        "sigmoid": [
+          0.20434190332889557,
+          0.20434190332889557
+        ],
+        "output": [
+          -0.0205078125,
+          -0.0203857421875
+        ]
+      },
+      "max_abs": 0.001953125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 581
+      },
+      "total": {
+        "prefill": 3520
+      },
+      "by_layer": {
+        "9": 1,
+        "12": 3,
+        "13": 2,
+        "14": 1,
+        "15": 2,
+        "16": 4,
+        "17": 8,
+        "18": 4,
+        "19": 9,
+        "20": 7,
+        "21": 12,
+        "22": 11,
+        "23": 17,
+        "24": 15,
+        "25": 16,
+        "26": 17,
+        "27": 36,
+        "28": 29,
+        "29": 34,
+        "30": 27,
+        "31": 35,
+        "32": 32,
+        "33": 38,
+        "34": 45,
+        "35": 40,
+        "36": 40,
+        "37": 37,
+        "38": 35,
+        "39": 24
+      }
+    }
+  },
+  {
+    "subject": "Education",
+    "row": 23,
+    "runs": {
+      "baseline": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      "repeat": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      "triton": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          22.25,
+          22.75,
+          22.25,
+          20.5
+        ]
+      },
+      "mean_only": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          22.25,
+          22.75,
+          22.25,
+          20.5
+        ]
+      },
+      "norm_only": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          22.25,
+          22.75,
+          22.25,
+          20.5
+        ]
+      },
+      "gate_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      },
+      "fixed_routers": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          21.5,
+          22.125,
+          23.125,
+          21.0
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 145920,
+        "elements": 18677760,
+        "mean_rows": 5572,
+        "inv_rows": 1400,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 7117381,
+        "weighted_elements": 1,
+        "norm_only_elements": 1,
+        "gate_only_elements": 0,
+        "output_elements": 1
+      },
+      "by_layer": {
+        "22": 1
+      },
+      "first": {
+        "layer": 22,
+        "step": 1,
+        "token_in_call": 148,
+        "head": 28,
+        "channel": 17,
+        "x": -0.000896453857421875,
+        "weight": 1.0859375,
+        "mean": [
+          7.077011559886159e-06,
+          7.077012469380861e-06
+        ],
+        "inv": [
+          351.86383056640625,
+          351.8638000488281
+        ],
+        "weighted": [
+          -0.34375,
+          -0.341796875
+        ],
+        "sigmoid": [
+          0.18594719469547272,
+          0.18594719469547272
+        ],
+        "output": [
+          -0.06396484375,
+          -0.0634765625
+        ]
+      },
+      "max_abs": 0.00048828125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 41
+      },
+      "total": {
+        "prefill": 6080
+      },
+      "by_layer": {
+        "25": 1,
+        "26": 1,
+        "27": 2,
+        "28": 2,
+        "29": 2,
+        "30": 1,
+        "31": 3,
+        "32": 1,
+        "33": 3,
+        "34": 2,
+        "36": 6,
+        "37": 9,
+        "38": 4,
+        "39": 4
+      }
+    }
+  },
+  {
+    "subject": "Education",
+    "row": 88,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          20.375,
+          19.125,
+          17.875,
+          15.5
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          20.375,
+          19.125,
+          17.875,
+          15.5
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          16.875,
+          17.125,
+          15.9375,
+          16.25
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          18.75,
+          17.625,
+          16.0,
+          15.5625
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          18.75,
+          17.625,
+          16.0,
+          15.5625
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          17.5,
+          17.125,
+          16.25,
+          14.9375
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          20.125,
+          18.625,
+          17.25,
+          15.375
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 150720,
+        "elements": 19292160,
+        "mean_rows": 5827,
+        "inv_rows": 1463,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 7354240,
+        "weighted_elements": 1,
+        "norm_only_elements": 1,
+        "gate_only_elements": 3,
+        "output_elements": 4
+      },
+      "by_layer": {
+        "1": 1,
+        "9": 1,
+        "14": 1,
+        "26": 1
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 116,
+        "head": 3,
+        "channel": 61,
+        "x": -0.000247955322265625,
+        "weight": 1.0,
+        "mean": [
+          2.003803047045949e-06,
+          2.0038028196722735e-06
+        ],
+        "inv": [
+          576.984619140625,
+          576.9846801757812
+        ],
+        "weighted": [
+          -0.142578125,
+          -0.1435546875
+        ],
+        "sigmoid": [
+          0.03622005507349968,
+          0.036220062524080276
+        ],
+        "output": [
+          -0.005157470703125,
+          -0.00518798828125
+        ]
+      },
+      "max_abs": 0.00048828125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1765
+      },
+      "total": {
+        "prefill": 6280
+      },
+      "by_layer": {
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 4,
+        "7": 5,
+        "8": 6,
+        "9": 10,
+        "10": 17,
+        "11": 20,
+        "12": 23,
+        "13": 29,
+        "14": 15,
+        "15": 22,
+        "16": 31,
+        "17": 30,
+        "18": 29,
+        "19": 38,
+        "20": 47,
+        "21": 56,
+        "22": 47,
+        "23": 66,
+        "24": 60,
+        "25": 77,
+        "26": 53,
+        "27": 76,
+        "28": 68,
+        "29": 81,
+        "30": 90,
+        "31": 89,
+        "32": 88,
+        "33": 88,
+        "34": 90,
+        "35": 93,
+        "36": 93,
+        "37": 91,
+        "38": 70,
+        "39": 60
+      }
+    }
+  },
+  {
+    "subject": "korean-history",
+    "row": 33,
+    "runs": {
+      "baseline": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "repeat": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          15.8125,
+          15.75,
+          18.25,
+          18.125
+        ]
+      },
+      "mean_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "norm_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          15.9375,
+          15.25,
+          17.625,
+          17.75
+        ]
+      },
+      "fixed_routers": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.3125,
+          18.75,
+          18.125
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 170880,
+        "elements": 21872640,
+        "mean_rows": 6654,
+        "inv_rows": 1611,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 8228105,
+        "weighted_elements": 0,
+        "norm_only_elements": 0,
+        "gate_only_elements": 3,
+        "output_elements": 3
+      },
+      "by_layer": {
+        "12": 1,
+        "17": 1,
+        "24": 1
+      },
+      "first": {
+        "layer": 12,
+        "step": 1,
+        "token_in_call": 29,
+        "head": 13,
+        "channel": 98,
+        "x": -0.0002918243408203125,
+        "weight": 1.03125,
+        "mean": [
+          6.965975671846536e-07,
+          6.965975671846536e-07
+        ],
+        "inv": [
+          767.733642578125,
+          767.733642578125
+        ],
+        "weighted": [
+          -0.23046875,
+          -0.23046875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          -0.11376953125,
+          -0.11328125
+        ]
+      },
+      "max_abs": 0.001953125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1396
+      },
+      "total": {
+        "prefill": 7120
+      },
+      "by_layer": {
+        "13": 1,
+        "14": 3,
+        "15": 5,
+        "16": 13,
+        "17": 22,
+        "18": 23,
+        "19": 29,
+        "20": 36,
+        "21": 34,
+        "22": 36,
+        "23": 51,
+        "24": 48,
+        "25": 54,
+        "26": 51,
+        "27": 65,
+        "28": 67,
+        "29": 67,
+        "30": 65,
+        "31": 86,
+        "32": 75,
+        "33": 87,
+        "34": 81,
+        "35": 94,
+        "36": 99,
+        "37": 59,
+        "38": 78,
+        "39": 67
+      }
+    }
+  },
+  {
+    "subject": "korean-history",
+    "row": 47,
+    "runs": {
+      "baseline": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "repeat": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          15.8125,
+          15.75,
+          18.25,
+          18.125
+        ]
+      },
+      "mean_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "norm_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.25,
+          18.875,
+          18.25
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          15.9375,
+          15.25,
+          17.625,
+          17.75
+        ]
+      },
+      "fixed_routers": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          15.3125,
+          18.75,
+          18.125
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 170880,
+        "elements": 21872640,
+        "mean_rows": 6654,
+        "inv_rows": 1611,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 8228105,
+        "weighted_elements": 0,
+        "norm_only_elements": 0,
+        "gate_only_elements": 3,
+        "output_elements": 3
+      },
+      "by_layer": {
+        "12": 1,
+        "17": 1,
+        "24": 1
+      },
+      "first": {
+        "layer": 12,
+        "step": 1,
+        "token_in_call": 29,
+        "head": 13,
+        "channel": 98,
+        "x": -0.0002918243408203125,
+        "weight": 1.03125,
+        "mean": [
+          6.965975671846536e-07,
+          6.965975671846536e-07
+        ],
+        "inv": [
+          767.733642578125,
+          767.733642578125
+        ],
+        "weighted": [
+          -0.23046875,
+          -0.23046875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          -0.11376953125,
+          -0.11328125
+        ]
+      },
+      "max_abs": 0.001953125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1396
+      },
+      "total": {
+        "prefill": 7120
+      },
+      "by_layer": {
+        "13": 1,
+        "14": 3,
+        "15": 5,
+        "16": 13,
+        "17": 22,
+        "18": 23,
+        "19": 29,
+        "20": 36,
+        "21": 34,
+        "22": 36,
+        "23": 51,
+        "24": 48,
+        "25": 54,
+        "26": 51,
+        "27": 65,
+        "28": 67,
+        "29": 67,
+        "30": 65,
+        "31": 86,
+        "32": 75,
+        "33": 87,
+        "34": 81,
+        "35": 94,
+        "36": 99,
+        "37": 59,
+        "38": 78,
+        "39": 67
+      }
+    }
+  },
+  {
+    "subject": "korean-history",
+    "row": 49,
+    "runs": {
+      "baseline": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.75,
+          16.875,
+          18.5,
+          18.5
+        ]
+      },
+      "repeat": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.75,
+          16.875,
+          18.5,
+          18.5
+        ]
+      },
+      "triton": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          15.0,
+          15.75,
+          16.75,
+          17.25
+        ]
+      },
+      "mean_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.375,
+          16.625,
+          18.375,
+          18.375
+        ]
+      },
+      "norm_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.375,
+          16.625,
+          18.375,
+          18.375
+        ]
+      },
+      "gate_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          16.25,
+          14.6875,
+          17.75,
+          17.625
+        ]
+      },
+      "fixed_routers": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          17.625,
+          16.875,
+          18.5,
+          18.375
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 288960,
+        "elements": 36986880,
+        "mean_rows": 10778,
+        "inv_rows": 2756,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 14143741,
+        "weighted_elements": 12,
+        "norm_only_elements": 12,
+        "gate_only_elements": 7,
+        "output_elements": 19
+      },
+      "by_layer": {
+        "4": 1,
+        "5": 2,
+        "10": 2,
+        "12": 2,
+        "13": 2,
+        "14": 3,
+        "18": 1,
+        "20": 1,
+        "25": 1,
+        "33": 3,
+        "34": 1
+      },
+      "first": {
+        "layer": 4,
+        "step": 1,
+        "token_in_call": 92,
+        "head": 5,
+        "channel": 112,
+        "x": -2.0265579223632812e-05,
+        "weight": 0.99609375,
+        "mean": [
+          9.601229749023332e-07,
+          9.601229749023332e-07
+        ],
+        "inv": [
+          714.2633056640625,
+          714.2633056640625
+        ],
+        "weighted": [
+          -0.014404296875,
+          -0.014404296875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          -0.007110595703125,
+          -0.007080078125
+        ]
+      },
+      "max_abs": 0.0078125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 4001
+      },
+      "total": {
+        "prefill": 12040
+      },
+      "by_layer": {
+        "5": 1,
+        "6": 5,
+        "7": 17,
+        "8": 18,
+        "9": 31,
+        "10": 40,
+        "11": 51,
+        "12": 56,
+        "13": 82,
+        "14": 32,
+        "15": 71,
+        "16": 104,
+        "17": 121,
+        "18": 73,
+        "19": 101,
+        "20": 123,
+        "21": 156,
+        "22": 118,
+        "23": 152,
+        "24": 146,
+        "25": 126,
+        "26": 126,
+        "27": 173,
+        "28": 155,
+        "29": 172,
+        "30": 189,
+        "31": 172,
+        "32": 166,
+        "33": 190,
+        "34": 186,
+        "35": 182,
+        "36": 203,
+        "37": 170,
+        "38": 157,
+        "39": 136
+      }
+    }
+  },
+  {
+    "subject": "korean-history",
+    "row": 59,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          21.25,
+          20.75,
+          16.375,
+          15.4375
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          21.25,
+          20.75,
+          16.375,
+          15.4375
+        ]
+      },
+      "triton": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          22.25,
+          22.625,
+          17.25,
+          16.375
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          20.625,
+          20.0,
+          15.5,
+          15.5625
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          20.625,
+          20.0,
+          15.5,
+          15.5625
+        ]
+      },
+      "gate_only": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          20.25,
+          22.375,
+          16.75,
+          15.5625
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          21.25,
+          20.625,
+          16.125,
+          15.25
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 257280,
+        "elements": 32931840,
+        "mean_rows": 9814,
+        "inv_rows": 2493,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 12518314,
+        "weighted_elements": 6,
+        "norm_only_elements": 5,
+        "gate_only_elements": 5,
+        "output_elements": 10
+      },
+      "by_layer": {
+        "1": 1,
+        "9": 3,
+        "25": 1,
+        "34": 1,
+        "36": 2,
+        "37": 1,
+        "38": 1
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 69,
+        "head": 31,
+        "channel": 47,
+        "x": 3.600120544433594e-05,
+        "weight": 1.015625,
+        "mean": [
+          6.173049200697278e-07,
+          6.173049200697278e-07
+        ],
+        "inv": [
+          786.3285522460938,
+          786.3285522460938
+        ],
+        "weighted": [
+          0.02880859375,
+          0.02880859375
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          0.01422119140625,
+          0.01416015625
+        ]
+      },
+      "max_abs": 0.00390625
+    },
+    "routers": {
+      "changed": {
+        "prefill": 3721
+      },
+      "total": {
+        "prefill": 10720
+      },
+      "by_layer": {
+        "2": 2,
+        "3": 6,
+        "4": 9,
+        "5": 16,
+        "6": 13,
+        "7": 18,
+        "8": 36,
+        "9": 36,
+        "10": 34,
+        "11": 50,
+        "12": 51,
+        "13": 84,
+        "14": 39,
+        "15": 65,
+        "16": 91,
+        "17": 114,
+        "18": 55,
+        "19": 96,
+        "20": 118,
+        "21": 133,
+        "22": 107,
+        "23": 153,
+        "24": 114,
+        "25": 134,
+        "26": 100,
+        "27": 164,
+        "28": 133,
+        "29": 149,
+        "30": 141,
+        "31": 172,
+        "32": 164,
+        "33": 179,
+        "34": 181,
+        "35": 176,
+        "36": 182,
+        "37": 166,
+        "38": 127,
+        "39": 113
+      }
+    }
+  },
+  {
+    "subject": "korean-history",
+    "row": 82,
+    "runs": {
+      "baseline": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          18.75,
+          20.375,
+          20.625,
+          20.875
+        ]
+      },
+      "repeat": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          18.75,
+          20.375,
+          20.625,
+          20.875
+        ]
+      },
+      "triton": {
+        "token": "A",
+        "correct": true,
+        "choice": "A",
+        "scores": [
+          18.875,
+          16.625,
+          17.875,
+          17.5
+        ]
+      },
+      "mean_only": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          17.75,
+          18.0,
+          20.75,
+          21.375
+        ]
+      },
+      "norm_only": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          17.75,
+          18.0,
+          20.75,
+          21.375
+        ]
+      },
+      "gate_only": {
+        "token": "C",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          19.0,
+          19.5,
+          20.5,
+          19.625
+        ]
+      },
+      "fixed_routers": {
+        "token": "D",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          18.625,
+          20.0,
+          20.375,
+          20.5
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 202560,
+        "elements": 25927680,
+        "mean_rows": 7614,
+        "inv_rows": 1914,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 9967860,
+        "weighted_elements": 5,
+        "norm_only_elements": 5,
+        "gate_only_elements": 4,
+        "output_elements": 9
+      },
+      "by_layer": {
+        "1": 2,
+        "5": 1,
+        "9": 1,
+        "12": 1,
+        "16": 1,
+        "18": 1,
+        "30": 2
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 20,
+        "head": 3,
+        "channel": 9,
+        "x": 0.000514984130859375,
+        "weight": 0.99609375,
+        "mean": [
+          2.283989488205407e-06,
+          2.2839897155790823e-06
+        ],
+        "inv": [
+          551.8222045898438,
+          551.8221435546875
+        ],
+        "weighted": [
+          0.283203125,
+          0.28125
+        ],
+        "sigmoid": [
+          0.13753245770931244,
+          0.13753247261047363
+        ],
+        "output": [
+          0.0390625,
+          0.03857421875
+        ]
+      },
+      "max_abs": 0.0009765625
+    },
+    "routers": {
+      "changed": {
+        "prefill": 2884
+      },
+      "total": {
+        "prefill": 8440
+      },
+      "by_layer": {
+        "1": 1,
+        "2": 9,
+        "3": 13,
+        "4": 25,
+        "5": 20,
+        "6": 32,
+        "7": 40,
+        "8": 33,
+        "9": 47,
+        "10": 44,
+        "11": 53,
+        "12": 56,
+        "13": 59,
+        "14": 31,
+        "15": 60,
+        "16": 78,
+        "17": 85,
+        "18": 47,
+        "19": 77,
+        "20": 75,
+        "21": 92,
+        "22": 77,
+        "23": 112,
+        "24": 100,
+        "25": 96,
+        "26": 69,
+        "27": 115,
+        "28": 96,
+        "29": 112,
+        "30": 109,
+        "31": 117,
+        "32": 110,
+        "33": 124,
+        "34": 121,
+        "35": 125,
+        "36": 123,
+        "37": 114,
+        "38": 102,
+        "39": 85
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 10,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.3125,
+          9.3125,
+          10.6875,
+          7.6875
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.3125,
+          9.3125,
+          10.6875,
+          7.6875
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.15625,
+          8.6875,
+          7.21875,
+          7.375
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          7.0,
+          9.25,
+          7.90625,
+          6.71875
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          7.0,
+          9.25,
+          7.90625,
+          6.71875
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          5.96875,
+          8.8125,
+          7.53125,
+          6.78125
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.125,
+          9.125,
+          10.375,
+          7.53125
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 137280,
+        "elements": 17571840,
+        "mean_rows": 5342,
+        "inv_rows": 1299,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 6559481,
+        "weighted_elements": 2,
+        "norm_only_elements": 2,
+        "gate_only_elements": 3,
+        "output_elements": 5
+      },
+      "by_layer": {
+        "2": 1,
+        "9": 1,
+        "16": 1,
+        "20": 1,
+        "36": 1
+      },
+      "first": {
+        "layer": 2,
+        "step": 1,
+        "token_in_call": 88,
+        "head": 19,
+        "channel": 22,
+        "x": -0.0003185272216796875,
+        "weight": 0.99609375,
+        "mean": [
+          7.328178526222473e-07,
+          7.328178526222473e-07
+        ],
+        "inv": [
+          759.66748046875,
+          759.66748046875
+        ],
+        "weighted": [
+          -0.2412109375,
+          -0.2412109375
+        ],
+        "sigmoid": [
+          0.5030364990234375,
+          0.5030364394187927
+        ],
+        "output": [
+          -0.12158203125,
+          -0.12109375
+        ]
+      },
+      "max_abs": 0.001953125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1822
+      },
+      "total": {
+        "prefill": 5720
+      },
+      "by_layer": {
+        "3": 1,
+        "4": 1,
+        "5": 3,
+        "6": 4,
+        "7": 9,
+        "8": 8,
+        "9": 13,
+        "10": 19,
+        "11": 14,
+        "12": 14,
+        "13": 30,
+        "14": 12,
+        "15": 38,
+        "16": 42,
+        "17": 33,
+        "18": 27,
+        "19": 46,
+        "20": 50,
+        "21": 65,
+        "22": 44,
+        "23": 61,
+        "24": 66,
+        "25": 62,
+        "26": 57,
+        "27": 85,
+        "28": 81,
+        "29": 82,
+        "30": 81,
+        "31": 87,
+        "32": 92,
+        "33": 99,
+        "34": 80,
+        "35": 92,
+        "36": 93,
+        "37": 87,
+        "38": 71,
+        "39": 73
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 34,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          7.46875,
+          6.34375,
+          7.5,
+          4.4375
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          7.46875,
+          6.34375,
+          7.5,
+          4.4375
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          8.25,
+          6.6875,
+          7.75,
+          4.78125
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          7.9375,
+          6.90625,
+          7.78125,
+          4.625
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          7.9375,
+          6.90625,
+          7.78125,
+          4.625
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          9.625,
+          7.4375,
+          9.4375,
+          4.3125
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          7.65625,
+          6.375,
+          7.78125,
+          4.53125
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 103680,
+        "elements": 13271040,
+        "mean_rows": 4053,
+        "inv_rows": 1041,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 4963888,
+        "weighted_elements": 2,
+        "norm_only_elements": 2,
+        "gate_only_elements": 1,
+        "output_elements": 3
+      },
+      "by_layer": {
+        "1": 1,
+        "5": 1,
+        "34": 1
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 106,
+        "head": 5,
+        "channel": 34,
+        "x": -0.0005035400390625,
+        "weight": 0.98828125,
+        "mean": [
+          7.251615897985175e-06,
+          7.251616807479877e-06
+        ],
+        "inv": [
+          348.1212158203125,
+          348.1211853027344
+        ],
+        "weighted": [
+          -0.173828125,
+          -0.1728515625
+        ],
+        "sigmoid": [
+          0.4399879574775696,
+          0.4399879574775696
+        ],
+        "output": [
+          -0.07666015625,
+          -0.076171875
+        ]
+      },
+      "max_abs": 0.00048828125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1270
+      },
+      "total": {
+        "prefill": 4320
+      },
+      "by_layer": {
+        "6": 1,
+        "7": 4,
+        "8": 7,
+        "9": 9,
+        "10": 12,
+        "11": 12,
+        "12": 15,
+        "13": 21,
+        "14": 10,
+        "15": 16,
+        "16": 35,
+        "17": 35,
+        "18": 26,
+        "19": 27,
+        "20": 37,
+        "21": 33,
+        "22": 27,
+        "23": 39,
+        "24": 51,
+        "25": 36,
+        "26": 33,
+        "27": 57,
+        "28": 52,
+        "29": 60,
+        "30": 67,
+        "31": 58,
+        "32": 62,
+        "33": 75,
+        "34": 56,
+        "35": 71,
+        "36": 64,
+        "37": 61,
+        "38": 60,
+        "39": 41
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 109,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          13.5625,
+          13.6875,
+          11.0,
+          11.0625
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          13.5625,
+          13.6875,
+          11.0,
+          11.0625
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          16.25,
+          16.125,
+          14.5625,
+          11.375
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          16.25,
+          16.125,
+          14.5625,
+          11.375
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          16.25,
+          16.125,
+          14.5625,
+          11.375
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          12.25,
+          12.75,
+          9.875,
+          9.5625
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          13.6875,
+          13.8125,
+          11.3125,
+          11.1875
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 104640,
+        "elements": 13393920,
+        "mean_rows": 4073,
+        "inv_rows": 998,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5016616,
+        "weighted_elements": 4,
+        "norm_only_elements": 4,
+        "gate_only_elements": 2,
+        "output_elements": 6
+      },
+      "by_layer": {
+        "1": 1,
+        "14": 3,
+        "22": 1,
+        "25": 1
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 59,
+        "head": 10,
+        "channel": 80,
+        "x": 0.0015716552734375,
+        "weight": 0.99609375,
+        "mean": [
+          1.8221724076283863e-06,
+          1.8221721802547108e-06
+        ],
+        "inv": [
+          595.2620849609375,
+          595.2621459960938
+        ],
+        "weighted": [
+          0.9296875,
+          0.93359375
+        ],
+        "sigmoid": [
+          0.5893619060516357,
+          0.5893619656562805
+        ],
+        "output": [
+          0.546875,
+          0.55078125
+        ]
+      },
+      "max_abs": 0.00390625
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1432
+      },
+      "total": {
+        "prefill": 4360
+      },
+      "by_layer": {
+        "2": 1,
+        "4": 4,
+        "5": 3,
+        "6": 4,
+        "7": 3,
+        "8": 10,
+        "9": 11,
+        "10": 21,
+        "11": 21,
+        "12": 14,
+        "13": 19,
+        "14": 12,
+        "15": 18,
+        "16": 30,
+        "17": 24,
+        "18": 30,
+        "19": 32,
+        "20": 44,
+        "21": 41,
+        "22": 31,
+        "23": 51,
+        "24": 52,
+        "25": 50,
+        "26": 44,
+        "27": 59,
+        "28": 63,
+        "29": 66,
+        "30": 65,
+        "31": 71,
+        "32": 68,
+        "33": 69,
+        "34": 67,
+        "35": 69,
+        "36": 70,
+        "37": 72,
+        "38": 65,
+        "39": 58
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 126,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          13.625,
+          11.5625,
+          14.3125,
+          14.5625
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          13.3125,
+          11.6875,
+          14.625,
+          14.5
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          13.625,
+          11.5625,
+          14.3125,
+          14.5625
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          13.5625,
+          11.8125,
+          14.5,
+          14.625
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 99840,
+        "elements": 12779520,
+        "mean_rows": 3976,
+        "inv_rows": 898,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 4801576,
+        "weighted_elements": 0,
+        "norm_only_elements": 0,
+        "gate_only_elements": 1,
+        "output_elements": 1
+      },
+      "by_layer": {
+        "13": 1
+      },
+      "first": {
+        "layer": 13,
+        "step": 1,
+        "token_in_call": 53,
+        "head": 15,
+        "channel": 114,
+        "x": 6.628036499023438e-05,
+        "weight": 0.97265625,
+        "mean": [
+          2.509437990738661e-07,
+          2.509437990738661e-07
+        ],
+        "inv": [
+          894.0897216796875,
+          894.0897216796875
+        ],
+        "weighted": [
+          0.0576171875,
+          0.0576171875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          0.0284423828125,
+          0.0283203125
+        ]
+      },
+      "max_abs": 0.0001220703125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 619
+      },
+      "total": {
+        "prefill": 4160
+      },
+      "by_layer": {
+        "14": 3,
+        "15": 2,
+        "16": 1,
+        "17": 6,
+        "18": 7,
+        "19": 5,
+        "20": 12,
+        "21": 13,
+        "22": 12,
+        "23": 18,
+        "24": 17,
+        "25": 17,
+        "26": 14,
+        "27": 33,
+        "28": 33,
+        "29": 35,
+        "30": 36,
+        "31": 35,
+        "32": 33,
+        "33": 43,
+        "34": 36,
+        "35": 42,
+        "36": 47,
+        "37": 39,
+        "38": 43,
+        "39": 37
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 204,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          7.8125,
+          8.1875,
+          7.3125,
+          8.625
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          7.8125,
+          8.1875,
+          7.3125,
+          8.625
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "A",
+        "scores": [
+          5.65625,
+          3.265625,
+          4.96875,
+          4.5625
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          6.3125,
+          5.96875,
+          6.375,
+          7.6875
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          6.3125,
+          5.96875,
+          6.375,
+          7.6875
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          8.0625,
+          7.8125,
+          7.84375,
+          9.5
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          7.65625,
+          7.8125,
+          7.09375,
+          8.375
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 120960,
+        "elements": 15482880,
+        "mean_rows": 4822,
+        "inv_rows": 1209,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5798650,
+        "weighted_elements": 2,
+        "norm_only_elements": 1,
+        "gate_only_elements": 3,
+        "output_elements": 4
+      },
+      "by_layer": {
+        "2": 1,
+        "10": 1,
+        "21": 1,
+        "36": 1
+      },
+      "first": {
+        "layer": 2,
+        "step": 1,
+        "token_in_call": 53,
+        "head": 17,
+        "channel": 34,
+        "x": 0.00055694580078125,
+        "weight": 0.95703125,
+        "mean": [
+          2.267589991333807e-07,
+          2.267589991333807e-07
+        ],
+        "inv": [
+          902.8599243164062,
+          902.8599243164062
+        ],
+        "weighted": [
+          0.482421875,
+          0.482421875
+        ],
+        "sigmoid": [
+          0.5030364990234375,
+          0.5030364394187927
+        ],
+        "output": [
+          0.2431640625,
+          0.2421875
+        ]
+      },
+      "max_abs": 0.0078125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1443
+      },
+      "total": {
+        "prefill": 5040
+      },
+      "by_layer": {
+        "3": 1,
+        "4": 2,
+        "5": 4,
+        "6": 3,
+        "7": 10,
+        "8": 8,
+        "9": 12,
+        "10": 11,
+        "11": 11,
+        "12": 12,
+        "13": 17,
+        "14": 12,
+        "15": 17,
+        "16": 24,
+        "17": 14,
+        "18": 21,
+        "19": 29,
+        "20": 32,
+        "21": 41,
+        "22": 32,
+        "23": 47,
+        "24": 47,
+        "25": 54,
+        "26": 47,
+        "27": 71,
+        "28": 61,
+        "29": 71,
+        "30": 69,
+        "31": 81,
+        "32": 72,
+        "33": 82,
+        "34": 75,
+        "35": 81,
+        "36": 77,
+        "37": 73,
+        "38": 61,
+        "39": 61
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 224,
+    "runs": {
+      "baseline": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.0,
+          22.25,
+          21.375,
+          14.0
+        ]
+      },
+      "repeat": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.0,
+          22.25,
+          21.375,
+          14.0
+        ]
+      },
+      "triton": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          18.375,
+          22.125,
+          23.0,
+          13.75
+        ]
+      },
+      "mean_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          13.8125,
+          20.125,
+          21.0,
+          11.75
+        ]
+      },
+      "norm_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          13.8125,
+          20.125,
+          21.0,
+          11.75
+        ]
+      },
+      "gate_only": {
+        "token": "C",
+        "correct": true,
+        "choice": "C",
+        "scores": [
+          14.6875,
+          23.0,
+          24.0,
+          12.6875
+        ]
+      },
+      "fixed_routers": {
+        "token": "B",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          17.5,
+          22.375,
+          21.375,
+          13.875
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 113280,
+        "elements": 14499840,
+        "mean_rows": 4521,
+        "inv_rows": 1051,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5477817,
+        "weighted_elements": 4,
+        "norm_only_elements": 4,
+        "gate_only_elements": 3,
+        "output_elements": 7
+      },
+      "by_layer": {
+        "1": 1,
+        "2": 1,
+        "8": 1,
+        "17": 2,
+        "18": 1,
+        "38": 1
+      },
+      "first": {
+        "layer": 1,
+        "step": 1,
+        "token_in_call": 81,
+        "head": 26,
+        "channel": 89,
+        "x": 0.0002498626708984375,
+        "weight": 1.0859375,
+        "mean": [
+          3.910411976448813e-07,
+          3.910411976448813e-07
+        ],
+        "inv": [
+          847.8714599609375,
+          847.8714599609375
+        ],
+        "weighted": [
+          0.23046875,
+          0.23046875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          0.11376953125,
+          0.11328125
+        ]
+      },
+      "max_abs": 0.0009765625
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1601
+      },
+      "total": {
+        "prefill": 4720
+      },
+      "by_layer": {
+        "2": 2,
+        "3": 6,
+        "4": 8,
+        "5": 5,
+        "6": 9,
+        "7": 13,
+        "8": 15,
+        "9": 11,
+        "10": 23,
+        "11": 22,
+        "12": 20,
+        "13": 30,
+        "14": 10,
+        "15": 32,
+        "16": 48,
+        "17": 34,
+        "18": 25,
+        "19": 50,
+        "20": 56,
+        "21": 48,
+        "22": 33,
+        "23": 54,
+        "24": 51,
+        "25": 58,
+        "26": 49,
+        "27": 72,
+        "28": 64,
+        "29": 73,
+        "30": 71,
+        "31": 74,
+        "32": 73,
+        "33": 77,
+        "34": 70,
+        "35": 73,
+        "36": 75,
+        "37": 65,
+        "38": 55,
+        "39": 47
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 264,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          10.4375,
+          12.375,
+          11.5,
+          11.5625
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          10.5625,
+          12.875,
+          13.875,
+          13.75
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          10.625,
+          12.75,
+          12.25,
+          12.3125
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "D",
+        "scores": [
+          10.4375,
+          12.875,
+          13.625,
+          13.6875
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 105600,
+        "elements": 13516800,
+        "mean_rows": 4263,
+        "inv_rows": 982,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5051673,
+        "weighted_elements": 0,
+        "norm_only_elements": 0,
+        "gate_only_elements": 3,
+        "output_elements": 3
+      },
+      "by_layer": {
+        "0": 1,
+        "5": 1,
+        "18": 1
+      },
+      "first": {
+        "layer": 0,
+        "step": 1,
+        "token_in_call": 83,
+        "head": 8,
+        "channel": 37,
+        "x": -0.00128936767578125,
+        "weight": 0.90625,
+        "mean": [
+          0.00041080144001170993,
+          0.00041080144001170993
+        ],
+        "inv": [
+          49.27833938598633,
+          49.27833938598633
+        ],
+        "weighted": [
+          -0.0576171875,
+          -0.0576171875
+        ],
+        "sigmoid": [
+          0.492584764957428,
+          0.4925847351551056
+        ],
+        "output": [
+          -0.0284423828125,
+          -0.0283203125
+        ]
+      },
+      "max_abs": 0.00048828125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1307
+      },
+      "total": {
+        "prefill": 4400
+      },
+      "by_layer": {
+        "3": 2,
+        "5": 1,
+        "6": 1,
+        "7": 5,
+        "8": 7,
+        "9": 7,
+        "10": 7,
+        "11": 11,
+        "12": 13,
+        "13": 17,
+        "14": 9,
+        "15": 15,
+        "16": 23,
+        "17": 23,
+        "18": 17,
+        "19": 29,
+        "20": 34,
+        "21": 37,
+        "22": 35,
+        "23": 43,
+        "24": 41,
+        "25": 42,
+        "26": 41,
+        "27": 59,
+        "28": 67,
+        "29": 65,
+        "30": 72,
+        "31": 70,
+        "32": 60,
+        "33": 70,
+        "34": 72,
+        "35": 70,
+        "36": 70,
+        "37": 63,
+        "38": 60,
+        "39": 49
+      }
+    }
+  },
+  {
+    "subject": "math",
+    "row": 270,
+    "runs": {
+      "baseline": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.0625,
+          8.875,
+          8.5625,
+          4.0625
+        ]
+      },
+      "repeat": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.0625,
+          8.875,
+          8.5625,
+          4.0625
+        ]
+      },
+      "triton": {
+        "token": "other",
+        "correct": false,
+        "choice": "C",
+        "scores": [
+          5.59375,
+          7.46875,
+          8.25,
+          3.453125
+        ]
+      },
+      "mean_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.34375,
+          7.6875,
+          7.46875,
+          2.609375
+        ]
+      },
+      "norm_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.34375,
+          7.6875,
+          7.46875,
+          2.609375
+        ]
+      },
+      "gate_only": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          6.9375,
+          8.1875,
+          7.75,
+          3.171875
+        ]
+      },
+      "fixed_routers": {
+        "token": "other",
+        "correct": false,
+        "choice": "B",
+        "scores": [
+          5.84375,
+          8.875,
+          8.625,
+          4.0625
+        ]
+      }
+    },
+    "local": {
+      "counts": {
+        "calls": 30,
+        "rows": 107520,
+        "elements": 13762560,
+        "mean_rows": 4248,
+        "inv_rows": 997,
+        "rsqrt_rows_same_mean": 0,
+        "sigmoid_elements": 5176463,
+        "weighted_elements": 5,
+        "norm_only_elements": 5,
+        "gate_only_elements": 2,
+        "output_elements": 7
+      },
+      "by_layer": {
+        "0": 2,
+        "4": 2,
+        "14": 1,
+        "20": 1,
+        "38": 1
+      },
+      "first": {
+        "layer": 0,
+        "step": 1,
+        "token_in_call": 65,
+        "head": 15,
+        "channel": 67,
+        "x": -0.0025177001953125,
+        "weight": 0.9921875,
+        "mean": [
+          3.240326350351097e-06,
+          3.2403265777247725e-06
+        ],
+        "inv": [
+          485.624267578125,
+          485.6242370605469
+        ],
+        "weighted": [
+          -1.21875,
+          -1.2109375
+        ],
+        "sigmoid": [
+          0.9992678761482239,
+          0.9992678761482239
+        ],
+        "output": [
+          -1.21875,
+          -1.2109375
+        ]
+      },
+      "max_abs": 0.0078125
+    },
+    "routers": {
+      "changed": {
+        "prefill": 1522
+      },
+      "total": {
+        "prefill": 4480
+      },
+      "by_layer": {
+        "2": 4,
+        "3": 4,
+        "4": 7,
+        "5": 8,
+        "6": 9,
+        "7": 15,
+        "8": 10,
+        "9": 23,
+        "10": 20,
+        "11": 23,
+        "12": 26,
+        "13": 27,
+        "14": 7,
+        "15": 28,
+        "16": 35,
+        "17": 40,
+        "18": 30,
+        "19": 32,
+        "20": 48,
+        "21": 55,
+        "22": 44,
+        "23": 46,
+        "24": 52,
+        "25": 47,
+        "26": 38,
+        "27": 62,
+        "28": 69,
+        "29": 62,
+        "30": 65,
+        "31": 63,
+        "32": 60,
+        "33": 80,
+        "34": 72,
+        "35": 63,
+        "36": 78,
+        "37": 61,
+        "38": 57,
+        "39": 52
+      }
+    }
+  }
+]

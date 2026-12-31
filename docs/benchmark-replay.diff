@@ -1,0 +1,73 @@
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -510,4 +510,5 @@
+         verified: bool | None = None
+         ref_times_ms: list[float] | None = None
++        replay_expected = None
+         if verify_fn is not None:
+             benchmark_fn()  # Populate output
+@@ -519,4 +520,8 @@
+             if not verified:
+                 raise RuntimeError(f"Verification failed for {workload_name}")
++            if use_cuda_graph:
++                # The output and the eager reference may share storage.
++                replay_expected = verify_result.detach().clone()
++                del verify_result
+
+         # The kernel and its reference are timed the same way, so that the speedup compares like with like.
+@@ -525,4 +530,6 @@
+             try:
+                 timed_fn = _capture_cuda_graph(benchmark_fn, GRAPH_CALLS)
++                if replay_expected is not None:
++                    graph_out = instance.out
+                 ref_fn = _capture_cuda_graph(verify_fn, GRAPH_CALLS) if verify_fn is not None else None
+                 calls = GRAPH_CALLS
+@@ -543,4 +550,9 @@
+             ref_device_ms = _time_fn_device(ref_fn, iterations, device, calls) if ref_fn is not None else None
+             device_ms = _time_fn_device(timed_fn, iterations, device, calls)
++        if calls > 1 and replay_expected is not None:
++            # Check the final replay outside both wall and device timing.
++            if not torch.allclose(graph_out, replay_expected, atol=1e-2):
++                raise RuntimeError(f"Graph replay verification failed for {workload_name}")
++            del graph_out, replay_expected
+         results[workload_name] = TimingResults(
+             iterations=iterations,
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -583,2 +583,24 @@
+         )
+     assert len(list(tmp_path.glob("kernels-benchmark-*.jsonl"))) == 1
++
++
++@pytest.mark.cuda_only
++@pytest.mark.parametrize("shared", [False, True])
++def test_graph_replay_output(fake_kernel_repo, monkeypatch, shared):
++    monkeypatch.setattr(benchmark, "_backend", lambda: CUDA(version=Version(torch.version.cuda)))
++
++    class Replay(benchmark.Benchmark):
++        cuda_graph = True
++
++        def setup(self):
++            self.answer = torch.ones(4, device=self.device)
++            self.out = self.answer if shared else torch.empty_like(self.answer)
++
++        def benchmark_step(self):
++            self.out.fill_(0 if torch.cuda.is_current_stream_capturing() else 1)
++
++        def verify_step(self):
++            return self.answer.fill_(1)
++
++    with pytest.raises(RuntimeError, match="Graph replay verification failed for step"):
++        benchmark.run_benchmark_class(Replay, 2, 0, str(fake_kernel_repo), True, "test")
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -358,4 +358,9 @@
+ ```
+
++If a graph workload provides a reference, the runner also checks the last
++replayed output against a copy of the eager reference. It performs this
++check after timing. A workload that updates its inputs or output over time
++should provide a stable result for the inputs used during the benchmark.
++
+ CUDA graphs are supported on CUDA and ROCm. Other devices, and workloads that
+ fail to capture, fall back to eager timing. The mode used is recorded as

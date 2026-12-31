@@ -1,0 +1,1055 @@
+{
+  "bf16": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "ef85b8736b70ae6810247060663c1ff3f4b21d372385d0b51a0cc4f753d46e32",
+          "response": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2907,
+          "cache_values": 81687840,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df"
+            }
+          },
+          "model_ns": 9148143350,
+          "outer_ns": 9418608913,
+          "raw_ns": 9418567552,
+          "apply_ns": 58016,
+          "test_ns": 19110098873,
+          "wall_ns": 29159735739
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "112da827568957f7983eccc6c84bd0d1ebdf10ddc7fc223ef0575b8b00717dbd",
+          "response": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2881,
+          "cache_values": 80652320,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662"
+            }
+          },
+          "model_ns": 5868812362,
+          "outer_ns": 6142236268,
+          "raw_ns": 6142209472,
+          "apply_ns": 50304,
+          "test_ns": 16175638059,
+          "wall_ns": 22360572366
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5788,
+        "model_ns": 15016955712,
+        "outer_ns": 15560845181,
+        "raw_ns": 15560777024,
+        "apply_ns": 108320,
+        "test_ns": 35285736932,
+        "wall_ns": 51520308105,
+        "cache_values": 162340160,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "3daa1a6ca0482f42c52a27cdd0c9441392bede523d15198182429a15058008c2",
+          "response": "68102d14064e2c30fe1f70d67f864dba28dc65f50b309e312eac885c4993d26b",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 116,
+          "cache_values": 52530720,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d"
+            }
+          },
+          "model_ns": 2623392671,
+          "outer_ns": 2819204348,
+          "raw_ns": 2819189824,
+          "apply_ns": 121041,
+          "test_ns": 16373785030,
+          "wall_ns": 19356521234
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "05c2f52dd02192aa9abdc2cf0c7e6b58654dff8452f3f89fab873283e89fff04",
+          "response": "4b674dcd90bcf6179b9fd4310629c037f6a6b24b35169e0563a937d75daa005b",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 565,
+          "cache_values": 58033440,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8"
+            }
+          },
+          "model_ns": 5010005282,
+          "outer_ns": 5191598011,
+          "raw_ns": 5191576016,
+          "apply_ns": 137952,
+          "test_ns": 16878711631,
+          "wall_ns": 22092041663
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 681,
+        "model_ns": 7633397953,
+        "outer_ns": 8010802359,
+        "raw_ns": 8010765840,
+        "apply_ns": 258993,
+        "test_ns": 33252496661,
+        "wall_ns": 41448562897,
+        "cache_values": 110564160,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  },
+  "w3": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "917579fb7b90f867798e38035e1d2f3d499f0be6a0f148e047f346bea88935f7",
+          "response": "6b50360dbd9d146cfbc0e3cdc82df73295e9a68e31b498486722c2c53b26cbca",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "6b50360dbd9d146cfbc0e3cdc82df73295e9a68e31b498486722c2c53b26cbca",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2918,
+          "cache_values": 81803040,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "6b50360dbd9d146cfbc0e3cdc82df73295e9a68e31b498486722c2c53b26cbca"
+            }
+          },
+          "model_ns": 4426098492,
+          "outer_ns": 4649032679,
+          "raw_ns": 4649011936,
+          "apply_ns": 50384,
+          "test_ns": 16983834504,
+          "wall_ns": 21640100345
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "5b74a975191fb4a9dc98d88073ebd1ac28ab13e68555b89eadcc46c2aa24b408",
+          "response": "563e659f8e6e8714e12ba1a7ae15e87f6bf667a7250ccb9840a4bd1208180c8b",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "563e659f8e6e8714e12ba1a7ae15e87f6bf667a7250ccb9840a4bd1208180c8b",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2881,
+          "cache_values": 80652320,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "563e659f8e6e8714e12ba1a7ae15e87f6bf667a7250ccb9840a4bd1208180c8b"
+            }
+          },
+          "model_ns": 3936295416,
+          "outer_ns": 4024558694,
+          "raw_ns": 4024541200,
+          "apply_ns": 42320,
+          "test_ns": 12698072093,
+          "wall_ns": 16731994484
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5799,
+        "model_ns": 8362393908,
+        "outer_ns": 8673591373,
+        "raw_ns": 8673553136,
+        "apply_ns": 92704,
+        "test_ns": 29681906597,
+        "wall_ns": 38372094829,
+        "cache_values": 162455360,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "a63af7eee87767195f01954b770c081f4bae68ddc126d291dd84ac73e9bbeda5",
+          "response": "6f63a31dfeee9da410c412891ceecd549b628f97e48a53027d384ca9f3c64ea1",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 94,
+          "cache_values": 52299040,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d"
+            }
+          },
+          "model_ns": 1142343428,
+          "outer_ns": 1202656127,
+          "raw_ns": 1202649600,
+          "apply_ns": 79456,
+          "test_ns": 15163352120,
+          "wall_ns": 16374109843
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "b06a888984e858b63e61b0a8177fbcadf8b85c4cf51c949d43bf5a5c2c6cd33a",
+          "response": "7644dbacde30018ca2dcab97e25d70551b5ec40017fa6df27144d19e3c6e53a8",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "604c3ab9daee79a0949fe3d687533fb29361b13b5d75f6294b59ff8ee0adce67",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 464,
+          "cache_values": 56965920,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "604c3ab9daee79a0949fe3d687533fb29361b13b5d75f6294b59ff8ee0adce67"
+            }
+          },
+          "model_ns": 2427801100,
+          "outer_ns": 2493728120,
+          "raw_ns": 2493716912,
+          "apply_ns": 114657,
+          "test_ns": 13948815438,
+          "wall_ns": 16450308642
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 558,
+        "model_ns": 3570144528,
+        "outer_ns": 3696384247,
+        "raw_ns": 3696366512,
+        "apply_ns": 194113,
+        "test_ns": 29112167558,
+        "wall_ns": 32824418485,
+        "cache_values": 109264960,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  },
+  "channel4": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "ef85b8736b70ae6810247060663c1ff3f4b21d372385d0b51a0cc4f753d46e32",
+          "response": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2907,
+          "cache_values": 81687840,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df"
+            }
+          },
+          "model_ns": 6179605410,
+          "outer_ns": 6408765696,
+          "raw_ns": 6408739552,
+          "apply_ns": 51536,
+          "test_ns": 16579720179,
+          "wall_ns": 22993793878
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "112da827568957f7983eccc6c84bd0d1ebdf10ddc7fc223ef0575b8b00717dbd",
+          "response": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2881,
+          "cache_values": 80652320,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662"
+            }
+          },
+          "model_ns": 5141833106,
+          "outer_ns": 5259554393,
+          "raw_ns": 5259534224,
+          "apply_ns": 44128,
+          "test_ns": 16120530218,
+          "wall_ns": 21386808347
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5788,
+        "model_ns": 11321438516,
+        "outer_ns": 11668320089,
+        "raw_ns": 11668273776,
+        "apply_ns": 95664,
+        "test_ns": 32700250397,
+        "wall_ns": 44380602225,
+        "cache_values": 162340160,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "3daa1a6ca0482f42c52a27cdd0c9441392bede523d15198182429a15058008c2",
+          "response": "68102d14064e2c30fe1f70d67f864dba28dc65f50b309e312eac885c4993d26b",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 116,
+          "cache_values": 52530720,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d"
+            }
+          },
+          "model_ns": 1543389914,
+          "outer_ns": 1687540270,
+          "raw_ns": 1687531360,
+          "apply_ns": 107121,
+          "test_ns": 16069761223,
+          "wall_ns": 17763687436
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "9832831b040c6ed7670d03a4b933e9c5670d6890ed9bdf1f0f067d6ffe15327e",
+          "response": "480fa0f760a583b4ca4448c8dbf4301ff9e65445aca84ba0f8dbf85245f1090f",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "4391b334823eaa653de41a4aee438f21bd3ec9dcfe0ce4268823b21821171d17",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 440,
+          "cache_values": 56712480,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "4391b334823eaa653de41a4aee438f21bd3ec9dcfe0ce4268823b21821171d17"
+            }
+          },
+          "model_ns": 2821745498,
+          "outer_ns": 2988089927,
+          "raw_ns": 2988077904,
+          "apply_ns": 104112,
+          "test_ns": 16780332645,
+          "wall_ns": 19774771825
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 556,
+        "model_ns": 4365135412,
+        "outer_ns": 4675630197,
+        "raw_ns": 4675609264,
+        "apply_ns": 211233,
+        "test_ns": 32850093868,
+        "wall_ns": 37538459261,
+        "cache_values": 109243200,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  },
+  "sparkles": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "d6862c2cc518df51c8d9f8c3401d43ccbb0e171370d12f16a04827028772f5fe",
+          "response": "5304384ab86aa59dc0dab4084155fe2f9ef410447e4c225a18da06cade8ce899",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "5304384ab86aa59dc0dab4084155fe2f9ef410447e4c225a18da06cade8ce899",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2921,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "5304384ab86aa59dc0dab4084155fe2f9ef410447e4c225a18da06cade8ce899"
+            }
+          },
+          "model_ns": 8567677899,
+          "outer_ns": 8572126330,
+          "raw_ns": 8572093504,
+          "apply_ns": 64241,
+          "test_ns": 17536916478,
+          "wall_ns": 26118531784
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "8ce73b76033dce2d9445c1b8d74874f97a772906c081236aac05fd515a44974a",
+          "response": "d64ad40c681a3e7613c204c79c0e1ed9d3289e834c3f3e110c1319c1552c46a5",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "d64ad40c681a3e7613c204c79c0e1ed9d3289e834c3f3e110c1319c1552c46a5",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2888,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "d64ad40c681a3e7613c204c79c0e1ed9d3289e834c3f3e110c1319c1552c46a5"
+            }
+          },
+          "model_ns": 8373288094,
+          "outer_ns": 8376074215,
+          "raw_ns": 8376044048,
+          "apply_ns": 39904,
+          "test_ns": 16234512232,
+          "wall_ns": 24615746016
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5809,
+        "model_ns": 16940965993,
+        "outer_ns": 16948200545,
+        "raw_ns": 16948137552,
+        "apply_ns": 104145,
+        "test_ns": 33771428710,
+        "wall_ns": 50734277800,
+        "cache_values": 0,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "a63af7eee87767195f01954b770c081f4bae68ddc126d291dd84ac73e9bbeda5",
+          "response": "6f63a31dfeee9da410c412891ceecd549b628f97e48a53027d384ca9f3c64ea1",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 94,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d"
+            }
+          },
+          "model_ns": 1047675494,
+          "outer_ns": 1050525904,
+          "raw_ns": 1050518896,
+          "apply_ns": 126705,
+          "test_ns": 15628514935,
+          "wall_ns": 16686632416
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "0460c6c17f1ea89c56780dba3397e0178d4aaf566f64ffa4ddf5601d6e176e02",
+          "response": "15a73cad1a3e0a4bdf6d0d165a1cdf75923fe3cbd8eedda8045936fe3566616a",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "23a479c6c4fb8700a1e01cd8e1f1e0a173881a281952ef337dcddd048a5d7f20",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 653,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "23a479c6c4fb8700a1e01cd8e1f1e0a173881a281952ef337dcddd048a5d7f20"
+            }
+          },
+          "model_ns": 3070786622,
+          "outer_ns": 3073240390,
+          "raw_ns": 3073227488,
+          "apply_ns": 112033,
+          "test_ns": 17503959381,
+          "wall_ns": 20582172907
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 747,
+        "model_ns": 4118462116,
+        "outer_ns": 4123766294,
+        "raw_ns": 4123746384,
+        "apply_ns": 238738,
+        "test_ns": 33132474316,
+        "wall_ns": 37268805323,
+        "cache_values": 0,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  },
+  "hibana": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "388a76f92a256cbd3751bc3fcf99e4436b0515f919d6a1355a7b27b08077224f",
+          "response": "7da8a3c68be41ad84da13122297389bbc53e6607957c6dc910765e87a58114a0",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "7da8a3c68be41ad84da13122297389bbc53e6607957c6dc910765e87a58114a0",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2878,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "7da8a3c68be41ad84da13122297389bbc53e6607957c6dc910765e87a58114a0"
+            }
+          },
+          "model_ns": 5655850859,
+          "outer_ns": 5658327299,
+          "raw_ns": 5658305760,
+          "apply_ns": 64800,
+          "test_ns": 17235883459,
+          "wall_ns": 22903334565
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "1851663ce0c9571901ff718e52244ee00dd43637f0a2c85ecf783afdc55cf5cf",
+          "response": "de0c03e510c3b144337ba92108316a97ff1bcf97846f069c4c78724d72579ed6",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "de0c03e510c3b144337ba92108316a97ff1bcf97846f069c4c78724d72579ed6",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2874,
+          "cache_values": 0,
+          "quality": {
+            "points": 16,
+            "accepted": false,
+            "tickets": {
+              "desktop": "wrong-number",
+              "mobile": "wrong-number"
+            },
+            "basic": {
+              "verified": 14,
+              "missed": {
+                "pack": "wrong-number",
+                "receive": "row-list",
+                "again": "wrong-number"
+              },
+              "auxiliary": {
+                "day": {
+                  "stage": "six",
+                  "failure": "wrong-number"
+                }
+              },
+              "main_pass": false,
+              "all_pass": false,
+              "strict": true,
+              "document": "de0c03e510c3b144337ba92108316a97ff1bcf97846f069c4c78724d72579ed6"
+            }
+          },
+          "model_ns": 4039604478,
+          "outer_ns": 4041410228,
+          "raw_ns": 4041395040,
+          "apply_ns": 37024,
+          "test_ns": 12605561438,
+          "wall_ns": 16652125091
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5752,
+        "model_ns": 9695455337,
+        "outer_ns": 9699737527,
+        "raw_ns": 9699700800,
+        "apply_ns": 101824,
+        "test_ns": 29841444897,
+        "wall_ns": 39555459656,
+        "cache_values": 0,
+        "assembled": 2,
+        "passed": 1,
+        "points": 38
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "bfdc79901a79ecfe4f777730836e19bb7c48d3dd13a6c7e007283436555e5215",
+          "response": "95b6e99eb77970b935cb175f579899027272c7c8ed1a65f351dc4d1963406c02",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "b993a0e33dfadd2b2f71aad1c6d847f4b005662d6dc338bdbfabdbcc9b307f78",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 87,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "b993a0e33dfadd2b2f71aad1c6d847f4b005662d6dc338bdbfabdbcc9b307f78"
+            }
+          },
+          "model_ns": 747277384,
+          "outer_ns": 748598621,
+          "raw_ns": 748593760,
+          "apply_ns": 102001,
+          "test_ns": 15675975000,
+          "wall_ns": 16429185188
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "7fd5fa40defceaddf221903b4706fc1053ba0cc7b66c89b19ff94aaa30195a7e",
+          "response": "13d312c3ff0e12ecc71f7c7eb770458ebde2ee3b55285aa181e9bff48b0e530a",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "cab0a80ea014ff55142285d2f2021ed5d4281624a6d36f55f6f11a5f3b348b04",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 256,
+          "cache_values": 0,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "cab0a80ea014ff55142285d2f2021ed5d4281624a6d36f55f6f11a5f3b348b04"
+            }
+          },
+          "model_ns": 1101880886,
+          "outer_ns": 1103692908,
+          "raw_ns": 1103687488,
+          "apply_ns": 104497,
+          "test_ns": 17528947138,
+          "wall_ns": 18637058381
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 343,
+        "model_ns": 1849158270,
+        "outer_ns": 1852291529,
+        "raw_ns": 1852281248,
+        "apply_ns": 206498,
+        "test_ns": 33204922138,
+        "wall_ns": 35066243569,
+        "cache_values": 0,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  },
+  "native": {
+    "file": {
+      "cases": {
+        "bench": {
+          "input": "4bb7c31ddc2f3979677bb955b5c43762b8027db3f21c874d86fc151e34f0cf12",
+          "output": "ef85b8736b70ae6810247060663c1ff3f4b21d372385d0b51a0cc4f753d46e32",
+          "response": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df",
+          "error": null,
+          "prompt": 3239,
+          "tokens": 2907,
+          "cache_values": 81687840,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "aeebfb8aea7e41fcafcf3da1cffa268bbb490f4db8cc55193d54e20c4335e1df"
+            }
+          },
+          "model_ns": 236398815486,
+          "outer_ns": 236647792263,
+          "raw_ns": 236647028752,
+          "apply_ns": 48656,
+          "test_ns": 20002467002,
+          "wall_ns": 256664766880
+        },
+        "stock": {
+          "input": "7be4667b08cddd487dd4e83789ecefdb167ffdb5b8a3103c3d70abc67439f7d1",
+          "output": "112da827568957f7983eccc6c84bd0d1ebdf10ddc7fc223ef0575b8b00717dbd",
+          "response": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662",
+          "error": null,
+          "prompt": 3167,
+          "tokens": 2881,
+          "cache_values": 80652320,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "f0f2b9476a842318a7e40a8a436e41fc4c9b25e5e17e4dae3586fcbf73c62662"
+            }
+          },
+          "model_ns": 230484286349,
+          "outer_ns": 230755233886,
+          "raw_ns": 230751634640,
+          "apply_ns": 40961,
+          "test_ns": 16222588006,
+          "wall_ns": 246984109661
+        }
+      },
+      "totals": {
+        "prompt": 6406,
+        "tokens": 5788,
+        "model_ns": 466883101835,
+        "outer_ns": 467403026149,
+        "raw_ns": 467398663392,
+        "apply_ns": 89617,
+        "test_ns": 36225055008,
+        "wall_ns": 503648876541,
+        "cache_values": 162340160,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    },
+    "patch": {
+      "cases": {
+        "stock": {
+          "input": "75563ff54209ca51ce86865c7b27ab2984cc3343c724d8c772e92466dfdd02d0",
+          "output": "3daa1a6ca0482f42c52a27cdd0c9441392bede523d15198182429a15058008c2",
+          "response": "68102d14064e2c30fe1f70d67f864dba28dc65f50b309e312eac885c4993d26b",
+          "source": "9d0971fcb40dd132484b096bdf34a7c40a0667d2fc585df4bb6500b1f450f5b4",
+          "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d",
+          "error": null,
+          "prompt": 3269,
+          "tokens": 116,
+          "cache_values": 52530720,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "a36922d67b57bb08502c21144fd44e5865a638dedafcb14d2ad9b1bf31145d5d"
+            }
+          },
+          "model_ns": 13904031685,
+          "outer_ns": 13964050531,
+          "raw_ns": 13964004048,
+          "apply_ns": 88432,
+          "test_ns": 16478350808,
+          "wall_ns": 30446668921
+        },
+        "bench": {
+          "input": "20e9b5ae63c87e4dc689ad87534b01b4c38da1ac4233fa17909120f39aaf94a8",
+          "output": "05c2f52dd02192aa9abdc2cf0c7e6b58654dff8452f3f89fab873283e89fff04",
+          "response": "4b674dcd90bcf6179b9fd4310629c037f6a6b24b35169e0563a937d75daa005b",
+          "source": "ce18c65f2cea242667abfdb5897a769b8feb405151914b967f69ad7cb8cabdae",
+          "document": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8",
+          "error": null,
+          "prompt": 3341,
+          "tokens": 565,
+          "cache_values": 58033440,
+          "quality": {
+            "points": 22,
+            "accepted": true,
+            "tickets": {
+              "desktop": null,
+              "mobile": null
+            },
+            "basic": {
+              "verified": 17,
+              "missed": {},
+              "auxiliary": {},
+              "main_pass": true,
+              "all_pass": true,
+              "strict": true,
+              "document": "95ff443c30c61bf31d04c08c4f69ad586a653978771e080e96052e44b7177cc8"
+            }
+          },
+          "model_ns": 47049493144,
+          "outer_ns": 47218759752,
+          "raw_ns": 47217507680,
+          "apply_ns": 103363,
+          "test_ns": 16977611256,
+          "wall_ns": 64200435645
+        }
+      },
+      "totals": {
+        "prompt": 6610,
+        "tokens": 681,
+        "model_ns": 60953524829,
+        "outer_ns": 61182810283,
+        "raw_ns": 61181511728,
+        "apply_ns": 191795,
+        "test_ns": 33455962064,
+        "wall_ns": 94647104566,
+        "cache_values": 110564160,
+        "assembled": 2,
+        "passed": 2,
+        "points": 44
+      }
+    }
+  }
+}

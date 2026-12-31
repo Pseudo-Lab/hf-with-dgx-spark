@@ -1,0 +1,12 @@
+<<<<<<< SEARCH
+var diff=Math.max(0,it.target-it.stock);
+var need=diff>0?Math.ceil(diff/it.pack):0;
+var cost=need*it.unit;
+return{need:need,cost:cost};
+=======
+var diff=Math.max(0,it.target-it.stock);
+var packs=diff>0?Math.ceil(diff/it.pack):0;
+var need=packs*it.pack;
+var cost=need*it.unit;
+return{need:need,cost:cost};
+>>>>>>> REPLACE

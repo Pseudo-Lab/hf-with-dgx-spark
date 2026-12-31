@@ -1,0 +1,372 @@
+{
+  "w3": {
+    "verified": "e915cc713057fbbd37b89b00bc18bfe63636ac4a8f97584ee75bb6d3a399beca",
+    "cases": {
+      "8192-table": {
+        "tokens": 4093,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 34.31425595283508,
+          "attend_pairs": 43.54921627044678,
+          "attend_bands8": 34.006303787231445,
+          "attend_pairs8": 44.669984579086304
+        },
+        "wins": 5,
+        "ratio": 1.0090557376517724
+      },
+      "cut": {
+        "tokens": 8154,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 118.53232002258301,
+          "attend_pairs": 143.9715838432312,
+          "attend_bands8": 114.20785570144653,
+          "attend_pairs8": 131.2318558692932
+        },
+        "wins": 10,
+        "ratio": 1.0378648587225134
+      },
+      "8192-1": {
+        "tokens": 8192,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 120.93454360961914,
+          "attend_pairs": 150.4901123046875,
+          "attend_bands8": 114.67059230804443,
+          "attend_pairs8": 131.90931224822998
+        },
+        "wins": 10,
+        "ratio": 1.0546256121599824
+      },
+      "table-10241": {
+        "tokens": 10241,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 179.7731990814209,
+          "attend_pairs": 216.6680612564087,
+          "attend_bands8": 171.17387104034424,
+          "attend_pairs8": 188.4497766494751
+        },
+        "wins": 10,
+        "ratio": 1.0502373872181103
+      },
+      "pp1": {
+        "tokens": 16676,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 395.2535228729248,
+          "attend_pairs": 433.97060775756836,
+          "attend_bands8": 359.60595512390137,
+          "attend_pairs8": 361.8038387298584
+        },
+        "wins": 10,
+        "ratio": 1.0991295256407563
+      },
+      "repeat-20480": {
+        "tokens": 20480,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 550.5872535705566,
+          "attend_pairs": 576.7057418823242,
+          "attend_bands8": 490.0000858306885,
+          "attend_pairs8": 480.9336986541748
+        },
+        "wins": 10,
+        "ratio": 1.1236472594431404
+      },
+      "table-24576": {
+        "tokens": 24576,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 761.9810600280762,
+          "attend_pairs": 782.4074897766113,
+          "attend_bands8": 666.8000164031982,
+          "attend_pairs8": 625.5255374908447
+        },
+        "wins": 10,
+        "ratio": 1.1427430133224894
+      },
+      "repeat-26624": {
+        "tokens": 26624,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 820.0898056030273,
+          "attend_pairs": 827.8720321655273,
+          "attend_bands8": 714.8428497314453,
+          "attend_pairs8": 677.7870464324951
+        },
+        "wins": 10,
+        "ratio": 1.147230899646155
+      },
+      "repeat-28672": {
+        "tokens": 28672,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 918.6428337097168,
+          "attend_pairs": 919.2748870849609,
+          "attend_bands8": 795.9950866699219,
+          "attend_pairs8": 749.3124237060547
+        },
+        "wins": 10,
+        "ratio": 1.1540810352899247
+      },
+      "table-30719": {
+        "tokens": 30719,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 1084.3523712158203,
+          "attend_pairs": 1077.8567352294922,
+          "attend_bands8": 929.1519966125488,
+          "attend_pairs8": 846.3878936767578
+        },
+        "wins": 10,
+        "ratio": 1.1670344305012446
+      },
+      "table-30720": {
+        "tokens": 30720,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1085.860065460205,
+          "attend_pairs": 1071.686595916748,
+          "attend_bands8": 930.3578872680664,
+          "attend_pairs8": 848.6916351318359
+        },
+        "wins": 10,
+        "ratio": 1.2627514535951236
+      },
+      "table-30721": {
+        "tokens": 30721,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1086.7520942687988,
+          "attend_pairs": 1079.5972518920898,
+          "attend_bands8": 931.6713600158691,
+          "attend_pairs8": 847.8708457946777
+        },
+        "wins": 10,
+        "ratio": 1.2733038967511892
+      },
+      "32768-table": {
+        "tokens": 32257,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1179.1863403320312,
+          "attend_pairs": 1159.8490447998047,
+          "attend_bands8": 1006.2386741638184,
+          "attend_pairs8": 910.3653450012207
+        },
+        "wins": 10,
+        "ratio": 1.2740478876623422
+      },
+      "repeat-32257": {
+        "tokens": 32257,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1122.6900024414062,
+          "attend_pairs": 1103.8591194152832,
+          "attend_bands8": 960.6501007080078,
+          "attend_pairs8": 888.7506217956543
+        },
+        "wins": 10,
+        "ratio": 1.2420347084371297
+      },
+      "32768-1": {
+        "tokens": 32768,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1282.811206817627,
+          "attend_pairs": 1357.9002990722656,
+          "attend_bands8": 1023.6329345703125,
+          "attend_pairs8": 940.915828704834
+        },
+        "wins": 10,
+        "ratio": 1.4431687273678973
+      }
+    }
+  },
+  "staged": {
+    "verified": "9d91886f70d71c2ea82e35c85298ff98287852feca4ad51dbd9f88fd9545e011",
+    "cases": {
+      "8192-table": {
+        "tokens": 4093,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 34.19883215427399,
+          "attend_pairs": 44.732319831848145,
+          "attend_bands8": 34.52673602104187,
+          "attend_pairs8": 45.692416191101074
+        },
+        "wins": 3,
+        "ratio": 0.9905028999391067
+      },
+      "cut": {
+        "tokens": 8154,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 118.04737615585327,
+          "attend_pairs": 144.67534494400024,
+          "attend_bands8": 114.1089916229248,
+          "attend_pairs8": 131.53667163848877
+        },
+        "wins": 10,
+        "ratio": 1.0345142348286007
+      },
+      "8192-1": {
+        "tokens": 8192,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 122.4858717918396,
+          "attend_pairs": 153.3631362915039,
+          "attend_bands8": 115.51568126678467,
+          "attend_pairs8": 133.97128009796143
+        },
+        "wins": 10,
+        "ratio": 1.0603397776701606
+      },
+      "table-10241": {
+        "tokens": 10241,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 178.95705604553223,
+          "attend_pairs": 215.99011421203613,
+          "attend_bands8": 170.64057731628418,
+          "attend_pairs8": 185.97699165344238
+        },
+        "wins": 10,
+        "ratio": 1.0487368178193242
+      },
+      "pp1": {
+        "tokens": 16676,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 396.2449436187744,
+          "attend_pairs": 433.32257652282715,
+          "attend_bands8": 358.8189640045166,
+          "attend_pairs8": 363.4591979980469
+        },
+        "wins": 10,
+        "ratio": 1.1043032374782362
+      },
+      "repeat-20480": {
+        "tokens": 20480,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 543.6784820556641,
+          "attend_pairs": 570.3755531311035,
+          "attend_bands8": 484.48254203796387,
+          "attend_pairs8": 475.8504810333252
+        },
+        "wins": 10,
+        "ratio": 1.1221838454048187
+      },
+      "table-24576": {
+        "tokens": 24576,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 766.7807388305664,
+          "attend_pairs": 783.1698188781738,
+          "attend_bands8": 670.4988899230957,
+          "attend_pairs8": 631.0975189208984
+        },
+        "wins": 10,
+        "ratio": 1.1435973278322862
+      },
+      "repeat-26624": {
+        "tokens": 26624,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 840.3532752990723,
+          "attend_pairs": 853.473072052002,
+          "attend_bands8": 731.9825782775879,
+          "attend_pairs8": 696.7755470275879
+        },
+        "wins": 10,
+        "ratio": 1.1480509239393226
+      },
+      "repeat-28672": {
+        "tokens": 28672,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 937.515495300293,
+          "attend_pairs": 938.571533203125,
+          "attend_bands8": 812.3079681396484,
+          "attend_pairs8": 763.2626762390137
+        },
+        "wins": 10,
+        "ratio": 1.1541380019297305
+      },
+      "table-30719": {
+        "tokens": 30719,
+        "selected": "attend_bands8",
+        "ms": {
+          "attend_bands": 1111.2353439331055,
+          "attend_pairs": 1096.2541961669922,
+          "attend_bands8": 946.2315330505371,
+          "attend_pairs8": 863.7147598266602
+        },
+        "wins": 10,
+        "ratio": 1.1743799536574477
+      },
+      "table-30720": {
+        "tokens": 30720,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1093.0446815490723,
+          "attend_pairs": 1077.3095779418945,
+          "attend_bands8": 937.0717582702637,
+          "attend_pairs8": 854.5424880981445
+        },
+        "wins": 10,
+        "ratio": 1.260685797308378
+      },
+      "table-30721": {
+        "tokens": 30721,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1094.2657928466797,
+          "attend_pairs": 1081.840259552002,
+          "attend_bands8": 934.7077713012695,
+          "attend_pairs8": 853.1297378540039
+        },
+        "wins": 10,
+        "ratio": 1.2680841043864037
+      },
+      "32768-table": {
+        "tokens": 32257,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1180.4755363464355,
+          "attend_pairs": 1156.9439506530762,
+          "attend_bands8": 1002.5572395324707,
+          "attend_pairs8": 910.8301887512207
+        },
+        "wins": 10,
+        "ratio": 1.270208173753316
+      },
+      "repeat-32257": {
+        "tokens": 32257,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1117.2108879089355,
+          "attend_pairs": 1098.0336608886719,
+          "attend_bands8": 956.1704978942871,
+          "attend_pairs8": 882.9777297973633
+        },
+        "wins": 10,
+        "ratio": 1.2435575936220524
+      },
+      "32768-1": {
+        "tokens": 32768,
+        "selected": "attend_pairs8",
+        "ms": {
+          "attend_bands": 1233.9465713500977,
+          "attend_pairs": 1315.1936225891113,
+          "attend_bands8": 987.8627090454102,
+          "attend_pairs8": 914.9783477783203
+        },
+        "wins": 10,
+        "ratio": 1.4374040935313528
+      }
+    }
+  }
+}

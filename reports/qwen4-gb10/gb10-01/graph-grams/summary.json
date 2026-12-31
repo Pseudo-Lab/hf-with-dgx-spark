@@ -1,0 +1,610 @@
+{
+  "aggregate": {
+    "first": {
+      "all": {
+        "ms": [
+          63970.362007,
+          48363.371259,
+          48324.186992,
+          67478.355717
+        ],
+        "off_tps": 148.13381474656097,
+        "pairs": [
+          1.3227027054094307,
+          1.3963681526224319
+        ],
+        "recent_tps": 201.3909581773786,
+        "speedup": 1.3595205019322167,
+        "tokens": 9736
+      },
+      "conv": {
+        "ms": [
+          18867.854408,
+          14029.067863,
+          13856.951992,
+          18433.888233
+        ],
+        "off_tps": 48.57681898240192,
+        "pairs": [
+          1.3449114789558987,
+          1.3302989173695912
+        ],
+        "recent_tps": 64.9787961645988,
+        "speedup": 1.337650293407209,
+        "tokens": 906
+      },
+      "prose": {
+        "ms": [
+          29149.073151,
+          20506.533624,
+          20574.75092,
+          32609.384065
+        ],
+        "off_tps": 38.8610743886624,
+        "pairs": [
+          1.4214529713049664,
+          1.5849224222346017
+        ],
+        "recent_tps": 58.420763290142176,
+        "speedup": 1.5033234209084618,
+        "tokens": 1200
+      },
+      "struct": {
+        "ms": [
+          15953.434448,
+          13827.769772,
+          13892.48408,
+          16435.083419
+        ],
+        "off_tps": 471.15462531084523,
+        "pairs": [
+          1.153724332343476,
+          1.183019777050556
+        ],
+        "recent_tps": 550.5000091800746,
+        "speedup": 1.1684062505316193,
+        "tokens": 7630
+      }
+    },
+    "repeat": {
+      "all": {
+        "ms": [
+          46850.624868,
+          47097.959073,
+          46985.808708,
+          47077.61097
+        ],
+        "off_tps": 207.30720455118276,
+        "pairs": [
+          0.9947485154374388,
+          1.001953829560975
+        ],
+        "recent_tps": 206.96450045798787,
+        "speedup": 0.9983468780357304,
+        "tokens": 9736
+      },
+      "conv": {
+        "ms": [
+          13562.463116,
+          13641.862441,
+          13668.051404,
+          13574.589834
+        ],
+        "off_tps": 66.77217321050331,
+        "pairs": [
+          0.9941797298320962,
+          0.9931620413738971
+        ],
+        "recent_tps": 66.34953190567269,
+        "speedup": 0.9936703976445665,
+        "tokens": 906
+      },
+      "prose": {
+        "ms": [
+          19945.029999,
+          20155.464331,
+          20095.069454,
+          20109.039472
+        ],
+        "off_tps": 59.919005277045606,
+        "pairs": [
+          0.9895594401327513,
+          1.0006951963033508
+        ],
+        "recent_tps": 59.62653844094853,
+        "speedup": 0.9951189637620851,
+        "tokens": 1200
+      },
+      "struct": {
+        "ms": [
+          13343.131753,
+          13300.632301,
+          13222.68785,
+          13393.981664
+        ],
+        "off_tps": 570.7422398970482,
+        "pairs": [
+          1.003195295609879,
+          1.012954538134998
+        ],
+        "recent_tps": 575.3427517039061,
+        "speedup": 1.0080605770613502,
+        "tokens": 7630
+      }
+    }
+  },
+  "workers": [
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 48.45195243692727,
+          "first_ms": 189.556538,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 16660,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 68239360,
+            "requests": 0
+          },
+          "ms": 18867.854408,
+          "to_first_tps": 200.46789417519327,
+          "wall_tps": 48.01817845360597
+        },
+        "prose": {
+          "decode_tps": 41.36187905650473,
+          "first_ms": 161.028426,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 24527,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 100462592,
+            "requests": 0
+          },
+          "ms": 29149.073151,
+          "to_first_tps": 117.99158988239753,
+          "wall_tps": 41.16768975067162
+        },
+        "struct": {
+          "decode_tps": 485.6128997071534,
+          "first_ms": 243.390492,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 9153,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 37580800,
+            "requests": 0
+          },
+          "ms": 15953.434448,
+          "to_first_tps": 402.6451452343504,
+          "wall_tps": 478.26692270368994
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.65003670493275,
+          "first_ms": 184.791143,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 13562.463116,
+          "to_first_tps": 205.63756131970027,
+          "wall_tps": 66.80202498992735
+        },
+        "prose": {
+          "decode_tps": 60.451438269571064,
+          "first_ms": 110.927878,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 19945.029999,
+          "to_first_tps": 171.2824615648016,
+          "wall_tps": 60.165364507356735
+        },
+        "struct": {
+          "decode_tps": 581.3499737068109,
+          "first_ms": 220.227573,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 13343.131753,
+          "to_first_tps": 444.9942333061083,
+          "wall_tps": 571.8297728930474
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 65.41203401291938,
+          "first_ms": 193.69317,
+          "groups": {},
+          "io": {
+            "accepted": 16389,
+            "lookups": 342,
+            "major": 506,
+            "pages": 16389,
+            "partial_or_failed": 0,
+            "read_bytes": 68243456,
+            "requests": 341
+          },
+          "ms": 14029.067863,
+          "to_first_tps": 196.18657694538223,
+          "wall_tps": 64.58019940080747
+        },
+        "prose": {
+          "decode_tps": 58.94800290763999,
+          "first_ms": 166.573984,
+          "groups": {},
+          "io": {
+            "accepted": 24689,
+            "lookups": 549,
+            "major": 116,
+            "pages": 24689,
+            "partial_or_failed": 0,
+            "read_bytes": 100503552,
+            "requests": 548
+          },
+          "ms": 20506.533624,
+          "to_first_tps": 114.06343021729012,
+          "wall_tps": 58.51793491785318
+        },
+        "struct": {
+          "decode_tps": 561.393856783675,
+          "first_ms": 238.379885,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 8852,
+            "lookups": 504,
+            "major": 1334,
+            "pages": 8852,
+            "partial_or_failed": 0,
+            "read_bytes": 37584896,
+            "requests": 485
+          },
+          "ms": 13827.769772,
+          "to_first_tps": 411.10851278412184,
+          "wall_tps": 551.7881860782835
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.23652686595646,
+          "first_ms": 181.916751,
+          "groups": {},
+          "io": {
+            "accepted": 5429,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5429,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 341
+          },
+          "ms": 13641.862441,
+          "to_first_tps": 208.88675611846213,
+          "wall_tps": 66.41321915672292
+        },
+        "prose": {
+          "decode_tps": 59.80173834025226,
+          "first_ms": 105.879933,
+          "groups": {},
+          "io": {
+            "accepted": 8213,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8213,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 548
+          },
+          "ms": 20155.464331,
+          "to_first_tps": 179.44854574095734,
+          "wall_tps": 59.537204417282844
+        },
+        "struct": {
+          "decode_tps": 583.5213631747674,
+          "first_ms": 226.560842,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 3353,
+            "lookups": 504,
+            "major": 0,
+            "pages": 3353,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 479
+          },
+          "ms": 13300.632301,
+          "to_first_tps": 432.55488960444455,
+          "wall_tps": 573.6569380559707
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 66.2108913077579,
+          "first_ms": 188.505878,
+          "groups": {},
+          "io": {
+            "accepted": 16385,
+            "lookups": 342,
+            "major": 506,
+            "pages": 16385,
+            "partial_or_failed": 0,
+            "read_bytes": 68239360,
+            "requests": 342
+          },
+          "ms": 13856.951992,
+          "to_first_tps": 201.5852258994279,
+          "wall_tps": 65.38234386054442
+        },
+        "prose": {
+          "decode_tps": 58.6536660295742,
+          "first_ms": 132.72093,
+          "groups": {},
+          "io": {
+            "accepted": 24645,
+            "lookups": 549,
+            "major": 116,
+            "pages": 24645,
+            "partial_or_failed": 0,
+            "read_bytes": 100462592,
+            "requests": 549
+          },
+          "ms": 20574.75092,
+          "to_first_tps": 143.15752609629845,
+          "wall_tps": 58.323913843035726
+        },
+        "struct": {
+          "decode_tps": 558.7182266597932,
+          "first_ms": 238.016343,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 9111,
+            "lookups": 504,
+            "major": 1334,
+            "pages": 9111,
+            "partial_or_failed": 0,
+            "read_bytes": 37576704,
+            "requests": 489
+          },
+          "ms": 13892.48408,
+          "to_first_tps": 411.73643273731,
+          "wall_tps": 549.217832898895
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.12503934091934,
+          "first_ms": 185.750181,
+          "groups": {},
+          "io": {
+            "accepted": 5440,
+            "lookups": 342,
+            "major": 0,
+            "pages": 5440,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 342
+          },
+          "ms": 13668.051404,
+          "to_first_tps": 204.5758437242115,
+          "wall_tps": 66.2859666839456
+        },
+        "prose": {
+          "decode_tps": 59.98763619795987,
+          "first_ms": 107.617439,
+          "groups": {},
+          "io": {
+            "accepted": 8141,
+            "lookups": 549,
+            "major": 0,
+            "pages": 8141,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 549
+          },
+          "ms": 20095.069454,
+          "to_first_tps": 176.5513115397589,
+          "wall_tps": 59.71614095422474
+        },
+        "struct": {
+          "decode_tps": 586.9774645880639,
+          "first_ms": 225.596036,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 3734,
+            "lookups": 504,
+            "major": 0,
+            "pages": 3734,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 488
+          },
+          "ms": 13222.68785,
+          "to_first_tps": 434.4047960133484,
+          "wall_tps": 577.0385028033464
+        }
+      }
+    },
+    {
+      "first": {
+        "conv": {
+          "decode_tps": 49.6054644540351,
+          "first_ms": 189.930436,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 16642,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 68165632,
+            "requests": 0
+          },
+          "ms": 18433.888233,
+          "to_first_tps": 200.07325208267304,
+          "wall_tps": 49.14861089252434
+        },
+        "prose": {
+          "decode_tps": 36.93023905105103,
+          "first_ms": 142.765088,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 24508,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 100384768,
+            "requests": 0
+          },
+          "ms": 32609.384065,
+          "to_first_tps": 133.08575833329783,
+          "wall_tps": 36.79922311957964
+        },
+        "struct": {
+          "decode_tps": 471.2111514029642,
+          "first_ms": 244.889326,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 9151,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 37482496,
+            "requests": 0
+          },
+          "ms": 16435.083419,
+          "to_first_tps": 400.1807739060052,
+          "wall_tps": 464.25076195106107
+        }
+      },
+      "repeat": {
+        "conv": {
+          "decode_tps": 67.56409812035852,
+          "first_ms": 179.902046,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 13574.589834,
+          "to_first_tps": 211.2260579849103,
+          "wall_tps": 66.74234809885454
+        },
+        "prose": {
+          "decode_tps": 59.947784605640784,
+          "first_ms": 108.300364,
+          "groups": {},
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 20109.039472,
+          "to_first_tps": 175.43800683809337,
+          "wall_tps": 59.67465535441861
+        },
+        "struct": {
+          "decode_tps": 579.2655504826388,
+          "first_ms": 223.85616,
+          "groups": {
+            "16": 17,
+            "2": 0,
+            "4": 17,
+            "8": 24
+          },
+          "io": {
+            "accepted": 0,
+            "lookups": 0,
+            "major": 0,
+            "pages": 0,
+            "partial_or_failed": 0,
+            "read_bytes": 0,
+            "requests": 0
+          },
+          "ms": 13393.981664,
+          "to_first_tps": 437.7811180179272,
+          "wall_tps": 569.6588356924303
+        }
+      }
+    }
+  ]
+}

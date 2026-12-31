@@ -1,0 +1,96 @@
+{
+  "profiles": {
+    "reference": {
+      "target": "0f5abe2c2a9910ccf14ab2f98bb02faaeac038ad829a783c74f0f72957908980",
+      "target_cache": 20281120,
+      "target_text": "7260a6be3ead8cd4a4f046f6b22663bef0f6caefe2314be524992cd40acb0805",
+      "target_end": [],
+      "target_id": "9b83b5c1e88f84995ac8f65dc30d7e55c3649b11d34cc5c818ca1aa9e0ae8a8e",
+      "peak": 72039007744
+    },
+    "lossless-plus": {
+      "target": "0f5abe2c2a9910ccf14ab2f98bb02faaeac038ad829a783c74f0f72957908980",
+      "target_cache": 20281120,
+      "target_text": "7260a6be3ead8cd4a4f046f6b22663bef0f6caefe2314be524992cd40acb0805",
+      "target_end": [],
+      "target_id": "9b83b5c1e88f84995ac8f65dc30d7e55c3649b11d34cc5c818ca1aa9e0ae8a8e",
+      "peak": 58731506176,
+      "peers": 8,
+      "positions": 4096,
+      "logits": 1017118720,
+      "cache": 324408320,
+      "ends": {
+        "request0": [],
+        "request1": [],
+        "request2": [],
+        "request3": [],
+        "request4": [],
+        "request5": [],
+        "request6": [],
+        "request7": []
+      },
+      "longest": [
+        116,
+        116
+      ],
+      "same_schedule": true,
+      "target_steps": [
+        102,
+        102
+      ],
+      "timings": {
+        "seconds": [
+          15.1214145,
+          15.115968182,
+          15.12206833,
+          15.066992107
+        ],
+        "tokens_per_s": 135.56978662250887,
+        "median": 135.46146423988594
+      }
+    },
+    "ring-mid": {
+      "target": "9f376289aea7670bafa304a1e20aa64d4063aade582961464e208d80ecb18a3c",
+      "target_cache": 20281120,
+      "target_text": "9e908eb34403b3314eea8eb859e8e3c675c6e03ed9642c531aa176c21e0f4c17",
+      "target_end": [],
+      "target_id": "66956e633b60239a97653eeccf001bfc7c8ac7975da25eac44f9e2c7c6b214d8",
+      "peak": 33005415936,
+      "peers": 8,
+      "positions": 4096,
+      "logits": 1017118720,
+      "cache": 324408320,
+      "ends": {
+        "request0": [],
+        "request1": [],
+        "request2": [],
+        "request3": [],
+        "request4": [],
+        "request5": [],
+        "request6": [],
+        "request7": []
+      },
+      "longest": [
+        120,
+        120
+      ],
+      "same_schedule": true,
+      "target_steps": [
+        96,
+        96
+      ],
+      "timings": {
+        "seconds": [
+          8.338927189,
+          8.310816681,
+          8.341303236,
+          8.352163957
+        ],
+        "tokens_per_s": 245.6871950491423,
+        "median": 245.56016186523505
+      }
+    }
+  },
+  "commit": "24bf8b9dfc28f16c107c859ae2ef7dedc1a26b3d",
+  "same_ids": false
+}

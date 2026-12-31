@@ -1,0 +1,7038 @@
+{
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "seed": 741,
+  "os": "Linux",
+  "arch": "aarch64",
+  "python": "3.12.14",
+  "gpu": "NVIDIA GB10",
+  "sm": [
+    12,
+    1
+  ],
+  "driver": "580.196.07",
+  "torch": "2.14.1+cu130",
+  "torch_git": "5c4886908584029761b579af026dcfb627c84070",
+  "cuda": "13.0",
+  "triton": "3.8.0",
+  "kernels": "0.19.1",
+  "transformers": "5.27.1",
+  "nvidia-cublas": "13.1.1.3",
+  "safetensors": "0.8.0",
+  "pyarrow": "22.0.0",
+  "sources": {
+    "accelerated.py": "df3502e89fce25f4a9e2fb83342cb6d9006d2c28b770481330d19d57671ed48a",
+    "accelerated_summary.py": "052a4fdf659f95a5fbfa8c517252341a9705d7a64fc9327f22d85f7bdc5a1afc",
+    "accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "answer_trace.py": "499954dda9d88a7e5cee2cde34bc1657458f244e199283777bae7d6aea314eb9",
+    "batch_check.py": "2e06d0c0d6284683fd3b0c94bd282f5917b3aa60adec0d6053960109db815e53",
+    "batch_run.py": "05b0e5f785a0787d17d7674ef6a954873a60f1ef8d13a5d07ef531b22726ad54",
+    "benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "blend_check.py": "34396ce21d687978b49b5d0a0620ca5ac37cb154d5578cdf95923a04b4e5e4db",
+    "blend_plan.py": "66ea47330cc6c8b77b940ef935e5e3bb92f69051bc8ab603d846cbb629aa4ac3",
+    "blend_run.py": "4566f6e19d18f95f0e07747a7ce955258700ae72f57e495ddc75e9cae284564f",
+    "boundary.py": "8bacc1f86cf720c443c853aa829375ffa2459f8e583ee692ef8e134c434cbd46",
+    "budgets.py": "03d5779ef949f4de4323698f5356412dcfeb91896168f5282c3f3d72522b2ac1",
+    "community_summary.py": "f9d14504849034a4ce6e533df8160a23892b1811bfd62902d464f9c3d0aeedb2",
+    "compact_mtp_check.py": "610f23add2d1c0e17d14afe9f81c4a10c46aefda131ae34f4a2f5bfde46041bf",
+    "compact_mtp_run.py": "ecb751709f3038e57f7f412baaceb0ce36f7ced8e31bd2baa3cd8885c14aff8e",
+    "cyclic_weights.py": "55a114898e47d91d76464f34f6a10d2e62b3d73a5750c678867b43cd897bc08b",
+    "dash_run.py": "b81d8d0f2b80f88a82c0424f2f989fbaea60d2e10a05c088af5a78fc3f687f43",
+    "delta_scan_check.py": "0f1ed0d45300ec626950202c3f5b0825445e56474e6f9c1757fe48db8b8bb977",
+    "delta_scan_run.py": "e847a0588378962912cc7222d0f32db9541b070ce50efee3ea3db127dc55885a",
+    "drain_check.py": "3df0787a9c9ba55b267fbf630d4a6157967796ba899a1d27e860cdf23e26003f",
+    "evidence.py": "11201943bb57ce65578eecc0a6346f395de832df8f6670c8c0123cbb0950b131",
+    "experiment.py": "feff8d2ce19eb05a4b89cac17cdbc8d5bc24734466f8421678601630c5640f7e",
+    "expert_check.py": "5714a18026c7ed95e2d7f5ed0bb340c4d1d7a11aa6a497fdcffa3a646d417486",
+    "expert_import_check.py": "04daf4525cfb99b2798be14ad8b56ac058f15e29f7cdbccd06e258a5a8c8eb3c",
+    "expert_import_run.py": "4ab7cf0fb8a7d20490642ee22589d34f2544772c94a050bd3561fd7763f60f9f",
+    "expert_rows_check.py": "7422d8e31bbcb0fccc20c2719325b30e79038ece22128c2eb4efa1f08ec2e588",
+    "expert_rows_run.py": "69833bb7a855a742ee598b74bf706be1c0478d03b7ffbf821b98981af0df8a2e",
+    "expert_run.py": "3d77da02f96eba2e1bdaab2c5f136262d6acad03cd47fea8f249efc91a564f2d",
+    "final_eval.py": "ace652c045fcd67236ea70c1d8888d64ab9c4720d1d38ab190dc1d60de52dfec",
+    "final_summary.py": "061b6fd08b6d6174277f4b3dad753866efcb609f97a5cfcae8bc687e04b8fd54",
+    "generate.py": "b048894a8289828bc1502d92a767f0df39034cd2b14de72239c737baf1fbc9ae",
+    "grading.py": "df73c0feac146d97de6d63aff2440301daa84d582a94375ff163cc91b59992bc",
+    "greedy_check.py": "2ea4577440cea9b0582362f1756cadd9b2282036ea0e351aba58cba47646fbb5",
+    "h16_answers_check.py": "68cdef0a7335c36c5f0903cd1dc6264b33255a592c54df6f0109e730d26c0f05",
+    "h16_answers_run.py": "e5152e9ba798970a8747cab94e5d2bc7060626c59c26dc0a4eb195667f6dd961",
+    "h16_check.py": "e980ee60924ac3c5116d0bee978c7d8523f7b7ce9b54f1606262a3302e2fb05b",
+    "h16_distortion.py": "812568825a95b55f5e0046954bc1078ad8c00cc9de470c31c38f2b215993b939",
+    "h16_run.py": "81b19dde084996d919aecc808a6ab6847a0c9816b4b53e290191ae45d03b1c02",
+    "head_check.py": "323a00cf52c8faa5374531a716f0f79461e104549ec5dde6514881fb63167214",
+    "holdout.py": "62f495ffa830cd4f1d6cab5b4614d98c483ed513007e1ec73014b0f27efd78de",
+    "int8_panel_check.py": "c236e1f6a9dadf018d1227fde7566a21d74cd9aab08a2d6a23551872d5c5c004",
+    "limits_check.py": "a9bcfa5a9cdfcc6bc6890a6d449db01f245226f81d3f4883a1ad11f5283e2074",
+    "lossless_import_bits.py": "13f805e813c1b0c97f0782bc5b0e286e0149f1cf909e567b8f5b0298871bb117",
+    "lossless_import_check.py": "ee9eda32771b49ae064407146d95946009adfc37ad2bafad3033437ad32ad870",
+    "lossless_import_run.py": "9e4cbadc73215806011b80c8d8976750acc2e212e78a9028e7be22b6ad0a5f3e",
+    "many_check.py": "dbcfb7d907fc9c1c6198144d6e39b05157637d45244ed81c3e02d542f3f60fb2",
+    "many_run.py": "23ce6d32564ae72f7814728d2a9999b3bbf66d5f7f4cafe726234010d94a8026",
+    "mapped_grams_check.py": "b48ff34f0193758c5cc71cdd297b8a706b0618471dc8053c3e95e44bcd0f7e0c",
+    "mapped_grams_run.py": "fa87e9b4f0d010cc36094045f1162c5e2c8bee230361983a87bb54dda4d1c41a",
+    "mapped_pack_check.py": "860f2e36c90553ac4a0028255edba7127d874936a6f6c782e735545a14be0cf6",
+    "mapped_pack_run.py": "69b4054cc4c1ded0604cdea8433c52568784f311f705f593ae8806829add7c2b",
+    "micro_check.py": "e029f9ba67d837fa75e230866e59e4a1a99f67515a520d27799c225c09e630b4",
+    "micro_reference.py": "fd0ef95dc1af63934641c6d8fae2a8c3f79c9eeceee1259708fcffc7ab6ea423",
+    "micro_run.py": "aa4c85d962f757b6cc5054e42bfe2543b08b4d5cfce1168e4f981e1a21e67cd5",
+    "packed_queue_check.py": "20e3a117c35d446ce70413d27da4efb393b6d05840bac2d60e432ebcc1bb5849",
+    "packed_queue_run.py": "a413cc51c5c65c20b7135122e3404250c86aa7bb6064f04f3acd5f162aa51156",
+    "paired.py": "dfaba0de2d4d3320e56973926f6628b1b0795e9fc4bdc7f61300f244bef0df45",
+    "parity_inventory.py": "8e7d02ab7fcc914d3d19b422073caa0b33b745106a047eb389520c1b326034e1",
+    "parity_model_check.py": "6c9e3e9625b992857cde4c61e5f1f5277945bee1a411c706712a69d24752e6fa",
+    "plans.py": "8978bad0495db5acc75965fd0e16cc889e7c69f1efc22b38c13ba8c3c8225929",
+    "public_local.py": "c573fd00ad3080da259607c6e6d0ea8c4ec9dde341cacb17a77277c678c57fbb",
+    "public_original.py": "8fa0c59f339ac8bee5a9f35457e2fe4077a9beeaebe7ef76e3b1fca85fd8b78a",
+    "public_suite.py": "cb15945fce24872778cc99eb5bd1e3cfc9204d1414f215edda076ff69aeb8361",
+    "quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "quick_suite.py": "cbffa990750746afa49c50c80898bfd2bd47bd77b7b5686f80cbc115c64af0c5",
+    "record.py": "df66c9630c38003eac90dd99547326cd0dd2faf53d594c4335ee9a27c5a746e6",
+    "refill_check.py": "d4318b182a877fbad6f1b463cde302e153acbd5afbb09f68a921e7d6511092f1",
+    "refill_run.py": "c503d91a69a0f2ca5a0dee6228f0ae1d5a2ba5988aa6356f706c96f8bbf114ec",
+    "response_check.py": "27c7bcdc670b2c7ba12de39f03efd1fd751e3e2b6ce5db39c39bb12366c5c4b1",
+    "response_time.py": "c53e049c235ea8460579ce9ef7db1ae0ad34eaa7fd0acf35c1dfd46099606f64",
+    "retrieval_check.py": "98b18bb4be3eff7c5f2cbf502cb3fe6f473635deeaaba5cc73717ee180f34963",
+    "rust_check.py": "582644c6d94bcf358eb0f4a79b7d8e78478744af32c3612a894550fc4337bd51",
+    "rust_evaluation.py": "519d12e18bacadda1b59eedcc41a75e4597f052819547668eb6949eea23961f0",
+    "search_check.py": "508f62914f6e7354fd1848ff52fc687a12d7d082970bce0fd71e78dcb2446c14",
+    "study.py": "4b46834d20af6c8802065959fd78b546746771a0709894ee14fb90b21600ff6a",
+    "summarize.py": "bf2bbb46f3bf364f514b2da9811bf49ae685d82bde98d4fbf6d818c02494cedc",
+    "trace_check.py": "dfc7552c5f0321d0c0ddfb540353e9bb56fcd1e6e93da1011d8f3c9380ef9b87",
+    "verify_weights.py": "d06f205b14438a37b1448c6c9a322ac0530e9ec2c0fcb29bce253fd3b6651acc",
+    "wiki_trace.py": "8d68da96bb2803add9a1eecf7a5ad2e5f0b9e53859b538b58c310b972977cf28"
+  },
+  "build": {
+    "gb10-qwen4-lowbit": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "bf837741093252f3abf4afa14463739b1d7e3546",
+        "dirty": false
+      }
+    },
+    "gb10-binary-draft": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "bf837741093252f3abf4afa14463739b1d7e3546",
+        "dirty": false
+      }
+    },
+    "gb10-qwen4-attention": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "bf837741093252f3abf4afa14463739b1d7e3546",
+        "dirty": false
+      }
+    },
+    "gb10-rmsnorm-gated": {
+      "kernel-builder": {
+        "version": "0.19.1",
+        "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "dirty": false
+      },
+      "kernel": {
+        "commit": "bf837741093252f3abf4afa14463739b1d7e3546",
+        "dirty": false
+      }
+    }
+  },
+  "mapped": "2b56222ba2a452c0afa1b3e05de82f355d6fadb8d23b97ac4da9c5924c2db59e",
+  "page_bytes": 4096,
+  "cases": [
+    {
+      "identity": {
+        "key": "model.language_model.layers.0.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 36838,
+        "pieces": 2
+      },
+      "head": 2544,
+      "pages": 262145,
+      "before": 713,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 470575297,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 77545830,
+          "transfer_ns": 18254962,
+          "encode_ns": 9554266,
+          "encode_cuda_ns": 9522080,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9589483,
+          "encode_cuda_ns": 9552960,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 54775607,
+          "encode_ns": 29327569,
+          "encode_cuda_ns": 29294624,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18027746,
+          "encode_ns": 38020329,
+          "encode_cuda_ns": 38009216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9423514,
+          "encode_cuda_ns": 9414464,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 77876855,
+          "transfer_ns": 54304038,
+          "encode_ns": 35675570,
+          "encode_cuda_ns": 35639103,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "4bc6bb119956939621755c5e912de2706c9cb43b4dc4c73ee7fcf4f6c5bc16e3",
+        "high": "b26e3efed5c27f8af0a7a46d89a5735bbb4c4489dd761e5553d944023ccb5c78",
+        "tags": "ba1ad6c67aa90e3af97dbbb62c66297fa49e7893eabd92717946adfb85a82add",
+        "literals": "97889f2af057e64815990f95951e4fd6ec4d18316342eb4ec622a18e0ee9ff66"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.0.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 17707,
+        "pieces": 1
+      },
+      "head": 704,
+      "pages": 131073,
+      "before": 1434,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 277545229,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 40226639,
+          "transfer_ns": 9247802,
+          "encode_ns": 4940381,
+          "encode_cuda_ns": 4905568,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4615053,
+          "encode_cuda_ns": 4605440,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9027049,
+          "encode_ns": 4664540,
+          "encode_cuda_ns": 4656096,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9001720,
+          "encode_ns": 4714061,
+          "encode_cuda_ns": 4705664,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4597020,
+          "encode_cuda_ns": 4588640,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 10173084,
+          "transfer_ns": 9187802,
+          "encode_ns": 4987165,
+          "encode_cuda_ns": 4955136,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "ce3f1463cd923ff78877fb5ce9cfb200a532c4002875f334f8fdcefd470565bc",
+        "high": "40570268a111ad6a1300d8c7906ce36db7ea204c11d816c49b5ae19b264cc7b9",
+        "tags": "a61dbd2ec77648c9450d24570a1ad7229b29ddf4695c42b1fa0620f23194b2c4",
+        "literals": "fe212aa01769261e507f044f04a79906ab73c3b957434316f6a72df5afc51148"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.1.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 35687,
+        "pieces": 2
+      },
+      "head": 704,
+      "pages": 262145,
+      "before": 2889,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 522179296,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 178630652,
+          "encode_cuda_ns": 178583969,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18024514,
+          "encode_ns": 9822155,
+          "encode_cuda_ns": 9812640,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74037660,
+          "transfer_ns": 18155842,
+          "encode_ns": 9470698,
+          "encode_cuda_ns": 9442016,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72887577,
+          "transfer_ns": 18190738,
+          "encode_ns": 10027292,
+          "encode_cuda_ns": 9991488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18070834,
+          "encode_ns": 9954731,
+          "encode_cuda_ns": 9930880,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9442170,
+          "encode_cuda_ns": 9432384,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "077752abe4087d3f99e0fb83458e556565c7d5e00820ee1ad1b6206a725670ec",
+        "high": "bd1b6df5e2528effbfeec196fdc6d71711a6027237eecc876d590560c5992a7f",
+        "tags": "540ec88278aa765e7aedcf4621ee94f94d7480f4b120113475a9ae71870fa1b9",
+        "literals": "32d9913a309f66bd43f8a06b5800a498a94b6dac715c32a32284887b1d21f5f8"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.1.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16646,
+        "pieces": 1
+      },
+      "head": 704,
+      "pages": 131073,
+      "before": 610,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 238820498,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 122123536,
+          "encode_cuda_ns": 122078339,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9039801,
+          "encode_ns": 4934814,
+          "encode_cuda_ns": 4924864,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38453402,
+          "transfer_ns": 9200617,
+          "encode_ns": 5418143,
+          "encode_cuda_ns": 5385632,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37934392,
+          "transfer_ns": 9189545,
+          "encode_ns": 5166335,
+          "encode_cuda_ns": 5133344,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9024393,
+          "encode_ns": 4658461,
+          "encode_cuda_ns": 4649472,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4748813,
+          "encode_cuda_ns": 4740288,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "0d07e55c46bb3ae95098592f04b1387944fc4539bf9036ca439c9d44fd0935aa",
+        "high": "87f4ad5458a951299b5b066170d1d1cd29c601f3704772a07e5e09b484e82f28",
+        "tags": "85d16f8ec0a856c3294ba0489bfa5f9bf876ef56fb7b7cb3ad5e67b73fe95741",
+        "literals": "cc3cbd2e99fe16eb83fef19d018b731c736a4a38c7869900eb83db0a39dc7784"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.2.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 36825,
+        "pieces": 2
+      },
+      "head": 704,
+      "pages": 262145,
+      "before": 4482,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 430652851,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 268656069,
+          "encode_ns": 10040892,
+          "encode_cuda_ns": 10003456,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 75106175,
+          "transfer_ns": 18184370,
+          "encode_ns": 9506042,
+          "encode_cuda_ns": 9473472,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9703851,
+          "encode_cuda_ns": 9666016,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9306313,
+          "encode_cuda_ns": 9295904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74522862,
+          "transfer_ns": 18184930,
+          "encode_ns": 9918971,
+          "encode_cuda_ns": 9888096,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18092370,
+          "encode_ns": 9885403,
+          "encode_cuda_ns": 9862560,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "b4465edb7355387b17c993f7542c4b83481e20670573652cc32f303cbca72de8",
+        "high": "48a7e8c7dd82fe07db4db604f92b3be00f20526f661e2c11f346baadbe3e4a17",
+        "tags": "30a37228d586fc7fb40f550d40ec095a5a54c35a3ff625fb51dcd21ffd72baa7",
+        "literals": "79f1e628256c57709ae4f33337c4f5ce2778ef9acb6fb0b2cf1edece288b554c"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.2.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 17108,
+        "pieces": 1
+      },
+      "head": 704,
+      "pages": 131073,
+      "before": 11403,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 233166179,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 486639278,
+          "encode_ns": 5100718,
+          "encode_cuda_ns": 5063936,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37633160,
+          "transfer_ns": 9197641,
+          "encode_ns": 4880158,
+          "encode_cuda_ns": 4846496,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5052558,
+          "encode_cuda_ns": 5020640,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4787486,
+          "encode_cuda_ns": 4777600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39476141,
+          "transfer_ns": 9194505,
+          "encode_ns": 5049774,
+          "encode_cuda_ns": 5014848,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9066937,
+          "encode_ns": 4585869,
+          "encode_cuda_ns": 4576608,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "c9d5ea03b41b6bfa71d50cb7cdac94d1a68df9929b884bf92422143d67f310bf",
+        "high": "f391b529639bbc9645b0315c0a6d482b9f97b29837e95a807f2325be032b1a6b",
+        "tags": "600d4db4aabf016c2ffeb71ed6079c2840293cb90973ef851d45de7130974e17",
+        "literals": "81b5e23daa32fecf65592b66dba3961eaacc9bc6fb3c9fcfeefd5d153a3abbcb"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.3.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 34771,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 8475,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 522855362,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 75101855,
+          "transfer_ns": 18328930,
+          "encode_ns": 10009500,
+          "encode_cuda_ns": 9974880,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9638810,
+          "encode_cuda_ns": 9605792,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18099682,
+          "encode_ns": 9802682,
+          "encode_cuda_ns": 9792000,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18084098,
+          "encode_ns": 9277913,
+          "encode_cuda_ns": 9268448,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9347978,
+          "encode_cuda_ns": 9338944,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 77121749,
+          "transfer_ns": 18215490,
+          "encode_ns": 9764187,
+          "encode_cuda_ns": 9730464,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "0de7d7cc45034d91bc977579fc3d7c9920dc2aade2640fc0befac86337ce8a4c",
+        "high": "2813e16ee04e7861f70bbd377e300b1a51c903a9b6e7db066f1659be76f95b5a",
+        "tags": "ba428e4d0d504609a1dfcbef631eb4a0c7e7f09720917bf07db8f3372ec536c2",
+        "literals": "bacc516d21a1dc9dd8aecb6f1b76b655cc1e361665dda5bb1daeee228b7a504b"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.3.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16741,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 3136,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 247900764,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 40469408,
+          "transfer_ns": 9212809,
+          "encode_ns": 5117982,
+          "encode_cuda_ns": 5084736,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4784829,
+          "encode_cuda_ns": 4754752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9035897,
+          "encode_ns": 4898814,
+          "encode_cuda_ns": 4888960,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9020137,
+          "encode_ns": 4655421,
+          "encode_cuda_ns": 4646208,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4620813,
+          "encode_cuda_ns": 4611776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39236604,
+          "transfer_ns": 9269354,
+          "encode_ns": 4974397,
+          "encode_cuda_ns": 4941760,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "41898864bf3ce596224aa970bb40628c62d3b32a243e92e6359065414aec7fa8",
+        "high": "705092f80b0666bef624d919b21719b61f0a70db8151f34b83617aa46e3ee772",
+        "tags": "20ce409113f4333497589b4d8aa6954eac414b41f5038a627b577f628035c318",
+        "literals": "4caac13052d90c8e0bdc2437b1dda8cbd4c783111c4f8d29560d14d893eb95ee"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.4.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33379,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 8187,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 467565833,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 412107152,
+          "encode_cuda_ns": 412061066,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18096642,
+          "encode_ns": 9852652,
+          "encode_cuda_ns": 9841664,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72664696,
+          "transfer_ns": 18191186,
+          "encode_ns": 10085660,
+          "encode_cuda_ns": 10053920,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71851878,
+          "transfer_ns": 18223234,
+          "encode_ns": 9991468,
+          "encode_cuda_ns": 9958752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18134114,
+          "encode_ns": 9954379,
+          "encode_cuda_ns": 9929984,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10880014,
+          "encode_cuda_ns": 10870208,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "44fcfd0f3b12b01340b3e6b95f82d7997ea2823e8986ed7214307e0eaac7909f",
+        "high": "8ecfcb066b2a3827a7b1d404db3889512d5fd145495c7fa9876fdc202b9acc2d",
+        "tags": "fcdfdf3c2e525ad07682473d1b8a81dbcc56134ee57a0d106b373eb50a45b9fb",
+        "literals": "99dc24d21b82036b13a62619fa889eb71ab91b45f2f89d18adc7b8afc636a1ac"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.4.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16671,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 5912,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 294969485,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 274270132,
+          "encode_cuda_ns": 274223572,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9092505,
+          "encode_ns": 4955806,
+          "encode_cuda_ns": 4944448,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40349423,
+          "transfer_ns": 9249322,
+          "encode_ns": 4929598,
+          "encode_cuda_ns": 4896864,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38716699,
+          "transfer_ns": 9202649,
+          "encode_ns": 5104062,
+          "encode_cuda_ns": 5070272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9054473,
+          "encode_ns": 4676109,
+          "encode_cuda_ns": 4666816,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4864061,
+          "encode_cuda_ns": 4854848,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "5c7cbe00c8156e8f9a2b18f6d0fd9a18583261faca1e35faaaa62b2e9ef1eed0",
+        "high": "a31ae6598117f6fbe5c8b14b42cb54b27c269b74976f1ab6c9950f64f4787eec",
+        "tags": "71ce6e60e48a3bd496b92a0e4e8f23caf5824286f53d7116acef787151bd2bda",
+        "literals": "7508c63f33b06db29b604581127575ac51e9a9400578fe366da506501175df32"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.5.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33952,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 4788,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 462236427,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 446369327,
+          "encode_ns": 9996620,
+          "encode_cuda_ns": 9959264,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74174557,
+          "transfer_ns": 18161298,
+          "encode_ns": 9537290,
+          "encode_cuda_ns": 9507968,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9793355,
+          "encode_cuda_ns": 9756064,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9464490,
+          "encode_cuda_ns": 9453408,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74317661,
+          "transfer_ns": 18203699,
+          "encode_ns": 9975771,
+          "encode_cuda_ns": 9943296,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18131410,
+          "encode_ns": 9774779,
+          "encode_cuda_ns": 9747840,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "a5ded09a48d6b4485f9176b689353d23780e4bbbc666054c95ed775bd467a70a",
+        "high": "ddcceaf6409a53e35a1a6e1568b3861ac04a9e678cd652c523272e5b2f3ac5e8",
+        "tags": "f553cb0341f0a0354a49d224383c5cb2934911c32880c32604528704a36e5534",
+        "literals": "e69ae778fc43518baaf4c02853f27c14d8851639d07494cb0b0709447b85f5d8"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.5.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16560,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 575,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 308831588,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 196659086,
+          "encode_ns": 5161102,
+          "encode_cuda_ns": 5127392,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40500832,
+          "transfer_ns": 9186169,
+          "encode_ns": 4969150,
+          "encode_cuda_ns": 4935776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4931901,
+          "encode_cuda_ns": 4897984,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4712573,
+          "encode_cuda_ns": 4703616,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38890219,
+          "transfer_ns": 9183529,
+          "encode_ns": 5065262,
+          "encode_cuda_ns": 5031712,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9020137,
+          "encode_ns": 4591068,
+          "encode_cuda_ns": 4581824,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6fcb0b27d7469c0d4c3abb6ee8bc6a32b53e7086ca5dcd791bd1c32093350bf3",
+        "high": "366280c568e4b5d96db577f81cc16b0769d1b3f576c340d1ec6be8b0c0437fdd",
+        "tags": "a318ec85c3cb80703c3a61b829c92df5639da790384900512e1f6e619d99fe67",
+        "literals": "573774da1947d33acbd027aecb44f80add1f099b51c9757eec446f69e64640e8"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.6.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33592,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 6227,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 661816273,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74994335,
+          "transfer_ns": 18784612,
+          "encode_ns": 10064219,
+          "encode_cuda_ns": 10027392,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9591210,
+          "encode_cuda_ns": 9552352,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18060770,
+          "encode_ns": 9782219,
+          "encode_cuda_ns": 9771680,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18041058,
+          "encode_ns": 9363626,
+          "encode_cuda_ns": 9351648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9390138,
+          "encode_cuda_ns": 9380480,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 84429305,
+          "transfer_ns": 18135634,
+          "encode_ns": 9798539,
+          "encode_cuda_ns": 9770496,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "a2056a7be1d91dc5a43259ede39d2febfbfd172b6c441ed9c45dd3c5ef40efde",
+        "high": "d0f7e156160b2c8c7923895902f1e9376270f5597c3e27e3c4a5051e6ba5a0d7",
+        "tags": "050c3c80cdab75397503c79bb4a81fbd5a3b3d66a729c8107af0e7eadcfc6648",
+        "literals": "a4d7cc5ddf89797c51dc46f6214e02e9f4a9ae7cde88ab40f73c433ad92288f1"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.6.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15967,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 687,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 267663986,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 43953098,
+          "transfer_ns": 9280169,
+          "encode_ns": 5127630,
+          "encode_cuda_ns": 5092480,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4858237,
+          "encode_cuda_ns": 4827104,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9009177,
+          "encode_ns": 4913374,
+          "encode_cuda_ns": 4903808,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9001033,
+          "encode_ns": 4706269,
+          "encode_cuda_ns": 4697600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4632461,
+          "encode_cuda_ns": 4623808,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38280521,
+          "transfer_ns": 9125289,
+          "encode_ns": 4913918,
+          "encode_cuda_ns": 4889088,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "c4f07785bd5359b106e77f1958b06a222a64f1cce4728c6a592137f70a782d31",
+        "high": "391d7d7d0834bfdafb2257d1d46fd676454dd0a4505ab666282d70827349fb2a",
+        "tags": "390d95207787ce7d2aa6df023eff4dc82eccc43b74094dc14e03a89a3e0a6d1f",
+        "literals": "4ec43558981dda1b91c6310bdace724dd6939948b8dde88db1807d4ad3b732d2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.7.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33006,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 4343,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 598319490,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 253075562,
+          "encode_cuda_ns": 253010086,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18073346,
+          "encode_ns": 9872427,
+          "encode_cuda_ns": 9860704,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70118945,
+          "transfer_ns": 18924196,
+          "encode_ns": 9512890,
+          "encode_cuda_ns": 9487584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70818611,
+          "transfer_ns": 18122178,
+          "encode_ns": 9926444,
+          "encode_cuda_ns": 9898496,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18105282,
+          "encode_ns": 9957867,
+          "encode_cuda_ns": 9934336,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9540395,
+          "encode_cuda_ns": 9530656,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "90be98204b78b3cbe6cfb2b561be3d400203ba87e2b65ec2e9dbc3c443881697",
+        "high": "db06a69271310228c60fafdce77366af91a2209c55ff888766d9853bf37fbd9c",
+        "tags": "01dab22487b491cb736854b954901aa863681ce8262acc0d1be377a3657e682e",
+        "literals": "e5a39d79ceabec79954edbf956e8e61a0da1cda0cc82b2e40c72bef1f8103674"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.7.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16183,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 6295,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 298130118,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 541412357,
+          "encode_cuda_ns": 541365051,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9115337,
+          "encode_ns": 4981902,
+          "encode_cuda_ns": 4969440,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36655829,
+          "transfer_ns": 9166137,
+          "encode_ns": 4875886,
+          "encode_cuda_ns": 4843744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36680070,
+          "transfer_ns": 9218665,
+          "encode_ns": 5457375,
+          "encode_cuda_ns": 5422400,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9429915,
+          "encode_ns": 4674972,
+          "encode_cuda_ns": 4666272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4978381,
+          "encode_cuda_ns": 4969632,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "edd2e1b76ee6b1180096aec1ea6ce8fbd9aa5c16f0452d93c446b80d941d735d",
+        "high": "ea598e245b7e2ec7071ea0537620961174d2fb780698a7e71a189e9cab0d8ba3",
+        "tags": "8a13abab36b2cd18058e2c4b224fa194adf0ecebc7b5c843cd0149c9d8ea9a70",
+        "literals": "33bd4b03909783c74b5e40ce99ceabf162359e309fab64852b837312dd0623fb"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.8.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32583,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 11745,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 613000108,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 460563431,
+          "encode_ns": 10033836,
+          "encode_cuda_ns": 9988960,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70963444,
+          "transfer_ns": 18171506,
+          "encode_ns": 9552634,
+          "encode_cuda_ns": 9521568,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9716011,
+          "encode_cuda_ns": 9682976,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9522587,
+          "encode_cuda_ns": 9513280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73044153,
+          "transfer_ns": 18979925,
+          "encode_ns": 9991211,
+          "encode_cuda_ns": 9965024,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18107762,
+          "encode_ns": 9785723,
+          "encode_cuda_ns": 9761216,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "a6c8dc76aaa00734ff6e20417477512baf0047c0271c1808b686f33f4ba9fbdc",
+        "high": "2a0c49f3aa5bc0f131b2137267f9cfb7e87825dc9fd01f36d215f207006ee6b6",
+        "tags": "950eef0cd85650361b83eb09754c68c1728f9ba4bb492280e89f1b9aa3b6ff06",
+        "literals": "92d48a350bcffefe61e577f8cce62afd68ae6095529a5b18cb975836a670f096"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.8.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16517,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 2827,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 241938140,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 155647357,
+          "encode_ns": 5130254,
+          "encode_cuda_ns": 5096224,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36044516,
+          "transfer_ns": 9159369,
+          "encode_ns": 4884190,
+          "encode_cuda_ns": 4849760,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4827389,
+          "encode_cuda_ns": 4805664,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4661437,
+          "encode_cuda_ns": 4652704,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38143529,
+          "transfer_ns": 9152538,
+          "encode_ns": 5650751,
+          "encode_cuda_ns": 5616960,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9019512,
+          "encode_ns": 4587453,
+          "encode_cuda_ns": 4577760,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "92d91eee84883a97d21cf9ae7987ef44d7c0a19c96dc6e2bd11fa18efd7d7599",
+        "high": "649a01c41ba70d6b91b74aca04595801320b2ecc400f97cf942fdd8902200cfc",
+        "tags": "388d7bfebacab72ce2e40be84b20937433b3b3695fd6c817c01629e61f6fae9f",
+        "literals": "274590175d3183e0f99d7b5ab1720dc5a7a7f2fc0b813ec205f7f867d63e52d4"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.9.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32790,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 6589,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 489982840,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74676078,
+          "transfer_ns": 18187522,
+          "encode_ns": 10023979,
+          "encode_cuda_ns": 9989856,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9611195,
+          "encode_cuda_ns": 9578560,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18098066,
+          "encode_ns": 9748379,
+          "encode_cuda_ns": 9738528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18081666,
+          "encode_ns": 9291129,
+          "encode_cuda_ns": 9281856,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9285001,
+          "encode_cuda_ns": 9273728,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70630451,
+          "transfer_ns": 18102482,
+          "encode_ns": 10425437,
+          "encode_cuda_ns": 10398144,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "82fc291110f0331e028d0044a0e639d568da423fd10927a67d87ab85c1a2202d",
+        "high": "48c42893979516f1e85b0f3cb9f5cea6e10ad7253321152ec03703dd27a63788",
+        "tags": "4347a46e6b4d94881f41d2069d7c3f6de3769a4596cc3c156917654142382f20",
+        "literals": "a48e4fca67a6f5e1441fbb9f3f5a76299283660597efe20211b308df5964416c"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.9.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16314,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 5189,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 236871774,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 36344868,
+          "transfer_ns": 9163033,
+          "encode_ns": 5159759,
+          "encode_cuda_ns": 5131296,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4859517,
+          "encode_cuda_ns": 4830240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9314009,
+          "encode_ns": 4909918,
+          "encode_cuda_ns": 4900192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9297754,
+          "encode_ns": 4666957,
+          "encode_cuda_ns": 4658272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4684141,
+          "encode_cuda_ns": 4675552,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 35199361,
+          "transfer_ns": 9095385,
+          "encode_ns": 4944766,
+          "encode_cuda_ns": 4920768,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "108cd9acf50bb507bf837dccacdc92907fc56f82f8bcba33ce67b47e829ee33c",
+        "high": "2e90ba87088a96f691d1b85d1fe796be25bdd772c4f59bf3ad4e392465988e8c",
+        "tags": "d78d520d9de858219bd0f7669f9adc46c3dbca2884887f85d2d223ba90d3b13e",
+        "literals": "c9688e2db0ddcd76d0301df0afd228c32f8e5ae88a8a11cf9af8b38000f4cc69"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.10.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32586,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 4368,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 464082304,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 244327762,
+          "encode_cuda_ns": 244279358,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18045873,
+          "encode_ns": 9889420,
+          "encode_cuda_ns": 9877312,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73255706,
+          "transfer_ns": 18164146,
+          "encode_ns": 9518954,
+          "encode_cuda_ns": 9486592,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 76691684,
+          "transfer_ns": 18120370,
+          "encode_ns": 9995276,
+          "encode_cuda_ns": 9963488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18071346,
+          "encode_ns": 9878956,
+          "encode_cuda_ns": 9856224,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9534570,
+          "encode_cuda_ns": 9524640,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d9176eb0bca5b8679fa5012270afec352db4e8675cc7c543b67b8eab3c60ec8d",
+        "high": "4b8c7928fa7f9c2e462cbe31ae6dc4e6ffbc94d17f93156b87c693f2dc93bd95",
+        "tags": "2d8d90bfe0487150ec8db575b7b71d0a48fa3b713622e7c76a717220710d7041",
+        "literals": "a8798608b456df61544717b8fd8e2f444a11ca041cf3a95265c3a246b4929c0d"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.10.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16428,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 10827,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 240753768,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 688958094,
+          "encode_cuda_ns": 688908447,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9131369,
+          "encode_ns": 4989454,
+          "encode_cuda_ns": 4976800,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39107932,
+          "transfer_ns": 9123273,
+          "encode_ns": 5231375,
+          "encode_cuda_ns": 5202144,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36959862,
+          "transfer_ns": 9234761,
+          "encode_ns": 5153166,
+          "encode_cuda_ns": 5119360,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9058553,
+          "encode_ns": 4687165,
+          "encode_cuda_ns": 4677184,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5007582,
+          "encode_cuda_ns": 4998560,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "a46256429d4617bf682c89d2ff104827f27e34169e1954688c92e458cc967ee8",
+        "high": "e4e0ca0b1ef63aa2aa584f5a9ea5c4601bab83c887a8a202cfe8136eec96eccd",
+        "tags": "8361079e962fcdf8b75707570696983e1cf7abdf0622613738558787e2479129",
+        "literals": "c9e9f0c5fc0e5fcf28b60e3a4100d8fb1f54155343c15cd65e053d909a929ead"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.11.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32617,
+        "pieces": 2
+      },
+      "head": 712,
+      "pages": 262145,
+      "before": 11210,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 579606448,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 492798976,
+          "encode_ns": 9960507,
+          "encode_cuda_ns": 9920736,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72391240,
+          "transfer_ns": 18155330,
+          "encode_ns": 9563866,
+          "encode_cuda_ns": 9529760,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9721227,
+          "encode_cuda_ns": 9684096,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9482378,
+          "encode_cuda_ns": 9473696,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 75953170,
+          "transfer_ns": 18102994,
+          "encode_ns": 9929291,
+          "encode_cuda_ns": 9903968,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18109026,
+          "encode_ns": 9793099,
+          "encode_cuda_ns": 9768448,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6f42ec14adb4dc7fccdb041cb40ed6a27cd1811e4b3362bc68dbee755e654120",
+        "high": "c4edd01e688bc93d779c836b2d45d738a129d8ee065dc34c73322a6c70f67fb4",
+        "tags": "93cf76e5b7ea9cc5838cd7f2515512545fb615f559b95cbdbf4f2a308e6c4f99",
+        "literals": "5ff088390714477c040c7933c5035a2c00f96914f2f0a61f6409ad0cf465140c"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.11.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16357,
+        "pieces": 1
+      },
+      "head": 712,
+      "pages": 131073,
+      "before": 4975,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 263628872,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 181656934,
+          "encode_ns": 5107150,
+          "encode_cuda_ns": 5071104,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38596683,
+          "transfer_ns": 9174457,
+          "encode_ns": 4878237,
+          "encode_cuda_ns": 4846624,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4950686,
+          "encode_cuda_ns": 4923488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4688317,
+          "encode_cuda_ns": 4679456,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37141670,
+          "transfer_ns": 9156650,
+          "encode_ns": 5062926,
+          "encode_cuda_ns": 5032864,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9015065,
+          "encode_ns": 4590828,
+          "encode_cuda_ns": 4581152,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "cc433ed380fe36fb363bebd2068664b48923ccbd0018bcc525e4b5969e5ea672",
+        "high": "70ecae7530f1e7c18802fc8605ed63287b8645b6cdfa237e5499b814b8620d41",
+        "tags": "2c74272c8d7c622f84fbd5f43c666f94ea6a2c712d63ebc13a84b844e16c7df8",
+        "literals": "58ac48b4c85c6fd8924ca86b4797fe9da558576cfbbf40c4a2e828bef421c30d"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.12.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33152,
+        "pieces": 2
+      },
+      "head": 712,
+      "pages": 262145,
+      "before": 8325,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 759704929,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 72653065,
+          "transfer_ns": 18175042,
+          "encode_ns": 10015548,
+          "encode_cuda_ns": 9981248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9649914,
+          "encode_cuda_ns": 9617056,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18132178,
+          "encode_ns": 9736426,
+          "encode_cuda_ns": 9726656,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18125474,
+          "encode_ns": 9298633,
+          "encode_cuda_ns": 9289600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9378234,
+          "encode_cuda_ns": 9369248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72994890,
+          "transfer_ns": 18161650,
+          "encode_ns": 9825867,
+          "encode_cuda_ns": 9794528,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "5c80aa3dff36c032e8926290431217c7672c443e557971f59571392ee231e2a9",
+        "high": "1258f210eb959dbd98bf8614d2bc225384024aac9ec2882e984bb4a4390c3188",
+        "tags": "a4d53154667fc5cbfd381eb302bb5bafd737d8499d39315afd5112af838c8214",
+        "literals": "576dfdd3c73705219d294b4848bdf579ebf63633c0d68ad4797f2ea58b1f4e9b"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.12.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16165,
+        "pieces": 1
+      },
+      "head": 712,
+      "pages": 131073,
+      "before": 6807,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 241478763,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 36091235,
+          "transfer_ns": 9153818,
+          "encode_ns": 5110414,
+          "encode_cuda_ns": 5078272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4862381,
+          "encode_cuda_ns": 4834432,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9120906,
+          "encode_ns": 4898029,
+          "encode_cuda_ns": 4889216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9107561,
+          "encode_ns": 4666301,
+          "encode_cuda_ns": 4657600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4690253,
+          "encode_cuda_ns": 4681632,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37203063,
+          "transfer_ns": 9164185,
+          "encode_ns": 5022750,
+          "encode_cuda_ns": 4990784,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "dbd39aa5fc18e37528b69d081a93da7a653d5a66385ef8031a456e55f6d7e4ab",
+        "high": "1d5eb0694d1cdc82bfef123a83cef6b7190709361243c7b2556d82e0b4f1b4d6",
+        "tags": "c0f1ff4365abcdbf1f57e3213a7bbc28886f43105623aa18d0eb349995bdb9d5",
+        "literals": "d0d9e2f5deba1b78dcb0ecc1583dd0ab910d214cdbcdb65867810bfce81da9dd"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.13.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33584,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 20934,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 518684648,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 775864894,
+          "encode_cuda_ns": 775812988,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18262114,
+          "encode_ns": 9844139,
+          "encode_cuda_ns": 9830880,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72051031,
+          "transfer_ns": 19036901,
+          "encode_ns": 9502442,
+          "encode_cuda_ns": 9469056,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70428466,
+          "transfer_ns": 18174258,
+          "encode_ns": 9967724,
+          "encode_cuda_ns": 9935456,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18154322,
+          "encode_ns": 9916315,
+          "encode_cuda_ns": 9891776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10153228,
+          "encode_cuda_ns": 10143840,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "8ce12fa279a3bf6f85ce47e14b674873f28e7dc37fa1ee195e1bfce5573a8c05",
+        "high": "3890e31ca1e0204127c3f7a37bfd094d15dfd4bed90dd7a9593a435daeb8a508",
+        "tags": "97c9a77695af48746ee634475d0937ffa2a941a14191f8d9136216d2fd2a8069",
+        "literals": "1174fbe711b4477e2ecb61845cad35b0c183ca300115421cd840e91057d8829c"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.13.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16922,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 6296,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 293289818,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 128778756,
+          "encode_cuda_ns": 128729568,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9046905,
+          "encode_ns": 4955134,
+          "encode_cuda_ns": 4943616,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36401444,
+          "transfer_ns": 9149498,
+          "encode_ns": 4885229,
+          "encode_cuda_ns": 4853952,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36921654,
+          "transfer_ns": 9178601,
+          "encode_ns": 5709200,
+          "encode_cuda_ns": 5675232,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9016729,
+          "encode_ns": 4721581,
+          "encode_cuda_ns": 4711904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4753246,
+          "encode_cuda_ns": 4743968,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6ff1f92a640785fee4415036ffacc7e339e5871a99cab339d3755b36dae587b2",
+        "high": "8fdb3ad17e364f0d199074f65a28f8e8d33149e4483def9f7d5e9e16a4d61d31",
+        "tags": "0dc17223f0ff3e8f0c32fdc03fd1f70e35ed0124368d1faee2f0839d4dfc0b8e",
+        "literals": "e89f34a5008a56e01752ccdaa28bf3df13b0756124f6381fb39b3875e646414e"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.14.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 35828,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 1056,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 467745164,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 99685699,
+          "encode_ns": 9997900,
+          "encode_cuda_ns": 9963456,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72415912,
+          "transfer_ns": 18128418,
+          "encode_ns": 9494730,
+          "encode_cuda_ns": 9466240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9692187,
+          "encode_cuda_ns": 9655648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9349770,
+          "encode_cuda_ns": 9340416,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 76848100,
+          "transfer_ns": 18116690,
+          "encode_ns": 9920187,
+          "encode_cuda_ns": 9894208,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18049761,
+          "encode_ns": 9992012,
+          "encode_cuda_ns": 9966304,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "7b5c30d698779203d9093f47e7848df2c993f6ecfa8993098e8f0bf33d13531f",
+        "high": "55cf3d69ca5c2adb8e19da2eea487e9f4c08edf4d61204d16449d891f6dcfa74",
+        "tags": "8d1f969355e4ccb99c7f335b7ffeded71b58b3da1c6802b4ab1a5be6a62d2527",
+        "literals": "06e5576f14d327e91907ee3eac07fae746018fc70d883eb7ee931876186c59d5"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.14.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 18790,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 1806,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 218050554,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 257367031,
+          "encode_ns": 5145598,
+          "encode_cuda_ns": 5111200,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 35937843,
+          "transfer_ns": 9170570,
+          "encode_ns": 4924621,
+          "encode_cuda_ns": 4894912,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4907629,
+          "encode_cuda_ns": 4877376,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4893582,
+          "encode_cuda_ns": 4884192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36194500,
+          "transfer_ns": 9199257,
+          "encode_ns": 5057166,
+          "encode_cuda_ns": 5025856,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9009193,
+          "encode_ns": 4628284,
+          "encode_cuda_ns": 4618816,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "dcfd27c6009ab9b385ba481174cb4d87293d90794b0a4ffd8b799829158bd191",
+        "high": "8a6107da35a5b5b9025f8181af01e030142729e1e47c0564c04b824e672460b0",
+        "tags": "bf5df292bc04dabec7b8fbdc35c5cbe2930651984159c35a944d1a4ca0d73e3b",
+        "literals": "b6c8864b19a1486688c1b55039f2a40bddbfecc1e649d68033597f12f592707d"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.15.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33946,
+        "pieces": 2
+      },
+      "head": 712,
+      "pages": 262145,
+      "before": 5733,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 488977798,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 77836951,
+          "transfer_ns": 18185970,
+          "encode_ns": 10681358,
+          "encode_cuda_ns": 10647072,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9669387,
+          "encode_cuda_ns": 9629856,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18182482,
+          "encode_ns": 9766203,
+          "encode_cuda_ns": 9755360,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 19052709,
+          "encode_ns": 9593130,
+          "encode_cuda_ns": 9577600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9972635,
+          "encode_cuda_ns": 9962784,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71012996,
+          "transfer_ns": 18196323,
+          "encode_ns": 9872619,
+          "encode_cuda_ns": 9839584,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "1c751a773ab366dc28c88f79518d0e11a49b6426768f374feacadd477170da83",
+        "high": "6bf94e3831208a68c12743bc7fffbf1956aa76224a85ae11880cb91d91d420e5",
+        "tags": "810e0711e60bc86cf4072b00ae3b90fa348ad35309123189158c575d11576d45",
+        "literals": "7da1dc5208f47b21084d95befdf86a4766208cf3f350fa52cb9d152a7c3ac6cf"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.15.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16663,
+        "pieces": 1
+      },
+      "head": 712,
+      "pages": 131073,
+      "before": 1078,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 223250776,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 37106102,
+          "transfer_ns": 9164601,
+          "encode_ns": 5115791,
+          "encode_cuda_ns": 5084480,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4847565,
+          "encode_cuda_ns": 4819744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9019593,
+          "encode_ns": 4947294,
+          "encode_cuda_ns": 4935648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 8996665,
+          "encode_ns": 4662525,
+          "encode_cuda_ns": 4653632,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4671501,
+          "encode_cuda_ns": 4662848,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37816824,
+          "transfer_ns": 9171577,
+          "encode_ns": 4969598,
+          "encode_cuda_ns": 4938272,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "a8604a07173369e9c381eb958657dc4760df7734f2f7ba4112b794f9184cc094",
+        "high": "6f251ebdee31d869de803e1ec80ec7ec1f395edf5418ead5d1e93342b5651cdb",
+        "tags": "7460bd79cab74cee99ccb82b6fe36e733e745126f8b8eab1631185a2f74b0c98",
+        "literals": "d5a0aff221d6c984eb9174d54e91d44681bdaf8598607f3d2076b63d80351ca3"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.16.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33043,
+        "pieces": 2
+      },
+      "head": 712,
+      "pages": 262145,
+      "before": 5684,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 442545446,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 406145986,
+          "encode_cuda_ns": 406073730,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18067186,
+          "encode_ns": 9835756,
+          "encode_cuda_ns": 9823584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73869900,
+          "transfer_ns": 18985364,
+          "encode_ns": 9470698,
+          "encode_cuda_ns": 9441056,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 78809386,
+          "transfer_ns": 18760228,
+          "encode_ns": 10007308,
+          "encode_cuda_ns": 9978432,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18093586,
+          "encode_ns": 9919916,
+          "encode_cuda_ns": 9897280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9610170,
+          "encode_cuda_ns": 9600128,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d075fd75ae70b596b605379a7fb3b5053ed493aae91bc35bf97e2ba1f6d496fe",
+        "high": "d761e6aed563fb478b06d677cf81a83ec2d014efddf38bc2f835be99991246c3",
+        "tags": "a367ac30f119f8aa70950d315253dec292e3fa258358a020ce3260dde6265d30",
+        "literals": "5196e4876ccc668f378fd4e8c9659d8f08f611624b4dff1a4bc67fe18b4e606b"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.16.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16626,
+        "pieces": 1
+      },
+      "head": 712,
+      "pages": 131073,
+      "before": 3555,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 228860120,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 320093060,
+          "encode_cuda_ns": 320044098,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9085241,
+          "encode_ns": 4980766,
+          "encode_cuda_ns": 4969536,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36013380,
+          "transfer_ns": 9107241,
+          "encode_ns": 4914189,
+          "encode_cuda_ns": 4883520,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36050707,
+          "transfer_ns": 9223770,
+          "encode_ns": 5113454,
+          "encode_cuda_ns": 5078656,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9041433,
+          "encode_ns": 4668365,
+          "encode_cuda_ns": 4658400,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4783822,
+          "encode_cuda_ns": 4775008,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "4a540d37cc97867a71afaf7243a3699fa9539c87e5148734bf03afcb6a45d18d",
+        "high": "d2ca144f4dde29ec6b2b7b8a6d0e17075ab8d6ec1b39aa5eaf812e64b35ad3a0",
+        "tags": "af42caaa0d4854d13de398319fcfe549f5e4a1742564a404aebbccdda45964a1",
+        "literals": "cd1dc5cd803ad4c22d7a16a68e2545cbdca5af8e9c717f938919257600e8fd98"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.17.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33473,
+        "pieces": 2
+      },
+      "head": 872,
+      "pages": 262145,
+      "before": 5868,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 448825576,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 291230981,
+          "encode_ns": 9947227,
+          "encode_cuda_ns": 9915744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72599433,
+          "transfer_ns": 18775652,
+          "encode_ns": 9491994,
+          "encode_cuda_ns": 9462560,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9605130,
+          "encode_cuda_ns": 9570880,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9309113,
+          "encode_cuda_ns": 9299616,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 76873764,
+          "transfer_ns": 18117682,
+          "encode_ns": 9877243,
+          "encode_cuda_ns": 9849312,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18082754,
+          "encode_ns": 9706698,
+          "encode_cuda_ns": 9681952,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "acc3f952db87909920d90dfc2ac0a5eddf229c26ba9b039d539c07b8a7fc3648",
+        "high": "2ac34d239c110c6a3563e18d0216458f11c6377853a6681a6cafd8bb488bff0c",
+        "tags": "cca89a0849f50136b998f65078d630943bbf0350bd360cedc9c8ac7f0243feb8",
+        "literals": "67afa0e3d06aab65fe09e626123f2e0a19e638b3a60b3682a29490b7af78434d"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.17.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16282,
+        "pieces": 1
+      },
+      "head": 872,
+      "pages": 131073,
+      "before": 8986,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 221170387,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 434799745,
+          "encode_ns": 5162686,
+          "encode_cuda_ns": 5125280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36005300,
+          "transfer_ns": 9167113,
+          "encode_ns": 4942078,
+          "encode_cuda_ns": 4907040,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4964221,
+          "encode_cuda_ns": 4929728,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4695069,
+          "encode_cuda_ns": 4686112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36866166,
+          "transfer_ns": 9202009,
+          "encode_ns": 5109054,
+          "encode_cuda_ns": 5075264,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9039353,
+          "encode_ns": 4626124,
+          "encode_cuda_ns": 4616544,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "3dc8b89f5573268b993d8c5cf7d18d414569aae46dcfd15fdce17129647c3ba5",
+        "high": "1955ceb275091d77b7403b743b950fe9b499d5a1f33f9ce03911e28e28f042c2",
+        "tags": "7a615f58b0aaaecdfed7bc342d78acf48c9efc39cdacb0000ef45e4445f963d6",
+        "literals": "0c20952341a08f75b117f397c8215672b6aec12180beb13b57aa3c1e0dda55b2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.18.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 35751,
+        "pieces": 2
+      },
+      "head": 872,
+      "pages": 262145,
+      "before": 8606,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 482934150,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 75111807,
+          "transfer_ns": 18179795,
+          "encode_ns": 10092748,
+          "encode_cuda_ns": 10060192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9618666,
+          "encode_cuda_ns": 9583584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18126722,
+          "encode_ns": 9878171,
+          "encode_cuda_ns": 9868128,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18099090,
+          "encode_ns": 9326170,
+          "encode_cuda_ns": 9316704,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9257177,
+          "encode_cuda_ns": 9248384,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70908067,
+          "transfer_ns": 18177859,
+          "encode_ns": 9782571,
+          "encode_cuda_ns": 9747264,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "4da01c1d8331697cfab72fbca302ebebd394a7c43aa8d4d2a5f8ed63be2679f0",
+        "high": "118e606cc9baceea4d0ed8f834168861535e0205de865164c1e9280b0ba3bc68",
+        "tags": "fe5dbb6151eda260c28a650b7faa4d94e3f8b8c4d084ec1fc1a976f1b2aa76d1",
+        "literals": "1a859450560b2449d09baa5d3a1ed0e465201a77ba755aebe6e393c37b22779a"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.18.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16999,
+        "pieces": 1
+      },
+      "head": 872,
+      "pages": 131073,
+      "before": 3202,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 219291662,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 37093751,
+          "transfer_ns": 9209833,
+          "encode_ns": 5090222,
+          "encode_cuda_ns": 5055040,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4792526,
+          "encode_cuda_ns": 4764992,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9068665,
+          "encode_ns": 4873421,
+          "encode_cuda_ns": 4864032,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9044330,
+          "encode_ns": 4699565,
+          "encode_cuda_ns": 4690688,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4646348,
+          "encode_cuda_ns": 4638400,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37221495,
+          "transfer_ns": 9232474,
+          "encode_ns": 4976430,
+          "encode_cuda_ns": 4942560,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "3b772203b258a8b56d7f3fe67406e1ecbcc8fbc63545cd179d4857947f155e9d",
+        "high": "d53d5f54f0947d1df390d1cfcb65c604ae3779b13aabdff222b65e5ce6c72643",
+        "tags": "3c23a0b1f74416422ef9307de456d1f09003324700af3813d880c682bc39851c",
+        "literals": "c951e0b29b66a749b4fb5c189c2e3b1ec8634bbd2f6a5cf3f11dace569dfca10"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.19.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32170,
+        "pieces": 2
+      },
+      "head": 736,
+      "pages": 262145,
+      "before": 12840,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 590158575,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 581472855,
+          "encode_cuda_ns": 581422241,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18100626,
+          "encode_ns": 9897612,
+          "encode_cuda_ns": 9884512,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71595766,
+          "transfer_ns": 19003348,
+          "encode_ns": 9569899,
+          "encode_cuda_ns": 9534720,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72602841,
+          "transfer_ns": 18736836,
+          "encode_ns": 10041916,
+          "encode_cuda_ns": 10007584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18133266,
+          "encode_ns": 10146684,
+          "encode_cuda_ns": 10118240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9570219,
+          "encode_cuda_ns": 9560384,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "29aacd13ad87e01e7850a8cd161605a4b9fa0ebe898a8a8f2887a9410aabba6a",
+        "high": "08fc559fd48f5ff4b7791d9ca1f2d411bdba5f922eff69f60e9b5591d93b5869",
+        "tags": "4acc1894f4a7fa93e0bcc6325a4d7a7ec1f7c464be5dea279ebddc516c2d8b04",
+        "literals": "c8a1a480a21ba78370b48d763d8710d751c271ceaf2559b4a20bae9fe2d94aa6"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.19.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15902,
+        "pieces": 1
+      },
+      "head": 736,
+      "pages": 131073,
+      "before": 3780,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 344769929,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 240564345,
+          "encode_cuda_ns": 240517441,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9059961,
+          "encode_ns": 4954254,
+          "encode_cuda_ns": 4943488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37042054,
+          "transfer_ns": 9205274,
+          "encode_ns": 4936078,
+          "encode_cuda_ns": 4902720,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 35222738,
+          "transfer_ns": 9167113,
+          "encode_ns": 5259679,
+          "encode_cuda_ns": 5226528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9034473,
+          "encode_ns": 4724397,
+          "encode_cuda_ns": 4714944,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4784445,
+          "encode_cuda_ns": 4775584,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "7f35a224b518a9f3384696e32cf09533c53cb69857bb788a131ee30d220ca532",
+        "high": "ad230dad25571d27b1229382ad243a7bd5456f153af51a8dd715ab972bfcf8c4",
+        "tags": "ba7a166a74d5ff09c2e511d03f745b046f3534b67e675bcdd9ac9e2eac516718",
+        "literals": "4750a19889f9a419695d3646167566c0307b73b4ee3a87f7fe2ed303717f6e83"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.20.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31909,
+        "pieces": 2
+      },
+      "head": 736,
+      "pages": 262145,
+      "before": 8273,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 468493727,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 616246087,
+          "encode_ns": 9953484,
+          "encode_cuda_ns": 9914240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74831439,
+          "transfer_ns": 18176322,
+          "encode_ns": 9550970,
+          "encode_cuda_ns": 9516320,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9728059,
+          "encode_cuda_ns": 9691648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9540427,
+          "encode_cuda_ns": 9531136,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72118519,
+          "transfer_ns": 18170866,
+          "encode_ns": 9977612,
+          "encode_cuda_ns": 9944096,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18131202,
+          "encode_ns": 9783819,
+          "encode_cuda_ns": 9764160,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "5a3a1f2947c184be234ba17cdb4ac7535eeb7a3240cb3534db720274602a74fa",
+        "high": "b1ea6a0e96960c13d6784dbb03b9e4fcddf8f7cf739ecee7af693fa0d4e7bfe2",
+        "tags": "cab6b91f2f57e8a01d25fba557ec647e611e3ee374930a8bdc3577e3785babd8",
+        "literals": "6800ed9c3ffd560884bb3d3acf5abc9fe38b13a37698ea646da1f7d3389e7bce"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.20.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16070,
+        "pieces": 1
+      },
+      "head": 736,
+      "pages": 131073,
+      "before": 2623,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 266905089,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 233469397,
+          "encode_ns": 5247087,
+          "encode_cuda_ns": 5198112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36174708,
+          "transfer_ns": 9164553,
+          "encode_ns": 4948766,
+          "encode_cuda_ns": 4913216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5014830,
+          "encode_cuda_ns": 4978752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4723517,
+          "encode_cuda_ns": 4714528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36434213,
+          "transfer_ns": 9167337,
+          "encode_ns": 5139823,
+          "encode_cuda_ns": 5104704,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9186505,
+          "encode_ns": 4577453,
+          "encode_cuda_ns": 4567648,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "f070464577caf178736054638086ab39b787259c8b0f75e9520b8cb5cf1b3a49",
+        "high": "1b215392b95b34a97d8452efb78da81c42ce881755b654c2cded56b4d1f287c5",
+        "tags": "f4d20889639831bae8058c34c266e20b8bb7d27815b8ed73b9253787475d2ef4",
+        "literals": "775c9054309e8cfc0bb72e0d5edff0197c1218913ccbede38ce97abb5e2fcd09"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.21.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32361,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 9611,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 459175397,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74855438,
+          "transfer_ns": 18166194,
+          "encode_ns": 10083660,
+          "encode_cuda_ns": 10043776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9640459,
+          "encode_cuda_ns": 9599904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18115970,
+          "encode_ns": 9779595,
+          "encode_cuda_ns": 9769248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18088482,
+          "encode_ns": 9366554,
+          "encode_cuda_ns": 9357216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9307962,
+          "encode_cuda_ns": 9298528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72037015,
+          "transfer_ns": 18127762,
+          "encode_ns": 9505018,
+          "encode_cuda_ns": 9476768,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "448135c7ab4c8447ed5a1e0ee6f28dd96a43e6cbabb7d5ec766e3fd403a7eed2",
+        "high": "e8ee49be4e3cfc72d379eb4f48dabcd7826b25ff349b61602603b911d50697da",
+        "tags": "39fd3636ac67f74a3f420b07cf925e4b4dcf4b9b0b9e841d80687180a02dd86d",
+        "literals": "cc64254a332dbe597b6ed2084088c3e29aad6ce25ca9ec29a70a1ea3e736a2df"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.21.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16604,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 3663,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 302619701,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 40835729,
+          "transfer_ns": 9206025,
+          "encode_ns": 5136190,
+          "encode_cuda_ns": 5096832,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4837246,
+          "encode_cuda_ns": 4804192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9050905,
+          "encode_ns": 4882061,
+          "encode_cuda_ns": 4871328,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9017416,
+          "encode_ns": 4664061,
+          "encode_cuda_ns": 4656032,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4652093,
+          "encode_cuda_ns": 4643424,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38516843,
+          "transfer_ns": 9235801,
+          "encode_ns": 4981022,
+          "encode_cuda_ns": 4946528,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "67dd2dcc80b218fbf483c1e79ad0795794965a554ed9b64c2d4ab016eb84b6e6",
+        "high": "2b81a4a309c771abcb1299eb36da218114a733d66722c49256e76d6d6b76571d",
+        "tags": "cc8c95b9ee321ba6378e3dca34d46bec2582be7998605c47fb8a1d43ad5fab30",
+        "literals": "6fcbe8e5de49d0dcad7fe83c43a599624a940a051de8c950794c368ea52e2479"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.22.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33950,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 8902,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 641204556,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 425472104,
+          "encode_cuda_ns": 425424713,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18078130,
+          "encode_ns": 9868523,
+          "encode_cuda_ns": 9857696,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73391883,
+          "transfer_ns": 18173906,
+          "encode_ns": 10009244,
+          "encode_cuda_ns": 9975776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70443666,
+          "transfer_ns": 18200210,
+          "encode_ns": 10040940,
+          "encode_cuda_ns": 10001792,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18106770,
+          "encode_ns": 9910603,
+          "encode_cuda_ns": 9888064,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9636523,
+          "encode_cuda_ns": 9626720,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "2fbe08dacd1836bd1a36ce350bc065eb4a88af11d97be1ca46190d167ae021b7",
+        "high": "3b075aad5d30d9ea7136eb89418aea87c6491edd46fdf8391faa8a1140964594",
+        "tags": "a2e110f42d5e7a1f033b0413ffeeee9ce65a5213a80e1e499e14e2746c5b52e6",
+        "literals": "0ef2a22328ba0706147d921a196c03ab9e2ab198cbfdc9ccc842fda0afbf56b2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.22.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16755,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 7542,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 305226123,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 385242729,
+          "encode_cuda_ns": 385191986,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9064217,
+          "encode_ns": 4982462,
+          "encode_cuda_ns": 4970240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 31004742,
+          "transfer_ns": 9168521,
+          "encode_ns": 4944238,
+          "encode_cuda_ns": 4909792,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 30856293,
+          "transfer_ns": 9115209,
+          "encode_ns": 5097054,
+          "encode_cuda_ns": 5066432,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9912363,
+          "encode_ns": 4721821,
+          "encode_cuda_ns": 4712608,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4912526,
+          "encode_cuda_ns": 4904000,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "8af10f4fff62f342c8e46c953ae4cb9fa8347de2a486797de8e6a2fa0de11697",
+        "high": "2da12ffffad06f68590fdac75fb9f1b36963412b17bc302c45b4bffe09d327f6",
+        "tags": "814a85ea721ca49d7ede3040b762274263965520a50ba9066fd2760616c7c7f6",
+        "literals": "d79e54ec76110e2f8d18c11b5c73fd12b198e83f82cba87f3d17a6b2b66f9bbb"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.23.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32635,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 10796,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 542634956,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 377950180,
+          "encode_ns": 10046444,
+          "encode_cuda_ns": 10007232,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71883175,
+          "transfer_ns": 18186962,
+          "encode_ns": 9597163,
+          "encode_cuda_ns": 9562048,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9813771,
+          "encode_cuda_ns": 9775808,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9502538,
+          "encode_cuda_ns": 9492416,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 75212240,
+          "transfer_ns": 18186178,
+          "encode_ns": 10047836,
+          "encode_cuda_ns": 10014784,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 19261558,
+          "encode_ns": 10063243,
+          "encode_cuda_ns": 10038112,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "dac779d0f83a6afff215cab94ee146bf219e54f860d85fb74d2a9da8b7af322b",
+        "high": "2f0226c0ad9a929b8da46b195e92e2a383556aee75714e8de5c3f88a66df3c2c",
+        "tags": "c7e5254f1671a09a96da14f8289d82c048e8d5158af4149ad181ca5fce679afe",
+        "literals": "ad1b5f427329d86fcc831c4e848e0c6e6033260dcd4ce6eef549d2a00f07403a"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.23.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16188,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 5724,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 287359658,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 349049301,
+          "encode_ns": 5108766,
+          "encode_cuda_ns": 5074240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36586789,
+          "transfer_ns": 9249370,
+          "encode_ns": 4895181,
+          "encode_cuda_ns": 4862752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4996350,
+          "encode_cuda_ns": 4968800,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4889453,
+          "encode_cuda_ns": 4880192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 35949668,
+          "transfer_ns": 9232649,
+          "encode_ns": 5093310,
+          "encode_cuda_ns": 5058592,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9025273,
+          "encode_ns": 4570796,
+          "encode_cuda_ns": 4561504,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "1dc213a8d2bff295db70c5299c2f90d221f0b041404aa7a6fd0a8e119602130f",
+        "high": "161218b55836bab7c0b407a1381964d7c57e3fb0710825173d7f00be3148684e",
+        "tags": "34968db7b46a0113ec92bcf62e6cd13580927b79d866677f1fc27fd97a89ca2a",
+        "literals": "f4b115da14565d083460f54211949bd4d44d02ecc77917d6778289e98520d5b7"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.24.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32202,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 16230,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 620992229,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 70149970,
+          "transfer_ns": 18257811,
+          "encode_ns": 10481485,
+          "encode_cuda_ns": 10447040,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9685195,
+          "encode_cuda_ns": 9651488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18186930,
+          "encode_ns": 9736843,
+          "encode_cuda_ns": 9726784,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18156723,
+          "encode_ns": 9274009,
+          "encode_cuda_ns": 9264992,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9491259,
+          "encode_cuda_ns": 9482112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70736995,
+          "transfer_ns": 18173331,
+          "encode_ns": 9596458,
+          "encode_cuda_ns": 9562432,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d7b976e8f7b925f1fbc96927292906ef56b4445a8c21a748b4657c1671d6ad73",
+        "high": "71f8d51fd817cd03da4488a36c418d18c9ce6e3a1a24dee9b771b0eb7a503e52",
+        "tags": "1f313af9daead4d98e71dcb03bffdaf9e9e11f3d45fba37c33b9905d09388e7c",
+        "literals": "f21dc9530d65d6d151867ef4cd82b5aa992ca14d1302c05633e433d2b73fa35b"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.24.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15898,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 8657,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 329824752,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 39465933,
+          "transfer_ns": 9259274,
+          "encode_ns": 5117038,
+          "encode_cuda_ns": 5083712,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4862541,
+          "encode_cuda_ns": 4837184,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9242458,
+          "encode_ns": 4937630,
+          "encode_cuda_ns": 4928384,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9231689,
+          "encode_ns": 4705261,
+          "encode_cuda_ns": 4696224,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4664365,
+          "encode_cuda_ns": 4655488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36892998,
+          "transfer_ns": 9237818,
+          "encode_ns": 4998510,
+          "encode_cuda_ns": 4963904,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "62144ea2e1a945bd465c1f077c9a06767d62ba2dc9ae614efa7f347ef9fccccb",
+        "high": "14ab44d6fff13859ff5b7636f1a2518b6b1faa3713db530c525e69e04a7028de",
+        "tags": "7be560c85352b8b058162cdd12b577fd71c8e6100942c2b5f1c794819b2f11bb",
+        "literals": "ef287e95e02ae925db2eaf37d205d43ab50233ceb5b650d175976a330a8da5c9"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.25.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31738,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 17527,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 579528674,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 474187711,
+          "encode_cuda_ns": 474140717,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18111794,
+          "encode_ns": 9855835,
+          "encode_cuda_ns": 9843936,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73040106,
+          "transfer_ns": 18253923,
+          "encode_ns": 10896734,
+          "encode_cuda_ns": 10859744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71942983,
+          "transfer_ns": 18172307,
+          "encode_ns": 9970139,
+          "encode_cuda_ns": 9934592,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18137650,
+          "encode_ns": 10004940,
+          "encode_cuda_ns": 9980896,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9591531,
+          "encode_cuda_ns": 9581664,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "04bf954f4f28ae9478d27e6b39192e5eb659140763bde072adf7b565e404d9ab",
+        "high": "fbdc49a8e7c6666e1791a3d24261ae5e77f2ce91eb13dbba6c432c7c86633a99",
+        "tags": "a2596789d6238af35d0226870faf00879d2501854bbc6215191578239edd5867",
+        "literals": "9a90a27606601e0dec830d89c490e42938269fe9421d5d6304f54dd0680d3b0a"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.25.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15983,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 11946,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 252195545,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 342149298,
+          "encode_cuda_ns": 342103699,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9090873,
+          "encode_ns": 4951582,
+          "encode_cuda_ns": 4939648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 35710627,
+          "transfer_ns": 9975500,
+          "encode_ns": 4965773,
+          "encode_cuda_ns": 4931136,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36841861,
+          "transfer_ns": 9196458,
+          "encode_ns": 5103710,
+          "encode_cuda_ns": 5070848,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9049065,
+          "encode_ns": 4679693,
+          "encode_cuda_ns": 4670112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4850110,
+          "encode_cuda_ns": 4841088,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "20237a9d79fc486c5078aeb90ce132af5878fad6a0dc812f3afca01b4c286dc7",
+        "high": "10babe27e98c4caf92dc9c49c6cabd6889ab9997d41a3903652d75671170a2a0",
+        "tags": "72a8ad449412f7900aadbb297f6ec7a1729db9b092d5d0478a9c613a533e9eb6",
+        "literals": "86d4b7cafd14aa1d73e6806a34478ec47081d7bd4f7b82b392c2be8e453bf644"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.26.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33789,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 8999,
+      "resident": 262145,
+      "attempts": [
+        262141,
+        262145
+      ],
+      "populate_ns": 454787610,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 363229133,
+          "encode_ns": 9982923,
+          "encode_cuda_ns": 9942336,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 69541920,
+          "transfer_ns": 18145154,
+          "encode_ns": 9482378,
+          "encode_cuda_ns": 9453632,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9720555,
+          "encode_cuda_ns": 9689408,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9392746,
+          "encode_cuda_ns": 9383584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71418853,
+          "transfer_ns": 18234995,
+          "encode_ns": 9893435,
+          "encode_cuda_ns": 9860704,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18087026,
+          "encode_ns": 9654667,
+          "encode_cuda_ns": 9632960,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "449a54bc19589b0ed828a07e2cd543178da209a40f7bfe1ed16da71cd5bb37e9",
+        "high": "e73846be93dd4e82e6c35f03cea93596d017ebc36ce1aa336b2fdd11aab1ac95",
+        "tags": "446b0e47b708e42fe11d6c0f581466b90d6706c3c932cde091d21e0e135965a7",
+        "literals": "ff18880a0f8a58e7f7f91c7e4e4e5abab2dc9cf24041e86d0db254a09c3e0ee2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.26.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 17277,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 3089,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 287465114,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 260308768,
+          "encode_ns": 5106542,
+          "encode_cuda_ns": 5067680,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37697928,
+          "transfer_ns": 35509875,
+          "encode_ns": 4885469,
+          "encode_cuda_ns": 4851296,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4965678,
+          "encode_cuda_ns": 4939616,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4736413,
+          "encode_cuda_ns": 4727520,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36282980,
+          "transfer_ns": 9165402,
+          "encode_ns": 5075198,
+          "encode_cuda_ns": 5041312,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9030409,
+          "encode_ns": 4608061,
+          "encode_cuda_ns": 4598336,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d5d65f18fdc714077a1438ede46566a6782bf5dff2586e4e1ffc5a1cf48432b2",
+        "high": "128171e97368411f6478df6672661ff024c7ffd68ab523eca9c9b8cf8f7613d9",
+        "tags": "393cc2b1b743cc7a553aa550784f1e817bb9e150e1ca7a1281276c3496987d71",
+        "literals": "b3e3ce7ab1e9fa75f7229e406ad44761411dca07226700b138cdd44c855e9b09"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.27.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31509,
+        "pieces": 2
+      },
+      "head": 704,
+      "pages": 262145,
+      "before": 2939,
+      "resident": 262145,
+      "attempts": [
+        262141,
+        262145
+      ],
+      "populate_ns": 507603147,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74633279,
+          "transfer_ns": 18220562,
+          "encode_ns": 10069452,
+          "encode_cuda_ns": 10033280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9572587,
+          "encode_cuda_ns": 9535584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18074978,
+          "encode_ns": 9831323,
+          "encode_cuda_ns": 9820160,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18070834,
+          "encode_ns": 9302842,
+          "encode_cuda_ns": 9293504,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9300890,
+          "encode_cuda_ns": 9291552,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72414904,
+          "transfer_ns": 68517694,
+          "encode_ns": 9570858,
+          "encode_cuda_ns": 9534048,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "9f58223664146369c9a100715bb517db7ec1d5b730308c61e996904216538a25",
+        "high": "546cfed0aa368d2f20df48801c985c594ecb504904f7c0343d2ee88f9591ce5c",
+        "tags": "0f89ad0b229dd011fc057b381e789997fc4fe61452876d23752575ab567d6060",
+        "literals": "ce5306e40542ff990394d0a4d190c510d26df5729cfffc7eb016a9f34d26ea44"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.27.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15598,
+        "pieces": 1
+      },
+      "head": 704,
+      "pages": 131073,
+      "before": 1753,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 254209487,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 40384336,
+          "transfer_ns": 9197065,
+          "encode_ns": 5120798,
+          "encode_cuda_ns": 5086784,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4797965,
+          "encode_cuda_ns": 4777184,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9115017,
+          "encode_ns": 4881534,
+          "encode_cuda_ns": 4872416,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9109369,
+          "encode_ns": 5040254,
+          "encode_cuda_ns": 5031712,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4742125,
+          "encode_cuda_ns": 4734528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37207414,
+          "transfer_ns": 9254522,
+          "encode_ns": 4979086,
+          "encode_cuda_ns": 4944448,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "69d59d10c4884f89daa829c58b2444b02f2aabe0c8c5ec78870e470e8c1afef1",
+        "high": "3f6c92d16ef6f32540143d9ac54d2dbfa39a415a75495a0485a1ac09ba896a75",
+        "tags": "4490507eaf4e02a244769437e757bd551680eeb6f20cbc34c564c628df433d80",
+        "literals": "3ac599e48edb2deede4e9a43945bf65b6ec560216bfc13800cf4842044c664f1"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.28.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31758,
+        "pieces": 2
+      },
+      "head": 704,
+      "pages": 262145,
+      "before": 12526,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 539394468,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 416547072,
+          "encode_cuda_ns": 416498383,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18068785,
+          "encode_ns": 9933900,
+          "encode_cuda_ns": 9921888,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 71402582,
+          "transfer_ns": 18202018,
+          "encode_ns": 9578955,
+          "encode_cuda_ns": 9544896,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 70191138,
+          "transfer_ns": 19012021,
+          "encode_ns": 9975787,
+          "encode_cuda_ns": 9942624,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18139074,
+          "encode_ns": 10023884,
+          "encode_cuda_ns": 9993248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10085868,
+          "encode_cuda_ns": 10075456,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "c3c31db35f7778e0ddc873ec5e060f98a832c68b9193052c893eed91657834f6",
+        "high": "013fa43ba0748054a04509a91e6c6b632797337446913622a442040a1832ad88",
+        "tags": "47bd2031adfb28cce4c792cfecebb3126f2a80aa70b66b74227287b05cb1d946",
+        "literals": "335b0a1a949cd9a3f72e6517319ed52376e03f712eedfb12bf93f51daaef4fd2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.28.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15779,
+        "pieces": 1
+      },
+      "head": 704,
+      "pages": 131073,
+      "before": 7221,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 239255670,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 372167509,
+          "encode_cuda_ns": 372119934,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9086409,
+          "encode_ns": 4965726,
+          "encode_cuda_ns": 4954016,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36938486,
+          "transfer_ns": 37319799,
+          "encode_ns": 5058606,
+          "encode_cuda_ns": 5022016,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38433370,
+          "transfer_ns": 9173466,
+          "encode_ns": 5126462,
+          "encode_cuda_ns": 5093632,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9053273,
+          "encode_ns": 4665549,
+          "encode_cuda_ns": 4656224,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5003166,
+          "encode_cuda_ns": 4994336,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6701ab60b5b2932e5a53fb12f5aeb38647dea24ae3e8e6511ea4d9a0f2e39447",
+        "high": "f26f9cdd89ff6927a4399cc5b86ee2e81937db4e58dbe2620ede88c2b5e657e0",
+        "tags": "64e071d855f5b39c96fc319c6705df8657b05e8f19746db0c6379cea51bd536d",
+        "literals": "b82fb9a0b6f98d633322e49d202af04523556737b8ca8638a5bfaa190b5efb99"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.29.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31626,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 12041,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 519919806,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 557021589,
+          "encode_ns": 10079547,
+          "encode_cuda_ns": 10039008,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 72214120,
+          "transfer_ns": 18180306,
+          "encode_ns": 9559098,
+          "encode_cuda_ns": 9528640,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9707883,
+          "encode_cuda_ns": 9670240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9393082,
+          "encode_cuda_ns": 9382784,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73391595,
+          "transfer_ns": 18175442,
+          "encode_ns": 9962236,
+          "encode_cuda_ns": 9927776,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18106546,
+          "encode_ns": 9833499,
+          "encode_cuda_ns": 9807264,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "ff44dc50e195ecc6c1c612af05e3510f908f6f005a5d06a2890c3303ac782815",
+        "high": "bdac1b80c97c47d18681a1b23a745eb03a8301e5f16637bb22796b4ae4f0a210",
+        "tags": "65f26f93f03ec777fb29ab2bef247dbac46d94a9c77eef360a074b7897f038c9",
+        "literals": "1a7ef3c4d0842b84b5ed2ad7bb0987dcd21d6b110544966fa36f494333a64e53"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.29.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15690,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 10976,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 253499053,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 943088448,
+          "encode_ns": 5182415,
+          "encode_cuda_ns": 5133344,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 36704294,
+          "transfer_ns": 9166825,
+          "encode_ns": 4930046,
+          "encode_cuda_ns": 4895840,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5282462,
+          "encode_cuda_ns": 5245664,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4998462,
+          "encode_cuda_ns": 4989216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 37334712,
+          "transfer_ns": 9165785,
+          "encode_ns": 5066894,
+          "encode_cuda_ns": 5033760,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9052745,
+          "encode_ns": 4653389,
+          "encode_cuda_ns": 4640096,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "83e3fed9f436a355abc0e521f3d8e72113ce9cc875135431449ed6e62ef463ba",
+        "high": "dcc6b2db64f3cdec47abda4b967f4c2ef8ec02f525c012044cef58b9d4c1e856",
+        "tags": "c352b93c6218426d248ab54957c1d5c02b8ea578bfc1b4640459fdfa2acd4e42",
+        "literals": "03f38d8db3767a626bf3caccc98a089f65d3858146c2f2234893564bff44ec2f"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.30.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31814,
+        "pieces": 2
+      },
+      "head": 576,
+      "pages": 262145,
+      "before": 14532,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 454296121,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 73544332,
+          "transfer_ns": 18162018,
+          "encode_ns": 10092892,
+          "encode_cuda_ns": 10057760,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 139710931,
+          "encode_cuda_ns": 139671036,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18507923,
+          "encode_ns": 9804683,
+          "encode_cuda_ns": 9793888,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18621459,
+          "encode_ns": 9295386,
+          "encode_cuda_ns": 9285728,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10147868,
+          "encode_cuda_ns": 10138528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 79765853,
+          "transfer_ns": 19062901,
+          "encode_ns": 10246716,
+          "encode_cuda_ns": 10211712,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "8d883757a2ff8573ea37afac0b8371ab19245aafa60f2c8223f1d0b4d3f02734",
+        "high": "39b20f8b2691530906c784f2c8426cd082eda2bf5c1ea456cc1658699a494e5d",
+        "tags": "6d7c86e8036a4a144dc8cffab0935b458789abec917091cc3bc50a200672657e",
+        "literals": "a18d975416c1abd11e97206b4255d0a3fe4b5e17c75407ba22c1b2f29df919af"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.30.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15792,
+        "pieces": 1
+      },
+      "head": 576,
+      "pages": 131073,
+      "before": 7392,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 226730467,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 39439469,
+          "transfer_ns": 9248361,
+          "encode_ns": 5211167,
+          "encode_cuda_ns": 5176256,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9421146,
+          "encode_cuda_ns": 9382240,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9298922,
+          "encode_ns": 4958173,
+          "encode_cuda_ns": 4942688,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9267529,
+          "encode_ns": 4678861,
+          "encode_cuda_ns": 4669696,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4705565,
+          "encode_cuda_ns": 4696160,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38972412,
+          "transfer_ns": 9235050,
+          "encode_ns": 5056030,
+          "encode_cuda_ns": 5020896,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "c6145e6322fc9aab0daade04a7528d4fbff7b2e24f6cbae5b725f63c05cdf577",
+        "high": "bde6b2e0a041b0270c5c98d5fde3389202c5c43d6f8c1460b6165edf6a951f03",
+        "tags": "dbe4dffea48ffee3d24605829aa2762946f78de88d0fb4108e7e36adf989089a",
+        "literals": "ddd2f37359e74ce93ebe7d5234a134f93878c6040af38ac007804ba2acc7f90f"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.31.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31061,
+        "pieces": 2
+      },
+      "head": 1016,
+      "pages": 262145,
+      "before": 4266,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 501067274,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 187146677,
+          "encode_cuda_ns": 187096512,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18053298,
+          "encode_ns": 9847707,
+          "encode_cuda_ns": 9834688,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73662060,
+          "transfer_ns": 18127106,
+          "encode_ns": 9504682,
+          "encode_cuda_ns": 9475744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74707902,
+          "transfer_ns": 18131827,
+          "encode_ns": 10012203,
+          "encode_cuda_ns": 9982752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18105714,
+          "encode_ns": 10012524,
+          "encode_cuda_ns": 9979744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9496810,
+          "encode_cuda_ns": 9484800,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "9af744a87c30c026f9f9ca2a30aa1ec9a2c5bdb36dfde7bd6fa58f62b2c567a6",
+        "high": "80275062cb7ce3ed518505faddd3841ed232b1522a3f32e579265c6927011b49",
+        "tags": "ebb599ed24bbafc7fb3e562b250cb11c17d83585380c1cbe747879540bfe0e45",
+        "literals": "5d3f7eaa3adb4919c5398fd8bb85f638c212530b34634d84248ccade2578e943"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.31.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15371,
+        "pieces": 1
+      },
+      "head": 1016,
+      "pages": 131073,
+      "before": 2109,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 225054175,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 182675370,
+          "encode_cuda_ns": 182625854,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9052777,
+          "encode_ns": 4938750,
+          "encode_cuda_ns": 4928448,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38609707,
+          "transfer_ns": 9153609,
+          "encode_ns": 4918381,
+          "encode_cuda_ns": 4887808,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40347120,
+          "transfer_ns": 9191433,
+          "encode_ns": 5130078,
+          "encode_cuda_ns": 5094496,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9027369,
+          "encode_ns": 4678813,
+          "encode_cuda_ns": 4669184,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4763613,
+          "encode_cuda_ns": 4754976,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "2aa760ce67b75528332544633ee457713c309fed7a1d598d7ef16bc5724da141",
+        "high": "3c4733d39866d3dbb6e9bca634718965d0b3f841204d013c0dbe728a08bed28f",
+        "tags": "c4fa517f667425309d7d4f76854d26638a65de244ae2e209e481416f7684ee3f",
+        "literals": "cf38284593384886192c1cf4124bfaae8cceb6148edb5f0a99268164e8a0dfce"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.32.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31563,
+        "pieces": 2
+      },
+      "head": 1016,
+      "pages": 262145,
+      "before": 11821,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 466313162,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 434090737,
+          "encode_ns": 10076060,
+          "encode_cuda_ns": 10036128,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73641419,
+          "transfer_ns": 18135411,
+          "encode_ns": 9561770,
+          "encode_cuda_ns": 9532896,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9736923,
+          "encode_cuda_ns": 9699744,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9465946,
+          "encode_cuda_ns": 9455104,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73480635,
+          "transfer_ns": 18143299,
+          "encode_ns": 9964603,
+          "encode_cuda_ns": 9936928,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18143763,
+          "encode_ns": 9900475,
+          "encode_cuda_ns": 9871584,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "ef7ec1cb6b9c3a61a7b0f7bc96f27d139f69a42595a0eec2d85d4267a44211dc",
+        "high": "5a54545e2596123a76da03ee7b0ab370eaec65c6c52cf0da75464f526ceedcf2",
+        "tags": "1aa229edc1b7d90816e0be54772922886711304af4750b593120e15e4be6eed6",
+        "literals": "3d5373d979cbd7dfd8c2e1c47441bf29138f98bdc76b97d647f47d5e8062e2d2"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.32.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15401,
+        "pieces": 1
+      },
+      "head": 1016,
+      "pages": 131073,
+      "before": 5790,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 241417484,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 378950697,
+          "encode_ns": 5139742,
+          "encode_cuda_ns": 5098752,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39956574,
+          "transfer_ns": 9191402,
+          "encode_ns": 4942765,
+          "encode_cuda_ns": 4905440,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5157614,
+          "encode_cuda_ns": 5118720,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4928574,
+          "encode_cuda_ns": 4918272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38792139,
+          "transfer_ns": 9154874,
+          "encode_ns": 5072878,
+          "encode_cuda_ns": 5040832,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9053369,
+          "encode_ns": 4656269,
+          "encode_cuda_ns": 4647040,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d204e368d618f9b59d38fae4f8b59b3b15e62cef3ec4c47d19d448b3426cd811",
+        "high": "cb01fbdbf4a048ac03cf36daf388371f738316ed5624be7a93a0cbf869b80434",
+        "tags": "39c78197fb766537dda9defd92df456e429ade9f6c5370a236d71a5252d1f221",
+        "literals": "46d0e9d5bfbfabf7d2faed4f4e3788de5bb0d891d2d3d3b85d3911f1cd4aeddd"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.33.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 31544,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 13849,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 478822893,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74324782,
+          "transfer_ns": 18199010,
+          "encode_ns": 9989132,
+          "encode_cuda_ns": 9955136,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9860011,
+          "encode_cuda_ns": 9817216,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18700020,
+          "encode_ns": 9880651,
+          "encode_cuda_ns": 9864384,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 19408085,
+          "encode_ns": 9432106,
+          "encode_cuda_ns": 9417248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10291644,
+          "encode_cuda_ns": 10273152,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 77572999,
+          "transfer_ns": 18208626,
+          "encode_ns": 9789099,
+          "encode_cuda_ns": 9752768,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "d6835eff314102a0f9a8d82243538883f0bc07ab0ac48349c6933f4410892f3b",
+        "high": "e8af5196722fa59a3fa7c9cfb54e84bd818e24f471cdd4354e5fb47a9775e40c",
+        "tags": "721cb3446692f5cb129cc4d9649219ae96753806ebc36be79c8be6592b18b331",
+        "literals": "fca1914a2b828dba20869c5db6ab49171a1a009511769daa32b0110f3adfe3c3"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.33.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15845,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 131041,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 17055216,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 40913393,
+          "transfer_ns": 9198538,
+          "encode_ns": 5194414,
+          "encode_cuda_ns": 5158176,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5001854,
+          "encode_cuda_ns": 4962464,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9172297,
+          "encode_ns": 4968190,
+          "encode_cuda_ns": 4956192,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9142426,
+          "encode_ns": 4753485,
+          "encode_cuda_ns": 4744064,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4926734,
+          "encode_cuda_ns": 4917472,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40216383,
+          "transfer_ns": 9189801,
+          "encode_ns": 5024654,
+          "encode_cuda_ns": 4988960,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6d81c1c4530e2c6654266946a5a9a3dcc3b7d9c5c277a1aa755b2c0843ef632b",
+        "high": "5d3efe3613f70832e7f5c76bb4c44ec391b433c23e2e0365a8b846f35ccabdb5",
+        "tags": "9082a1427d756c212f51171c52728b83d5474842b55c1cfa85072c51a4ae8ffc",
+        "literals": "55c2dc1ad00633f08fd7ac55c7980e49458d30e56e7949afc25f768c21968eed"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.34.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33254,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 262112,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 22660543,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 564517259,
+          "encode_cuda_ns": 564466248,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18116866,
+          "encode_ns": 9881035,
+          "encode_cuda_ns": 9863808,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 77199125,
+          "transfer_ns": 18136195,
+          "encode_ns": 9567274,
+          "encode_cuda_ns": 9536864,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 75347697,
+          "transfer_ns": 18249618,
+          "encode_ns": 10057980,
+          "encode_cuda_ns": 10022112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18152306,
+          "encode_ns": 10030492,
+          "encode_cuda_ns": 9995904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9691323,
+          "encode_cuda_ns": 9680128,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "3d04c68ba48e09b2e61698ee0ab8d1860bd61ddad9eb007e2098b986bf4da337",
+        "high": "cfe42b7ea68f88dba373de2f9090c6a288b4c890b354dcd7d377c4d0ec2ee1e4",
+        "tags": "c12dfcf356120d16be998f7ea2daca8cbea9c742662d962649790649e0303e92",
+        "literals": "76f0a90bdb0be008e09a3da0a6b0ac79e8faea3a5cddecfb571091b06459776f"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.34.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16072,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 131009,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 16341037,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 254198159,
+          "encode_cuda_ns": 254149094,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9106698,
+          "encode_ns": 5016573,
+          "encode_cuda_ns": 5001472,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40548672,
+          "transfer_ns": 9192297,
+          "encode_ns": 4926750,
+          "encode_cuda_ns": 4888352,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39754798,
+          "transfer_ns": 9212186,
+          "encode_ns": 5211630,
+          "encode_cuda_ns": 5172416,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9633243,
+          "encode_ns": 4732605,
+          "encode_cuda_ns": 4721152,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4843645,
+          "encode_cuda_ns": 4834688,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "20b3143fffbfff36d8a03e7e139bede2044e7ac81b9cf480b4dcd6eb64dfd74a",
+        "high": "15cbe43c800374a926d8f9b995c0fc33f84c0b0b38a12357758929179e5c35d9",
+        "tags": "9db65a88fcc9b24cfabbe14b28c0f4502d9987c3bfd5d772483b58d196a865ce",
+        "literals": "d91ed40454149f9204e43e054f837e20625df3962bead2bff24a7882606f871e"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.35.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 34201,
+        "pieces": 2
+      },
+      "head": 728,
+      "pages": 262145,
+      "before": 262145,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 14043367,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 1020391032,
+          "encode_ns": 10108684,
+          "encode_cuda_ns": 10065184,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73246298,
+          "transfer_ns": 18131314,
+          "encode_ns": 9570155,
+          "encode_cuda_ns": 9539552,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10025116,
+          "encode_cuda_ns": 9986112,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9849083,
+          "encode_cuda_ns": 9838560,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74679567,
+          "transfer_ns": 18138850,
+          "encode_ns": 9933211,
+          "encode_cuda_ns": 9904448,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18176803,
+          "encode_ns": 10354380,
+          "encode_cuda_ns": 10323232,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "3e215215c8645c1ff3cbc22876b9f64f16a32e7c0f534dc17a29f28703cb1d8e",
+        "high": "c91016e70b70466bbc1a7240c83beddf26cdd59d15a69300005f677f20ad97da",
+        "tags": "5496168b8d3568364fd3cd1b20e5266528fe0c65451249b99697e413f7d1d9ac",
+        "literals": "8339c70b1b92e339b975220c0891fd672390eae79a5efed5cbf385d5f9f02332"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.35.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16088,
+        "pieces": 1
+      },
+      "head": 728,
+      "pages": 131073,
+      "before": 131073,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 6502882,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 688362689,
+          "encode_ns": 5178703,
+          "encode_cuda_ns": 5136288,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38936060,
+          "transfer_ns": 9232010,
+          "encode_ns": 4901597,
+          "encode_cuda_ns": 4866624,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5244798,
+          "encode_cuda_ns": 5205056,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5024397,
+          "encode_cuda_ns": 5014048,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 38330650,
+          "transfer_ns": 9199977,
+          "encode_ns": 5073310,
+          "encode_cuda_ns": 5040512,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9107097,
+          "encode_ns": 4607421,
+          "encode_cuda_ns": 4597056,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "55ae303f95f5ffe71026401ed8179f6323ec13592a108308ffaf2c203cf6e321",
+        "high": "f5f2e4b2266fe0f9e5c8d0a24b36a9ed298b79b8674f8f14186a630c23be1397",
+        "tags": "e398b019de65a0c39439cd7a710860906580364bf804b13d6aaee671b74ccd1e",
+        "literals": "fd9e2cd9d4f4afd467184e45174a8b12adba7eb23cca64830932dc240b5aba25"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.36.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 32837,
+        "pieces": 2
+      },
+      "head": 728,
+      "pages": 262145,
+      "before": 262145,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 13953943,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 74352270,
+          "transfer_ns": 18170034,
+          "encode_ns": 10009068,
+          "encode_cuda_ns": 9973056,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9939436,
+          "encode_cuda_ns": 9902080,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 19205909,
+          "encode_ns": 9777451,
+          "encode_cuda_ns": 9767104,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18599747,
+          "encode_ns": 9270122,
+          "encode_cuda_ns": 9260352,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9530730,
+          "encode_cuda_ns": 9521152,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 77170486,
+          "transfer_ns": 18200674,
+          "encode_ns": 9801291,
+          "encode_cuda_ns": 9767488,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "3ab594788b9b07488313e33eef067e3b6ac2a38c1a5315828de2b3211eddfee4",
+        "high": "d6619a2b4353504bd22f313dd4f59e115fe33ec5e1be20c76d3b6f4984dd099a",
+        "tags": "5c910b999a897bb3fbacf165418bb4fee8ec65747ebd2d7faadaf14292db1cce",
+        "literals": "e4a330f87c318e20f86f7fc14735edc3a76f4f3a75984a19dfba0a77b9948d64"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.36.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16307,
+        "pieces": 1
+      },
+      "head": 728,
+      "pages": 131073,
+      "before": 131073,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 9070185,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 43160327,
+          "transfer_ns": 9205802,
+          "encode_ns": 5182174,
+          "encode_cuda_ns": 5147040,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5114702,
+          "encode_cuda_ns": 5075904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9641563,
+          "encode_ns": 4944318,
+          "encode_cuda_ns": 4933600,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9637963,
+          "encode_ns": 4669373,
+          "encode_cuda_ns": 4659872,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4784861,
+          "encode_cuda_ns": 4775584,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 41404723,
+          "transfer_ns": 9192889,
+          "encode_ns": 5074462,
+          "encode_cuda_ns": 5037056,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "2d975fae80e004bf94489fb6046f8f82d19e7aedda1434c9c4dd20e3ffe912f8",
+        "high": "598945deb7d1bf91daea43bcdb14f2e8314869e86ed0cae3bbc59c7c59ddf47c",
+        "tags": "3eabfb04ac5afc955d0671dab1494fb34f30061490100121eb6c2bf929c2fd1e",
+        "literals": "95110d45e7fd35740c10dec182ecd5eec3dc1a38c831b0721657f4fefb8a9516"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.37.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 33431,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 262145,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 13843254,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 1014415384,
+          "encode_cuda_ns": 1014366333,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18221522,
+          "encode_ns": 9874220,
+          "encode_cuda_ns": 9859168,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 73927005,
+          "transfer_ns": 18229522,
+          "encode_ns": 9924028,
+          "encode_cuda_ns": 9895200,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 74118493,
+          "transfer_ns": 18203235,
+          "encode_ns": 9966363,
+          "encode_cuda_ns": 9933856,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18242594,
+          "encode_ns": 10007708,
+          "encode_cuda_ns": 9980032,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10003500,
+          "encode_cuda_ns": 9992576,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "e537d127e828a73e9cd6f9641bd002dd29d4a1d77a9cf4cb4de3959ee02d2407",
+        "high": "b9ec884c3a7a5222ae99ed10b5c11f8b663aad864001b03918c7d6d65d16afe3",
+        "tags": "780fc564e919bd46a88a8c93ae79733bb5c390685983221ef7c874c887b8dc4b",
+        "literals": "d07040ad066030c7f85f125b06b0bd9a8ca1022ac209e4365a8fb2fba42926a5"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.37.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 15992,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 131073,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 7018931,
+      "steps": [
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 482898377,
+          "encode_cuda_ns": 482847717,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9157769,
+          "encode_ns": 4993214,
+          "encode_cuda_ns": 4977280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39445037,
+          "transfer_ns": 9200186,
+          "encode_ns": 4893789,
+          "encode_cuda_ns": 4858592,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 39606701,
+          "transfer_ns": 9201290,
+          "encode_ns": 5132894,
+          "encode_cuda_ns": 5097376,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9082922,
+          "encode_ns": 4676588,
+          "encode_cuda_ns": 4667264,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5030685,
+          "encode_cuda_ns": 5020512,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "e190abcc03f4db0083248568455d766c50e3457080087abdac9ac88d59fd04a3",
+        "high": "581b2dcac92f6726ea9f130b0504337c831661ccec4498785c7f2e23918c20e2",
+        "tags": "0af8b6832ef8a7554fc6ed05df423183216ba7206aac8eaffaab68ae23fc9706",
+        "literals": "28cbc71ea96fe3127cca020e97631d27637268a6a5bd24431937105f38409e17"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.38.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 36534,
+        "pieces": 2
+      },
+      "head": 720,
+      "pages": 262145,
+      "before": 262145,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 13458470,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 978016819,
+          "encode_ns": 10565406,
+          "encode_cuda_ns": 10522528,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 75678401,
+          "transfer_ns": 18146675,
+          "encode_ns": 9539018,
+          "encode_cuda_ns": 9511072,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 10144524,
+          "encode_cuda_ns": 10105984,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9926876,
+          "encode_cuda_ns": 9915488,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 78270889,
+          "transfer_ns": 18206594,
+          "encode_ns": 9959292,
+          "encode_cuda_ns": 9923904,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18356818,
+          "encode_ns": 9971708,
+          "encode_cuda_ns": 9943520,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "34382440a0c5434fa1b5281ea81e51d6eaff1787c89a8b6efc710c768b022421",
+        "high": "da45f05534e4bf17df28ad7cb6ddb98395ffe5470abf676c7cec3bff1c52c802",
+        "tags": "9cb59bd43b51a07ef35a3ae45379a8cc49741173b15236a60e8bcce0c7165d23",
+        "literals": "4812d369e52b03c102545eba2d0670fdf4bfd9fb3fa66376c09e5acd5fb4d403"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.38.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 16362,
+        "pieces": 1
+      },
+      "head": 720,
+      "pages": 131073,
+      "before": 131073,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 6956276,
+      "steps": [
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 569766025,
+          "encode_ns": 5130063,
+          "encode_cuda_ns": 5089760,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40687505,
+          "transfer_ns": 9192809,
+          "encode_ns": 4972078,
+          "encode_cuda_ns": 4936128,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5226383,
+          "encode_cuda_ns": 5185920,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 5053022,
+          "encode_cuda_ns": 5042304,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 40242912,
+          "transfer_ns": 9209289,
+          "encode_ns": 5221278,
+          "encode_cuda_ns": 5186272,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9091945,
+          "encode_ns": 4635021,
+          "encode_cuda_ns": 4625248,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "5b93e30bc692751af48398f7ee71741b37da345d9b0165b4a221839044b9324d",
+        "high": "e540cce3963733ca089b58c00d43d2a8c2d10632fb27a6a881f5551ea5b6c5a6",
+        "tags": "9c78456ea6c1f584d70752f9a2a870f473a3cb690fdebc5cac08d0071a8f5b3f",
+        "literals": "976034a037744cce5e42e624d25d5309d648836f0a1f77370943393d738ed95b"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.39.mlp.experts.gate_up_proj",
+        "elements": 536870912,
+        "literals": 37895,
+        "pieces": 2
+      },
+      "head": 2496,
+      "pages": 262145,
+      "before": 262145,
+      "resident": 262145,
+      "attempts": [
+        262145
+      ],
+      "populate_ns": 13453989,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 78207576,
+          "transfer_ns": 18224146,
+          "encode_ns": 10011340,
+          "encode_cuda_ns": 9975872,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9851884,
+          "encode_cuda_ns": 9733088,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18510915,
+          "encode_ns": 9831579,
+          "encode_cuda_ns": 9819648,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 18482148,
+          "encode_ns": 9367434,
+          "encode_cuda_ns": 9357280,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 9478874,
+          "encode_cuda_ns": 9469440,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 80183214,
+          "transfer_ns": 18805572,
+          "encode_ns": 9862171,
+          "encode_cuda_ns": 9828160,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "6c06c192c73901549fa5664e5e8ed0e85a835507f9497d24799b58a4af339b76",
+        "high": "379598ed963645a6a67468ff0235cf2f8818cdb669bbb10fd3a5c002f7f6590d",
+        "tags": "5b916da9c8da9699c51453507e04ae2ddcbda37bd5e6cb03a2c036134e960220",
+        "literals": "4634f8f4b8ecb9b0e64702a14a74b5ce17fbdff908cffee287878491a10426a6"
+      }
+    },
+    {
+      "identity": {
+        "key": "model.language_model.layers.39.mlp.experts.down_proj",
+        "elements": 268435456,
+        "literals": 17782,
+        "pieces": 1
+      },
+      "head": 2496,
+      "pages": 131073,
+      "before": 131073,
+      "resident": 131073,
+      "attempts": [
+        131073
+      ],
+      "populate_ns": 6354162,
+      "steps": [
+        {
+          "path": "A",
+          "clone_ns": 42030692,
+          "transfer_ns": 9197450,
+          "encode_ns": 5126430,
+          "encode_cuda_ns": 5092800,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4986301,
+          "encode_cuda_ns": 4947872,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9161129,
+          "encode_ns": 4941118,
+          "encode_cuda_ns": 4930496,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "C",
+          "clone_ns": 0,
+          "transfer_ns": 9339578,
+          "encode_ns": 4676573,
+          "encode_cuda_ns": 4666816,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "B",
+          "clone_ns": 0,
+          "transfer_ns": 0,
+          "encode_ns": 4726765,
+          "encode_cuda_ns": 4717536,
+          "major": 0,
+          "read_bytes": 0
+        },
+        {
+          "path": "A",
+          "clone_ns": 41199762,
+          "transfer_ns": 9207930,
+          "encode_ns": 5000813,
+          "encode_cuda_ns": 4965984,
+          "major": 0,
+          "read_bytes": 0
+        }
+      ],
+      "equal": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "fields": {
+        "low": "fb7a98858ea07f5f973a5f1161608336f14eca35f3c355e9427c4160868951eb",
+        "high": "0f136cc78107fad485bd93bace6213d0ae0707b31c472f8899cb73fd8125f41c",
+        "tags": "dfe339cd9ce8639044ab8b760f8b0850bd6c6be1c4577f740fa76b3b1e0731b0",
+        "literals": "f22aa04addaa0cc26afd4c40843043864d88691c1417df1623a1791c408342a8"
+      }
+    }
+  ],
+  "views_ns": 7924902,
+  "verified": "9cc60c37b060a254412a6e371a93b10621a5bed5cbd23817476260047c341832"
+}

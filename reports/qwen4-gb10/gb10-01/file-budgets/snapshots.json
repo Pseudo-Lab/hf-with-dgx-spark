@@ -1,0 +1,53 @@
+[
+  {
+    "card_sha256": "d05d17034c6099dafca7a6b07cd3357e7e71c5f1e2707f1860ff89b3dc7cb14f",
+    "commit": "a6a9a30fa884105010f45925684efd495cf59151",
+    "files": [
+      [
+        "Qwen4-35B-A3B-VQ64-res8d16.bin",
+        2013282304,
+        "60539c3b5fbd24a21c7e9639ee9b128654cc4138473d5cbc93effe16cab276e9"
+      ],
+      [
+        "qwen4_vq64_fused.gguf",
+        21073592320,
+        "51f4254aa4e2dc9479818d76d7748cbc16d4605dcaf7db01dc6726d12501402f"
+      ]
+    ],
+    "model": "GetAwen/Qwen4-35B-A3B-VQ64-GGUF"
+  },
+  {
+    "card_sha256": "a07a5ec1627b9d97f1fed2b6a37ee9ea00df279443cdd6f8b6739d2584f4d292",
+    "commit": "9133916afef6cf2fd73791e877feac3214545860",
+    "files": [
+      [
+        "Qwen4-35B-A3B-STQ-2.500bpw-8GB.basalt",
+        26504945146,
+        "7479a2b8cad09a63312976c144fd13777f98747ab4bb749369c2ee0bf977c5c9"
+      ],
+      [
+        "Qwen4-35B-A3B-STQ-2.750bpw-12GB.basalt",
+        27511578109,
+        "67dd7dce59991038cd34e52a46a12ef51cebe9f1c5863a7328b127237de2518b"
+      ],
+      [
+        "Qwen4-35B-A3B-STQ-3.000bpw-16GB.basalt",
+        28514016766,
+        "68764eee99973f03d2e5a1a52f89d29207b8abf6f7c2b84c7f9f8319d48b8703"
+      ]
+    ],
+    "model": "florian862-art/Qwen4-35B-A3B-STQ-Basalt"
+  },
+  {
+    "card_sha256": "bd80c363e56481b082383607d330b27c8221ccb472fb8fdad2be78037a309be4",
+    "commit": "6ef954557d4c2f0eeb2ff9f219215aebe9e9aa27",
+    "files": [
+      [
+        "Hadrian-Qwen4-35B-A3B-Single-GPU.aether",
+        28513992557,
+        "38f7fc645ff903af5f733de669860379350188649fa6c523ee43bc9b03f8a61d"
+      ]
+    ],
+    "model": "HadrianLabs/Qwen4-35B-A3B-Hadrian-Single-GPU-Aether"
+  }
+]

@@ -1,0 +1,151 @@
+--- a/docs/source/cli-benchmark.md
++++ b/docs/source/cli-benchmark.md
+@@ -362,4 +362,15 @@
+ `timing_mode`.
+
++### Kernels that produce more than one tensor
++
++Set `self.out` to a non-empty tuple of tensors and return a tuple in the
++same order from the verifier. For example, a recurrent layer can set
++`self.out = (sequence, final_state)`. The two tensors can use different
++dtypes. Corresponding shapes, dtypes and devices must match. Each pair
++uses the same comparison as a single output. The runner snapshots the
++tuple before calling the verifier, so a shared buffer cannot hide a
++mismatch. Allow space for one copy of the tuple's tensors outside timing.
++A workload still produces one timing record.
++
+ ## Bitwise verification
+
+--- a/kernels/src/kernels/_internals/benchmark.py
++++ b/kernels/src/kernels/_internals/benchmark.py
+@@ -36,5 +36,5 @@
+     def __init__(self) -> None:
+         self.kernel: Any = None
+-        self.out: Any = None  # Output tensor, set by setup methods
++        self.out: Any = None  # Output tensor or flat tuple of output tensors
+         self.params: dict[str, Any] | None = None  # Optional: describes the workload, set by setup methods
+
+--- a/kernels/src/kernels/_internals/cli/benchmark.py
++++ b/kernels/src/kernels/_internals/cli/benchmark.py
+@@ -528,8 +528,33 @@
+             benchmark_fn()  # Populate output
+             _synchronize()
++            outputs = None
++            if isinstance(instance.out, tuple):
++                if not instance.out or not all(isinstance(x, torch.Tensor) for x in instance.out):
++                    raise TypeError("Expected a non-empty tuple of output tensors")
++                # A reference can reuse a state buffer or replace self.out.
++                outputs = tuple(x.detach().clone() for x in instance.out)
++                _synchronize()
+             verify_result = verify_fn()
+             _synchronize()
+
+-            verified = _matches_reference(instance.out, verify_result, bitwise=instance.bitwise_verification)
++            if outputs is not None:
++                verified = (
++                    isinstance(verify_result, tuple)
++                    and len(outputs) == len(verify_result)
++                    and all(
++                        isinstance(want, torch.Tensor)
++                        and got.shape == want.shape
++                        and got.dtype == want.dtype
++                        and got.device == want.device
++                        and _matches_reference(got, want, bitwise=instance.bitwise_verification)
++                        for got, want in zip(outputs, verify_result, strict=True)
++                    )
++                )
++                del outputs
++            else:
++                verified = not isinstance(verify_result, tuple) and _matches_reference(
++                    instance.out, verify_result, bitwise=instance.bitwise_verification
++                )
++            del verify_result
+             if not verified:
+                 raise RuntimeError(f"Verification failed for {workload_name}")
+--- a/kernels/tests/test_cli_benchmark.py
++++ b/kernels/tests/test_cli_benchmark.py
+@@ -269,4 +269,84 @@
+
+
++def _stateful_workload(path, reference, *, output="(y, state)", bitwise=False):
++    (path / "benchmarks" / "benchmark_relu.py").write_text(
++        f"""
++import torch
++from kernels.benchmark import Benchmark
++
++class Stateful(Benchmark):
++    cuda_graph = True
++    bitwise_verification = {bitwise}
++
++    def benchmark_scan(self):
++        y = torch.ones((2, 4), dtype=torch.bfloat16, device=self.device)
++        state = torch.zeros((4, 3), device=self.device).t()
++        self.out = {output}
++
++    def verify_scan(self):
++        y = torch.ones((2, 4), dtype=torch.bfloat16, device=self.device)
++        state = torch.zeros((3, 4), device=self.device)
++        return {reference}
++"""
++    )
++
++
++def test_two_outputs(fake_kernel_repo):
++    _stateful_workload(fake_kernel_repo, "(y, state)")
++    result = benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=2, warmup=1)
++    (row,) = result.timing_results.values()
++    assert row.verified is True
++    assert len(row.wall.samples_ms) == len(row.ref_wall.samples_ms) == 2
++
++
++@pytest.mark.parametrize(
++    "reference",
++    [
++        "(y + 1, state)",
++        "(y, state + 1)",
++        "(y, self.out[1].fill_(1))",
++        "(y, state[:1])",
++        "(y, state.double())",
++        "(y, None)",
++        "(y, (state,))",
++        "(y,)",
++        "(y, state, state)",
++        "y",
++    ],
++)
++def test_incomplete_or_wrong_output(fake_kernel_repo, reference, capsys):
++    _stateful_workload(fake_kernel_repo, reference)
++    with pytest.raises(SystemExit) as failure:
++        benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=1, warmup=0)
++    assert failure.value.code == 1
++    assert "Verification failed for scan" in capsys.readouterr().err
++
++
++@pytest.mark.parametrize("bad", ["()", "(y, 0)", "(y, (state,))"])
++def test_invalid_output_tuple(fake_kernel_repo, bad):
++    _stateful_workload(fake_kernel_repo, bad, output=bad)
++    with pytest.raises(TypeError, match="non-empty tuple"):
++        benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=1, warmup=0)
++
++
++@pytest.mark.cuda_only
++def test_two_outputs_graph(fake_kernel_repo, monkeypatch):
++    monkeypatch.setattr(benchmark, "_backend", lambda: CUDA(version=Version(torch.version.cuda)))
++    _stateful_workload(fake_kernel_repo, "(y, state)")
++    result = benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=2, warmup=1)
++    (row,) = result.timing_results.values()
++    assert row.verified is True
++    assert row.timing_mode == "cuda_graph"
++    assert len(row.device.samples_ms) == len(row.ref_device.samples_ms) == 2
++
++
++def test_two_outputs_bitwise(fake_kernel_repo, capsys):
++    _stateful_workload(fake_kernel_repo, "(y, -state)", bitwise=True)
++    with pytest.raises(SystemExit) as failure:
++        benchmark.run_benchmark(str(fake_kernel_repo), branch=None, version=None, iterations=1, warmup=0)
++    assert failure.value.code == 1
++    assert "Verification failed for scan" in capsys.readouterr().err
++
++
+ def test_run_benchmark_writes_records(fake_kernel_repo, tmp_path):
+     from kernels._internals.cli import benchmark_results

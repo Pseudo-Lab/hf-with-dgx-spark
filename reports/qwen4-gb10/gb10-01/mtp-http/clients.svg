@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 662" width="1180" height="662" role="img" aria-labelledby="title desc">
+<title id="title">Qwen 4 동시 요청에서 MTP 검증의 효과</title>
+<desc id="desc">행마다 같은 가중치와 같은 요청으로 두 방식을 비교한다. 막대는 0부터 시작하며 열 안에서 축을 공유한다. 아래 표에 각 값이 있다.</desc>
+<rect width="1180" height="662" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<text x="34.00" y="51" font-size="29" font-weight="700" fill="#182F4A" text-anchor="start">Qwen 4   /   여러 요청의 다음 토큰을 함께 검증할 때</text>
+<text x="1146.00" y="48" font-size="18" font-weight="500" fill="#425572" text-anchor="end">DGX Spark 한 대   ·   HTTP</text>
+<rect x="36" y="83" width="22.00" height="14" rx="3" fill="#647389"/>
+<text x="67.00" y="97" font-size="18" font-weight="600" fill="#647389" text-anchor="start">기존 동시 처리</text>
+<rect x="246" y="83" width="22.00" height="14" rx="3" fill="#006957"/>
+<text x="277.00" y="97" font-size="18" font-weight="600" fill="#006957" text-anchor="start">MTP 동시 검증</text>
+<text x="1146.00" y="97" font-size="18" font-weight="500" fill="#425572" text-anchor="end">입력 512토큰   ·   요청당 128토큰 생성</text>
+<text x="34.00" y="151" font-size="18" font-weight="600" fill="#182F4A" text-anchor="start">가중치</text>
+<text x="34.00" y="177" font-size="16" font-weight="400" fill="#425572" text-anchor="start">동시 요청</text>
+<text x="200.00" y="151" font-size="19" font-weight="700" fill="#182F4A" text-anchor="start">입력 포함 합계</text>
+<text x="200.00" y="177" font-size="16" font-weight="400" fill="#425572" text-anchor="start">토큰/초 ↑</text>
+<rect x="30" y="194" width="1120.00" height="1" rx="0.5" fill="#D3DDE6"/>
+<text x="34.00" y="238" font-size="22" font-weight="700" fill="#182F4A" text-anchor="start">W3</text>
+<text x="34.00" y="266" font-size="17" font-weight="500" fill="#425572" text-anchor="start">4개  ·  MTP3</text>
+<rect x="200" y="218" width="154.63" height="18" rx="3" fill="#647389"/>
+<text x="364.63" y="234" font-size="18" font-weight="650" fill="#647389" text-anchor="start">137.40</text>
+<rect x="200" y="251" width="205.09" height="18" rx="3" fill="#006957"/>
+<text x="415.09" y="267" font-size="18" font-weight="650" fill="#006957" text-anchor="start">182.24</text>
+<rect x="30" y="295" width="1120.00" height="1" rx="0.5" fill="#D3DDE6"/>
+<text x="34.00" y="339" font-size="22" font-weight="700" fill="#182F4A" text-anchor="start">W3</text>
+<text x="34.00" y="367" font-size="17" font-weight="500" fill="#425572" text-anchor="start">8개  ·  MTP1</text>
+<rect x="200" y="319" width="213.19" height="18" rx="3" fill="#647389"/>
+<text x="423.19" y="335" font-size="18" font-weight="650" fill="#647389" text-anchor="start">189.44</text>
+<rect x="200" y="352" width="224.00" height="18" rx="3" fill="#006957"/>
+<text x="434.00" y="368" font-size="18" font-weight="650" fill="#006957" text-anchor="start">199.05</text>
+<rect x="30" y="396" width="1120.00" height="1" rx="0.5" fill="#D3DDE6"/>
+<text x="34.00" y="440" font-size="22" font-weight="700" fill="#182F4A" text-anchor="start">BF16</text>
+<text x="34.00" y="468" font-size="17" font-weight="500" fill="#425572" text-anchor="start">4개  ·  MTP3</text>
+<rect x="200" y="420" width="93.79" height="18" rx="3" fill="#647389"/>
+<text x="303.79" y="436" font-size="18" font-weight="650" fill="#647389" text-anchor="start">83.34</text>
+<rect x="200" y="453" width="124.40" height="18" rx="3" fill="#006957"/>
+<text x="334.40" y="469" font-size="18" font-weight="650" fill="#006957" text-anchor="start">110.54</text>
+<rect x="30" y="497" width="1120.00" height="1" rx="0.5" fill="#D3DDE6"/>
+<text x="34.00" y="541" font-size="22" font-weight="700" fill="#182F4A" text-anchor="start">BF16</text>
+<text x="34.00" y="569" font-size="17" font-weight="500" fill="#425572" text-anchor="start">8개  ·  MTP1</text>
+<rect x="200" y="521" width="126.70" height="18" rx="3" fill="#647389"/>
+<text x="336.70" y="537" font-size="18" font-weight="650" fill="#647389" text-anchor="start">112.59</text>
+<rect x="200" y="554" width="136.56" height="18" rx="3" fill="#006957"/>
+<text x="346.56" y="570" font-size="18" font-weight="650" fill="#006957" text-anchor="start">121.35</text>
+<text x="526.00" y="151" font-size="19" font-weight="700" fill="#182F4A" text-anchor="start">요청당 디코딩</text>
+<text x="526.00" y="177" font-size="16" font-weight="400" fill="#425572" text-anchor="start">토큰/초 ↑</text>
+<rect x="526" y="218" width="139.37" height="18" rx="3" fill="#647389"/>
+<text x="675.37" y="234" font-size="18" font-weight="650" fill="#647389" text-anchor="start">42.20</text>
+<rect x="526" y="251" width="224.00" height="18" rx="3" fill="#006957"/>
+<text x="760.00" y="267" font-size="18" font-weight="650" fill="#006957" text-anchor="start">67.83</text>
+<rect x="526" y="319" width="98.10" height="18" rx="3" fill="#647389"/>
+<text x="634.10" y="335" font-size="18" font-weight="650" fill="#647389" text-anchor="start">29.71</text>
+<rect x="526" y="352" width="108.21" height="18" rx="3" fill="#006957"/>
+<text x="644.21" y="368" font-size="18" font-weight="650" fill="#006957" text-anchor="start">32.77</text>
+<rect x="526" y="420" width="80.70" height="18" rx="3" fill="#647389"/>
+<text x="616.70" y="436" font-size="18" font-weight="650" fill="#647389" text-anchor="start">24.44</text>
+<rect x="526" y="453" width="120.84" height="18" rx="3" fill="#006957"/>
+<text x="656.84" y="469" font-size="18" font-weight="650" fill="#006957" text-anchor="start">36.59</text>
+<rect x="526" y="521" width="54.69" height="18" rx="3" fill="#647389"/>
+<text x="590.69" y="537" font-size="18" font-weight="650" fill="#647389" text-anchor="start">16.56</text>
+<rect x="526" y="554" width="62.13" height="18" rx="3" fill="#006957"/>
+<text x="598.13" y="570" font-size="18" font-weight="650" fill="#006957" text-anchor="start">18.82</text>
+<text x="852.00" y="151" font-size="19" font-weight="700" fill="#182F4A" text-anchor="start">텍스트 간격 p95</text>
+<text x="852.00" y="177" font-size="16" font-weight="400" fill="#425572" text-anchor="start">ms ↓</text>
+<rect x="852" y="218" width="40.40" height="18" rx="3" fill="#647389"/>
+<text x="902.40" y="234" font-size="18" font-weight="650" fill="#647389" text-anchor="start">24.77</text>
+<rect x="852" y="251" width="79.22" height="18" rx="3" fill="#006957"/>
+<text x="941.22" y="267" font-size="18" font-weight="650" fill="#006957" text-anchor="start">48.58</text>
+<rect x="852" y="319" width="54.30" height="18" rx="3" fill="#647389"/>
+<text x="916.30" y="335" font-size="18" font-weight="650" fill="#647389" text-anchor="start">33.30</text>
+<rect x="852" y="352" width="88.64" height="18" rx="3" fill="#006957"/>
+<text x="950.64" y="368" font-size="18" font-weight="650" fill="#006957" text-anchor="start">54.36</text>
+<rect x="852" y="420" width="71.80" height="18" rx="3" fill="#647389"/>
+<text x="933.80" y="436" font-size="18" font-weight="650" fill="#647389" text-anchor="start">44.03</text>
+<rect x="852" y="453" width="140.79" height="18" rx="3" fill="#006957"/>
+<text x="1002.79" y="469" font-size="18" font-weight="650" fill="#006957" text-anchor="start">86.34</text>
+<rect x="852" y="521" width="157.35" height="18" rx="3" fill="#647389"/>
+<text x="1019.35" y="537" font-size="18" font-weight="650" fill="#647389" text-anchor="start">96.49</text>
+<rect x="852" y="554" width="224.00" height="18" rx="3" fill="#006957"/>
+<text x="1086.00" y="570" font-size="18" font-weight="650" fill="#006957" text-anchor="start">137.37</text>
+<rect x="30" y="598" width="1120.00" height="1" rx="0.5" fill="#D3DDE6"/>
+<text x="34.00" y="636" font-size="17" font-weight="400" fill="#425572" text-anchor="start">처리량은 6회 중앙값입니다. 텍스트 간격은 각 요청에서 연속으로 받은 두 텍스트 조각의 시간 차입니다.</text>
+</g>
+</svg>

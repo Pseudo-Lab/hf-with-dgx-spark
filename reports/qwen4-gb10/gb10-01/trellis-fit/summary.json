@@ -1,0 +1,104 @@
+{
+  "combined": {
+    "base_ns": 417524796320,
+    "rust_ns": 165625613055,
+    "saved_ns": 251899183265,
+    "speedup": 2.5208950996084813
+  },
+  "other_logits": 163146240,
+  "other_tokens": 657,
+  "pairs": [
+    {
+      "base_ns": 209429876670,
+      "rust_ns": 88963748823,
+      "saved_ns": 120466127847,
+      "speedup": 2.354103547127677
+    },
+    {
+      "base_ns": 208094919650,
+      "rust_ns": 76661864232,
+      "saved_ns": 131433055418,
+      "speedup": 2.714451595127497
+    }
+  ],
+  "peak_allocated": {
+    "A": 23276526592,
+    "B": 22371396608
+  },
+  "peak_reserved": {
+    "A": 25948061696,
+    "B": 24563941376
+  },
+  "quality": {
+    "choice": {
+      "correct": 146,
+      "correct_to_wrong": 38,
+      "mcnemar_p": 0.024746035842440797,
+      "same": 155,
+      "wrong_to_correct": 20
+    },
+    "json": {
+      "correct": 15,
+      "correct_to_wrong": 7,
+      "identical": 11,
+      "mcnemar_p": 0.0703125,
+      "terminated": 32,
+      "wrong_to_correct": 1
+    },
+    "kmmlu": {
+      "by_subject": {
+        "Computer-Science": 36,
+        "Education": 33,
+        "Information-Technology": 34,
+        "korean-history": 8,
+        "math": 11
+      },
+      "correct": 122,
+      "correct_to_wrong": 45,
+      "mcnemar_p": 0.0026263768106840383,
+      "other": 63,
+      "same_first": 124,
+      "wrong_to_correct": 20
+    }
+  },
+  "reference": {
+    "choice": {
+      "correct": 164,
+      "correct_to_wrong": 0,
+      "mcnemar_p": 1.0,
+      "same": 250,
+      "wrong_to_correct": 0
+    },
+    "json": {
+      "correct": 21,
+      "correct_to_wrong": 0,
+      "identical": 32,
+      "mcnemar_p": 1.0,
+      "terminated": 31,
+      "wrong_to_correct": 0
+    },
+    "kmmlu": {
+      "by_subject": {
+        "Computer-Science": 43,
+        "Education": 36,
+        "Information-Technology": 40,
+        "korean-history": 22,
+        "math": 6
+      },
+      "correct": 147,
+      "correct_to_wrong": 0,
+      "mcnemar_p": 1.0,
+      "other": 41,
+      "same_first": 250,
+      "wrong_to_correct": 0
+    }
+  },
+  "tensors": {
+    "bytes": 20971890808,
+    "n": 1907,
+    "sha256": "39242ed910abee1be74629f8b492c4824078c14c90a0f49631f0cdef141ad281"
+  },
+  "trace_cache": 45736000,
+  "trace_logits": 63569920,
+  "trace_tokens": 256
+}

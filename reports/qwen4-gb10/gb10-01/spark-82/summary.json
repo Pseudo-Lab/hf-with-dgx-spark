@@ -1,0 +1,125 @@
+{
+  "active": 18,
+  "concurrency": {
+    "1": {
+      "best": "qwen4-35b-a3b-aldrise-v81",
+      "best_rate": 181.263,
+      "median": 145.267,
+      "other_median": 168.788,
+      "range": [
+        139.116,
+        154.741
+      ],
+      "rank": 6,
+      "relative_pct": -13.935232362490236,
+      "same_input_lengths": 3,
+      "ttft": 0.112
+    },
+    "2": {
+      "best": "qwen4-35b-a3b-lex4-v3-mma21",
+      "best_rate": 226.68,
+      "median": 223.085,
+      "other_median": 226.023,
+      "range": [
+        218.062,
+        237.017
+      ],
+      "rank": 3,
+      "relative_pct": -1.2998677125779179,
+      "same_input_lengths": 6,
+      "ttft": 0.135
+    },
+    "4": {
+      "best": "qwen4-35b-a3b-theapathy-flux-v133",
+      "best_rate": 316.033,
+      "median": 308.523,
+      "other_median": 316.033,
+      "range": [
+        287.767,
+        345.315
+      ],
+      "rank": 2,
+      "relative_pct": -2.376334117006762,
+      "same_input_lengths": 12,
+      "ttft": 0.184
+    },
+    "8": {
+      "best": "qwen4-35b-a3b-alssndr0-vllm-5f0f086",
+      "best_rate": 482.223,
+      "median": 482.223,
+      "other_median": 472.372,
+      "range": [
+        460.269,
+        509.485
+      ],
+      "rank": 1,
+      "relative_pct": 2.085432667473941,
+      "same_input_lengths": 24,
+      "ttft": 0.298
+    }
+  },
+  "nll": {
+    "qwen4-35b-a3b-alssndr0-vllm-5f0f086": {
+      "long_32k": 0.610116,
+      "short": 1.320239
+    },
+    "qwen4-35b-a3b-theapathy-flux-v133": {
+      "long_32k": 0.620538,
+      "short": 1.320063
+    }
+  },
+  "prefill": {
+    "32768": {
+      "cached": [
+        32256,
+        32256,
+        32256
+      ],
+      "cold_s": 4.113,
+      "other_rate": 11863.901,
+      "rank": 7,
+      "rate": 7967.848,
+      "replay_s": 0.13,
+      "visible": 15
+    },
+    "8192": {
+      "cached": [
+        8128,
+        8128,
+        8128
+      ],
+      "cold_s": 1.044,
+      "other_rate": 11690.615,
+      "rank": 7,
+      "rate": 7844.249,
+      "replay_s": 0.072,
+      "visible": 15
+    }
+  },
+  "quality": {
+    "qwen4-35b-a3b-alssndr0-vllm-5f0f086": [
+      "python-expiry",
+      "node-idempotency",
+      "go-worker-pool",
+      "stock-transfer",
+      "payment-recovery",
+      "ticket-routing",
+      "evidence-revisions",
+      "multilingual-evidence",
+      "long-context-retrieval"
+    ],
+    "qwen4-35b-a3b-theapathy-flux-v133": [
+      "python-expiry",
+      "node-idempotency",
+      "go-worker-pool",
+      "go-transfer-ledger",
+      "stock-transfer",
+      "payment-recovery",
+      "ticket-routing",
+      "evidence-revisions",
+      "multilingual-evidence",
+      "long-context-retrieval",
+      "security-boundary"
+    ]
+  }
+}

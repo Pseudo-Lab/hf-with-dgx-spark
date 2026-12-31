@@ -1,0 +1,4984 @@
+{
+  "revisions": [
+    "34d890fc3738c1c09389ac7e5efda1028fea4cb8",
+    "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
+  ],
+  "runs": {
+    "cpu-stock": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-stock-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "eb69a396fa3fa657700437fe0c5bfae5d7ea6a46d32f6f5e1f9c487f24ba3ec7",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-bits": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-bits-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "6a4b700e051fdb24e12771eee4465e86952be8d6df7ab6982b7bff680246bc0c",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    },
+    "cpu-guard": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "27bd89a82a00008275843a30b93b38db77cc6bde93031d95e0992b6f3d50e9ec",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-guard-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "1dce81e85526607b6910e075e9b5a3825daf342fbf3062f7cc2431359267d932",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-both": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "20ce22790491f49e674d55cb817a41b70606355c3a558e0b44ec70dd250d95c1",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        }
+      ]
+    },
+    "cpu-both-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "f8afecfac25be6590d515daf8ce2101e9481cdd3ab60178b5c3c362dc87af8dc",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cpu-stock": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cpu-stock-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "fa6076370c994e19b2eabd705144a47d435a15f924a3d11f5d8a986a2a87fff1",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cpu-bits": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "d4bd5e7f5da98635222b94ca92cd9e4fddc7246e919f151d3544fe5f8a6563db",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cpu-bits-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cpu",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "10c0c5c3a85350c2548d340e32138f8e88bf628ba0f9418c3141cf915f696f26",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    },
+    "cuda-stock": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-stock-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "eb69a396fa3fa657700437fe0c5bfae5d7ea6a46d32f6f5e1f9c487f24ba3ec7",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-bits": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-bits-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "6a4b700e051fdb24e12771eee4465e86952be8d6df7ab6982b7bff680246bc0c",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    },
+    "cuda-guard": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "27bd89a82a00008275843a30b93b38db77cc6bde93031d95e0992b6f3d50e9ec",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-guard-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "1dce81e85526607b6910e075e9b5a3825daf342fbf3062f7cc2431359267d932",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-both": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "20ce22790491f49e674d55cb817a41b70606355c3a558e0b44ec70dd250d95c1",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        }
+      ]
+    },
+    "cuda-both-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "f8afecfac25be6590d515daf8ce2101e9481cdd3ab60178b5c3c362dc87af8dc",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": [
+            "_time_fn",
+            "_time_fn",
+            "_time_fn_device",
+            "_time_fn_device"
+          ]
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cuda-stock": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cuda-stock-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": false,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "fa6076370c994e19b2eabd705144a47d435a15f924a3d11f5d8a986a2a87fff1",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cuda-bits": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": false,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "d4bd5e7f5da98635222b94ca92cd9e4fddc7246e919f151d3544fe5f8a6563db",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": false,
+          "timers": []
+        }
+      ]
+    },
+    "stable/cuda-bits-snap": {
+      "torch": "2.14.1+cu130",
+      "device": "cuda",
+      "snapshot": true,
+      "bitwise": true,
+      "script": "c209acda16849091d2aeeff6595d944c827b1dcd29f6027535bb1844620e8e54",
+      "cli": "10c0c5c3a85350c2548d340e32138f8e88bf628ba0f9418c3141cf915f696f26",
+      "rows": [
+        {
+          "mode": "independent",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "independent",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "same",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "overlap",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "transpose",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "equal",
+          "reference": "3f80",
+          "observed": "3f80",
+          "rejected": false,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "large",
+          "reference": "3f80",
+          "observed": "3fa0",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "ulp",
+          "reference": "3f80",
+          "observed": "3f81",
+          "rejected": true,
+          "timers": []
+        },
+        {
+          "mode": "rebind",
+          "case": "zero",
+          "reference": "0000",
+          "observed": "8000",
+          "rejected": true,
+          "timers": []
+        }
+      ]
+    }
+  }
+}

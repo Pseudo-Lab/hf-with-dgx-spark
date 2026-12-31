@@ -1,0 +1,210 @@
+{
+  "bench/r1/desktop": {
+    "width": 1360,
+    "height": 920,
+    "native": "8ac0fa040ebbea0a1e7fe2cec5fd9506c2a6e05defa00a4a9af9e3eb551b8058",
+    "bf16": "8ac0fa040ebbea0a1e7fe2cec5fd9506c2a6e05defa00a4a9af9e3eb551b8058",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "bench/r1/mobile": {
+    "width": 390,
+    "height": 844,
+    "native": "2b6108f7877a01eb0d9f130d40583a0680a4614834d109b1318ef54c5397af5a",
+    "bf16": "2b6108f7877a01eb0d9f130d40583a0680a4614834d109b1318ef54c5397af5a",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "bench/r2/desktop": {
+    "width": 1360,
+    "height": 920,
+    "native": "77b2e671ecd81d4f813b2b7d85e19d2192ead3dc0b470eb055b4b3acb607aadc",
+    "bf16": "77b2e671ecd81d4f813b2b7d85e19d2192ead3dc0b470eb055b4b3acb607aadc",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "bench/r2/mobile": {
+    "width": 390,
+    "height": 844,
+    "native": "3629bd4806feb062c31f9721e1d713227620c47ba845f383a7289e3aa017821d",
+    "bf16": "3629bd4806feb062c31f9721e1d713227620c47ba845f383a7289e3aa017821d",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "bench/r3/desktop": {
+    "width": 1360,
+    "height": 920,
+    "native": "77b2e671ecd81d4f813b2b7d85e19d2192ead3dc0b470eb055b4b3acb607aadc",
+    "bf16": "77b2e671ecd81d4f813b2b7d85e19d2192ead3dc0b470eb055b4b3acb607aadc",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "bench/r3/mobile": {
+    "width": 390,
+    "height": 844,
+    "native": "3629bd4806feb062c31f9721e1d713227620c47ba845f383a7289e3aa017821d",
+    "bf16": "3629bd4806feb062c31f9721e1d713227620c47ba845f383a7289e3aa017821d",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "trip/r1/desktop": {
+    "width": 1360,
+    "height": 996,
+    "native": "c063c5b7c997c3f42826d72e3685cc45239d0cce62d30d671f928cef9163a251",
+    "bf16": "c15cf1a0ab632cd32bdd15479350f3ae77da234f42bf8694fce241fe136fa6db",
+    "delta": {
+      "changed": 5,
+      "max": 2,
+      "box": [
+        994,
+        265,
+        998,
+        268
+      ]
+    }
+  },
+  "trip/r1/mobile": {
+    "width": 390,
+    "height": 1151,
+    "native": "df5989c88c7c9befc63d20b46893ff9981f713715c325fc5fc1f93461b6f1ebd",
+    "bf16": "df5989c88c7c9befc63d20b46893ff9981f713715c325fc5fc1f93461b6f1ebd",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "trip/r2/desktop": {
+    "width": 1360,
+    "height": 1070,
+    "native": "897d7a2fab7cf0efd770716b64b5d785527b0aaa9f16cb3a2c2c2dccb32d1997",
+    "bf16": "d0e077fb8d45d454baf51e5382ca9f5e444d1ced909b9a2bafe986966cb48161",
+    "delta": {
+      "changed": 5,
+      "max": 2,
+      "box": [
+        994,
+        265,
+        998,
+        268
+      ]
+    }
+  },
+  "trip/r2/mobile": {
+    "width": 390,
+    "height": 1282,
+    "native": "3251fb899edf795b4e0a170a752dd3193b02462c787cc6af637061ef7e789904",
+    "bf16": "3251fb899edf795b4e0a170a752dd3193b02462c787cc6af637061ef7e789904",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "trip/r3/desktop": {
+    "width": 1360,
+    "height": 1069,
+    "native": "eb9171976d487d828887806a181cdb5561f5fa1fa68b29a773596a30d9588406",
+    "bf16": "eb9171976d487d828887806a181cdb5561f5fa1fa68b29a773596a30d9588406",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "trip/r3/mobile": {
+    "width": 390,
+    "height": 1282,
+    "native": "5051484615c55946bb446bf5bfc2b39912492a1b554e0a8adef6da7cc847918a",
+    "bf16": "5051484615c55946bb446bf5bfc2b39912492a1b554e0a8adef6da7cc847918a",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r1/desktop": {
+    "width": 1360,
+    "height": 920,
+    "native": "a1cbf134439075e15cc2200889d8170b016eb43e78a294b5ab7a5c9182db9bfe",
+    "bf16": "a1cbf134439075e15cc2200889d8170b016eb43e78a294b5ab7a5c9182db9bfe",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r1/mobile": {
+    "width": 390,
+    "height": 989,
+    "native": "401864232263f65a7538e309106da535392e132ca2324831d05b8f21736f25eb",
+    "bf16": "401864232263f65a7538e309106da535392e132ca2324831d05b8f21736f25eb",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r2/desktop": {
+    "width": 1360,
+    "height": 989,
+    "native": "7e27a1684b75a37f5b377a8eb8188a08d14a39a365997a0f10d210e1d8f43c4c",
+    "bf16": "7e27a1684b75a37f5b377a8eb8188a08d14a39a365997a0f10d210e1d8f43c4c",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r2/mobile": {
+    "width": 390,
+    "height": 1125,
+    "native": "09a7a6c0f7a2a5d3e24a491f876b8a5bc3008542f33e9f44995a5dcdff1508c2",
+    "bf16": "09a7a6c0f7a2a5d3e24a491f876b8a5bc3008542f33e9f44995a5dcdff1508c2",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r3/desktop": {
+    "width": 1360,
+    "height": 989,
+    "native": "7e27a1684b75a37f5b377a8eb8188a08d14a39a365997a0f10d210e1d8f43c4c",
+    "bf16": "7e27a1684b75a37f5b377a8eb8188a08d14a39a365997a0f10d210e1d8f43c4c",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  },
+  "stock/r3/mobile": {
+    "width": 390,
+    "height": 1125,
+    "native": "09a7a6c0f7a2a5d3e24a491f876b8a5bc3008542f33e9f44995a5dcdff1508c2",
+    "bf16": "09a7a6c0f7a2a5d3e24a491f876b8a5bc3008542f33e9f44995a5dcdff1508c2",
+    "delta": {
+      "changed": 0,
+      "max": 0,
+      "box": null
+    }
+  }
+}

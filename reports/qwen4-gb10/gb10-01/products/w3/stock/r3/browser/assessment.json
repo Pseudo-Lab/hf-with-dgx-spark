@@ -1,0 +1,59 @@
+{
+  "case": "stock",
+  "turn": 3,
+  "chrome": "159.0.8154.58",
+  "source": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+  "document": "17669e3b109e2920da033528bc1f69d90fb0a5d68ca08c21f26a0390347a0202",
+  "strict_response": true,
+  "passed": {
+    "empty": true,
+    "add": true,
+    "math": true,
+    "view": true,
+    "delete": true,
+    "persist": true,
+    "invalid": true,
+    "domain": false,
+    "literal": true,
+    "clean": true,
+    "pack": false,
+    "receive": true,
+    "again": true,
+    "label": true,
+    "keyboard": true,
+    "desktop": true,
+    "mobile": true
+  },
+  "failures": {
+    "domain": "row-list",
+    "pack": "row-list"
+  },
+  "browser_issues": {},
+  "views": {
+    "desktop": {
+      "width": 1360,
+      "height": 920,
+      "scrollWidth": 1360,
+      "scrollHeight": 920,
+      "controls": 13,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "01e10f984bad5b2982c3792034ff7691c6865a05efdc6fe5ded806f2f855cdd9"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 973,
+      "controls": 13,
+      "outside": 0,
+      "documentLanguage": true,
+      "sha256": "1097895238f5f4ba0d41ef4a22a9a6481baa9815fbde73c5e585a26095ff4eeb"
+    }
+  },
+  "feedback": [
+    "허용하지 않는 수치와 중복 조건 거부 및 정상 입력 시 오류 해제",
+    "묶음 올림과 단가 적용, 저장 후 기본 묶음 수 복구"
+  ],
+  "eval_ns": 8853056679
+}

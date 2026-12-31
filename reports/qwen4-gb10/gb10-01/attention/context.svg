@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="576" viewBox="0 0 1100 576" role="img" aria-labelledby="title desc">
+<title id="title">32,768토큰 입력 후 전체 모델의 디코딩 시간 단축률</title>
+<desc id="desc">첫 세 행은 PyTorch 원본이 기준이다. 마지막 행은 다른 어텐션 기능을 고정하고 한 토큰 GQA만 교체했다. 24개 구간의 단축률과 중앙값을 보여 준다.</desc>
+<rect width="1100" height="576" rx="18" fill="#f8fafc"/>
+<g font-family="Noto Sans CJK KR,Apple SD Gothic Neo,Malgun Gothic,sans-serif" fill="#182a41">
+<text x="34" y="47" font-size="27" font-weight="700">32,768토큰 입력 후 전체 모델의 디코딩 시간 단축률</text>
+<text x="34" y="79" font-size="16" fill="#526478">Qwen4-35B-A3B  ·  NVIDIA GB10  ·  경로마다 독립된 캐시  ·  32단계씩 24개 구간을 같은 위치에서 비교</text>
+<rect x="22" y="396" width="1056" height="88" rx="9" fill="#fbeee4"/>
+<text x="34" y="125" font-size="16" fill="#526478">원본 대비</text>
+<text x="1054" y="125" font-size="16" text-anchor="end" fill="#526478">중앙값</text>
+<path d="M304.0 140 V471" stroke="#cad5e0"/>
+<text x="304.0" y="125" text-anchor="middle" font-size="15" fill="#526478">-5%</text>
+<path d="M393.7 140 V471" stroke="#cad5e0"/>
+<text x="393.7" y="125" text-anchor="middle" font-size="15" fill="#526478">5%</text>
+<path d="M483.3 140 V471" stroke="#cad5e0"/>
+<text x="483.3" y="125" text-anchor="middle" font-size="15" fill="#526478">15%</text>
+<path d="M573.0 140 V471" stroke="#cad5e0"/>
+<text x="573.0" y="125" text-anchor="middle" font-size="15" fill="#526478">25%</text>
+<path d="M662.7 140 V471" stroke="#cad5e0"/>
+<text x="662.7" y="125" text-anchor="middle" font-size="15" fill="#526478">35%</text>
+<path d="M752.3 140 V471" stroke="#cad5e0"/>
+<text x="752.3" y="125" text-anchor="middle" font-size="15" fill="#526478">45%</text>
+<path d="M842.0 140 V471" stroke="#cad5e0"/>
+<text x="842.0" y="125" text-anchor="middle" font-size="15" fill="#526478">55%</text>
+<text x="34" y="187" font-size="18" font-weight="600" fill="#4b6481">어텐션 5개 + PyTorch SDPA</text>
+<text x="1054" y="188" text-anchor="end" font-size="23" font-weight="700" fill="#4b6481">8.00%</text>
+<g fill="#4b6481">
+<circle cx="422.35" cy="158" r="3.9" opacity="0.48"><title>구간 1 · KV 길이 32,808까지 · 8.20%</title></circle>
+<circle cx="435.35" cy="164" r="3.9" opacity="0.48"><title>구간 2 · KV 길이 32,840까지 · 9.65%</title></circle>
+<circle cx="418.34" cy="170" r="3.9" opacity="0.48"><title>구간 3 · KV 길이 32,872까지 · 7.75%</title></circle>
+<circle cx="420.83" cy="176" r="3.9" opacity="0.48"><title>구간 4 · KV 길이 32,904까지 · 8.03%</title></circle>
+<circle cx="423.81" cy="182" r="3.9" opacity="0.48"><title>구간 5 · KV 길이 32,936까지 · 8.36%</title></circle>
+<circle cx="412.25" cy="188" r="3.9" opacity="0.48"><title>구간 6 · KV 길이 32,968까지 · 7.07%</title></circle>
+<circle cx="415.70" cy="158" r="3.9" opacity="0.48"><title>구간 7 · KV 길이 33,000까지 · 7.46%</title></circle>
+<circle cx="421.77" cy="164" r="3.9" opacity="0.48"><title>구간 8 · KV 길이 33,032까지 · 8.13%</title></circle>
+<circle cx="419.78" cy="170" r="3.9" opacity="0.48"><title>구간 9 · KV 길이 33,064까지 · 7.91%</title></circle>
+<circle cx="422.48" cy="176" r="3.9" opacity="0.48"><title>구간 10 · KV 길이 33,096까지 · 8.21%</title></circle>
+<circle cx="475.95" cy="182" r="3.9" opacity="0.48"><title>구간 11 · KV 길이 33,128까지 · 14.18%</title></circle>
+<circle cx="367.53" cy="188" r="3.9" opacity="0.48"><title>구간 12 · KV 길이 33,160까지 · 2.09%</title></circle>
+<circle cx="422.49" cy="158" r="3.9" opacity="0.48"><title>구간 13 · KV 길이 33,192까지 · 8.22%</title></circle>
+<circle cx="520.65" cy="164" r="3.9" opacity="0.48"><title>구간 14 · KV 길이 33,224까지 · 19.16%</title></circle>
+<circle cx="342.28" cy="170" r="3.9" opacity="0.48"><title>구간 15 · KV 길이 33,256까지 · -0.73%</title></circle>
+<circle cx="420.25" cy="176" r="3.9" opacity="0.48"><title>구간 16 · KV 길이 33,288까지 · 7.96%</title></circle>
+<circle cx="489.65" cy="182" r="3.9" opacity="0.48"><title>구간 17 · KV 길이 33,320까지 · 15.70%</title></circle>
+<circle cx="384.63" cy="188" r="3.9" opacity="0.48"><title>구간 18 · KV 길이 33,352까지 · 3.99%</title></circle>
+<circle cx="417.51" cy="158" r="3.9" opacity="0.48"><title>구간 19 · KV 길이 33,384까지 · 7.66%</title></circle>
+<circle cx="423.10" cy="164" r="3.9" opacity="0.48"><title>구간 20 · KV 길이 33,416까지 · 8.28%</title></circle>
+<circle cx="357.36" cy="170" r="3.9" opacity="0.48"><title>구간 21 · KV 길이 33,448까지 · 0.95%</title></circle>
+<circle cx="417.40" cy="176" r="3.9" opacity="0.48"><title>구간 22 · KV 길이 33,480까지 · 7.65%</title></circle>
+<circle cx="417.38" cy="182" r="3.9" opacity="0.48"><title>구간 23 · KV 길이 33,512까지 · 7.64%</title></circle>
+<circle cx="491.82" cy="188" r="3.9" opacity="0.48"><title>구간 24 · KV 길이 33,544까지 · 15.95%</title></circle>
+<path stroke="#4b6481" stroke-linecap="round" stroke-width="6" d="M416.96 202 H423.28"><title>중간 50% · 7.60~8.30%</title></path>
+<circle cx="420.54" cy="202" r="6" stroke="#ffffff" stroke-width="2"/>
+</g>
+<text x="34" y="273" font-size="18" font-weight="600" fill="#145da0">어텐션 5개 + 전용 GQA</text>
+<text x="1054" y="274" text-anchor="end" font-size="23" font-weight="700" fill="#145da0">23.84%</text>
+<g fill="#145da0">
+<circle cx="557.85" cy="244" r="3.9" opacity="0.48"><title>구간 1 · KV 길이 32,808까지 · 23.31%</title></circle>
+<circle cx="576.82" cy="250" r="3.9" opacity="0.48"><title>구간 2 · KV 길이 32,840까지 · 25.43%</title></circle>
+<circle cx="565.79" cy="256" r="3.9" opacity="0.48"><title>구간 3 · KV 길이 32,872까지 · 24.20%</title></circle>
+<circle cx="572.20" cy="262" r="3.9" opacity="0.48"><title>구간 4 · KV 길이 32,904까지 · 24.91%</title></circle>
+<circle cx="563.20" cy="268" r="3.9" opacity="0.48"><title>구간 5 · KV 길이 32,936까지 · 23.91%</title></circle>
+<circle cx="550.59" cy="274" r="3.9" opacity="0.48"><title>구간 6 · KV 길이 32,968까지 · 22.50%</title></circle>
+<circle cx="563.87" cy="244" r="3.9" opacity="0.48"><title>구간 7 · KV 길이 33,000까지 · 23.98%</title></circle>
+<circle cx="560.66" cy="250" r="3.9" opacity="0.48"><title>구간 8 · KV 길이 33,032까지 · 23.62%</title></circle>
+<circle cx="560.87" cy="256" r="3.9" opacity="0.48"><title>구간 9 · KV 길이 33,064까지 · 23.65%</title></circle>
+<circle cx="560.66" cy="262" r="3.9" opacity="0.48"><title>구간 10 · KV 길이 33,096까지 · 23.62%</title></circle>
+<circle cx="605.51" cy="268" r="3.9" opacity="0.48"><title>구간 11 · KV 길이 33,128까지 · 28.63%</title></circle>
+<circle cx="557.58" cy="274" r="3.9" opacity="0.48"><title>구간 12 · KV 길이 33,160까지 · 23.28%</title></circle>
+<circle cx="559.08" cy="244" r="3.9" opacity="0.48"><title>구간 13 · KV 길이 33,192까지 · 23.45%</title></circle>
+<circle cx="648.13" cy="250" r="3.9" opacity="0.48"><title>구간 14 · KV 길이 33,224까지 · 33.38%</title></circle>
+<circle cx="562.84" cy="256" r="3.9" opacity="0.48"><title>구간 15 · KV 길이 33,256까지 · 23.87%</title></circle>
+<circle cx="514.87" cy="262" r="3.9" opacity="0.48"><title>구간 16 · KV 길이 33,288까지 · 18.52%</title></circle>
+<circle cx="626.87" cy="268" r="3.9" opacity="0.48"><title>구간 17 · KV 길이 33,320까지 · 31.01%</title></circle>
+<circle cx="562.31" cy="274" r="3.9" opacity="0.48"><title>구간 18 · KV 길이 33,352까지 · 23.81%</title></circle>
+<circle cx="513.33" cy="244" r="3.9" opacity="0.48"><title>구간 19 · KV 길이 33,384까지 · 18.34%</title></circle>
+<circle cx="564.07" cy="250" r="3.9" opacity="0.48"><title>구간 20 · KV 길이 33,416까지 · 24.00%</title></circle>
+<circle cx="564.95" cy="256" r="3.9" opacity="0.48"><title>구간 21 · KV 길이 33,448까지 · 24.10%</title></circle>
+<circle cx="509.27" cy="262" r="3.9" opacity="0.48"><title>구간 22 · KV 길이 33,480까지 · 17.89%</title></circle>
+<circle cx="558.21" cy="268" r="3.9" opacity="0.48"><title>구간 23 · KV 길이 33,512까지 · 23.35%</title></circle>
+<circle cx="620.22" cy="274" r="3.9" opacity="0.48"><title>구간 24 · KV 길이 33,544까지 · 30.27%</title></circle>
+<path stroke="#145da0" stroke-linecap="round" stroke-width="6" d="M558.12 288 H567.39"><title>중간 50% · 23.34~24.37%</title></path>
+<circle cx="562.58" cy="288" r="6" stroke="#ffffff" stroke-width="2"/>
+</g>
+<text x="34" y="359" font-size="18" font-weight="600" fill="#007466">기본 설정</text>
+<text x="1054" y="360" text-anchor="end" font-size="23" font-weight="700" fill="#007466">42.14%</text>
+<g fill="#007466">
+<circle cx="723.52" cy="330" r="3.9" opacity="0.48"><title>구간 1 · KV 길이 32,808까지 · 41.79%</title></circle>
+<circle cx="735.22" cy="336" r="3.9" opacity="0.48"><title>구간 2 · KV 길이 32,840까지 · 43.09%</title></circle>
+<circle cx="728.03" cy="342" r="3.9" opacity="0.48"><title>구간 3 · KV 길이 32,872까지 · 42.29%</title></circle>
+<circle cx="726.09" cy="348" r="3.9" opacity="0.48"><title>구간 4 · KV 길이 32,904까지 · 42.07%</title></circle>
+<circle cx="722.46" cy="354" r="3.9" opacity="0.48"><title>구간 5 · KV 길이 32,936까지 · 41.67%</title></circle>
+<circle cx="719.95" cy="360" r="3.9" opacity="0.48"><title>구간 6 · KV 길이 32,968까지 · 41.39%</title></circle>
+<circle cx="728.25" cy="330" r="3.9" opacity="0.48"><title>구간 7 · KV 길이 33,000까지 · 42.31%</title></circle>
+<circle cx="726.67" cy="336" r="3.9" opacity="0.48"><title>구간 8 · KV 길이 33,032까지 · 42.14%</title></circle>
+<circle cx="727.68" cy="342" r="3.9" opacity="0.48"><title>구간 9 · KV 길이 33,064까지 · 42.25%</title></circle>
+<circle cx="726.65" cy="348" r="3.9" opacity="0.48"><title>구간 10 · KV 길이 33,096까지 · 42.14%</title></circle>
+<circle cx="763.92" cy="354" r="3.9" opacity="0.48"><title>구간 11 · KV 길이 33,128까지 · 46.29%</title></circle>
+<circle cx="724.63" cy="360" r="3.9" opacity="0.48"><title>구간 12 · KV 길이 33,160까지 · 41.91%</title></circle>
+<circle cx="680.04" cy="330" r="3.9" opacity="0.48"><title>구간 13 · KV 길이 33,192까지 · 36.94%</title></circle>
+<circle cx="792.26" cy="336" r="3.9" opacity="0.48"><title>구간 14 · KV 길이 33,224까지 · 49.45%</title></circle>
+<circle cx="728.85" cy="342" r="3.9" opacity="0.48"><title>구간 15 · KV 길이 33,256까지 · 42.38%</title></circle>
+<circle cx="726.13" cy="348" r="3.9" opacity="0.48"><title>구간 16 · KV 길이 33,288까지 · 42.08%</title></circle>
+<circle cx="763.91" cy="354" r="3.9" opacity="0.48"><title>구간 17 · KV 길이 33,320까지 · 46.29%</title></circle>
+<circle cx="728.39" cy="360" r="3.9" opacity="0.48"><title>구간 18 · KV 길이 33,352까지 · 42.33%</title></circle>
+<circle cx="726.89" cy="330" r="3.9" opacity="0.48"><title>구간 19 · KV 길이 33,384까지 · 42.16%</title></circle>
+<circle cx="682.29" cy="336" r="3.9" opacity="0.48"><title>구간 20 · KV 길이 33,416까지 · 37.19%</title></circle>
+<circle cx="726.69" cy="342" r="3.9" opacity="0.48"><title>구간 21 · KV 길이 33,448까지 · 42.14%</title></circle>
+<circle cx="725.50" cy="348" r="3.9" opacity="0.48"><title>구간 22 · KV 길이 33,480까지 · 42.01%</title></circle>
+<circle cx="704.87" cy="354" r="3.9" opacity="0.48"><title>구간 23 · KV 길이 33,512까지 · 39.71%</title></circle>
+<circle cx="770.35" cy="360" r="3.9" opacity="0.48"><title>구간 24 · KV 길이 33,544까지 · 47.01%</title></circle>
+<path stroke="#007466" stroke-linecap="round" stroke-width="6" d="M724.35 374 H728.50"><title>중간 50% · 41.88~42.34%</title></path>
+<circle cx="726.68" cy="374" r="6" stroke="#ffffff" stroke-width="2"/>
+</g>
+<text x="34" y="445" font-size="18" font-weight="600" fill="#a94705">전용 GQA만 바꾼 효과</text>
+<text x="1054" y="446" text-anchor="end" font-size="23" font-weight="700" fill="#a94705">17.06%</text>
+<g fill="#a94705">
+<circle cx="496.43" cy="416" r="3.9" opacity="0.48"><title>구간 1 · KV 길이 32,808까지 · 16.46%</title></circle>
+<circle cx="505.41" cy="422" r="3.9" opacity="0.48"><title>구간 2 · KV 길이 32,840까지 · 17.46%</title></circle>
+<circle cx="508.67" cy="428" r="3.9" opacity="0.48"><title>구간 3 · KV 길이 32,872까지 · 17.83%</title></circle>
+<circle cx="513.42" cy="434" r="3.9" opacity="0.48"><title>구간 4 · KV 길이 32,904까지 · 18.36%</title></circle>
+<circle cx="500.95" cy="440" r="3.9" opacity="0.48"><title>구간 5 · KV 길이 32,936까지 · 16.96%</title></circle>
+<circle cx="497.70" cy="446" r="3.9" opacity="0.48"><title>구간 6 · KV 길이 32,968까지 · 16.60%</title></circle>
+<circle cx="508.94" cy="416" r="3.9" opacity="0.48"><title>구간 7 · KV 길이 33,000까지 · 17.86%</title></circle>
+<circle cx="500.02" cy="422" r="3.9" opacity="0.48"><title>구간 8 · KV 길이 33,032까지 · 16.86%</title></circle>
+<circle cx="502.05" cy="428" r="3.9" opacity="0.48"><title>구간 9 · KV 길이 33,064까지 · 17.09%</title></circle>
+<circle cx="499.38" cy="434" r="3.9" opacity="0.48"><title>구간 10 · KV 길이 33,096까지 · 16.79%</title></circle>
+<circle cx="499.80" cy="440" r="3.9" opacity="0.48"><title>구간 11 · KV 길이 33,128까지 · 16.84%</title></circle>
+<circle cx="542.93" cy="446" r="3.9" opacity="0.48"><title>구간 12 · KV 길이 33,160까지 · 21.65%</title></circle>
+<circle cx="497.65" cy="416" r="3.9" opacity="0.48"><title>구간 13 · KV 길이 33,192까지 · 16.60%</title></circle>
+<circle cx="506.52" cy="422" r="3.9" opacity="0.48"><title>구간 14 · KV 길이 33,224까지 · 17.59%</title></circle>
+<circle cx="567.79" cy="428" r="3.9" opacity="0.48"><title>구간 15 · KV 길이 33,256까지 · 24.42%</title></circle>
+<circle cx="451.65" cy="434" r="3.9" opacity="0.48"><title>구간 16 · KV 길이 33,288까지 · 11.47%</title></circle>
+<circle cx="511.62" cy="440" r="3.9" opacity="0.48"><title>구간 17 · KV 길이 33,320까지 · 18.15%</title></circle>
+<circle cx="533.90" cy="446" r="3.9" opacity="0.48"><title>구간 18 · KV 길이 33,352까지 · 20.64%</title></circle>
+<circle cx="452.60" cy="416" r="3.9" opacity="0.48"><title>구간 19 · KV 길이 33,384까지 · 11.57%</title></circle>
+<circle cx="502.54" cy="422" r="3.9" opacity="0.48"><title>구간 20 · KV 길이 33,416까지 · 17.14%</title></circle>
+<circle cx="558.41" cy="428" r="3.9" opacity="0.48"><title>구간 21 · KV 길이 33,448까지 · 23.37%</title></circle>
+<circle cx="448.30" cy="434" r="3.9" opacity="0.48"><title>구간 22 · KV 길이 33,480까지 · 11.09%</title></circle>
+<circle cx="501.32" cy="440" r="3.9" opacity="0.48"><title>구간 23 · KV 길이 33,512까지 · 17.01%</title></circle>
+<circle cx="501.59" cy="446" r="3.9" opacity="0.48"><title>구간 24 · KV 길이 33,544까지 · 17.04%</title></circle>
+<path stroke="#a94705" stroke-linecap="round" stroke-width="6" d="M498.96 460 H509.61"><title>중간 50% · 16.74~17.93%</title></path>
+<circle cx="501.82" cy="460" r="6" stroke="#ffffff" stroke-width="2"/>
+</g>
+<text x="34" y="518" font-size="16" fill="#526478">작은 점은 구간별 단축률입니다. 아래 선은 25~75백분위 구간, 큰 점은 중앙값입니다.</text>
+<text x="34" y="547" font-size="16" fill="#874408">마지막 행의 기준은 첫 행입니다. 다섯 기능을 고정하고 한 토큰 PyTorch SDPA를 전용 GQA로 바꿨습니다.</text>
+</g>
+</svg>

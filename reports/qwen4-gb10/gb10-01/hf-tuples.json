@@ -1,0 +1,594 @@
+{
+  "meta": {
+    "source": "8d5cd42b5e41fb35607737fe3f4a7df6df57f59b",
+    "kernel": "043f89d1e3287999593c1d9db11ccad7896ce435",
+    "original": "2aa9aa0d0a14e6253f2d522e96eaddfe9aef377a9b2cfcf7f7a8b0f90387e10f",
+    "drivers": {
+      "stock": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+      "plain": "50b8f96aebaa699208469bc2f30b19f0fe8a04d56c5d87b80f70ec6955de6964",
+      "exact": "948178250a49db7d63cc488aaf33d14227e02a1b19b0805bb5a9ff35f0153656"
+    },
+    "patch": {
+      "tuple": "9e6060c6f7cf6c29bf8cd4267a58198d4eefd8abad1b59ba0a6e0a0c0f5712f5",
+      "tuple-exact": "a3b60ab0eb59c11a2e26eacb40177fc46cb9ec3ae958cdef89ebeae384cf1c29"
+    },
+    "workload": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+    "probe": "31c882b69605a8f1d430209d88f35c9e46de97ebd85b8c503b8552321ae357c0"
+  },
+  "gpu": {
+    "stock": {
+      "hidden": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "hidden"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.5911894,
+              0.5843173,
+              0.5466211999999999
+            ],
+            "device": [
+              0.5437791824340821,
+              0.5483039855957031,
+              0.6324927806854248
+            ],
+            "ref_wall": [
+              0.7640881,
+              0.8644824,
+              0.7678448999999999
+            ],
+            "ref_device": [
+              0.8698911666870117,
+              0.7776864051818848,
+              0.8703519821166992
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5843173,
+            "device": 0.5483039855957031,
+            "ref_wall": 0.7678448999999999,
+            "ref_device": 0.8698911666870117
+          }
+        }
+      },
+      "good": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "unsupported",
+        "row": null
+      }
+    },
+    "plain": {
+      "hidden": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "hidden"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.581151,
+              0.5413763,
+              0.5446307
+            ],
+            "device": [
+              0.5400288105010986,
+              0.5410111904144287,
+              0.6325920104980469
+            ],
+            "ref_wall": [
+              0.7617281,
+              0.8622807,
+              0.7617281
+            ],
+            "ref_device": [
+              0.8110527992248535,
+              0.762988805770874,
+              0.8644415855407714
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5446307,
+            "device": 0.5410111904144287,
+            "ref_wall": 0.7617281,
+            "ref_device": 0.8110527992248535
+          }
+        }
+      },
+      "good": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "good"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.5393923,
+              0.6331864,
+              0.5404194999999999
+            ],
+            "device": [
+              0.6009568214416504,
+              0.5392416000366211,
+              0.5402944087982178
+            ],
+            "ref_wall": [
+              0.7671666,
+              0.7719937,
+              0.8556934999999999
+            ],
+            "ref_device": [
+              0.8714655876159668,
+              0.7625184059143066,
+              0.7960288047790527
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5404194999999999,
+            "device": 0.5402944087982178,
+            "ref_wall": 0.7719937,
+            "ref_device": 0.7960288047790527
+          }
+        }
+      },
+      "alias": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "missing": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "wrong": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "long": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 32257,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "9cda949c08dc2dc855979cc6da4c644f0c06657531b92f392a3f853c04f1f6b5",
+            "reference_sha256": "35aa8087e5c5f6a8990bac3fd6d2ee3e38280909e8f9c48eb9639918eea47ba3",
+            "state_sha256": "329c2060d28f025744f7f09a6b8d2be185bca82bc286bdc4c279762d84ba8402",
+            "case": "long"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              15.418110200000001,
+              15.377596399999998,
+              15.3714043
+            ],
+            "device": [
+              15.536277770996094,
+              15.372114562988282,
+              15.431475830078124
+            ],
+            "ref_wall": [
+              22.598750000000003,
+              22.740872500000002,
+              22.6970674
+            ],
+            "ref_device": [
+              23.196368408203124,
+              22.706745910644532,
+              22.803741455078125
+            ]
+          },
+          "median_ms": {
+            "wall": 15.377596399999998,
+            "device": 15.431475830078124,
+            "ref_wall": 22.6970674,
+            "ref_device": 22.803741455078125
+          }
+        }
+      },
+      "bit": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "bit"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.5869812999999999,
+              0.5430275,
+              0.5428051
+            ],
+            "device": [
+              0.542080020904541,
+              0.6327104091644287,
+              0.5464416027069092
+            ],
+            "ref_wall": [
+              0.7754786,
+              0.8526102,
+              0.767045
+            ],
+            "ref_device": [
+              0.7667871952056885,
+              0.8648896217346191,
+              0.7664127826690674
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5430275,
+            "device": 0.5464416027069092,
+            "ref_wall": 0.7754786,
+            "ref_device": 0.7667871952056885
+          }
+        }
+      }
+    },
+    "exact": {
+      "hidden": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "hidden"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.5435411,
+              0.6329465,
+              0.5449299
+            ],
+            "device": [
+              0.5427648067474365,
+              0.545033597946167,
+              0.5960864067077637
+            ],
+            "ref_wall": [
+              0.7668049,
+              0.7637281,
+              0.8640215
+            ],
+            "ref_device": [
+              0.8648736000061035,
+              0.7636384010314942,
+              0.8783359527587891
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5449299,
+            "device": 0.545033597946167,
+            "ref_wall": 0.7668049,
+            "ref_device": 0.8648736000061035
+          }
+        }
+      },
+      "good": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 1025,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "b8d5656b537c16d4502f79ac8cd4d4e798e66c97983c08f9ff1ca5cb84e0f35b",
+            "reference_sha256": "031ee2b17070fa98693cf587744f3552409b56fa27205658cbd2bbab42f0511a",
+            "state_sha256": "b6169dfc909aaac7c5e20c6b85031074b742c45f6e570b0b5ca8d8aa80f05dc7",
+            "case": "good"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              0.6290504,
+              0.5463395,
+              0.5454179
+            ],
+            "device": [
+              0.5446911811828613,
+              0.5428575992584228,
+              0.6146656036376953
+            ],
+            "ref_wall": [
+              0.7643217,
+              0.8635527,
+              0.7663009
+            ],
+            "ref_device": [
+              0.8171615600585938,
+              0.7720672130584717,
+              0.867193603515625
+            ]
+          },
+          "median_ms": {
+            "wall": 0.5463395,
+            "device": 0.5446911811828613,
+            "ref_wall": 0.7663009,
+            "ref_device": 0.8171615600585938
+          }
+        }
+      },
+      "alias": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "missing": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "wrong": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      },
+      "long": {
+        "exit": 0,
+        "stdout_rows": 1,
+        "file": true,
+        "status": "pass",
+        "row": {
+          "backend": "CUDA 13.0",
+          "benchmark": "SequenceAndState",
+          "benchmark_sha": "b17b687374958171b8a3e4210697ce06e05a8d7a0f4c53017fb2a59b058ae20a",
+          "gpu": "NVIDIA GB10",
+          "iterations": 3,
+          "kernel_sha": "043f89d",
+          "kernels_version": "0.20.0.dev0",
+          "params": {
+            "tokens": 32257,
+            "symbol": "delta_scan_heads",
+            "inputs_sha256": "9cda949c08dc2dc855979cc6da4c644f0c06657531b92f392a3f853c04f1f6b5",
+            "reference_sha256": "35aa8087e5c5f6a8990bac3fd6d2ee3e38280909e8f9c48eb9639918eea47ba3",
+            "state_sha256": "329c2060d28f025744f7f09a6b8d2be185bca82bc286bdc4c279762d84ba8402",
+            "case": "long"
+          },
+          "revision": "local",
+          "schema_version": 1,
+          "timing_mode": "cuda_graph",
+          "torch_version": "2.14.1+cu130",
+          "verified": true,
+          "warmup": 1,
+          "workload": "scan",
+          "timers": {
+            "wall": [
+              15.4731997,
+              15.381179900000001,
+              15.4309659
+            ],
+            "device": [
+              15.619273376464843,
+              15.449789428710938,
+              15.383212280273437
+            ],
+            "ref_wall": [
+              22.7533615,
+              22.5509298,
+              22.3932952
+            ],
+            "ref_device": [
+              22.98170623779297,
+              22.7625732421875,
+              22.720640563964842
+            ]
+          },
+          "median_ms": {
+            "wall": 15.4309659,
+            "device": 15.449789428710938,
+            "ref_wall": 22.5509298,
+            "ref_device": 22.7625732421875
+          }
+        }
+      },
+      "bit": {
+        "exit": 1,
+        "stdout_rows": 0,
+        "file": false,
+        "status": "reject",
+        "row": null
+      }
+    }
+  },
+  "cpu": {
+    "stock": {
+      "good": "unsupported",
+      "hidden": "pass"
+    },
+    "plain": {
+      "alias": "fail",
+      "good": "pass",
+      "hidden": "pass",
+      "missing": "fail",
+      "sign": "pass",
+      "wrong": "fail"
+    },
+    "exact": {
+      "alias": "fail",
+      "good": "pass",
+      "hidden": "pass",
+      "missing": "fail",
+      "sign": "fail",
+      "wrong": "fail"
+    }
+  },
+  "tests": {
+    "plain": [
+      71,
+      4,
+      75,
+      0
+    ],
+    "exact": [
+      74,
+      4,
+      78,
+      0
+    ],
+    "focus": [
+      87,
+      4,
+      91,
+      0
+    ],
+    "bits": [
+      90,
+      4,
+      94,
+      0
+    ]
+  }
+}

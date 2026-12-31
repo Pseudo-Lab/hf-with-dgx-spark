@@ -1,0 +1,183 @@
+{
+  "repo": "huggingface-KREW/gb10-rmsnorm-gated",
+  "build": "73f074246424eec8ecfdc4425d1fa8a95cfceb5d",
+  "sources": {
+    "gb10-qwen4-lowbit/verify_example.py": "57c89074e1c442bd79066f7f83eb22076de93c37da635bf405f4746208073888",
+    "gb10-qwen4-lowbit/record.py": "d021c26d54665ffcd71409b65cf6b1ba8b37d4876f4ea940d109aed4e682e064",
+    "gb10-qwen4-lowbit/accuracy.py": "43e63c0aecb950d2ebffa69036f959c4e50121811d3b28a18bdca580529124d8",
+    "gb10-rmsnorm-gated/quality.py": "b269db0867b3fb3a03cb1f317f090b8799ef71c313e18552161d92cac4ba3be4",
+    "gb10-rmsnorm-gated/check_qwen4.py": "84fdd6061ce71256e8615def3786526f90e1d54580fd0a1babed6583e706ae83",
+    "gb10-rmsnorm-gated/benchmark_model.py": "d4e84991242e4d3611e7bc803d0bb43b42d560915c8bf65a13970225117b7dea",
+    "gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/layers.py": "4f419ddfbd9cb51b0d519a0cbfcc667458613806a8d428d2238f017ecb386f6c",
+    "gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/single.py": "819e0d38e22cc7ee60b5d3b120e5d6d0f51b551584516da46118b6a3f8d2343f",
+    "gb10-rmsnorm-gated/torch-ext/gb10_rmsnorm_gated/op.py": "07fc8bc4bfc18d3e23a235568ea9809b0aaa222241c2470061852a37c3850512"
+  },
+  "version": 1,
+  "key": "RMSNormGated",
+  "layer": "RMSNormGatedGB10",
+  "model": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "kernels": "0.19.1",
+  "gpu": "NVIDIA GB10",
+  "layers": 40,
+  "gates": 30,
+  "runs": {
+    "original": {
+      "trace": {
+        "calls": 960,
+        "tokens": 32,
+        "logits_count": 7946240,
+        "hidden_count": 4177920,
+        "hidden": "d927b91e7203af6254e7e8f15302f3d388699d678333e683e4da61e90bf94c77",
+        "ids": "82713e33d1c3665ea5f672b07159c3547fb83ce6a86b8fef126f7fe8852c8b94",
+        "logits": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "scores": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "cache": {
+          "conv": {
+            "tensors": 32,
+            "elements": 1056770,
+            "sha256": "02762d68f67dfb22364621d95fbe2e4387dc0ac9fa0d1ede5a0b2a5b29e4b82a"
+          },
+          "recurrent": {
+            "tensors": 30,
+            "elements": 15728640,
+            "sha256": "809860faa1ea37bdd3c6d46e2440410456545ec4eb4fe91f9035a9a9a3986296"
+          },
+          "length": {
+            "tensors": 30,
+            "elements": 30,
+            "sha256": "d1b0c38d084f6acb0b38b8f42be9e5031467aa49b5ceed8de5ffbee0b4509a0b"
+          },
+          "keys": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "fea9e9902b681298e6086f2a06937b397bff032fe68c1f9f183743021b916a3e"
+          },
+          "values": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "610016100962f8aca4c3044e89884fdc3ec3fe53f80ca117c203435a96d9fc35"
+          },
+          "groups": {
+            "tensors": 10,
+            "elements": 11520,
+            "sha256": "414fd5ec5d017c73ccc15c36fdcd965bb7e0e1e4d0170db4e33728e03b065861"
+          },
+          "tail": {
+            "tensors": 10,
+            "elements": 10240,
+            "sha256": "5ff632bb1470755296a5c2eb649b05d00e514d413f732fa9e8ae5a0238a26560"
+          }
+        }
+      },
+      "mapped": 0,
+      "launches": 0,
+      "reference_calls": 0
+    },
+    "version": {
+      "trace": {
+        "calls": 960,
+        "tokens": 32,
+        "logits_count": 7946240,
+        "hidden_count": 4177920,
+        "hidden": "d927b91e7203af6254e7e8f15302f3d388699d678333e683e4da61e90bf94c77",
+        "ids": "82713e33d1c3665ea5f672b07159c3547fb83ce6a86b8fef126f7fe8852c8b94",
+        "logits": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "scores": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "cache": {
+          "conv": {
+            "tensors": 32,
+            "elements": 1056770,
+            "sha256": "02762d68f67dfb22364621d95fbe2e4387dc0ac9fa0d1ede5a0b2a5b29e4b82a"
+          },
+          "recurrent": {
+            "tensors": 30,
+            "elements": 15728640,
+            "sha256": "809860faa1ea37bdd3c6d46e2440410456545ec4eb4fe91f9035a9a9a3986296"
+          },
+          "length": {
+            "tensors": 30,
+            "elements": 30,
+            "sha256": "d1b0c38d084f6acb0b38b8f42be9e5031467aa49b5ceed8de5ffbee0b4509a0b"
+          },
+          "keys": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "fea9e9902b681298e6086f2a06937b397bff032fe68c1f9f183743021b916a3e"
+          },
+          "values": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "610016100962f8aca4c3044e89884fdc3ec3fe53f80ca117c203435a96d9fc35"
+          },
+          "groups": {
+            "tensors": 10,
+            "elements": 11520,
+            "sha256": "414fd5ec5d017c73ccc15c36fdcd965bb7e0e1e4d0170db4e33728e03b065861"
+          },
+          "tail": {
+            "tensors": 10,
+            "elements": 10240,
+            "sha256": "5ff632bb1470755296a5c2eb649b05d00e514d413f732fa9e8ae5a0238a26560"
+          }
+        }
+      },
+      "mapped": 30,
+      "launches": 960,
+      "reference_calls": 0
+    },
+    "revision": {
+      "trace": {
+        "calls": 960,
+        "tokens": 32,
+        "logits_count": 7946240,
+        "hidden_count": 4177920,
+        "hidden": "d927b91e7203af6254e7e8f15302f3d388699d678333e683e4da61e90bf94c77",
+        "ids": "82713e33d1c3665ea5f672b07159c3547fb83ce6a86b8fef126f7fe8852c8b94",
+        "logits": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "scores": "b3d1c6959605ea8e570bb5979d1275442a309eb0634843b55af82787c276200e",
+        "cache": {
+          "conv": {
+            "tensors": 32,
+            "elements": 1056770,
+            "sha256": "02762d68f67dfb22364621d95fbe2e4387dc0ac9fa0d1ede5a0b2a5b29e4b82a"
+          },
+          "recurrent": {
+            "tensors": 30,
+            "elements": 15728640,
+            "sha256": "809860faa1ea37bdd3c6d46e2440410456545ec4eb4fe91f9035a9a9a3986296"
+          },
+          "length": {
+            "tensors": 30,
+            "elements": 30,
+            "sha256": "d1b0c38d084f6acb0b38b8f42be9e5031467aa49b5ceed8de5ffbee0b4509a0b"
+          },
+          "keys": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "fea9e9902b681298e6086f2a06937b397bff032fe68c1f9f183743021b916a3e"
+          },
+          "values": {
+            "tensors": 10,
+            "elements": 174080,
+            "sha256": "610016100962f8aca4c3044e89884fdc3ec3fe53f80ca117c203435a96d9fc35"
+          },
+          "groups": {
+            "tensors": 10,
+            "elements": 11520,
+            "sha256": "414fd5ec5d017c73ccc15c36fdcd965bb7e0e1e4d0170db4e33728e03b065861"
+          },
+          "tail": {
+            "tensors": 10,
+            "elements": 10240,
+            "sha256": "5ff632bb1470755296a5c2eb649b05d00e514d413f732fa9e8ae5a0238a26560"
+          }
+        }
+      },
+      "mapped": 30,
+      "launches": 960,
+      "reference_calls": 0
+    }
+  },
+  "verified": "a89a5a8da3acfd778a2bb7c3eca11bbf19600312aaf63aa69554979c6e62724f"
+}

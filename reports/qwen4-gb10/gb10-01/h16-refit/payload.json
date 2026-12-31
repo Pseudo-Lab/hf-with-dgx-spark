@@ -1,0 +1,51 @@
+{
+  "parity-h16": {
+    "sha256": "5511a231e70a9b83438862c70762f95343ec7ca4dda87af94f2794497545d772",
+    "header": 282736,
+    "bytes": 27927944552,
+    "groups": {
+      "routed": [
+        320,
+        12132352000,
+        "f1c015e05416aeef0015e9d2dc03fe85a09044abbf114587aa1c5ea8d7ae621a"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "scales": "f1e2846fc90b5df16cdd75599050fee28fc9f672f93c3be54f5ab46c916c6ab2",
+    "codes": "b79a2e15f0a293ec216c0473b94394e5740db570c8875d0a0baf941118503bc4"
+  },
+  "polish-h16": {
+    "sha256": "f4b454987466b87dc5685fa53a0204065f7e2b933239388e25cb452224adfe3b",
+    "header": 282736,
+    "bytes": 27927944552,
+    "groups": {
+      "routed": [
+        320,
+        12132352000,
+        "f1c015e05416aeef0015e9d2dc03fe85a09044abbf114587aa1c5ea8d7ae621a"
+      ],
+      "ple": [
+        4,
+        8000179456,
+        "82a433a579d4369892f9e084b74c26f4c82a18e526969907091ac0b2307d9da3"
+      ],
+      "other": [
+        1503,
+        4271915000,
+        "360692f222ab0f31b90c7fcdcd5030de6951c4120a8b829e2871c106ce2b0ca3"
+      ]
+    },
+    "scales": "7ef0faa3af029d8af0ef6259dc54eb04bfc2655d8e722b9d39e96ab630004708",
+    "codes": "46a668d43fc3ca3b6e7e3b22efb5c842cd323df07a150a8dc839739f60b198a3"
+  },
+  "verified": "455450073d3a64b049a195e176a305afc68e43ff13dbed62127146dc1d18499f"
+}

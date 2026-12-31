@@ -1,0 +1,11 @@
+[general]
+name = "gb10-rmsnorm-gated"
+version = 1
+edition = 6
+license = "Apache-2.0"
+backends = ["cuda"]
+
+[general.hub]
+repo-id = "huggingface-KREW/gb10-rmsnorm-gated"
+
+[torch-noarch]

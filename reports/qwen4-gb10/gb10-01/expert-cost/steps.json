@@ -1,0 +1,65 @@
+{
+  "channel4": {
+    "calls": 207525,
+    "groups_ns": {
+      "_hcproj": 161686367,
+      "attn": 494406050,
+      "down": 157613149,
+      "head": 130268893,
+      "rest": 714063086,
+      "up": 330850842
+    },
+    "kernels_ns": 1988888387,
+    "steps": 89,
+    "steps_by_input": [
+      46,
+      43
+    ],
+    "total_by_input_ns": [
+      1029838752,
+      959049635
+    ]
+  },
+  "expert35": {
+    "calls": 238759,
+    "groups_ns": {
+      "_hcproj": 190211924,
+      "attn": 584848660,
+      "down": 185883158,
+      "head": 153803327,
+      "rest": 802236164,
+      "up": 446906378
+    },
+    "kernels_ns": 2363889611,
+    "steps": 106,
+    "steps_by_input": [
+      49,
+      57
+    ],
+    "total_by_input_ns": [
+      1119324393,
+      1244565218
+    ]
+  },
+  "expert4": {
+    "calls": 217475,
+    "groups_ns": {
+      "_hcproj": 163479177,
+      "attn": 535138469,
+      "down": 170910968,
+      "head": 144382915,
+      "rest": 739548364,
+      "up": 413964825
+    },
+    "kernels_ns": 2167424718,
+    "steps": 94,
+    "steps_by_input": [
+      43,
+      51
+    ],
+    "total_by_input_ns": [
+      1011475068,
+      1155949650
+    ]
+  }
+}

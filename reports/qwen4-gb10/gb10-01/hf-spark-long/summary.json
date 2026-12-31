@@ -1,0 +1,38 @@
+{
+  "0-w3.json": {
+    "verified": "29835d13eb076da84734b9b4e36c0f21e4cfb12b8b0098e8df04b151eb3dc27b",
+    "layout": null,
+    "proof": "780ceea6f3da5954c67162c98c86d1955b0dbfd33d56b7fcdbce53065ee51037",
+    "cli_tokens": 2048,
+    "tokens": 2560,
+    "logits": 635699200,
+    "cache": 727870400
+  },
+  "3-staged.json": {
+    "verified": "d9b0636c505c73d3508002e816b03d5e06a2d7248f5ff1d3712f26c5a5d66609",
+    "layout": null,
+    "proof": "438c0d318f5681f252a267e364d4fa015b9f1c566799a260aba72612d86a40e6",
+    "cli_tokens": 2048,
+    "tokens": 2560,
+    "logits": 635699200,
+    "cache": 727870400
+  },
+  "4-staged.json": {
+    "verified": "cc078df023dfb182ebb7fe78c6aedcd2a7eeb9be64f3fc6c05f647114ab75fd9",
+    "layout": "panels64",
+    "proof": "438c0d318f5681f252a267e364d4fa015b9f1c566799a260aba72612d86a40e6",
+    "cli_tokens": 2048,
+    "tokens": 2560,
+    "logits": 635699200,
+    "cache": 727870400
+  },
+  "7-w3.json": {
+    "verified": "95f22d9e3e648bab7abc3dbc9fe3329ab20475c08d91fecb180b82909473149a",
+    "layout": "panels64",
+    "proof": "780ceea6f3da5954c67162c98c86d1955b0dbfd33d56b7fcdbce53065ee51037",
+    "cli_tokens": 2048,
+    "tokens": 2560,
+    "logits": 635699200,
+    "cache": 727870400
+  }
+}

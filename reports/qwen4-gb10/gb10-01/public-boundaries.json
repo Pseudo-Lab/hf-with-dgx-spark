@@ -1,0 +1,83 @@
+{
+  "kern": {
+    "blob": "610243ac68c56c1d1c8f593ac5b7fbca25874642",
+    "by_line": {
+      "24": [
+        194.0,
+        107.2,
+        289.9
+      ],
+      "25": [
+        150.5,
+        301.7,
+        396.5
+      ]
+    },
+    "commit": "d0749548f2a2a2e88d5d43baf35df4e0c4857671",
+    "repository": "pegainfer-project/kern-qwen4-35b",
+    "sha256": "f66d7d8146ebb3ec07eb88dbd94aaa7e83ecc851de7589ba41d41182f039b008"
+  },
+  "native": {
+    "blob": "47f49dd16f84cae58bf54d7d54bc51c5aea6eb0a",
+    "by_line": {
+      "274": [
+        218.38,
+        234.05,
+        268.6
+      ],
+      "275": [
+        263.52,
+        356.19,
+        411.16
+      ],
+      "277": [
+        60.41,
+        71.53,
+        101.5
+      ]
+    },
+    "commit": "990830e8ffcb6d1fc754515a7fdccafec9fdbd1a",
+    "repository": "sunshinejnjn/qwen4-sm121a-native",
+    "sha256": "b344607a9b910baeec57190f710a810f27ea5381855e9471ba6c0017c50db628"
+  },
+  "strict": {
+    "blob": "88c198e570e3ec7103777bfc59578a4ef3b3a927",
+    "by_line": {
+      "26": [
+        90.8,
+        92.3
+      ],
+      "27": [
+        118.9,
+        123.6
+      ],
+      "28": [
+        152.9
+      ],
+      "29": [
+        228.3
+      ]
+    },
+    "commit": "5e9787478bb7202baf30a51697836e9d42420c5f",
+    "repository": "CharAzinabulu0079/hibana-qwen4-lossless",
+    "sha256": "7126d575f90d9381ce5c7a2c7adce07b02ff1e638b4975d06957bd4409e9e891"
+  },
+  "thin": {
+    "blob": "3fb066dc332c6d94364afd21e64646f54bb00773",
+    "by_line": {
+      "13": [
+        56.3,
+        61.5,
+        109.8
+      ],
+      "14": [
+        46.6,
+        50.6,
+        94.8
+      ]
+    },
+    "commit": "de0473512fc82fa77d503b2773a96ef2611d3599",
+    "repository": "piotrkosecki/thin-qwen4-gb10",
+    "sha256": "d62a990191852023c31034fd76d84eef8ce8939ce917b89b52bda37e521bdc63"
+  }
+}

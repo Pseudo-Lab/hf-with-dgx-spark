@@ -1,0 +1,334 @@
+{
+  "decisions": {
+    "single": {
+      "blanket": {
+        "diagnostic": null,
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "corrected": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "mismatch": 0,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "cf425e9",
+        "mode": "cuda_graph",
+        "modern": true,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "omitted": {
+        "diagnostic": null,
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "original": {
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "7d3b217b5e28aecc4124fd9d8ac5786509a095a266b9b9374c3f1b6960ad55a2",
+          "mismatch": 90,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "restored": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": true,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      }
+    },
+    "stable": {
+      "blanket": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": false,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      },
+      "corrected": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "mismatch": 0,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "cf425e9",
+        "mode": "eager",
+        "modern": false,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "omitted": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": false,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      },
+      "original": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "7d3b217b5e28aecc4124fd9d8ac5786509a095a266b9b9374c3f1b6960ad55a2",
+          "mismatch": 90,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "3ea1b80",
+        "mode": "eager",
+        "modern": false,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "restored": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": false,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      }
+    },
+    "stock": {
+      "blanket": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": true,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      },
+      "corrected": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "mismatch": 0,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "cf425e9",
+        "mode": "cuda_graph",
+        "modern": true,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "omitted": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": true,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      },
+      "original": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "7d3b217b5e28aecc4124fd9d8ac5786509a095a266b9b9374c3f1b6960ad55a2",
+          "mismatch": 90,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "3ea1b80",
+        "mode": "cuda_graph",
+        "modern": true,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "restored": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": true,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      }
+    },
+    "suite": {
+      "blanket": {
+        "diagnostic": null,
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "corrected": {
+        "backend": "CUDA 13.0",
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "mismatch": 0,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "iterations": 2,
+        "kernel": "cf425e9",
+        "mode": "cuda_graph",
+        "modern": true,
+        "source": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+        "status": 0,
+        "torch": "2.14.1+cu130",
+        "verified": true,
+        "workload": "MaskedZero.masked"
+      },
+      "omitted": {
+        "diagnostic": null,
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "original": {
+        "diagnostic": {
+          "elements": 8912896,
+          "input": [
+            "c2de8e788e4e86a9508a277a6c0801c97de7b26eba3ceb2aafd06db5113b21ca",
+            "aa1560768310e3f40309b87fcc12ab5a59f906a656ae5a76e43fb3e73d30534d",
+            "28e6027d49ebebd5fffe0b12ad3bfb770e60c39c324657af8aa3ae6205baa775",
+            "d198dd912ca095ab667526eac795fd91701eef93d97f67bf1c07e66653e89444"
+          ],
+          "measured": "7d3b217b5e28aecc4124fd9d8ac5786509a095a266b9b9374c3f1b6960ad55a2",
+          "mismatch": 90,
+          "reference": "c72c432702e10535d9227f8b4d99afde6676c4f98e3f8487400b3f339dce1efe",
+          "trailing_negative_zero": 132546
+        },
+        "error": "Verification failed for masked",
+        "status": 1
+      },
+      "restored": {
+        "backend": "CPU",
+        "diagnostic": null,
+        "iterations": 2,
+        "kernel": "964b744",
+        "mode": "eager",
+        "modern": true,
+        "source": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+        "status": 0,
+        "torch": "2.14.1+cpu",
+        "verified": true,
+        "workload": "SignedZero.masked"
+      }
+    }
+  },
+  "runner_sha256": {
+    "single": "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6",
+    "stable": "a5359c855940c071854a2c82454b8bf93a5c61ebaebe23953a6ea98af5ac2cf4",
+    "stock": "c0ae4fccaca19b752ddecc217d9f1189357f0708a96ff499390e1cabf85c2ee7",
+    "suite": "a8d70a1106adcd336e9912781251a340be2b0501842063a08dbfde7087556ef6"
+  },
+  "sources": {
+    "../benchmark-bitwise.diff": "a2e8d5ff1c0a08fba59414d9f6f6de0bdb6aaba2e2733f564f9b7a7800b58973",
+    "benchmarks/benchmark.py": "4a697fca6bd8c06a0c6ad15437745fb585b3ef6cae3690c4b1cae30f69b0d1b5",
+    "gb10.py": "80eff53740585355b7057cd71e0f82b60f4d9189ce1f64c92aa2251c7f540f4e",
+    "torch-universal/__init__.py": "964b7441c64eaabf3745ed7b0a9f1e76f8e4191a02b33f349087e84d030de90b",
+    "torch-universal/metadata.json": "389252019c9f14ec9493453e247483ccdb725aa796728e3ecdc522e21e7ba7e2"
+  },
+  "upstream": "4bba8ae1dcd4aa65b15bd0e154690f50476e1b01"
+}

@@ -1,0 +1,22 @@
+--- a/crates/gpu-gates/src/bin/shared/serve_seats/qwen38.rs
++++ b/crates/gpu-gates/src/bin/shared/serve_seats/qwen38.rs
+@@ -4109,4 +4109,19 @@
+     /// `BLOOMERY_PREFILL=steps` take the call less that id, then its step.
+     fn prefill_next(&mut self, ids: &[u32], row: Option<&mut [f32]>) -> Result<u32, GateError> {
++        // Local KREW diagnostic only. Leave the default branch unchanged.
++        if let Some(method) = std::env::var_os("KREW_Q4_LAST_ID") {
++            let close = match method.to_str() {
++                Some("step") => false,
++                Some("batch") => {
++                    if !self.s.model().closes_by_ubatch(ids.len(), self.feed)? {
++                        return Err("probe requires an eligible ubatch".into());
++                    }
++                    true
++                }
++                _ => return Err("probe expects step or batch".into()),
++            };
++            eprintln!("krew last_id close={close} rows={}", ids.len());
++            return prefill_closing(self, ids, row, close);
++        }
+         if self.dspark.is_some() {
+             return prefill_closing(self, ids, row, false);

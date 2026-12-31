@@ -1,0 +1,48 @@
+{
+  "bf16": {
+    "wide": {
+      "schedule_ns": 20005568,
+      "share": 0.0020320125571799998,
+      "schedule_calls": 640,
+      "projections_ns": 1697969468,
+      "projection_share": 0.1724667492912095,
+      "kernel_ns": 9845199002,
+      "calls": 444289
+    },
+    "jobs": {
+      "schedule_ns": 4611752,
+      "share": 0.00046876014476037614,
+      "schedule_calls": 320,
+      "projections_ns": 1696666071,
+      "projection_share": 0.17245711240586628,
+      "kernel_ns": 9838191347,
+      "calls": 443969
+    },
+    "tokens": 7630,
+    "speedup": 4.337953992322224,
+    "saved_share": 0.0015635860683844813
+  },
+  "w3-shared": {
+    "wide": {
+      "schedule_ns": 21531802,
+      "share": 0.0035434214363629954,
+      "schedule_calls": 560,
+      "projections_ns": 1122697149,
+      "projection_share": 0.18475876493338644,
+      "kernel_ns": 6076556906,
+      "calls": 405542
+    },
+    "jobs": {
+      "schedule_ns": 7079275,
+      "share": 0.0011695154366236158,
+      "schedule_calls": 280,
+      "projections_ns": 1121364497,
+      "projection_share": 0.18525245725348657,
+      "kernel_ns": 6053169354,
+      "calls": 405262
+    },
+    "tokens": 7230,
+    "speedup": 3.041526427494341,
+    "saved_share": 0.0023784072499559014
+  }
+}

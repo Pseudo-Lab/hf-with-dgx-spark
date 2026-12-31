@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="385" viewBox="0 0 1104 385" role="img" aria-labelledby="title detail">
+<title id="title">검증 횟수만 줄이면 얼마나 빨라질까</title>
+<desc id="detail">A → B   검증 비용률 8% → 4% 횟수 -7.40초 회당 시간 +8.22초 합계 +0.82초 / B → C   초안 어휘 축소 횟수 +3.21초 회당 시간 -3.29초 합계 -0.07초 / A → C   두 변경 모두 적용 횟수 -4.20초 회당 시간 +4.94초 합계 +0.74초</desc>
+<rect width="100%" height="100%" rx="16" fill="#F5F8FA"/>
+<g font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif">
+<text x="30" y="43" font-size="27" font-weight="700" text-anchor="start" fill="#172F45">검증 횟수만 줄이면 얼마나 빨라질까</text>
+<text x="30" y="76" font-size="17" font-weight="400" text-anchor="start" fill="#485F72">Qwen4 Channel4  ·  공개 요청 24건 × 2회  ·  첫 토큰 이후 24,528개를 생성한 시간의 차이</text>
+<text x="300" y="114" font-size="16" font-weight="400" text-anchor="start" fill="#007769">← 시간 절약</text>
+<text x="904" y="114" font-size="16" font-weight="400" text-anchor="end" fill="#B64C1D">시간 증가 →</text>
+<text x="608" y="114" font-size="16" font-weight="400" text-anchor="middle" fill="#485F72">0초</text>
+<text x="1068" y="114" font-size="16" font-weight="400" text-anchor="end" fill="#485F72">합계</text>
+<path d="M608 121 V327" stroke="#8195A4" stroke-width="1.5"/>
+<text x="30" y="161" font-size="17" font-weight="600" text-anchor="start" fill="#172F45">A → B   검증 비용률 8% → 4%</text>
+<rect x="417.98" y="132" width="190.02" height="16" rx="3" fill="#007769"/>
+<text x="411" y="146" font-size="16" font-weight="600" text-anchor="end" fill="#007769">-7.40초</text>
+<rect x="608.00" y="156" width="211.00" height="16" rx="3" fill="#B64C1D"/>
+<text x="826" y="170" font-size="16" font-weight="600" text-anchor="start" fill="#B64C1D">+8.22초</text>
+<text x="1068" y="163" font-size="19" font-weight="700" text-anchor="end" fill="#B64C1D">+0.82초</text>
+<text x="30" y="231" font-size="17" font-weight="600" text-anchor="start" fill="#172F45">B → C   초안 어휘 축소</text>
+<rect x="608.00" y="202" width="82.42" height="16" rx="3" fill="#B64C1D"/>
+<text x="697" y="216" font-size="16" font-weight="600" text-anchor="start" fill="#B64C1D">+3.21초</text>
+<rect x="523.69" y="226" width="84.31" height="16" rx="3" fill="#007769"/>
+<text x="517" y="240" font-size="16" font-weight="600" text-anchor="end" fill="#007769">-3.29초</text>
+<text x="1068" y="233" font-size="19" font-weight="700" text-anchor="end" fill="#007769">-0.07초</text>
+<text x="30" y="301" font-size="17" font-weight="600" text-anchor="start" fill="#172F45">A → C   두 변경 모두 적용</text>
+<rect x="500.31" y="272" width="107.69" height="16" rx="3" fill="#007769"/>
+<text x="493" y="286" font-size="16" font-weight="600" text-anchor="end" fill="#007769">-4.20초</text>
+<rect x="608.00" y="296" width="126.79" height="16" rx="3" fill="#B64C1D"/>
+<text x="742" y="310" font-size="16" font-weight="600" text-anchor="start" fill="#B64C1D">+4.94초</text>
+<text x="1068" y="303" font-size="19" font-weight="700" text-anchor="end" fill="#B64C1D">+0.74초</text>
+<text x="30" y="361" font-size="16" font-weight="400" text-anchor="start" fill="#485F72">위 막대는 검증 횟수 변화, 아래 막대는 회당 시간 변화에 해당합니다. 다른 인자를 두 설정의 평균으로 고정했습니다.</text>
+</g>
+</svg>
