@@ -12,6 +12,7 @@ import check_hf_file_limit as limit
 import check_hf_interrupt as interrupt
 import check_hf_snapshot as snap
 import check_hf_upload as upload
+import check_krew_release as release
 
 
 class SnapshotTests(unittest.TestCase):
@@ -168,6 +169,74 @@ class SnapshotTests(unittest.TestCase):
         archive.write_bytes(b"not approved")
         with self.assertRaisesRegex(ValueError, "reviewed"):
             upload.run(archive, {}, self.root)
+
+    def prepare_release(self):
+        data = snap.read(snap.PACKAGES / self.folder.name / "LICENSE")
+        (self.folder / "LICENSE").write_bytes(data)
+        header = "---\nlibrary_name: kernels\nlicense: apache-2.0\n---\n"
+        for card in (self.folder / "CARD.md", self.folder / "build/CARD.md"):
+            card.write_text(header + card.read_text())
+        (self.variant / "__pycache__/ignored.pyc").unlink()
+        (self.variant / "__pycache__").rmdir()
+
+    def test_release_files_and_notice(self):
+        self.prepare_release()
+        (self.folder / "NOTICE").write_text("reviewed notice")
+        (self.folder / "model.safetensors").write_bytes(b"out of scope")
+        dst = self.root / "preview"
+        repo = f"{snap.ORG}/{self.folder.name}"
+        summary = release.plan(self.root, "b" * 40, [self.folder.name], dst)
+        for ref, count in (("main", 3), ("v1", 8)):
+            folder = dst / repo / ref
+            self.assertEqual((folder / "NOTICE").read_text(), "reviewed notice")
+            self.assertEqual(
+                (folder / "LICENSE").read_bytes(),
+                (self.folder / "LICENSE").read_bytes(),
+            )
+            self.assertFalse((folder / "model.safetensors").exists())
+            files = {
+                p.relative_to(folder).as_posix(): p.read_bytes()
+                for p in folder.rglob("*")
+                if p.is_file()
+            }
+            self.assertEqual(len(files), count)
+            self.assertEqual(
+                release.inventory(files), summary["repositories"][repo][ref]
+            )
+        with self.assertRaises(FileExistsError):
+            release.plan(self.root, "b" * 40, [self.folder.name], dst)
+
+    def test_release_rejects_stale_or_unreviewed_files(self):
+        self.prepare_release()
+        dst = self.root / "preview"
+        with self.assertRaisesRegex(ValueError, "Rebuild"):
+            release.plan(self.root, "a" * 40, [self.folder.name], dst)
+        for path in (
+            self.variant / "__pycache__/stale.pyc",
+            self.folder / "build/extra/other.py",
+            self.folder / "benchmarks/benchmark_old.py",
+        ):
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"not in the inventory")
+            with self.assertRaisesRegex(ValueError, "Review files"):
+                release.plan(self.root, "b" * 40, [self.folder.name], dst)
+            path.unlink()
+        self.assertFalse(dst.exists())
+
+    def test_release_requires_reviewed_license_and_card(self):
+        self.prepare_release()
+        notice = self.folder / "NOTICE"
+        notice.symlink_to(self.folder / "LICENSE")
+        with self.assertRaisesRegex(ValueError, "linked"):
+            release.preview(self.folder, "b" * 40)
+        notice.unlink()
+        (self.folder / "LICENSE").write_text("placeholder")
+        with self.assertRaisesRegex(ValueError, "LICENSE"):
+            release.preview(self.folder, "b" * 40)
+        for card in (self.folder / "CARD.md", self.folder / "build/CARD.md"):
+            card.write_text(card.read_text().replace("apache-2.0", "other"))
+        with self.assertRaisesRegex(ValueError, "card metadata"):
+            release.preview(self.folder, "b" * 40)
 
     def test_links(self):
         p = self.variant / "symbols.json"
