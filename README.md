@@ -22,7 +22,9 @@
 
 팀의 첫 보고는 [Hugging Face Kernels #1124](https://github.com/huggingface/kernels/issues/1124)입니다. 커널이 쓴 오답을 기준 함수가 같은 버퍼에 덮어쓰면 검증기가 통과시킵니다. [두 숫자로 CPU에서 재현](docs/verify-buffer/README.md)하고 [공개 예제를 먼저 바꾸는 순서](docs/verify-buffer/choices/README.md#예제를-먼저-바꿔도-될까)를 확인할 수 있습니다.
 
-[세 사람의 기여 계획](docs/hf-contribution-strategy.md)에는 Qwen 4, FlashAttention 4, Qwen-Image VAE, Qwen3.5 GDN의 재현 순서와 담당별 검토 항목을 정리했습니다.
+[기여 수칙과 PR 양식](CONTRIBUTING.md) · [세 사람의 기여 계획](docs/hf-contribution-strategy.md) · [KREW 명의의 커널 배포 검토](docs/hf-krew/README.md)
+
+첫 Hub 배포 후보는 `gb10-rmsnorm-gated`입니다. 현재 결과는 로컬에서 검증했습니다. 공개하려면 조직의 커널 생성 승인과 [격리된 재빌드 및 검사](docs/hf-krew/reproduce.md)가 필요합니다.
 
 ## 첫 실험 · Qwen 4
 

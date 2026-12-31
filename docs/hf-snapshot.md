@@ -1,5 +1,7 @@
 # Hugging Face 커널 네 개를 게시 전에 확인하기
 
+[2026년 12월 31일의 배포 검토](hf-krew/README.md)와 [빌더의 전송 파일 대조](hf-krew/reproduce.md)에서 현재 후보의 파일 수와 공개 전 조건을 확인할 수 있다. 아래 실험의 파일 수는 각 실험에 명시된 소스 커밋 기준이다.
+
 [로컬 검사기](check_hf_snapshot.py) · [CPU 테스트](test_hf_snapshot.py) · [모델 카드의 출력 대조](../kernels/gb10-qwen4-lowbit/verify_example.py) · [빌드와 예시](../kernels/gb10-qwen4-lowbit/README.md)
 
 **여기서 만든 저장소 이름은 후보이며 공개 배포한 주소가 아니다.** [kernels-community의 기여 안내](https://github.com/huggingface/kernels-community/blob/main/CONTRIBUTING.md)는 직접 관리하는 커널을 자체 GitHub 조직에서 개발하고 Hub의 자체 네임스페이스에 게시하도록 권한다. KREW가 먼저 확인할 부분은 네 빌드를 같은 환경에서 함께 불러와 원본과 같은 결과를 내는지다.

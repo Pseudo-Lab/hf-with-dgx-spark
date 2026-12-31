@@ -1,0 +1,78 @@
+{
+  "kind": "offline-loopback",
+  "source_commit": "3d7f466296f12d84a603170d99658949ce900012",
+  "repositories": {
+    "huggingface-KREW/gb10-rmsnorm-gated": {
+      "main": {
+        "files": 1,
+        "bytes": 4998,
+        "inventory_sha256": "54341a8117bd9d65b19c3e2bf0df14e9624b73ca7ce6b08c94e77e5eaef60b4e",
+        "supplement": [
+          "LICENSE"
+        ]
+      },
+      "v1": {
+        "files": 10,
+        "bytes": 29086,
+        "inventory_sha256": "f4ccc23ddc1a3da4da19f669105eff0f501e7488897b3ddd4bf260cf0fe74f4e",
+        "supplement": [
+          "LICENSE"
+        ]
+      }
+    },
+    "huggingface-KREW/gb10-qwen4-attention": {
+      "main": {
+        "files": 1,
+        "bytes": 9967,
+        "inventory_sha256": "d2d5d0ad4eb7b7923fb6aeb1a39fbd1897d94c3ba4f914955298f1363c044f98",
+        "supplement": [
+          "LICENSE"
+        ]
+      },
+      "v1": {
+        "files": 45,
+        "bytes": 7208464,
+        "inventory_sha256": "c94efd3f4b9fa3ad78700785a32417c3206b79f1903fe73d2b98061918f7c877",
+        "supplement": [
+          "LICENSE"
+        ]
+      }
+    },
+    "huggingface-KREW/gb10-binary-draft": {
+      "main": {
+        "files": 1,
+        "bytes": 7115,
+        "inventory_sha256": "6d74b5788a5afcb05e789cca18666075d920447c50b2348140d18cd87414d16a",
+        "supplement": [
+          "LICENSE"
+        ]
+      },
+      "v1": {
+        "files": 10,
+        "bytes": 384502,
+        "inventory_sha256": "9ab5d548d19ff1a6f6fa3625acb15248ba2a0c4ecfbd25045a1de8611f53c0cc",
+        "supplement": [
+          "LICENSE"
+        ]
+      }
+    },
+    "huggingface-KREW/gb10-qwen4-lowbit": {
+      "main": {
+        "files": 1,
+        "bytes": 10928,
+        "inventory_sha256": "bd8db19ccb92071f913ce2f7cb2596fc2dd985b58f72037569c5b24a278fe63a",
+        "supplement": [
+          "LICENSE"
+        ]
+      },
+      "v1": {
+        "files": 127,
+        "bytes": 31041453,
+        "inventory_sha256": "98ced87349de1a5c0011762050b6ecf2fdc3f6ac578bc0c5c4c8e2e70c38389d",
+        "supplement": [
+          "LICENSE"
+        ]
+      }
+    }
+  }
+}
